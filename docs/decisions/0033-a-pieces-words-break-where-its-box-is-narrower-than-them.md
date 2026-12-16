@@ -1,6 +1,6 @@
 # 33. A piece's words break where its box is narrower than them
 
-**Status:** accepted, for a choice's words and a callout, with a field's column left to record 34
+**Status:** accepted
 
 ## Context
 
@@ -179,3 +179,7 @@ The paths are in `packages/design-kit`.
   items](https://www.w3.org/TR/css-grid-2/#min-size-auto), read 2026-12-03.
 - W3C, [CSS Grid Layout Module Level 2, resolving intrinsic track
   sizes](https://drafts.csswg.org/css-grid-2/#algo-content), read 2026-12-03.
+
+## Amendments
+
+- 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.

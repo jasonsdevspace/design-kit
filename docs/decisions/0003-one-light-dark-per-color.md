@@ -1,10 +1,6 @@
 # 3. Each color holds both themes in one light-dark()
 
-**Status:** accepted, amended in 0.5.0, under which the browser tests also run in WebKit, and in
-0.6.0, under which they run in Firefox too, each for the specs that engine's project in
-`playwright.config.ts` lists, and in 0.9.9, under which the floor is Baseline widely available,
-read from `baseline-browser-mapping` on 2026-12-04 and read again at each release batch: Chrome and
-Edge 125, Firefox 126 and Safari 17.5
+**Status:** accepted, amended in 0.9.9
 
 ## Context
 
@@ -61,3 +57,12 @@ The paths are in `packages/design-kit`.
   text from the system when nothing is saved and from `data-theme` whatever the system, a page's
   own palette winning even when it loads before the kit's sheets, and a palette set on a container
   restyling only what is inside it, in both themes.
+
+## Amendments
+
+- 0.5.0: under which the browser tests also run in WebKit, for the specs that engine's project in
+  `playwright.config.ts` lists.
+- 0.6.0: under which the browser tests run in Firefox too, for the specs that engine's project in
+  `playwright.config.ts` lists.
+- 0.9.9: under which the floor is Baseline widely available, read from `baseline-browser-mapping` on
+  2026-12-04 and read again at each release batch: Chrome and Edge 125, Firefox 126 and Safari 17.5.

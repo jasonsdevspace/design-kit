@@ -1,13 +1,6 @@
 # 22. Every attach takes a signal that takes its piece down
 
-**Status:** accepted, amended by record 23 in 0.9.3, under which every signal that attaches an
-element holds its control, taken down a microtask after the last of them aborts unless the element
-is attached again by then, and the control runs on its newest holder's options, by record 27 in
-0.9.4, for the mark a toast's takedown takes off its app's frame, in 0.9.4 for markup missing a
-part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
-`focusOnArrival`, which reads the signal its options name, in 0.9.14 for a kept part's landing
-started as its hook lets go, which the teardown leaves running, and by record 52 in 0.9.16 for a
-kept watch's teardown, which reads the kept record again a microtask after every stop
+**Status:** accepted, amended in 0.9.16
 
 ## Context
 
@@ -233,3 +226,15 @@ The paths are in `packages/design-kit`.
   and its [compatibility
   data](https://github.com/mdn/browser-compat-data/blob/main/javascript/builtins/Symbol.json), read
   2026-11-20.
+
+## Amendments
+
+- 0.9.3: by record 23, under which every signal that attaches an element holds its control, taken
+  down a microtask after the last of them aborts unless the element is attached again by then, and
+  the control runs on its newest holder's options.
+- 0.9.4: for markup missing a part, which throws at the first attach even under a signal already
+  aborted, for `focusOnArrival`, which reads the signal its options name, and by record 27, for the
+  mark a toast's takedown takes off its app's frame.
+- 0.9.14: for a kept part's landing started as its hook lets go, which the teardown leaves running.
+- 0.9.16: by record 52, for a kept watch's teardown, which reads the kept record again a microtask
+  after every stop.

@@ -1,10 +1,6 @@
 # 32. A step between neighbors passes over one piece out of sight
 
-**Status:** accepted, amended in 0.9.11 for a picture shown in one theme alone, which is out of
-sight in the other, and in 0.9.12 for a waiting control an inert picture draws, which the flow still
-counts out of sight, and a dialog drawn there, which it counts in sight, and in 0.9.16 for a
-popover, which the browser draws out of the flow as it does a dialog, and for a list on paper that
-adds a piece the page marks hidden in print
+**Status:** accepted, amended in 0.9.16
 
 ## Context
 
@@ -190,3 +186,11 @@ The paths are in `packages/design-kit`.
 - Open Props, [the project's site](https://open-props.style/), read 2026-12-03.
 - MDN, [`:has()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:has) and
   [`:nth-child()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:nth-child), read 2026-12-03.
+
+## Amendments
+
+- 0.9.11: for a picture shown in one theme alone, which is out of sight in the other.
+- 0.9.12: for a waiting control an inert picture draws, which the flow still counts out of sight,
+  and a dialog drawn there, which it counts in sight.
+- 0.9.16: for a popover, which the browser draws out of the flow as it does a dialog, and for a list
+  on paper that adds a piece the page marks hidden in print.

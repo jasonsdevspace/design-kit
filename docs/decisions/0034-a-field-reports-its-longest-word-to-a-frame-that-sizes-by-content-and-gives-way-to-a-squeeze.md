@@ -1,7 +1,6 @@
 # 34. A field reports its longest word to a frame that sizes by content and gives way to a squeeze
 
-**Status:** accepted, amending the field's column that came with record 24, given no least width
-by `minmax(0, 1fr)`, and leaving record 25 as it is
+**Status:** accepted
 
 ## Context
 
@@ -186,3 +185,8 @@ The paths are in `packages/design-kit`.
 - GOV.UK Design System, [Checkboxes](https://design-system.service.gov.uk/components/checkboxes/),
   read 2026-12-03.
 - React Aria, [Checkbox](https://react-aria.adobe.com/Checkbox), read 2026-12-03.
+
+## Amendments
+
+- 0.9.9: accepted, amending the field's column that came with record 24, given no least width by
+  `minmax(0, 1fr)`, and leaving record 25 as it is.

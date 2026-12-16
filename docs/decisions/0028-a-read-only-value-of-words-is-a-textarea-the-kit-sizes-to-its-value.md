@@ -1,6 +1,6 @@
 # 28. A read-only value of words is a textarea the kit sizes to its value
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 

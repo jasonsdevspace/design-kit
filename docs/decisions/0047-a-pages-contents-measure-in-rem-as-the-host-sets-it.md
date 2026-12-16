@@ -1,6 +1,6 @@
 # 47. A page's contents measure in rem, as the host sets it
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 26. A stepper is as tall as a field wherever it stands
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 

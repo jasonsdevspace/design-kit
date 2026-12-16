@@ -1,15 +1,6 @@
 # 23. A control outlives a takedown and an attach in one task
 
-**Status:** accepted, amending record 22's rules that a later attach starts afresh and that the
-first attach owns a piece, record 13's rule for an attach called again, record 15's line let go by
-the signal its first attach took, record 19's rule for handing focus back, which the toast and a
-dialog taken down share, and record 20's hooks, which take their part down at once rather than a
-microtask after a null call, and amended in 0.9.4 for a stepper that hands focus back from its
-buttons as it is taken down, and by record 29 in 0.9.4, under which a toast attached inside a frame
-of the page's own origin hears F8 in the frame's document and reads focus from the page down, as the
-dialog and the panels do, and in 0.9.6 for a frame of the page's origin a control's element sits in,
-heard while the control is held, and in 0.9.14 for a kept part's hook, which decides a microtask
-after its ref cleanup whether its part is going
+**Status:** accepted, amended in 0.9.14
 
 ## Context
 
@@ -416,3 +407,18 @@ The paths are in `packages/design-kit`.
 - Radix Primitives,
   [focus-scope.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/focus-scope/src/focus-scope.tsx),
   read 2026-11-21.
+
+## Amendments
+
+- 0.9.3: accepted, amending record 22's rules that a later attach starts afresh and that the first
+  attach owns a piece, record 13's rule for an attach called again, record 15's line let go by the
+  signal its first attach took, record 19's rule for handing focus back, which the toast and a
+  dialog taken down share, and record 20's hooks, which take their part down at once rather than a
+  microtask after a null call.
+- 0.9.4: for a stepper that hands focus back from its buttons as it is taken down, and by record 29,
+  under which a toast attached inside a frame of the page's own origin hears F8 in the frame's
+  document and reads focus from the page down, as the dialog and the panels do.
+- 0.9.6: for a frame of the page's origin a control's element sits in, heard while the control is
+  held.
+- 0.9.14: for a kept part's hook, which decides a microtask after its ref cleanup whether its part
+  is going.

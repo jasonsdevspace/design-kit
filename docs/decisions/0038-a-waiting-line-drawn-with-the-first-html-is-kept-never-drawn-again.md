@@ -1,6 +1,6 @@
 # 38. A waiting line drawn with the first HTML is kept, never drawn again
 
-**Status:** accepted, for a status a page writes with `dk-waiting` in its first HTML
+**Status:** accepted
 
 ## Context
 
@@ -109,3 +109,7 @@ each with what follows if it fails:
   whole.
 - **Heard or read once while the page loads,** behind a slow script. Where a pairing does both, the
   reference narrows its promise to the pairings that pass.
+
+## Amendments
+
+- 0.9.12: accepted, for a status a page writes with `dk-waiting` in its first HTML.

@@ -1,12 +1,6 @@
 # 2. The kit's rules sit in dk layers, with a prefix and no weight
 
-**Status:** accepted, amended in 0.6.0 to hide a kit element a page marks `hidden` with
-`!important`, and to let a component follow its `:where()` with a number field's spin buttons or a
-dialog's `::backdrop`, and in 0.8.7 to let a value the kit works out for itself start with `--_dk-`,
-as record 16 has it, and in 0.9.0 to let a component reach a progress bar's track and fill,
-`::-webkit-progress-bar`, `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine
-names apart, and in 0.9.4 to let a busy button draw the dots that show it at work in its `::after`,
-and in 0.9.16 to name the two classes hidden on paper with `!important`
+**Status:** accepted, amended in 0.9.16
 
 ## Context
 
@@ -146,3 +140,13 @@ The paths are in `packages/design-kit`.
   that only holds `dk-` to the page.
 - `e2e/bands.spec.ts` prints a piece marked `dk-hidden-in-print` that a page's own rule outside a
   layer sets to `display: grid`, and finds it gone on paper and shown on screen.
+
+## Amendments
+
+- 0.6.0: to hide a kit element a page marks `hidden` with `!important`, and to let a component
+  follow its `:where()` with a number field's spin buttons or a dialog's `::backdrop`.
+- 0.8.7: to let a value the kit works out for itself start with `--_dk-`, as record 16 has it.
+- 0.9.0: to let a component reach a progress bar's track and fill, `::-webkit-progress-bar`,
+  `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine names apart.
+- 0.9.4: to let a busy button draw the dots that show it at work in its `::after`.
+- 0.9.16: to name the two classes hidden on paper with `!important`.

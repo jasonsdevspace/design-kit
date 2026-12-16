@@ -1,6 +1,6 @@
 # 50. A widget measures in rem, as its host page sets it
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

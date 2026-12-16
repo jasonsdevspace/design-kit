@@ -1,6 +1,6 @@
 # 44. A page's contents ship a link back
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

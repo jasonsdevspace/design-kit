@@ -1,6 +1,6 @@
 # 49. The tokens are set on a shadow root's host and on a widget's container
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

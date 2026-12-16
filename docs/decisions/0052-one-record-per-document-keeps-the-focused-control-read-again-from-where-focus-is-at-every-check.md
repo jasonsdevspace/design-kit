@@ -1,8 +1,6 @@
 # 52. One record per document keeps the focused control, read again from where focus is at every check
 
-**Status:** accepted in 0.9.16 for [#1350], amending records 48 and 22, with closed shadow roots
-read where a watched part sits or has sat and a stopped inner watch's control passed to the watch
-around it, the owner's calls of 2026-12-15
+**Status:** accepted
 
 ## Context
 
@@ -250,6 +248,12 @@ The paths are in `packages/design-kit`.
   same task as the stop moves nothing.
 - Every test of kept focus before 0.9.16 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
   `src/teardown.test.ts` holds the record unchanged.
+
+## Amendments
+
+- 0.9.16: accepted for [#1350], amending records 48 and 22, with closed shadow roots read where a
+  watched part sits or has sat and a stopped inner watch's control passed to the watch around it,
+  the owner's calls of 2026-12-15.
 
 [#1285]: https://github.com/jasonsdevspace/design-kit/issues/1285
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332

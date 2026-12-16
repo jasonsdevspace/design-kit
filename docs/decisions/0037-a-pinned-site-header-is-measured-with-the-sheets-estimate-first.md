@@ -1,6 +1,6 @@
 # 37. A pinned site header is measured, with the sheets' estimate first
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
