@@ -1804,6 +1804,39 @@ test.describe('a part React takes away with focus inside', () => {
         expect(await focusedList(page)).toEqual(['inner-fallback']);
     });
 
+    test("lands a hook's landing where its part is still on the page and focus is on the place the kit last landed, as a part's own landing does", async ({
+        page,
+    }) => {
+        await openScene(page, 'handedHidden');
+        await page.locator('#first-control').focus();
+        await page.evaluate(() => {
+            (window as unknown as Unmount).act['removeFirst']?.();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await page.evaluate(() => {
+            document.getElementById('inside')?.focus();
+            (window as unknown as Unmount).act['hide']?.();
+            document.getElementById('results-heading')?.focus();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#other-heading')).toBeFocused();
+    });
+
+    test("skips in a hook's landing a plain part around it whose watch the page stopped before focus lands", async ({
+        page,
+    }) => {
+        await openScene(page, 'stoppedAround');
+        await page.locator('#inside').focus();
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['unmount']?.();
+            act['stopAround']?.();
+        });
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['inside']);
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    });
+
     test("lands the hook's landing where a script moves focus off a kept control beside it and hides it in one task, and then takes away the control it focused", async ({
         page,
     }) => {
@@ -2496,6 +2529,63 @@ test.describe('a part that keeps focus in one record for its page', () => {
                 )
                 .toBe(true);
         });
+
+    test("lands on the part's target as a control in a closed root no part watches is removed and the root's host hidden in one task", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#filters').insertAdjacentHTML('beforeend', '<div id="unwatched-host"></div>');
+            const root = $('#unwatched-host').attachShadow({ mode: 'closed' });
+            root.innerHTML = '<button type="button" id="unwatched">Unwatched</button>';
+            keepFocus($('#filters'), 'filters-heading');
+            root.querySelector<HTMLElement>('#unwatched')?.focus();
+            Object.assign(window, {
+                removeUnwatched: () => root.querySelector('#unwatched')?.remove(),
+            });
+        });
+        await page.evaluate(() => {
+            (window as unknown as { removeUnwatched: () => void }).removeUnwatched();
+            (window as unknown as Kept).$('#unwatched-host').hidden = true;
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('moves nothing where the control that had focus last is lost in a part whose watch the page stops before focus lands, after a script moved focus there from a control removed in the same task', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#filters').insertAdjacentHTML(
+                'beforeend',
+                '<div id="o"><button type="button" id="o-place">O</button>' +
+                    '<div id="m"><button type="button" id="m-place">M</button>' +
+                    '<button type="button" id="m-control">M control</button>' +
+                    '<div id="i"><button type="button" id="i-place">I</button></div></div></div>'
+            );
+            const middle = new AbortController();
+            keepFocus($('#o'), 'o-place');
+            keepFocus($('#m'), 'm-place', { signal: middle.signal });
+            keepFocus($('#i'), 'i-place');
+            $('#i-place').focus();
+            Object.assign(window, { stopMiddle: () => middle.abort() });
+        });
+        await page.evaluate(() => {
+            const { $ } = window as unknown as Kept;
+            $('#i-place').remove();
+            $('#m-control').focus();
+        });
+        await page.evaluate(async () => {
+            const { $ } = window as unknown as Kept;
+            $('#m-control').remove();
+            await Promise.resolve();
+            (window as unknown as { stopMiddle: () => void }).stopMiddle();
+        });
+        await pastLanding(page);
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    });
 });
 
 test.describe('a part that keeps focus in one record for its page, while the window is away', () => {

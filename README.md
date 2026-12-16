@@ -319,8 +319,7 @@ script to 1 KB by `scripts/controls.test.ts`. [Record
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes holds the sheets and modules a page
 loads, and the README, the types and the tokens in the design tokens format, which a page never
-loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped, and each
-sheet without its comments.
+loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
@@ -466,7 +465,9 @@ The steps a maintainer takes around a release are in
 `npm run bench:package` records what the package weighs, and `npm run bench:pages` records how each
 page scores through the same audit `npm run lighthouse` runs, writing only when every page passes.
 `npm run bench:kept` measures what kept focus costs a page per key, the working tree against
-`origin/main`, so it is run on a change's branch. Each record sits in `docs/benchmarks` beside its
+`origin/main`, so it is run on a change's branch. A recording run measures every scene, on a branch
+with an open pull request, and the record names that pull request. With `KEPT_SCENES` set, it
+measures only the scenes named and writes nothing. Each record sits in `docs/benchmarks` beside its
 raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
 working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
 by hand, and no workflow writes them. To measure a change before it ships, run `npm run lighthouse`,

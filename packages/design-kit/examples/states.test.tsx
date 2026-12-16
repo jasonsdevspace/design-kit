@@ -215,14 +215,14 @@ describe('the states a page shows', () => {
         }
     });
 
-    it("draw the page numbers as the reference's current button writes them", () => {
+    it("draw the page numbers as the reference's row of page numbers writes them", () => {
         // The site pictures the reference's row of page numbers, so the two never drift apart.
         const state = CONTROLS.find(({ name }) => name === 'Buttons')?.states.find(
             ({ name }) => name === 'Page numbers, one the current page'
         );
         if (state === undefined) throw new Error('no state for the page numbers');
         expect(renderToStaticMarkup(state.draw(kit, asWritten, asWritten))).toBe(
-            renderToStaticMarkup(EXAMPLES.currentButton)
+            renderToStaticMarkup(EXAMPLES.pageNumbers)
         );
     });
 

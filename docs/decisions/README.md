@@ -184,6 +184,6 @@ costs, and the test behind it.
     function option.
 52. [One record per document keeps the focused control, read again from where focus is at every
     check](0052-one-record-per-document-keeps-the-focused-control-read-again-from-where-focus-is-at-every-check.md):
-    one record per document, read again from where focus is at every check, over a record and an
-    observer in each watch, a record written from the last event, and one `focusin` listener on the
-    document.
+    one record per document, read again from where focus is at every check, with one landing rule
+    every landing follows, over a record and an observer in each watch, a record written from the
+    last event, and one `focusin` listener on the document.

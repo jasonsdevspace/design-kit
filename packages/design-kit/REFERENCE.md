@@ -17,7 +17,7 @@ each piece live in both themes.
     - [Site header](#site-header)
         - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
-- [Buttons, fields and callouts](#buttons-fields-and-callouts)
+- [Controls](#controls)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
         - [A row of page numbers](#a-row-of-page-numbers)
@@ -507,7 +507,7 @@ A role set to one color draws that color in both themes.
 
 The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
 meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/docs/ACCESSIBILITY.md#how-it-is-checked)
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/docs/ACCESSIBILITY.md#how-it-is-checked)
 lists. A page that sets its own palette answers for its own pairings.
 
 ## Page chrome
@@ -1126,14 +1126,20 @@ chrome](#page-chrome) shows. In a [site's header](#site-header) the copy, its bu
 word that draws widest, stays beside the switch it sizes, once the switch shows, so the tools keep
 one width whatever word the switch's button names.
 
-## Buttons, fields and callouts
+<a id="buttons-fields-and-callouts"></a>
 
-`components.css` styles a button, a text field, a select, a set of choices and a callout by the
-markup below, each in every state on [the controls
-page](https://design-kit.dev/controls/). A control's state is the native or ARIA
-attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, never a class of
-the kit's. Every rule for these pieces adds no weight, so a state wins over the resting look by
-coming later in the sheet, and a page's own rule outside a layer wins over both, as [decision
+## Controls
+
+`components.css` styles each piece below by its markup: the buttons, fields, stepper and dialog a
+page asks with, the callouts and toast it answers with, and the pills, tabs, icons, eyebrows and
+breadcrumb that sit around them. The base sheet draws the disclosures, from `details` and `summary`
+alone. [The controls page](https://design-kit.dev/controls/) shows most of them in every state. A
+control's state is drawn from an attribute, never a class of the kit's. It is the native or ARIA
+attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, or a data
+attribute of the kit's where no such attribute says it, such as a busy button's `data-busy` or a
+toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight, so a state wins
+over the resting look by coming later in the sheet, and a page's own rule outside a layer wins over
+both, as [decision
 0006](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0006-a-control-state-is-an-attribute.md)
 explains.
 
@@ -5125,11 +5131,12 @@ body as it stops being drawn, and the watch lets it go, so nothing moves then or
 A page that hides one that way moves focus itself, with `moveFocus` as below.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
-before in the same task. A watched part around it keeps the control from the next task on, so a
-later loss lands on that part's places. So a page whose components stop their watches as they go, in
-a custom element's `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the
-removal, while focus is still inside. It tries its place and fallbacks, then the homes around that
-place, and does not walk the watched parts around. A React page uses `useKeptFocus`.
+before in the same task, or in an earlier task while focus has yet to land. A watched part around it
+keeps the control from the next task on, so a later loss lands on that part's places. So a page
+whose components stop their watches as they go, in a custom element's `disconnectedCallback` or a
+framework's unmount, asks `moveFocus` just before the removal, while focus is still inside. It tries
+its place and fallbacks, then the homes around that place, and does not walk the watched parts
+around. A React page uses `useKeptFocus`.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });

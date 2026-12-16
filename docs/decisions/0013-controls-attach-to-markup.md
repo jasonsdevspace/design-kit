@@ -1,6 +1,6 @@
 # 13. The kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.16
+**Status:** accepted, amended in 0.9.17
 
 ## Context
 
@@ -363,10 +363,11 @@ function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under
 `attachTable` alone at 2,602 under 3 KB and `attachForm` alone at 7,951 under 8.5 KB.
 
 The sheets' budget changed measure. The three sheets together, without their comments, held to
-13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment now counts.
-Each limit is the next quarter of a kilobyte above the sheet's size, with `components.css` one step
-higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at
-3,143 under 3.25 KB with 185 and `components.css` at 38,901 under 38.25 KB with 267.
+13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment counted, until
+the build took every comment out in 0.9.17. Each limit is the next quarter of a kilobyte above the
+sheet's size, with `components.css` one step higher so an edit has room: `tokens.css` at 7,069 bytes
+under 7 KB with 99 to spare, `base.css` at 3,143 under 3.25 KB with 185 and `components.css` at
+38,901 under 38.25 KB with 267.
 
 Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
 in it, and dropped the walk into frames of another origin, which took every function from 18,064
@@ -829,14 +830,44 @@ spare. It takes every function of the controls from 21,888 bytes to 22,028, with
 | `pageWindow` alone | none   | 229 bytes | 0.25 KiB |
 
 In 0.9.16, on Jason's calls of 2026-12-15 and 2026-12-16, three limits rose to the first step that
-holds each, for one kept-focus record per document ([#1350]), measured on its build against main's.
-That change takes `keepFocus` alone from 3,570 bytes to 3,858, past 3.75 KiB with the fix for a
-crash the long model runs found, so its limit rose to 4 KiB, with 238 to spare, `useKeptFocus` alone
-from 4,038 to 4,277, past 4 KiB, so its limit rose to 4.25 KiB, with 75 to spare, and the status
-hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,232, past 8 KiB, so
-that limit rose to 8.25 KiB, with 216 to spare. The three limits rose in a pull request of their own
-ahead of the change, so each pull request gives its own size before and after.
+holds each, ahead of one kept-focus record per document ([#1350]), which is held for the next batch
+and is not in 0.9.16. Measured on its build against main's, that change would take `keepFocus` alone
+from 3,570 bytes to 3,858, past 3.75 KiB with the fix for a crash the long model runs found, so its
+limit rose to 4 KiB, with 238 to spare, `useKeptFocus` alone from 4,038 to 4,277, past 4 KiB, so its
+limit rose to 4.25 KiB, with 75 to spare, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,232, past 8 KiB, so that limit rose to 8.25
+KiB, with 216 to spare. The three limits rose in a pull request of their own ahead of the change, so
+each pull request gives its own size before and after, and 0.9.16 ships them with the sizes 0.9.15
+gives, as the paragraph below has it.
 
+As released in 0.9.16, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.15` tag, a popover passed over as a piece out of sight ([#1359]) and `pageWindow`
+([#1381]) take every function of the controls from 21,884 bytes to 22,028, with 1,012 to spare, and
+the popover takes `attachTable` alone from 1,312 to 1,319, with 985. `pageWindow` alone is 229
+bytes, with 27. The popover, the class that hides a piece on paper ([#1378]) and the row of page
+numbers take `components.css` from 54,930 bytes to 55,904, with 160 to spare, and the popover takes
+`tokens.css` from 8,749 to 8,768, with 192. One kept-focus record per document ([#1350]) is held for
+the next batch and is not in 0.9.16, so `keepFocus` alone stays at 3,570 bytes, with 526 to spare,
+`useKeptFocus` alone at 4,038, with 314, and the status hooks with the focus pair, `useArrivalFocus`
+and `useKeptFocus` at 8,010, with 438. On Jason's call the three limits raised for it stay where
+they are until the size audit after this release ([#1380]), rather than falling back for one
+release. The status hooks with the focus pair are 4,451 bytes with 157 to spare, `useFocusAfterDraw`
+with `moveFocus` 2,769 with 303, `focusOnArrival` alone 3,959 with 393, `useArrivalFocus` alone
+4,334 with 274, `attachForm` alone 7,330 with 862, the presses imported bare from the
+`./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` alone 1,046 with 234, the status
+hooks alone 2,249 with 55 and `base.css` 3,810 with 30, as 0.9.15 released them.
+
+In 0.9.17 the build takes the comments out of the three sheets as it writes them into the package
+and changes nothing else, so a sheet is measured as it ships, without its comments ([#1406]). Until
+then a page that linked the sheets downloaded every comment, which no browser reads, and a comment
+that explains a fix could take a sheet past its limit. Measured by size-limit over a build at the
+`design-kit-v0.9.16` tag and over this change, `components.css` falls from 55,904 bytes to 17,535,
+`tokens.css` from 8,768 to 2,919 and `base.css` from 3,810 to 1,284. The limits are set again by the
+rule of 0.9.6, the next quarter of a kilobyte above each size with `components.css` one step higher:
+`components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
+with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
+
+[#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -898,18 +929,19 @@ ahead of the change, so each pull request gives its own size before and after.
 [#1355]: https://github.com/jasonsdevspace/design-kit/issues/1355
 [#1359]: https://github.com/jasonsdevspace/design-kit/issues/1359
 [#1378]: https://github.com/jasonsdevspace/design-kit/issues/1378
+[#1380]: https://github.com/jasonsdevspace/design-kit/issues/1380
 [#1381]: https://github.com/jasonsdevspace/design-kit/issues/1381
 
 ## The sheets beside other systems
 
 When the sheets' budget was raised to 11.5 KB, other systems' stylesheets were measured beside them
 on 2026-11-18, to judge whether the kit's weight still fits what it covers. Each file in the table
-was fetched from jsDelivr at the path named, minified by Lightning CSS 1.33.0 and gzipped at level
-9 by Node's zlib, with Web Awesome's sheet first bundled with the sheets it imports. The kit's three
+was fetched from jsDelivr at the path named, minified by Lightning CSS 1.33.0 and gzipped at level 9
+by Node's zlib, with Web Awesome's sheet first bundled with the sheets it imports. The kit's three
 sheets were joined in the order a page loads them, as a bundler sends them, and measured the same
-way. The budget measures them another way, stripping only comments and blank lines and gzipping at
-the default level, so the 9,579 bytes here and the 11,394 bytes of the 0.8.6 row are the same
-sheets measured two ways. Sent as three files and each measured alone, the kit's sheets come to
+way. The budget at the time measured them another way, stripping only comments and blank lines and
+gzipping at the default level, so the 9,579 bytes here and the 11,394 bytes of the 0.8.6 row are the
+same sheets measured two ways. Sent as three files and each measured alone, the kit's sheets come to
 10,201 bytes. The figures are a snapshot of the versions named, kept so the next raise starts from
 them, and a row is checked again by fetching its file.
 
@@ -969,7 +1001,9 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
-  and each sheet to their budgets, on the built package.
+  and each sheet to their budgets, on the built package. `smoke/sheets.test.ts` finds each sheet
+  the build writes equal to its source with only its comments and the blank lines they leave taken
+  out.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.
@@ -1063,5 +1097,8 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.15: for the limits of `keepFocus` alone, of `useKeptFocus` alone, of `components.css` and of
   the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`.
 - 0.9.16: for the limits of `components.css`, of `keepFocus` alone, of `useKeptFocus` alone and of
-  the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`, and the size entry of
-  `pageWindow` alone.
+  the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`, the last three raised
+  for a change held for the next batch and kept until the size audit after 0.9.16, and the size
+  entry of `pageWindow` alone, with the figures as 0.9.16 released them.
+- 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
+  it ships, without its comments, for [#1406].

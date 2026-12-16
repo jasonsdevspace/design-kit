@@ -1107,6 +1107,80 @@ const PendingBeside = () => {
     );
 };
 
+/** Watches the first part, whose target is the results heading outside every part. */
+const watchFirst = (element: HTMLDivElement | null) => {
+    if (element) keepFocus(element, 'results-heading');
+};
+
+/**
+ * A plain part whose loss lands on the results heading, and a hook's part React hides with
+ * `Activity`, so the hook's landing finds focus on the place the kit last landed.
+ */
+const HandedHidden = () => {
+    const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+    const [first, setFirst] = useState(true);
+    acts({
+        removeFirst: () => {
+            setFirst(false);
+        },
+        hide: () => {
+            setMode('hidden');
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <div id="first" ref={watchFirst}>
+                {first ? (
+                    <button type="button" id="first-control">
+                        First
+                    </button>
+                ) : null}
+            </div>
+            <Activity mode={mode}>
+                <section id="activity">
+                    <Part fallbacks={['other-heading']} />
+                </section>
+            </Activity>
+        </main>
+    );
+};
+
+const stoppedSignal = new AbortController();
+
+/** Watches the plain part around a hook's part, with a signal the scene stops. */
+const watchStopped = (element: HTMLDivElement | null) => {
+    if (element)
+        keepFocus(element, 'plain-target', {
+            fallbacks: ['results-heading'],
+            signal: stoppedSignal.signal,
+        });
+};
+
+/** A hook's part inside a plain part whose watch the page stops before the hook's landing. */
+const StoppedAround = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    page.act['stopAround'] = () => {
+        stoppedSignal.abort();
+    };
+    return (
+        <main>
+            <Headings />
+            <div id="plain" ref={watchStopped}>
+                <h2 id="plain-target" tabIndex={-1}>
+                    Plain
+                </h2>
+                {shown ? <Part fallbacks={['missing']} /> : null}
+            </div>
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1131,6 +1205,8 @@ const SCENES: Record<string, () => ReactNode> = {
     scripted: Scripted,
     closedPlain: ClosedPlain,
     pendingBeside: PendingBeside,
+    handedHidden: HandedHidden,
+    stoppedAround: StoppedAround,
 };
 
 const Scene = SCENES[page.scene] ?? Single;
