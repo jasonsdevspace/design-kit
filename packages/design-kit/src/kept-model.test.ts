@@ -1353,6 +1353,20 @@ describe('kept focus with focus inside a closed root it cannot read', () => {
     );
 });
 
+describe('kept focus after a watch around the kept part was stopped', () => {
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        "moves nothing once the closed root's host is made inert after the outer watch was stopped, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('shadow-control', 'key'),
+                stopWatch('outer', 'function'),
+                attribute('closed-host', 'inert', true),
+                settle,
+                focusedOn(),
+            ])
+    );
+});
+
 describe('kept focus on a change while the window is away', () => {
     it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
         runSteps(CHROMIUM, [

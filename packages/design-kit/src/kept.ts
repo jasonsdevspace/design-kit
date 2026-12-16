@@ -330,6 +330,30 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
 };
 
 /**
+ * Lands from the part at the index given in the context's chain outward, with the homes of each
+ * root whose part sees its own node lost. Nothing lands for an index that names no part.
+ */
+const landOut = (doc: Document, from: Context, start: number) => {
+    if (start < 0) return;
+    const chain = from.chain.slice(start);
+    const by = chain[0]![0].part;
+    landFrom(
+        {
+            ...from,
+            chain,
+            // The root of the innermost part that sees each lost node, so an outer part that sees
+            // only the same node as the part inside it adds no homes of its own.
+            roots: chain
+                .filter(([, , lost], index) => lost !== chain[index - 1]?.[2] && !holdsFocus(lost))
+                .map(([, root]) => root),
+        },
+        askedNow(doc.body),
+        gateOf(by, doc),
+        by
+    );
+};
+
+/**
  * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
  * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost
  * part whose node it sees focused can no longer hold focus. Where none is, or that node is on the
@@ -371,21 +395,12 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
     const [[{ part }, , seen]] = context.chain as [Link];
     const from = part.isConnected ? contextOf(lineOf(part, seen)[1]) : context;
     check(doc, null);
-    const chain = from.chain.slice(at);
-    const by = chain[0]![0].part;
-    landFrom(
-        {
-            ...from,
-            chain,
-            // The root of the innermost part that sees each lost node, so an outer part that sees
-            // only the same node as the part inside it adds no homes of its own.
-            roots: chain
-                .filter(([, , lost], index) => lost !== chain[index - 1]?.[2] && !holdsFocus(lost))
-                .map(([, root]) => root),
-        },
-        askedNow(doc.body),
-        gateOf(by, doc),
-        by
+    // From the part that lost it, found by its watch, so a watch stopped since the last read is
+    // left out and one stopped in the part that lost it moves nothing.
+    landOut(
+        doc,
+        from,
+        from.chain.findIndex(([entry]) => entry === context.chain[at]![0])
     );
 };
 
