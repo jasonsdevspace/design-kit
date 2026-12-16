@@ -17,7 +17,7 @@ each piece live in both themes.
     - [Site header](#site-header)
         - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
-- [Buttons, fields and callouts](#buttons-fields-and-callouts)
+- [Controls](#controls)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
         - [A row of page numbers](#a-row-of-page-numbers)
@@ -1126,14 +1126,20 @@ chrome](#page-chrome) shows. In a [site's header](#site-header) the copy, its bu
 word that draws widest, stays beside the switch it sizes, once the switch shows, so the tools keep
 one width whatever word the switch's button names.
 
-## Buttons, fields and callouts
+<a id="buttons-fields-and-callouts"></a>
 
-`components.css` styles a button, a text field, a select, a set of choices and a callout by the
-markup below, each in every state on [the controls
-page](https://design-kit.dev/controls/). A control's state is the native or ARIA
-attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, never a class of
-the kit's. Every rule for these pieces adds no weight, so a state wins over the resting look by
-coming later in the sheet, and a page's own rule outside a layer wins over both, as [decision
+## Controls
+
+`components.css` styles each piece below by its markup: the buttons, fields, stepper and dialog a
+page asks with, the callouts and toast it answers with, and the pills, tabs, icons, eyebrows and
+breadcrumb that sit around them. The base sheet draws the disclosures, from `details` and `summary`
+alone. [The controls page](https://design-kit.dev/controls/) shows most of them in every state. A
+control's state is drawn from an attribute, never a class of the kit's. It is the native or ARIA
+attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, or a data
+attribute of the kit's where no such attribute says it, such as a busy button's `data-busy` or a
+toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight, so a state wins
+over the resting look by coming later in the sheet, and a page's own rule outside a layer wins over
+both, as [decision
 0006](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0006-a-control-state-is-an-attribute.md)
 explains.
 
