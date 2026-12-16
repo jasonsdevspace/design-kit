@@ -7,6 +7,70 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.16
+
+A row of page numbers written from the new `pageWindow` stays within three lines on a phone at twice
+the text size, up to 9,999 pages. `pageWindow` gives the numbers the row shows, so a page writes the
+row where it writes its HTML. A popover written after a page's last section no longer takes the
+page's end room, and an open popover stands where the browser places it. A page can hide a piece on
+paper with `dk-hidden-in-print`, and the page prints with the room it has without that piece. The
+reference writes its row of page numbers as links, gives React components and the pieces of an app's
+screen sections of their own, names its controls section Controls as the site does, and moves each
+prop table and three of its sections beside the text they serve. The package README gives the
+install line once and moves Foundations up beside What is in it. No public token is added or renamed
+since 0.9.15. The public API adds `pageWindow` with its `PageGap` type, and the `dk-page-numbers`,
+`dk-page-gap` and `dk-hidden-in-print` classes. The theme script is unchanged since 0.9.15, so
+`themeScriptHash` is the same. size-limit holds the budgets 0.9.15 held but for four entries, whose
+limits rise as record 13 gives, and adds one, for `pageWindow` alone.
+
+- **Sheets.** A popover is a piece out of sight, open or closed, as a dialog is, so a content page
+  or a band ends on its room under the last section before a popover. No step of the flow lands on a
+  popover, so the browser centers it or places it by its anchor, and one taller than the screen
+  scrolls inside from the screen's top. `dk-hidden-in-print` hides a piece when printed, and on
+  paper the section step and a content page's, an explainer's or a footer page's end room pass over
+  it as they pass over a piece out of sight on screen. `dk-page-numbers` draws a row of page numbers
+  whose numbers keep one width per digit, and `dk-page-gap` draws a gap between them as an ellipsis
+  a screen reader passes over, reading the words written in it.
+- **Controls.** `pageWindow(current, total)` gives the page numbers a row shows, the first, the last
+  and the pages around the current one, with each run of pages left out, so a page writes the row
+  from it where it writes its HTML.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.15` tag and over this release,
+  gives every function of the controls at 22,028 bytes, up from 21,884, and `attachTable` alone at
+  1,319, up from 1,312. `pageWindow` alone, a new entry, is within 0.25 KB, at 229 bytes.
+  `tokens.css` is at 8,768 bytes, up from 8,749, and `components.css` at 55,904, up from 54,930.
+  Every other figure is the one 0.9.15 gives. Since 0.9.15 the limit of `components.css` rose from
+  53.75 KB to 54.75 KB, once for this release's three sheet changes. The limit of `keepFocus` alone
+  rose from 3.5 KB to 4 KB, of `useKeptFocus` alone from 4 KB to 4.25 KB, and of the store page's
+  set, the status hooks with `useFocusAfterDraw`, `moveFocus`, `useArrivalFocus` and `useKeptFocus`,
+  from 8 KB to 8.25 KB, ahead of a change to `keepFocus` that is held for a later release. This
+  release does not ship that change, so those three stay at the sizes 0.9.15 gives, 3,570, 4,038 and
+  8,010 bytes, with 526, 314 and 438 to spare, and their limits stay as they are until a size audit
+  after this release. Each is as record 13 gives.
+- **Docs.** The reference names a popover among the pieces out of sight, and a popover a page draws
+  in place inside a content page as a support limit. It names `dk-hidden-in-print` with what the kit
+  already leaves off paper, and shows a row of page numbers written from `pageWindow`, with the
+  words for a gap and the nav's name. The example under A button for the current page is a `nav`
+  named Article pages holding a link drawn as a button for each page, `/articles/`, `/articles/2/`
+  and `/articles/3/`, with the open page's link marked `aria-current="page"` and its number written
+  with no `dk-button-label`, as the reference's other links drawn as buttons are. The text says the
+  open page's number stays a link, and that `Button` writes the same attribute with `current` for a
+  row a page's own script pages in place. Taking a control down sits just before the exports, Layers
+  and palettes just after The sheets, and the paragraph on the presses `focusOnArrival` hears under
+  Focus on arrival, which the `./arrival-presses` entry now links. A part of the page that is
+  loading links Keeping a part's room. React components sits just before Taking a control down and
+  holds the rule on a prop given `undefined` and how a hook attaches its control. The `Button`,
+  field, `ChoiceField`, `CheckboxField` and `Callout` props sit under Buttons, Fields, Choice
+  fields, A checkbox field and Callouts, and the Checkout example the package README already shows
+  is gone. App frame, Tab bar, Button grid and Rows sit under App pieces, and Stepper, Dialog and
+  Toast under Controls, each a level deeper, and every link to them lands where it did. The Controls
+  section's opening names the kinds of control it holds, says the base sheet draws the disclosures,
+  and says a state is drawn from a native, ARIA or data attribute, never a class of the kit's. A
+  link to `#buttons-fields-and-callouts` still lands on it. The package README's install line stays
+  in the opening and Setup no longer repeats it, and Foundations sits right after What is in it,
+  before What it exports, with the Contents line in the same order. The package README's links
+  pinned to a tag, and the reference's own link to the accessibility statement, point at the
+  `design-kit-v0.9.16` tag. Record 13 gives the figures as 0.9.16 released them.
+
 ## 0.9.15
 
 A part `keepFocus` watches that a page takes away with focus inside moves focus to the first place
