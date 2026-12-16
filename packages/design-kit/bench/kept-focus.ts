@@ -80,8 +80,9 @@ const ORDER = Object.keys(SCENES) as Scene[];
 /**
  * The scenes this run measures, all of them unless `KEPT_SCENES` names some, as `A2,D2,Tab`. The
  * record keeps the other scenes as the record before it gave them, each with the commit it was
- * measured at and the pull request that commit went into, and `KEPT_WHY` says why only these
- * were rerun, as `the change adds a read to the focusout microtask`.
+ * measured at and the pull request that commit went into. The paragraph that says which run each
+ * scene comes from is written by hand, so a run that keeps scenes keeps that paragraph as the record
+ * before it gave it and says to update it, and a run of every scene leaves it out.
  */
 const CHOSEN: readonly Scene[] = (() => {
     const named = process.env['KEPT_SCENES']?.split(',').map((name) => name.trim());
@@ -352,20 +353,21 @@ const measure = async (
 };
 
 /**
- * The pull request of the branch this run is on, from `gh`, or none where the branch has none yet
- * or `gh` cannot say.
+ * The pull request of the branch this run is on, from `gh`, null where `gh` finds the branch has
+ * none yet, and undefined where `gh` cannot say.
  */
-const pullRequestOf = (): number | null => {
+const pullRequestOf = (): number | null | undefined => {
     try {
         const number = Number(
             execFileSync('gh', ['pr', 'view', '--json', 'number', '--jq', '.number'], {
                 encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'ignore'],
+                stdio: ['ignore', 'pipe', 'pipe'],
             }).trim()
         );
-        return Number.isInteger(number) && number > 0 ? number : null;
-    } catch {
-        return null;
+        return Number.isInteger(number) && number > 0 ? number : undefined;
+    } catch (error) {
+        const said = (error as { stderr?: string | Buffer }).stderr?.toString() ?? '';
+        return said.includes('no pull requests found') ? null : undefined;
     }
 };
 
@@ -406,14 +408,15 @@ const main = async () => {
         };
         const browser = await chromium.launch();
         try {
-            const random = seeded(SEED);
-            const runs = await measure(browser, scripts, random);
             const chrome = browser.version();
-            // The record says every run it combines ran in the same Chromium on the same machine.
+            // Every run a record combines ran in the same Chromium on the same machine, so a
+            // mismatch stops the run before it measures anything.
             if (earlier && (earlier.chromium !== chrome || earlier.recorded.machine !== at.machine))
                 throw new Error(
                     `the kept scenes ran in Chromium ${earlier.chromium} on ${earlier.recorded.machine}, so rerun every scene`
                 );
+            const random = seeded(SEED);
+            const runs = await measure(browser, scripts, random);
             const differences = (scene: Scene) =>
                 runs[scene].change.map(
                     (change, pair) => change.kit - (runs[scene].main[pair]?.kit ?? NaN)
@@ -441,7 +444,8 @@ const main = async () => {
                     name: SCENES[scene].name,
                     commit: at.commit,
                     against,
-                    pullRequest,
+                    // Left out where `gh` cannot say, so the record does not claim there is none.
+                    ...(pullRequest === undefined ? {} : { pullRequest }),
                     ...adjusted,
                     raw: summary(raw),
                     // The cost with the style and layout the kit's calls force taken out, which a
@@ -473,31 +477,22 @@ const main = async () => {
                       .map((one) => ({
                           ...one,
                           against: one.against ?? earlier.against,
-                          pullRequest: one.pullRequest ?? null,
                       }))
                 : [];
             const scenes = [...measured, ...kept].sort(
                 (a, b) => ORDER.indexOf(a.scene as Scene) - ORDER.indexOf(b.scene as Scene)
             );
-            const why = process.env['KEPT_WHY'];
             const record: KeptRecord = {
                 recorded: at,
                 chromium: chrome,
                 against,
-                ...(kept.length > 0 && why ? { why } : {}),
-                ...(kept.length > 0
-                    ? {
-                          commits: [
-                              ...new Set([
-                                  at.commit,
-                                  ...(earlier?.commits ?? []),
-                                  ...kept.map((one) => one.commit),
-                              ]),
-                          ].filter((one) => scenes.some((scene) => scene.commit === one)),
-                      }
-                    : {}),
+                ...(kept.length > 0 && earlier?.combined ? { combined: earlier.combined } : {}),
                 scenes,
             };
+            if (kept.length > 0)
+                console.warn(
+                    'The runs paragraph, `combined` in kept-focus.json, is kept as the record before this one gave it. Update it by hand to name this run.'
+                );
             const markdown = keptFocusMarkdown(record);
             const { scenes: all, ...about } = record;
             const json = `${JSON.stringify(

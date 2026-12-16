@@ -466,11 +466,14 @@ The steps a maintainer takes around a release are in
 `npm run bench:package` records what the package weighs, and `npm run bench:pages` records how each
 page scores through the same audit `npm run lighthouse` runs, writing only when every page passes.
 `npm run bench:kept` measures what kept focus costs a page per key, the working tree against
-`origin/main`, so it is run on a change's branch. Each record sits in `docs/benchmarks` beside its
-raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
-working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
-by hand, and no workflow writes them. To measure a change before it ships, run `npm run lighthouse`,
-which audits the same pages and writes no record.
+`origin/main`, so it is run on a change's branch. A run of only the scenes `KEPT_SCENES` names keeps
+the others from the record before it, along with its paragraph on which run each scene comes from.
+That paragraph is written by hand, as `combined` in `kept-focus.json`, and is updated by hand to
+name the new run. Each record sits in `docs/benchmarks` beside its raw results, with the date,
+commit, machine and Node it ran on, and a recording run refuses a working tree with uncommitted
+changes, so the commit it names is the code it measured. Each is run by hand, and no workflow writes
+them. To measure a change before it ships, run `npm run lighthouse`, which audits the same pages and
+writes no record.
 
 ```bash
 npm run bench:package

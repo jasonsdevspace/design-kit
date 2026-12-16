@@ -34,30 +34,25 @@ describe('the kept focus record', () => {
         );
     });
 
-    it('says a branch with no pull request yet has none', () => {
+    it('says a branch with no pull request yet has none, and leaves a scene that does not say empty', () => {
         const page = keptFocusMarkdown({
             ...record,
             scenes: record.scenes.map((scene) =>
-                scene.commit === record.recorded.commit ? { ...scene, pullRequest: null } : scene
+                scene.scene === 'Tab'
+                    ? { ...scene, pullRequest: null }
+                    : scene.scene === 'A2'
+                      ? (({ pullRequest: _pullRequest, ...rest }) => rest)(scene)
+                      : scene
             ),
         });
-        expect(page).toContain(
-            'Only Tab was rerun, at `1d342495` on a branch with no pull request yet,'
-        );
         expect(page).toMatch(/\| `1d342495` \| None yet \|/);
+        expect(page).toMatch(/\| `04c87d9e` \| {2}\|/);
     });
 
-    it('combines no runs where every scene ran at the commit recorded', () => {
-        const { why: _why, commits: _commits, ...rest } = record;
-        const page = keptFocusMarkdown({
-            ...rest,
-            scenes: record.scenes.map((scene) => ({
-                ...scene,
-                commit: record.recorded.commit,
-                against: record.against,
-                pullRequest: 1346,
-            })),
-        });
+    it('writes the runs paragraph as the record holds it, and none where it holds none', () => {
+        expect(keptFocusMarkdown(record)).toContain(`\n\n${record.combined ?? ''}\n\n`);
+        const { combined: _combined, ...rest } = record;
+        const page = keptFocusMarkdown(rest);
         expect(page).not.toContain('This record combines');
         expect(page).toContain(
             'Measured in Chromium 159.0.8154.6, against `origin/main` at `cfd46afb`.'

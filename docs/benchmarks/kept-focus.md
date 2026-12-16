@@ -14,7 +14,7 @@ This record combines three runs. Each scene's row names the commit it ran at and
 | ---------- | ---------- | ---------------------- | -------- |
 | 2026-12-15 | `1d342495` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured in Chromium 159.0.8154.6, the Tab scene against `origin/main` at `cfd46afb` and the others against `7e78b039`.
+Measured in Chromium 159.0.8154.6.
 
 | Scene                                                                | Commit     | Pull request                                                    | Deliveries per key, main | Deliveries per key, change | Cost per key | Interquartile range    | 90 percent interval    | Raw difference | Raw 90 percent interval | Without forced style, 90 percent interval |
 | -------------------------------------------------------------------- | ---------- | --------------------------------------------------------------- | ------------------------ | -------------------------- | ------------ | ---------------------- | ---------------------- | -------------- | ----------------------- | ----------------------------------------- |
