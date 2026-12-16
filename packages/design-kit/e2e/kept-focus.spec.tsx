@@ -1813,6 +1813,17 @@ test.describe('a part React takes away with focus inside', () => {
         await expect.poll(() => deepFocus(page)).toBe('results-heading in the root');
     });
 
+    test("lands once on the hook part's fallback as it unmounts with focus in a part inside a closed root in it", async ({
+        page,
+    }) => {
+        await openScene(page, 'closedPlain');
+        await act(page, 'focusInner');
+        await act(page, 'unmount');
+        await expect(page.locator('#after-heading')).toBeFocused();
+        await pastLanding(page);
+        await expect(page.locator('#after-heading')).toBeFocused();
+    });
+
     test("lands on the page's element found outward from the root as the root's own goes with the part", async ({
         page,
     }) => {
@@ -2390,6 +2401,48 @@ test.describe('a part that keeps focus in one record for its page', () => {
             await pastLanding(page);
             expect(await focusedId(page)).toBe(moved ? 'outside' : 'results-heading');
         });
+
+    test("goes to the page's new main content as a route change replaces the main content around a closed root holding the watched part", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#filters').insertAdjacentHTML('beforeend', '<div id="route-host"></div>');
+            const root = $('#route-host').attachShadow({ mode: 'closed' });
+            root.innerHTML =
+                '<div id="route-part"><button type="button" id="routed">Routed</button></div>';
+            keepFocus($('#filters'), 'missing');
+            keepFocus(root.querySelector('#route-part') as Element, 'missing');
+            root.querySelector<HTMLElement>('#routed')?.focus();
+        });
+        await page.evaluate(() => {
+            const fresh = document.createElement('main');
+            fresh.id = 'fresh-main';
+            fresh.tabIndex = -1;
+            fresh.innerHTML = '<h1>Next page</h1>';
+            (window as unknown as Kept).$('#main').replaceWith(fresh);
+        });
+        await expect(page.locator('#fresh-main')).toBeFocused();
+    });
+
+    test("goes to the page's new main content as a route change replaces the main content around a part", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'missing');
+            $('#blue').focus();
+        });
+        await page.evaluate(() => {
+            const fresh = document.createElement('main');
+            fresh.id = 'fresh-main';
+            fresh.tabIndex = -1;
+            (window as unknown as Kept).$('#main').replaceWith(fresh);
+        });
+        await expect(page.locator('#fresh-main')).toBeFocused();
+    });
 });
 
 test.describe('a part that keeps focus in one record for its page, while the window is away', () => {

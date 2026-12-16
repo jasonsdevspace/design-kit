@@ -1021,6 +1021,46 @@ const Scripted = () => {
     );
 };
 
+/** A hook part holding a closed root with a part `keepFocus` watches inside it. */
+const ClosedPart = () => {
+    const kept = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['after-heading'] });
+    return (
+        <div id="part" ref={kept}>
+            <div
+                id="closed-host"
+                ref={(element) => {
+                    if (!element || element.dataset['made']) return;
+                    element.dataset['made'] = 'yes';
+                    const root = element.attachShadow({ mode: 'closed' });
+                    root.innerHTML =
+                        '<div id="inner-part"><button type="button" id="inner">Inner</button></div>';
+                    keepFocus(root.querySelector('#inner-part') as Element, 'missing');
+                    page.act['focusInner'] = () => {
+                        root.querySelector<HTMLElement>('#inner')?.focus();
+                    };
+                }}
+            />
+        </div>
+    );
+};
+
+const ClosedPlain = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <h2 id="after-heading" tabIndex={-1}>
+                After
+            </h2>
+            {shown ? <ClosedPart /> : null}
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1043,6 +1083,7 @@ const SCENES: Record<string, () => ReactNode> = {
     ordered: Ordered,
     plainAround: PlainAround,
     scripted: Scripted,
+    closedPlain: ClosedPlain,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

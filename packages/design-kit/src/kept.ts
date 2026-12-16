@@ -92,18 +92,19 @@ let slot: Landing | undefined;
 let standing: { readonly end: AbortController; readonly by?: Element | undefined } | undefined;
 
 /** A watched part on a line, with its root and the node it sees focused there. */
-type Link = readonly [Entry, Node, Element];
+type Link = readonly [Entry, Document | ShadowRoot, Element];
 
 /**
  * Where a landing walks: the document and the innermost part's root, the chain of watched parts
  * from the control out, the roots whose homes count, and what gives the homes, read again while the
- * innermost part is on the page and else as they were read while it was.
+ * innermost part is on the page, and else as they were read while it was, with the main content of
+ * each root the landing names read as it lands.
  */
 type Context = {
     readonly doc: Document;
     readonly root: Document | ShadowRoot;
-    readonly roots: readonly Node[];
-    readonly homes: () => readonly Element[];
+    readonly roots: readonly (Document | ShadowRoot)[];
+    readonly homes: (roots: readonly (Document | ShadowRoot)[]) => readonly Element[];
     readonly chain: readonly Link[];
 };
 
@@ -168,19 +169,23 @@ const contextOf = (chain: readonly Link[]): Context => {
     const root = rootOf(part);
     const read = homeOf(part);
     const kept = read();
-    // Every home but the root's main content is on the line the observer watches or a child of a
+    // Every home but a root's main content is on the line the observer watches or a child of a
     // node on it, so a change to one brings a look that reads the list again. A main content drawn
-    // afresh off that line is read from the root as the landing runs.
-    const left = (): readonly Element[] => {
-        const main = root.querySelector('main');
-        return main && !kept.includes(main) ? [...kept, main] : kept;
+    // afresh off that line is read from each root the landing names as it runs.
+    const left = (roots: readonly (Document | ShadowRoot)[]): readonly Element[] => {
+        const homes = [...kept];
+        for (const each of roots) {
+            const main = each.querySelector('main');
+            if (main && !homes.includes(main)) homes.push(main);
+        }
+        return homes;
     };
     return {
         doc: part.ownerDocument,
         root,
         roots: [root],
         chain,
-        homes: () => (part.isConnected ? read() : left()),
+        homes: (roots) => (part.isConnected ? read() : left(roots)),
     };
 };
 
@@ -322,7 +327,7 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                         still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
                     for (const place of [target, ...fallbacks]) places.push(placeOf(place, at));
                 }
-                const named = () => homes().filter((home) => roots.includes(rootOf(home)));
+                const named = () => homes(roots).filter((home) => roots.includes(rootOf(home)));
                 if (!focusWalk([...places, named], still)) return;
                 for (const [dialog] of restored) restoring.delete(dialog);
                 const place = seenNow(doc, root);
@@ -526,8 +531,8 @@ export const keepFocus = (
  * watched part around that control, with its homes, or where focus is on the blank body and the
  * landing on its way came from inside the part, that landing's chain and moment. A microtask later
  * the part is going only where the hook has not attached it again and it is no longer drawn, and
- * then the parts from the innermost out to this one let their control go and a landing starts,
- * which lands only on a blank body.
+ * then the record lets its control go where its chain holds this part, and a landing starts, which
+ * lands only on a blank body.
  */
 export const letGo = (part: Element, again: () => boolean): void => {
     const doc = part.ownerDocument;
@@ -537,18 +542,19 @@ export const letGo = (part: Element, again: () => boolean): void => {
     // which becomes the hook's, so a later stop of an inner part's watch leaves it, even where the
     // page took that part away already. This adoption is the one hand-over between watches.
     const chain = control ? lineOf(control)[1] : slot?.context.chain;
-    const at = chain?.findIndex(([entry]) => entry === own) ?? -1;
-    if (at < 0) return;
-    const inner = chain!.slice(0, at + 1);
-    const context = control ? contextOf(chain!) : slot!.context;
+    if (!chain?.some(([entry]) => entry === own)) return;
+    const context = control ? contextOf(chain) : slot!.context;
     const asked = control ? askedNow(doc.body) : slot!.asked;
     queueMicrotask(() => {
         // A part whose own display is `contents` draws no box, so it is read through what draws it.
         const drawn =
             viewOf(doc)?.getComputedStyle(part).display === 'contents' ? outFrom(part) : part;
         if (again() || (drawn && isDrawn(drawn))) return;
-        const first = held.get(doc)?.context?.chain[0]![0];
-        if (inner.some(([entry]) => entry === first)) check(doc, null);
+        // The record reads focus through the closed roots the kit holds, where this hook's read
+        // stops at a closed root's host, so the record is matched by this part and not by its
+        // innermost one. Else a part in a closed root inside this one keeps its control, and its
+        // loss starts a second landing after this one.
+        if (held.get(doc)?.context?.chain.some(([entry]) => entry === own)) check(doc, null);
         landFrom(context, asked, (at) => live(at) && !seenNow(doc) && []);
     });
 };

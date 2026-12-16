@@ -89,7 +89,8 @@ Option D, in `src/kept.ts`.
   watch started around a part that holds focus joins the chain though the line is the same. The look
   gives focus as it read it, where nothing was lost. A keeper's teardown gives the kept control a
   microtask after the stop, kept only where it is on the page, can hold focus and has it. `letGo`
-  gives nothing, where the record's innermost part is the hook's part or inside it.
+  gives nothing, where the record's chain holds the hook's part, which it does for a control in a
+  closed root inside the part too, though the hook reads focus there as the root's host.
 - **The look reads focus before any style,** so no engine has yet moved focus off a control made
   hidden, inert or disabled, as Firefox and WebKit do at the next frame. Before it looks for the
   loss, it drops from the chain each watch stopped since the record was read, so no loss is read in
@@ -156,7 +157,10 @@ Option D, in `src/kept.ts`.
   own root's homes, the page's main content among them. A control in a closed root beside the part
   in it, removed, lets the watch go with nothing moved, so a later removal of the outer part moves
   nothing. A closed root's host made inert with focus beside the part in it lands on the outer
-  part's places, whether or not that part was watched again. A stopped inner watch's control passes
+  part's places, whether or not that part was watched again. A plain part in a closed root inside a
+  hook's part, with focus inside as the hook's part unmounts, moves focus once, and a route change
+  that replaces the main content around a closed root and a watched part outside it lands on the
+  new main content. A stopped inner watch's control passes
   to the watch around it, in open roots as in closed ones. A watch attached while the window is
   away, or given its control by `moveBefore` then, reads focus again as the window comes back. A
   stopped watch's stand-in ends.
@@ -221,8 +225,10 @@ The paths are in `packages/design-kit`.
   then the outer part moves nothing, the root's host made inert with focus beside the part lands on
   the outer part's target, also after that part was watched again, and a visitor's key on the place
   a stopped watch's landing stood in on keeps focus there, beside a loss under a second after the
-  landing that moves focus on. A control removed, hidden, made inert or disabled, with another part
-  watched in the same task, lands on its own part's target. A page's `focusin` handler between two
+  landing that moves focus on. A route change that replaces the main content lands on the new one,
+  around a watched part and around a closed root holding one with a watched part outside it. A
+  control removed, hidden, made inert or disabled, with another part watched in the same task, lands
+  on its own part's target. A page's `focusin` handler between two
   parts that moves focus on, with the first control removed in the same task, moves nothing, beside
   a handler that moves nothing, where the removal lands on the inner part's target. Under Chromium's
   real window blur, a watch attached around a focused control while the window is away, or given it

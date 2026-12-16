@@ -209,7 +209,7 @@ export const useKeptFocus: <Part extends HTMLElement>(
   body, from places read while the part was on the page. A landing started as a hook's part goes
   reads its chain at the ref cleanup, and its homes as they are when it lands where the part is
   still on the page, as an `Activity` keeps it, and else as the ref cleanup read them, with the
-  root's main content read as it lands.
+  main content of each root the landing names read as it lands.
 - **A control focus left while it stayed on the page counts for nothing.** A microtask after
   `focusout` the record reads where focus is, from the kept control while it is on the page, through
   each closed root around it, and follows it, so a control hidden by a class or a style lets the
@@ -258,8 +258,10 @@ export const useKeptFocus: <Part extends HTMLElement>(
   React drew a thousand rows, as the kept focus benchmark records, on every change of a child near
   the control.
 - **A home off the line is read as the landing runs.** A landing from a part that has gone walks
-  the homes read at the last look, then the main content of the part's root, read from that root as
-  it lands. Every other home is on the line or a child of a node on it, so a change to one brings a
+  the homes read at the last look, then the main content of each root the landing names, read from
+  that root as it lands. So where a route change replaces the main content around a closed root
+  holding the part, and a watched part outside the root goes with it, focus lands on the new main
+  content. Every other home is on the line or a child of a node on it, so a change to one brings a
   look that reads the list again.
 - **One look starts one landing.** Only the innermost keeper's observer is connected, so a change is
   delivered once, and the look starts a landing from the innermost part whose node it sees lost,
@@ -447,8 +449,9 @@ The paths are in `packages/design-kit`.
   whose outer watch stopped before the page removed an element around it passes over the outer
   part's target. A watched part in a closed shadow root inside another lands once on the inner
   part's places, in either order of attach. Since 0.9.16, an outer part that goes with a watched
-  part in a closed root inside it lands on the page's main content, the root's host made inert with
-  focus beside that part lands on the outer part's target, also after the part was watched again,
+  part in a closed root inside it lands on the page's main content, and on the new one where a route
+  change replaces the main content around both, the root's host made inert with focus beside that
+  part lands on the outer part's target, also after the part was watched again,
   and a visitor's key on the place a stopped watch's landing stood in on keeps focus there. An inner
   watch stopped by its function or by its signal with focus inside passes the control to the outer
   part's watch, so a control removed or hidden a task after the stop lands on the outer part's
@@ -518,9 +521,10 @@ The paths are in `packages/design-kit`.
   by a class, and a wrapper made `hidden` or `inert` with focus inside lands once through the
   watch's observer, as with a plain part. A count of the listeners a watch adds holds that a target
   changed since attaches nothing again. A plain part inside a hook's part lands on the plain part's
-  fallback as the hook's part unmounts with focus inside, a hook part a script takes away lands, and
-  lands once where React unmounts it before the landing, and a hook part unmounting with the
-  observer's delivery before or after the hook's microtasks, each order recorded, lands once.
+  fallback as the hook's part unmounts with focus inside, and from a closed root inside the hook's
+  part lands once on the hook part's fallback. A hook part a script takes away lands, and lands once
+  where React unmounts it before the landing, and a hook part unmounting with the observer's
+  delivery before or after the hook's microtasks, each order recorded, lands once.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside
   lands and holds nothing past the stand-in's second. A plain part removed with focus inside lands
