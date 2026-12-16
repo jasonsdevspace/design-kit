@@ -2081,7 +2081,8 @@
     /*
      * A popover in what holds a column of pieces is drawn out of the flow, as a dialog is, and
      * takes no margin of the flow's, so the browser centers it or places it by its anchor. One
-     * taller than the screen is held to it and scrolls inside, so its start is never above the top.
+     * taller than the screen, at any depth inside, is held to it and scrolls inside, so its start is
+     * never above the top.
      */
     :where(
         :is(
@@ -2094,7 +2095,7 @@
                 .dk-app-body,
                 .dk-dialog
             )
-            > [popover]
+            [popover]
     ) {
         max-block-size: 100%;
     }
