@@ -91,12 +91,18 @@ Option D, in `src/kept.ts`.
   hidden, inert or disabled, as Firefox and WebKit do at the next frame. Then it finds the innermost
   part in the chain whose node can no longer hold focus. Where none is, or the delivery holds child
   changes alone with the control still on the page, it reads again where focus is, which follows a
-  `moveBefore` out of the part. Where that node is off the line of where focus is now, with focus on another element, or with the node still on the page and the document holding focus, and no `focusout` was heard since the record was read, focus had left it before the change, so nothing moves and the record follows focus. A control taken away leaves focus on the body in every engine, so focus on another element after a removal shows the control had lost it first, as after a script's move nobody heard while the window was away. Otherwise the record lets go, and a landing starts from that part outward, with the
-  homes of each root whose part sees its own node lost. The chain is read again from the innermost
-  part where it is still on the page, and the part that lost focus is found in it by its watch, so a
-  watch stopped since the record was read sends nothing, and where that was the part that lost
-  focus, nothing moves. A removed control cannot be asked where focus was, so the record is trusted
-  there, which is why every other check keeps it current.
+  `moveBefore` out of the part. Where that node is off the line of where focus is now, with focus on
+  another element, or with the node still on the page and the document holding focus, and no
+  `focusout` was heard since the record was read, focus had left it before the change, so nothing
+  moves and the record follows focus. A control taken away leaves focus on the body in every engine,
+  so focus on another element after a removal shows the control had lost it first, as after a
+  script's move nobody heard while the window was away. Otherwise the record lets go, and a landing
+  starts from that part outward, with the homes of each root whose part sees its own node lost. The
+  chain is read again from the innermost part where it is still on the page, and the part that lost
+  focus is found in it by its watch, so a watch stopped since the record was read sends nothing, and
+  where that was the part that lost focus, nothing moves. A removed control cannot be asked where
+  focus was, so with focus on the body the record is trusted, which is why every other check keeps
+  it current.
 - **Each `focusin` is read once,** by the first watch to hear it, which is the innermost. The event
   is kept in a `WeakSet`, which holds no subtree the page removes, and the outer listeners on the
   same event return.
@@ -167,7 +173,9 @@ Option D, in `src/kept.ts`.
   `moveBefore`, a page's own focus handlers, classes and styles, frames and a closed root nested in
   another, which the browser tests alone hold. Each case a run finds is kept as a plain replay and a
   browser test, so it does not rest on a seed reaching it again.
-- The record and the window-away fixes take `keepFocus` alone past 3.75 KiB and `useKeptFocus` alone past 4 KiB, so their limits rose to 4 KiB and 4.25 KiB on the owner's calls of 2026-12-15 and 2026-12-16, with record 13 giving the figures.
+- The record and the window-away fixes take `keepFocus` alone past 3.75 KiB and `useKeptFocus` alone
+  past 4 KiB, so their limits rose to 4 KiB and 4.25 KiB on the owner's calls of 2026-12-15 and
+  2026-12-16, with record 13 giving the figures.
 
 ## How it is tested
 
@@ -193,7 +201,11 @@ The paths are in `packages/design-kit`.
 - `src/kept-model.test.ts` writes record 48's two closed-root limits as rules of its own, each held
   by a guard: a watch attached outside the root with focus on a control in it, and then that control
   removed, moves nothing, where the part in the root, attached the same way, lands on its place, and
-  after focus moved inside the root with that part's watch stopped, the control it left and then the root's host removed land on the outer part's place, as they do with the part watched. A loss the kit sees while the window is away, with focus a script put on another element, moves nothing under every profile, and the page's later removal of that element, `hidden` set on it or a script's blur moves nothing either.
+  after focus moved inside the root with that part's watch stopped, the control it left and then the
+  root's host removed land on the outer part's place, as they do with the part watched. A loss the
+  kit sees while the window is away, with focus a script put on another element, moves nothing under
+  every profile, and the page's later removal of that element, `hidden` set on it or a script's blur
+  moves nothing either.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another
   lands on the page's main content as the outer part goes, a control beside it in the root removed
   and then the outer part moves nothing, the root's host made inert with focus beside the part lands

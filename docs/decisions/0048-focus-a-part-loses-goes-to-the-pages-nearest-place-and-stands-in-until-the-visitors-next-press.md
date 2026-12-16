@@ -349,7 +349,11 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
 - Two cases in such a root are support limits, on the owner's call of 2026-12-15. A watch attached
   outside the root while focus is inside it reads focus as the root's host, so a removal inside the
   root moves nothing until focus moves again, and the page sees focus drop to the body. A focus move
-  inside the root reaches no listener outside it, so where no running watch's part sits in the root the record keeps the control focus left, and a removal of the control focus moved to moves nothing, so the page sees focus drop to the body. Once the page takes the kept control away, the record reads focus again and keeps the root's host, so a later removal of the host lands on the places around it.
+  inside the root reaches no listener outside it, so where no running watch's part sits in the root
+  the record keeps the control focus left, and a removal of the control focus moved to moves
+  nothing, so the page sees focus drop to the body. Once the page takes the kept control away, the
+  record reads focus again and keeps the root's host, so a later removal of the host lands on the
+  places around it.
 - A focused part moved into a shadow root by `moveBefore` is untested. Chromium 159 and Chrome 158
   crash the page on that move, with or without the kit on it, which looks like a browser bug, so
   the kit leaves the case untested until Chromium fixes it.
@@ -378,7 +382,9 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   WebKit and Firefox, so this was not probed.
 - A script that moves focus off the control while the window lacks focus fires no `focusout` in
   Chromium, as a probe under the real window blur showed, so the control stays kept while the window
-  is away and is let go as it comes back. A removal while it is away reads where focus is, so with focus the script put on another element nothing moves and the record keeps that element, and a later blur or removal of it moves nothing.
+  is away and is let go as it comes back. A removal while it is away reads where focus is, so with
+  focus the script put on another element nothing moves and the record keeps that element, and a
+  later blur or removal of it moves nothing.
 - In Chromium, a control a script blurred while the window lacks focus and that the page then hides,
   disables or makes inert is taken for one changed with focus, and lands, as such a control removed
   then does. Chromium blurs a control as one of the three attributes is set, firing `focusout` only
