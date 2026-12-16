@@ -93,7 +93,7 @@ passes before a pull request is merged, the browser tests and the Lighthouse aud
 ## Releasing
 
 [Dev setup](../README.md#dev-setup) in the README says how a release reaches npm, under "How a
-release reaches npm". Around it, a maintainer takes these steps in order:
+release reaches npm". Around it, in this order, a maintainer:
 
 1. releases `VERSION-rc.0` first, by these same steps, when the release changes code a person
    checks by hand on a device, walks the [steps to check by
@@ -118,15 +118,15 @@ release reaches npm". Around it, a maintainer takes these steps in order:
    older than `latest`
 7. moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
    as a demo's pin moves
-8. walks the [steps to check by hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each
-   piece a prerelease changes on the site on both phones once the site's pin moves to it, so a bug
-   found is fixed before the stable version ships
+8. for a prerelease, walks the [steps to check by
+   hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece it changes on the site, on
+   both phones, so a bug found is fixed before the stable version ships
 9. runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
    snapshot of the records is wanted
 10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
     touched against the code
-11. sets the date and version the [accessibility statement](../docs/ACCESSIBILITY.md) was last
-    checked against, in its opening paragraph
+11. sets the date the [accessibility statement](../docs/ACCESSIBILITY.md) was last checked, and
+    the version it was checked against, in its opening paragraph
 
 The release workflow stages nothing for a version npm has already published, and passes, with its
 summary saying so. It stops on a version that is staged and not yet promoted, since npm's lookup does
