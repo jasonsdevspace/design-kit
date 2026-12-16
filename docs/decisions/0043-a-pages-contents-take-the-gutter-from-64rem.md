@@ -1,6 +1,6 @@
 # 43. A page's contents take the gutter from 64rem
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -36,3 +36,7 @@ the kit at 64rem, named in the reference as the contents' line.
 ## How it is tested
 
 `contents.spec.ts` holds the list in the flow at 375 wide and in the gutter at 1280.
+
+## Amendments
+
+- 0.9.12: accepted.

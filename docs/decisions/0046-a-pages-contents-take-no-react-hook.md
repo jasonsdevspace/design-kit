@@ -1,6 +1,6 @@
 # 46. A page's contents take no React hook
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -27,3 +27,7 @@ reference shows for a table, and aborts it as the ref is let go.
 ## How it is tested
 
 `smoke/types.ts` holds `attachContents` taking a signal and returning its takedown.
+
+## Amendments
+
+- 0.9.12: accepted.

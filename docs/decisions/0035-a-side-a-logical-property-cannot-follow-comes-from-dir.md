@@ -1,9 +1,6 @@
 # 35. A side a logical property cannot follow comes from `dir`
 
-**Status:** accepted, for every side a logical property cannot follow, those a table's cells and its
-frame take from the table and those drawn by a background or an animation, taking over from record
-17 what a table turned by CSS `direction` alone costs, and narrowed on 2026-12-06 to tables that
-read the same way as their frame
+**Status:** accepted, amended in 0.9.10
 
 ## Context
 
@@ -184,3 +181,10 @@ The paths are in `packages/design-kit`.
 - MDN, [`:dir()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:dir), read 2026-12-05.
 - W3C, [CSS Writing Modes Level 3, the `direction`
   property](https://www.w3.org/TR/css-writing-modes-3/#direction), read 2026-12-05.
+
+## Amendments
+
+- 0.9.9: accepted, for every side a logical property cannot follow, those a table's cells and its
+  frame take from the table and those drawn by a background or an animation, taking over from record
+  17 what a table turned by CSS `direction` alone costs.
+- 0.9.10: narrowed on 2026-12-06 to tables that read the same way as their frame.

@@ -1,6 +1,6 @@
 # 49. The tokens are set on a shadow root's host and on a widget's container
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -94,3 +94,7 @@ The paths are in `packages/design-kit`.
 - [A widget in a shadow root](../hand-checks/README.md#a-widget-in-a-shadow-root) is the hand check
   of a widget's search box, whose walk reads the widget as a page is read, by the readers each
   release walks.
+
+## Amendments
+
+- 0.9.12: accepted.

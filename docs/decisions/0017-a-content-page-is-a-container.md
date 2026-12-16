@@ -1,10 +1,6 @@
 # 17. A content page is a container of its own
 
-**Status:** accepted, amended in 0.8.4 for a landing page in bands, a stack in a grid's cell and a
-group of sections, in 0.9.4 for a field, a row of fields and a callout beside them, held to the
-measure as the prose beside them is, in 0.9.12 for the gutter a page takes from 64rem for its
-contents, as record 42 has it, and in 0.9.15 for the first piece in sight after a section or a group
-of sections, which stands a section's step from it
+**Status:** accepted, amended in 0.9.15
 
 ## Context
 
@@ -121,3 +117,12 @@ The paths are in `packages/design-kit`.
   page widens at their width. It finds a callout before the first field of a stack, one between two
   fields and one after a row of fields ending at their right edge, and one with no field beside it
   running the column.
+
+## Amendments
+
+- 0.8.4: for a landing page in bands, a stack in a grid's cell and a group of sections.
+- 0.9.4: for a field, a row of fields and a callout beside them, held to the measure as the prose
+  beside them is.
+- 0.9.12: for the gutter a page takes from 64rem for its contents, as record 42 has it.
+- 0.9.15: for the first piece in sight after a section or a group of sections, which stands a
+  section's step from it.

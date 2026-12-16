@@ -1,6 +1,6 @@
 # 37. A pinned site header is measured, with the sheets' estimate first
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -100,3 +100,7 @@ left, forced colors and the audit. The Shift+Tab test fails with the estimate al
 table in `teardown-pieces.tsx` holds the function to record 22's contract, `detach.spec.tsx` holds a
 late detach leaving a newer attach in place, `print.spec.tsx` holds the header on paper, and
 `scope.test.ts` holds the root rule to record 27 and the property to the reference's list.
+
+## Amendments
+
+- 0.9.12: accepted.

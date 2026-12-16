@@ -1,6 +1,6 @@
 # 51. A stepper asks its page before a press, by an event of the kit's own name
 
-**Status:** accepted in 0.9.14, amending record 13
+**Status:** accepted
 
 ## Context
 
@@ -72,3 +72,7 @@ listener that takes the stepper down, disables the field, sets a value of its ow
 a step that lands the press elsewhere stops the press, and a field drawn past its limit keeps its
 error as drawn. The smoke types read the detail on a field's listener with no cast and refuse an
 assignment to it.
+
+## Amendments
+
+- 0.9.14: accepted, amending record 13.

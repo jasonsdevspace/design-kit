@@ -1,6 +1,6 @@
 # 40. A panel beside its button outside a flow is spaced by a stack
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -41,3 +41,7 @@ App frame section says to, and the site drops its own rule.
 
 `packages/site/e2e/site.spec.ts` finds each button on the controls page whose panel starts open in a
 stack, in its live copy and in its picture, with the panel the stack's step under the button.
+
+## Amendments
+
+- 0.9.12: accepted.

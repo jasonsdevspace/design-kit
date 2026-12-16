@@ -1,6 +1,6 @@
 # 28. A read-only value of words is a textarea the kit sizes to its value
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 
@@ -90,3 +90,7 @@ lines a read-only stepper's figures up with a read-only field's words and a valu
   Spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html), read 2026-11-24.
 - MDN, [field-sizing](https://developer.mozilla.org/en-US/docs/Web/CSS/field-sizing), read
   2026-11-24, whose compatibility data gives Chrome 123, Firefox 152 and Safari 26.2, on iOS too.
+
+## Amendments
+
+- 0.9.4: accepted.

@@ -1,11 +1,6 @@
 # 6. A control's state is an attribute, and its rules weigh nothing
 
-**Status:** accepted, amended in 0.6.0 to let a component's selector follow its `:where()` with a
-number field's spin buttons or a dialog's `::backdrop`, and in 0.9.0 to let a component reach a
-progress bar's track and fill, `::-webkit-progress-bar`, `::-webkit-progress-value` and
-`::-moz-progress-bar`, which each engine names apart, and in 0.9.4 to let a busy button draw the
-dots that show it at work in its `::after`, as record 2 has it, and in 0.9.9 to draw `aria-current`
-on a button as the place the visitor is in, apart from pressed
+**Status:** accepted, amended in 0.9.9
 
 ## Context
 
@@ -104,3 +99,13 @@ The paths are in `packages/design-kit`.
 - `smoke/types.ts` fails to compile `accent` with `pressed`, `current` with `pressed` and with
   `accent`, and `aria-current` beside `pressed` against the packed package, as Node and as a bundler
   resolve it.
+
+## Amendments
+
+- 0.6.0: to let a component's selector follow its `:where()` with a number field's spin buttons or a
+  dialog's `::backdrop`.
+- 0.9.0: to let a component reach a progress bar's track and fill, `::-webkit-progress-bar`,
+  `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine names apart.
+- 0.9.4: to let a busy button draw the dots that show it at work in its `::after`, as record 2 has
+  it.
+- 0.9.9: to draw `aria-current` on a button as the place the visitor is in, apart from pressed.

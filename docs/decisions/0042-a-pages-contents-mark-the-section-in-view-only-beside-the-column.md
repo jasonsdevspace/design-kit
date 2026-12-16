@@ -1,7 +1,6 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted in 0.9.12, amended in 0.9.12 to find record 44's link back from the list
-rather than by a `:has()` on the page
+**Status:** accepted, amended in 0.9.12
 
 ## Context
 
@@ -92,3 +91,8 @@ a signal already aborted, one takedown for two attaches, the marks following the
 section's first link in a list written in another order, the mark cleared on abort with the page's
 own marks left alone, and a link whose hash does not decode or that names a section outside the page
 passed over. `scope.test.ts` holds the new rules to the sheet's rules.
+
+## Amendments
+
+- 0.9.12: accepted, and amended to find record 44's link back from the list rather than by a
+  `:has()` on the page.

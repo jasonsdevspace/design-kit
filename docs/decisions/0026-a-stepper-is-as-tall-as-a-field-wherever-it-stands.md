@@ -1,6 +1,6 @@
 # 26. A stepper is as tall as a field wherever it stands
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 
@@ -111,3 +111,7 @@ The paths are in `packages/design-kit`.
   read 2026-11-23.
 - W3C, [Understanding Success Criterion 2.5.5: Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html),
   read 2026-11-23.
+
+## Amendments
+
+- 0.9.4: accepted.

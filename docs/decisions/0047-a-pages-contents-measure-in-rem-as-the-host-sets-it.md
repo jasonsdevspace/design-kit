@@ -1,6 +1,6 @@
 # 47. A page's contents measure in rem, as the host sets it
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -31,3 +31,7 @@ than the page's root, as every media query in rem does.
 ## How it is tested
 
 `contents.spec.ts` holds the gutter at 1280 wide, where the line in rem has passed.
+
+## Amendments
+
+- 0.9.12: accepted.

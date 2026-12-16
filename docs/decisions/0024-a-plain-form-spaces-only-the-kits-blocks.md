@@ -1,10 +1,6 @@
 # 24. A plain form spaces only the kit's blocks
 
-**Status:** accepted in 0.9.4, amending record 16 so that in a form with no class attribute the kit
-spaces only its own blocks, a row of fields among them, and a page's own markup there keeps the
-place the browser and the page give it, and amended by record 34, under which the field's one
-column, given no least width when this record was accepted, reports the field's longest word to a
-frame that sizes the field by its content
+**Status:** accepted, amended in 0.9.9
 
 ## Context
 
@@ -94,3 +90,11 @@ The paths are in `packages/design-kit`.
   step from the form.
 - `e2e/fields.spec.tsx` stands a row of fields in a plain form a step below the field above it and
   a step above the field below it.
+
+## Amendments
+
+- 0.9.4: accepted, amending record 16 so that in a form with no class attribute the kit spaces only
+  its own blocks, a row of fields among them, and a page's own markup there keeps the place the
+  browser and the page give it.
+- 0.9.9: by record 34, under which the field's one column, given no least width when this record was
+  accepted, reports the field's longest word to a frame that sizes the field by its content.

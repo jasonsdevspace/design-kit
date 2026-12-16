@@ -1,9 +1,6 @@
 # 12. The site has a script of its own, from its own path, beside the kit's theme script
 
-**Status:** accepted, amended by record 13, from which the switch and the copy buttons come, in
-0.9.4 for the kit's controls in parts, which keep the code only the examples use on their page,
-when the site moved to design-kit.dev, where the switch sat in the site's own footer, and in 0.9.11
-for the switch in the tools section of the site's header
+**Status:** accepted, amended in 0.9.11
 
 ## Context
 
@@ -178,3 +175,10 @@ The paths are in `packages/site`.
   not count. It finds each page given its budget, a page past one, or with nothing found to
   measure, failed, and a page whose files cannot be read taken for a miss, with the audit carrying
   on.
+
+## Amendments
+
+- 0.3.1: by record 13, from which the switch and the copy buttons come.
+- 0.9.4: for the kit's controls in parts, which keep the code only the examples use on their page.
+- 0.9.11: when the site moved to design-kit.dev, where the switch sat in the site's own footer, and
+  for the switch in the tools section of the site's header.

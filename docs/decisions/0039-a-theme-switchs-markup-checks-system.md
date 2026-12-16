@@ -1,6 +1,6 @@
 # 39. A theme switch's markup checks System
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -53,3 +53,7 @@ The paths are in `packages/design-kit`.
 - `e2e/attach.spec.tsx` attaches a switch under a saved choice and finds that choice alone checked,
   and finds it checked again after the reset of a form that holds the switch.
 - `e2e/picture.spec.tsx` finds System checked in a switch in an inert picture.
+
+## Amendments
+
+- 0.9.12: accepted.

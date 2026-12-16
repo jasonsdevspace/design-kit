@@ -1,6 +1,6 @@
 # 41. The room around a picture is the page's
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 
@@ -42,3 +42,7 @@ frame, not over a kit piece.
 `packages/site/e2e/site.spec.ts` finds each pictured content page on the layouts page in a copy
 whose padding property is `0px`, its heading at the page's own inset from the copy's edge, on a
 phone and on a wide screen.
+
+## Amendments
+
+- 0.9.12: accepted.

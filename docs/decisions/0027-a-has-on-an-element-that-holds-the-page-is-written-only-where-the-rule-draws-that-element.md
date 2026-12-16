@@ -1,8 +1,6 @@
 # 27. A `:has()` on an element that holds the page is written only where the rule draws that element
 
-**Status:** accepted in 0.9.4. It amends record 13, whose room under a toast in a frame is told by a
-mark as an empty callout is, record 15, for what `attachToast` writes, and record 22, for what its
-takedown takes away
+**Status:** accepted
 
 ## Context
 
@@ -196,3 +194,9 @@ The paths are in `packages/design-kit`.
   `e2e/controls.spec.tsx`, in Chromium and Firefox, finds the room under a list kept by the mark
   with every selector that asks for a `:has()` taken out of its rule's list, as a browser without it
   drops it.
+
+## Amendments
+
+- 0.9.4: accepted. It amends record 13, whose room under a toast in a frame is told by a mark as an
+  empty callout is, record 15, for what `attachToast` writes, and record 22, for what its takedown
+  takes away.

@@ -1,12 +1,6 @@
 # 16. A page changes how a piece draws only through the properties it names
 
-**Status:** accepted, amended in 0.8.7 to start with `--_dk-` the name of a property the kit
-declares only for its own sums, once a grid of buttons put its working values in the tokens sheet,
-where the tokens page listed them as tokens, and by record 24 in 0.9.4, under which the kit spaces
-only its own blocks in a form with no class attribute and leaves a page's own markup there where the
-browser and the page place it, and in 0.9.9, under which a page states a fact about where a piece
-sits through a class the kit names, a practice `dk-dialog-app` began in 0.9.4 and `dk-padded`
-extends, and in 0.9.10, under which a page may show or hide a wrapper of its own around a piece
+**Status:** accepted, amended in 0.9.10
 
 ## Context
 
@@ -102,3 +96,14 @@ The path is in `packages/design-kit`.
   name starts with neither `--dk-` nor `--_dk-`, or when the tokens read from it, which the site's
   tokens page lists, hold a `--_dk-` property, and it checks that the sheet declares one, so the
   second check cannot pass on a sheet with none.
+
+## Amendments
+
+- 0.8.7: to start with `--_dk-` the name of a property the kit declares only for its own sums, once
+  a grid of buttons put its working values in the tokens sheet, where the tokens page listed them as
+  tokens.
+- 0.9.4: by record 24, under which the kit spaces only its own blocks in a form with no class
+  attribute and leaves a page's own markup there where the browser and the page place it.
+- 0.9.9: under which a page states a fact about where a piece sits through a class the kit names, a
+  practice `dk-dialog-app` began in 0.9.4 and `dk-padded` extends.
+- 0.9.10: under which a page may show or hide a wrapper of its own around a piece.

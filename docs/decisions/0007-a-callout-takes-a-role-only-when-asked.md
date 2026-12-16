@@ -1,11 +1,6 @@
 # 7. A callout takes a role only when a page asks for one
 
-**Status:** accepted, amended in 0.9.0 for `data-empty`, which marks an empty live callout so it
-leaves the flow in a browser without `:has()`, as `Callout` writes it and a page writing the markup
-by hand writes it too, and in 0.9.9 for `Callout`, which holds back the words of a live callout
-mounted on the client with them, so a React page may mount one with its words, and in 0.9.12 to
-quote the tone's word without the space after it, which sits outside the hidden span, and in 0.9.14
-for `detail`, a part outside the message's live region
+**Status:** accepted, amended in 0.9.14
 
 ## Context
 
@@ -123,3 +118,12 @@ The paths are in `packages/design-kit`.
   held, its actions too, and `live` taken away during a hold ending it. It finds a detail held with
   the words while a live callout waits, kept through hydration, and a new detail given with `live`
   and the message shown starting no hold.
+
+## Amendments
+
+- 0.9.0: for `data-empty`, which marks an empty live callout so it leaves the flow in a browser
+  without `:has()`, as `Callout` writes it and a page writing the markup by hand writes it too.
+- 0.9.9: for `Callout`, which holds back the words of a live callout mounted on the client with
+  them, so a React page may mount one with its words.
+- 0.9.12: to quote the tone's word without the space after it, which sits outside the hidden span.
+- 0.9.14: for `detail`, a part outside the message's live region.
