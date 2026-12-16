@@ -93,34 +93,40 @@ passes before a pull request is merged, the browser tests and the Lighthouse aud
 ## Releasing
 
 [Dev setup](../README.md#dev-setup) in the README says how a release reaches npm, under "How a
-release reaches npm". Around it, a maintainer:
+release reaches npm". Around it, a maintainer takes these steps in order:
 
-- releases `VERSION-rc.0` first, by these same steps, when the release changes code a person checks
-  by hand on a device, walks the [steps to check by
-  hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece the release changes with [the
-  readers each release walks](../docs/ACCESSIBILITY.md#which-readers-walk), keeps each walk in
-  `docs/hand-checks`, and walks those pieces on the site on both phones once the site's pin moves to
-  the prerelease, so a bug found is fixed before the stable version ships. The stable version's
-  entry then names the prerelease that holds its code, as `0.1.0` does. A prerelease takes `-rc.N`,
-  which replaces the `-next.N` of the versions before `0.1.0`
-- bumps the version in `packages/design-kit/package.json`, runs `npm install --package-lock-only`
-  so the lockfile carries it, turns the `## Unreleased` heading in its `CHANGELOG.md` into
-  `## VERSION`, or adds that heading where there is none, and points every link in the package
-  README pinned to a tag at the new version's tag, in a pull request of its own.
-  The entry folds in every change file under `packages/design-kit/changes`, which that pull request
-  deletes, opens with an **Upgrading.** bullet when a page has to change anything, and files the
-  rest under the lead-ins the entries before it use
-- tags main with `design-kit-vVERSION` once that merges, which starts the release workflow
-- reads the run's summary for "Staged on npm", since a run that finds the version already published
-  passes without staging anything
-- promotes the staged version on the package's npm page
-- moves npm's `next` tag to a stable version once it is promoted and no newer prerelease is staged,
-  with `npm dist-tag add @jasonsdevspace/design-kit@VERSION next`, so `next` is never older than
-  `latest`
-- moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
-  as a demo's pin moves
-- runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
-  snapshot of the records is wanted
+1. releases `VERSION-rc.0` first, by these same steps, when the release changes code a person
+   checks by hand on a device, walks the [steps to check by
+   hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece the release changes with
+   [the readers each release walks](../docs/ACCESSIBILITY.md#which-readers-walk), and keeps each
+   walk in `docs/hand-checks`. The stable version's entry then names the prerelease that holds its
+   code, as `0.1.0` does. A prerelease takes `-rc.N`, which replaces the `-next.N` of the versions
+   before `0.1.0`
+2. bumps the version in `packages/design-kit/package.json`, runs `npm install --package-lock-only`
+   so the lockfile carries it, turns the `## Unreleased` heading in its `CHANGELOG.md` into
+   `## VERSION`, or adds that heading where there is none, and points every link in the package
+   README pinned to a tag at the new version's tag, in a pull request of its own. The entry folds
+   in every change file under `packages/design-kit/changes`, which that pull request deletes, opens
+   with an **Upgrading.** bullet when a page has to change anything, and files the rest under the
+   lead-ins the entries before it use
+3. tags main with `design-kit-vVERSION` once that merges, which starts the release workflow
+4. reads the run's summary for "Staged on npm", since a run that finds the version already
+   published passes without staging anything
+5. promotes the staged version on the package's npm page
+6. moves npm's `next` tag to a stable version once it is promoted and no newer prerelease is
+   staged, with `npm dist-tag add @jasonsdevspace/design-kit@VERSION next`, so `next` is never
+   older than `latest`
+7. moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
+   as a demo's pin moves
+8. walks the [steps to check by hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each
+   piece a prerelease changes on the site on both phones once the site's pin moves to it, so a bug
+   found is fixed before the stable version ships
+9. runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
+   snapshot of the records is wanted
+10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
+    touched against the code
+11. sets the date and version the [accessibility statement](../docs/ACCESSIBILITY.md) was last
+    checked against, in its opening paragraph
 
 The release workflow stages nothing for a version npm has already published, and passes, with its
 summary saying so. It stops on a version that is staged and not yet promoted, since npm's lookup does
