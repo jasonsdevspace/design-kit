@@ -551,7 +551,7 @@ The paths are in `packages/design-kit`.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
   sends, with `useKeptFocus` among them.
 
-Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what the
+Under [Steps to check by hand](../hand-checks/README.md#a-part-that-keeps-focus), each with what the
 walks above heard and what follows:
 
 - **The late move heard where the visitor waits,** with every reader walked each release. Its press
