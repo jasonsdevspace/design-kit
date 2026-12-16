@@ -176,9 +176,10 @@ Option D, in `src/kept.ts`.
 - The random runs find only the orders they draw. `test:run` makes 300 runs a profile on one fixed
   seed, and a daily job that blocks nothing makes 2,000 on a fresh one, so a case that needs a rare
   order of several steps can pass both. The model also leaves out the hook and `letGo`,
-  `moveBefore`, a page's own focus handlers, classes and styles, frames and a closed root nested in
-  another, which the browser tests alone hold. Each case a run finds is kept as a plain replay and a
-  browser test, so it does not rest on a seed reaching it again.
+  `moveBefore`, a page's own focus handlers, classes and styles, frames, a closed root nested in
+  another, and two changes in one task, such as a removal and an attach, which the browser tests
+  hold. Each case a run finds is kept as a plain replay and a browser test, so it does not rest on
+  a seed reaching it again.
 - The record and the window-away fixes take `keepFocus` alone past 3.75 KiB and `useKeptFocus` alone
   past 4 KiB, so their limits rose to 4 KiB and 4.25 KiB on the owner's calls of 2026-12-15 and
   2026-12-16, with record 13 giving the figures.

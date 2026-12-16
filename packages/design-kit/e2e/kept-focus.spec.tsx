@@ -2201,6 +2201,25 @@ test.describe('a part React takes away with focus inside', () => {
 });
 
 test.describe('a part that keeps focus in one record for its page', () => {
+    test("lands on the target once a control inside an element with a `mode` property of 'closed' is removed", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const holder = document.createElement('div');
+            Object.defineProperty(holder, 'mode', { value: 'closed' });
+            holder.innerHTML = '<button type="button" id="moded">Moded</button>';
+            $('#filters').append(holder);
+            keepFocus($('#filters'), 'filters-heading');
+            $('#moded').focus();
+        });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#moded').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
     for (const change of ['removed', 'hidden', 'inert', 'disabled'] as const)
         test(`lands on the target once the control is ${change === 'removed' ? 'removed' : `made ${change}`} and another part is watched in the same task`, async ({
             page,

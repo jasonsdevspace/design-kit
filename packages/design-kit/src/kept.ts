@@ -150,7 +150,9 @@ const lineOf = (from: Element | null | undefined, seen = from as Element) => {
         line.push(at);
         const entry = entries.get(at as Element);
         if (entry) chain.push([entry, rootOf(at), lifted]);
-        if ((at as ShadowRoot).mode === 'closed') lifted = hostOf(at)!;
+        // Only a shadow root has a host, so an element with a `mode` of its own lifts nothing.
+        const host = hostOf(at);
+        if (host && (at as ShadowRoot).mode === 'closed') lifted = host;
     }
     return [line, chain] as const;
 };
