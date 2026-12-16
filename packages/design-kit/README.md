@@ -54,8 +54,8 @@ on the site says more about the security policy and the contrast.
 Every entry loads on Node 22.12 or later. Vite 8 or later and React `^19.3.0` are optional peers,
 needed only for the `vite` entry and the `react` entry.
 
-Before 1.0.0 a patch can carry Upgrading notes in the changelog, so the install pins one exact
-version and a site moves to a new one once those notes are read.
+Before 1.0.0 a patch can carry Upgrading notes in the changelog, so the install command in the
+opening pins one exact version and a site moves to a new one once those notes are read.
 
 Load the sheets in this order, tokens first, through a bundler that resolves package exports, such
 as Vite.
