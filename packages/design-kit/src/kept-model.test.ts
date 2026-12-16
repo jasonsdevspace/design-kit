@@ -177,6 +177,12 @@ type Real = {
      * where no running watch's part sits to hear the move, as record 48 writes as a limit.
      */
     unheardIn: Element | null;
+    /**
+     * The running watches around a part whose loss the kit saw while the window was away with
+     * focus on something a script put elsewhere, whose landing waits on that focus until time
+     * passes, as record 48 writes as a limit.
+     */
+    waiting: ReadonlySet<Part> | null;
     dues: Due[];
     /** The kit's focus moves in the current run of time steps, with where each landed. */
     moves: Element[];
@@ -386,6 +392,7 @@ const pageFor = (profile: Profile): Real => {
         heard: true,
         keepers: new Map(),
         unheardIn: null,
+        waiting: null,
         dues: [],
         moves: [],
         timeRun: false,
@@ -486,6 +493,30 @@ const leftInRoot = (real: Real) => {
     }
 };
 
+/**
+ * Pushes an unheard loss: where nothing is focused after the change, a move the kit may make for
+ * it, and where a script's focus elsewhere holds its landing, the watches it waits for.
+ */
+const unheardLoss = (real: Real, lost: readonly (readonly [Part, Element, Set<Part>])[]) => {
+    freeWaiting(real);
+    if (!lost.length) return;
+    const holders = new Set(lost.flatMap(([, , by]) => [...by]));
+    if (real.deep()) real.waiting = holders;
+    else real.dues.push({ at: performance.now(), by: holders, disturbed: false, unheard: true });
+};
+
+/**
+ * While the window is away, a landing that waits on focus a script put elsewhere lands once an
+ * unheard blur or a removal leaves focus on the body before its time passes, as record 48 writes
+ * as a limit: "A landing held while the window is away by focus a script put elsewhere goes ahead
+ * where a later blur or removal the page makes then leaves the body focused."
+ */
+const freeWaiting = (real: Real) => {
+    if (!real.waiting || !real.away || real.deep()) return;
+    real.dues.push({ at: performance.now(), by: real.waiting, disturbed: false, unheard: true });
+    real.waiting = null;
+};
+
 /** Reads focus after a step the driver took, so the model follows where it truly is. */
 const followFocus = (real: Real, before: Element | null) => {
     const now = real.deep();
@@ -567,16 +598,10 @@ const change = async (real: Real, act: () => void) => {
         const owed = owedFrom(chains);
         real.dues.push({ at: performance.now(), by, ...(owed ? { owed } : {}), disturbed: false });
     }
-    if (!real.deep())
-        for (const [, node, holders] of unheard) {
-            if (lostForKit(node) && holders.size)
-                real.dues.push({
-                    at: performance.now(),
-                    by: holders,
-                    disturbed: false,
-                    unheard: true,
-                });
-        }
+    unheardLoss(
+        real,
+        unheard.filter(([, node, holders]) => lostForKit(node) && holders.size)
+    );
     await fixup(real);
     followFocus(real, control);
 };
@@ -676,6 +701,7 @@ const pass = async (real: Real, ms: number) => {
         real.seen = real.timeFrom;
     }
     const seen = real.moves.length;
+    real.waiting = null;
     await vi.advanceTimersByTimeAsync(ms);
     await settled();
     const to = real.moves[seen];
@@ -725,6 +751,7 @@ const scriptBlur = new Command('blur by script', async (real) => {
     const before = real.deep();
     (before as HTMLElement | null)?.blur();
     await settled();
+    freeWaiting(real);
     followFocus(real, before);
 });
 
@@ -1406,6 +1433,49 @@ describe('kept focus on a change while the window is away', () => {
             attribute('outer', 'hidden', true),
             waitStandIn,
             focusedOn(),
+        ]));
+
+    it("lands on the outer part's place where a script focused another control while the window was away, the page took the kept control's part away and then the control the script focused, the written limit, in Chromium", () =>
+        runSteps(CHROMIUM, [
+            focusOn('inner-place', 'key'),
+            windowAway,
+            focusOn('outside', 'script'),
+            removeOne('middle'),
+            removeOne('outside'),
+            settle,
+            focusedOn('outer-place'),
+        ]));
+
+    it("lands on the outer part's place where a script focused another control while the window was away, the page took the kept control's root away and a script then blurred, the written limit, in Chromium", () =>
+        runSteps(CHROMIUM, [
+            focusOn('closed-control', 'key'),
+            windowAway,
+            focusOn('outer-place', 'script'),
+            removeOne('closed-host'),
+            scriptBlur,
+            settle,
+            focusedOn('outer-place'),
+        ]));
+
+    it("moves nothing where a script focused another control while the window was away and the page took the kept control's part away, once the landing's time passed before the blur, in Chromium", () =>
+        runSteps(CHROMIUM, [
+            focusOn('inner-place', 'key'),
+            windowAway,
+            focusOn('outside', 'script'),
+            removeOne('middle'),
+            settle,
+            scriptBlur,
+            settle,
+            focusedOn(),
+        ]));
+
+    it("lands on the outer part's place where the page took the kept control's part away while the window was away, with no script's focus elsewhere, in Chromium", () =>
+        runSteps(CHROMIUM, [
+            focusOn('inner-place', 'key'),
+            windowAway,
+            removeOne('middle'),
+            settle,
+            focusedOn('outer-place'),
         ]));
 
     it('moves nothing for the same steps where a blur while the window is away is heard', () =>
