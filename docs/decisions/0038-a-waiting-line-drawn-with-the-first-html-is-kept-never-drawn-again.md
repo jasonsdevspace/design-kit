@@ -98,9 +98,8 @@ The paths are in `packages/design-kit`.
 - The `<noscript>` line is drawn by the browser's own parser, which a browser test's script-off
   context does not run, so it is a hand check.
 
-Under [Steps to check by
-hand](../ACCESSIBILITY.md#a-waiting-line-drawn-with-the-first-html), each with what follows if it
-fails:
+Under [Steps to check by hand](../hand-checks/README.md#a-waiting-line-drawn-with-the-first-html),
+each with what follows if it fails:
 
 - **Each line heard once as it shows**, with TalkBack in Chrome on a Pixel, VoiceOver in Safari on
   an iPhone and VoiceOver on macOS. Where a pairing stays silent, the line is read in place there,

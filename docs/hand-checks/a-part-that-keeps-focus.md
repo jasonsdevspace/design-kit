@@ -1,7 +1,7 @@
 # A part that keeps focus, walked by hand
 
-The walks of [A part that keeps focus](../ACCESSIBILITY.md#a-part-that-keeps-focus), kept as
-[Keeping a walk](../ACCESSIBILITY.md#keeping-a-walk) says, oldest first.
+The walks of [A part that keeps focus](README.md#a-part-that-keeps-focus), kept as
+[Keeping a walk](README.md#keeping-a-walk) says, oldest first.
 
 The walks of December 13, 2026, were made on the live ShelfLens store before the steps took their
 present form, with the answer held 3 seconds by a delay pasted into the store's service worker and a

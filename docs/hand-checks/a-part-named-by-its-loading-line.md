@@ -1,8 +1,8 @@
 # A part named by its loading line, walked by hand
 
 The walks of [A part named by its loading
-line](../ACCESSIBILITY.md#a-part-named-by-its-loading-line), kept as [Keeping a
-walk](../ACCESSIBILITY.md#keeping-a-walk) says, oldest first.
+line](README.md#a-part-named-by-its-loading-line), kept as [Keeping a
+walk](README.md#keeping-a-walk) says, oldest first.
 
 ## The name in the browser's tree before and after the answer
 

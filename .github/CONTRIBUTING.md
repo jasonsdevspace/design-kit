@@ -95,13 +95,13 @@ passes before a pull request is merged, the browser tests and the Lighthouse aud
 [Dev setup](../README.md#dev-setup) in the README says how a release reaches npm, under "How a
 release reaches npm". Around it, in this order, a maintainer:
 
-1. releases `VERSION-rc.0` first, by these same steps, when the release changes code a person
-   checks by hand on a device, walks the [steps to check by
-   hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece the release changes with
-   [the readers each release walks](../docs/ACCESSIBILITY.md#which-readers-walk), and keeps each
-   walk in `docs/hand-checks`. The stable version's entry then names the prerelease that holds its
-   code, as `0.1.0` does. A prerelease takes `-rc.N`, which replaces the `-next.N` of the versions
-   before `0.1.0`
+1. releases `VERSION-rc.0` first, by these same steps, when the release changes code a person checks
+   by hand on a device, walks the [steps to check by
+   hand](../docs/hand-checks/README.md#steps-to-check-by-hand) of each piece the release changes
+   with [the readers each release walks](../docs/hand-checks/README.md#which-readers-walk), and
+   keeps each walk in `docs/hand-checks`. The stable version's entry then names the prerelease that
+   holds its code, as `0.1.0` does. A prerelease takes `-rc.N`, which replaces the `-next.N` of the
+   versions before `0.1.0`
 2. bumps the version in `packages/design-kit/package.json`, runs `npm install --package-lock-only`
    so the lockfile carries it, turns the `## Unreleased` heading in its `CHANGELOG.md` into
    `## VERSION`, or adds that heading where there is none, and points every link in the package
@@ -119,8 +119,8 @@ release reaches npm". Around it, in this order, a maintainer:
 7. moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
    as a demo's pin moves
 8. for a prerelease, walks the [steps to check by
-   hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece it changes on the site, on
-   both phones, so a bug found is fixed before the stable version ships
+   hand](../docs/hand-checks/README.md#steps-to-check-by-hand) of each piece it changes on the site,
+   on both phones, so a bug found is fixed before the stable version ships
 9. runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
    snapshot of the records is wanted
 10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
