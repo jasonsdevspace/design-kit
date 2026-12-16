@@ -5157,11 +5157,10 @@ The rest are rarer:
 - Focus inside a closed shadow root nested in the part reads as that root's host, so a removal
   inside it, or one of the three attributes set inside it, is seen only where the root holds, or
   has held, a watched part of its own.
-- A watch attached outside a closed shadow root while focus is inside it, or a focus move inside the
-  root where no watched part runs, leaves the watch keeping the root's host or the control focus
-  left. A removal inside the root then moves nothing, and focus drops to the body, so a page that
-  removes there moves focus itself, with `moveFocus`. Once the control the watch kept is taken away,
-  the watch keeps the host, so a later removal of the host lands.
+- A focus move inside a closed shadow root where no watched part runs leaves the watch keeping the
+  control focus left. A removal inside the root then moves nothing, and focus drops to the body, so
+  a page that removes there moves focus itself, with `moveFocus`. Once the control the watch kept is
+  taken away, the watch keeps the root's host, so a later removal of the host lands.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
 - While the window lacks focus, a class or a style that hides the control lets it go only where the

@@ -200,6 +200,8 @@ type Real = {
      * pointer press ends it.
      */
     standing: { readonly place: Element; readonly until: number } | null;
+    /** What each step that picks its element as it runs took, in order, for a failure's message. */
+    readonly trail: string[];
 };
 
 /** A listener the kit added and has not taken off, and what the driver handed the DOM for it. */
@@ -394,6 +396,7 @@ const pageFor = (profile: Profile): Real => {
         unheardIn: null,
         blurredUnheard: null,
         dues: [],
+        trail: [],
         moves: [],
         timeRun: false,
         timeFrom: null,
@@ -477,9 +480,17 @@ const keepersOf = (real: Real, control: Element | null): Map<Part, Element> => {
 const holding = (real: Real, node: Node): Set<Part> =>
     new Set(PARTS.filter((part) => running(real, part) && around(real.part(part), node)));
 
-/** Throws where the model and the page disagree, so the run shrinks to the steps that show it. */
+/** The run in progress, one at a time, so a failure names what its steps took. */
+let current: Real | undefined;
+
+/**
+ * Throws where the model and the page disagree, so the run shrinks to the steps that show it, with
+ * what each step that picks its element as it runs took.
+ */
 const expect = (held: boolean, what: string) => {
-    if (!held) throw new Error(what);
+    if (held) return;
+    const trail = current?.trail.length ? ` (took ${current.trail.join(', ')})` : '';
+    throw new Error(`${what}${trail}`);
 };
 
 /**
@@ -727,7 +738,7 @@ type Step = fc.AsyncCommand<Model, Real>;
 
 class Command implements Step {
     constructor(
-        public label: string,
+        public readonly label: string,
         private readonly act: (real: Real) => Promise<void>,
         private readonly can: (real: Real) => boolean = () => true
     ) {}
@@ -885,35 +896,33 @@ const attribute = (name: (typeof ELEMENTS)[number], attr: Attribute, on: boolean
 /**
  * Takes away the focused control, or the element the given number of steps out from it, short of
  * the main content, so a run often loses a control that has focus. A control is disabled itself,
- * since `disabled` on an element around it does nothing. It names what it took once it has run.
+ * since `disabled` on an element around it does nothing. Its label stays the same in every run, so
+ * a shrunk run never names an element an earlier run took, and what it took goes on the trail.
  */
 const loseFocused = (how: 'remove' | Attribute, out: number) => {
-    const command = new Command(
-        `${how === 'remove' ? 'remove' : `set ${how} on`} the focused control or ${out} out`,
-        async (real) => {
-            driverStep(real);
-            let element = real.deep();
-            for (let step = how === 'disabled' ? 0 : out; element && step > 0; step -= 1) {
-                let next = outward(element);
-                while (next && next.nodeType !== 1) next = outward(next);
-                // Every element of the fixed page has an id, so one without is the body or above.
-                if (!next || !(next as Element).id || (next as Element).id === 'home') break;
-                element = next as Element;
-            }
-            if (!element || element.id === 'home') return;
-            command.label = `${how === 'remove' ? 'remove' : `set ${how} on`} ${element.id}`;
-            if (how === 'remove') await removeElement(real, element);
-            else
-                await change(
-                    real,
-                    () => {
-                        setAttribute(real, element, how, true);
-                    },
-                    element
-                );
+    const verb = how === 'remove' ? 'remove' : `set ${how} on`;
+    return new Command(`${verb} the focused control or ${out} out`, async (real) => {
+        driverStep(real);
+        let element = real.deep();
+        for (let step = how === 'disabled' ? 0 : out; element && step > 0; step -= 1) {
+            let next = outward(element);
+            while (next && next.nodeType !== 1) next = outward(next);
+            // Every element of the fixed page has an id, so one without is the body or above.
+            if (!next || !(next as Element).id || (next as Element).id === 'home') break;
+            element = next as Element;
         }
-    );
-    return command;
+        if (!element || element.id === 'home') return;
+        real.trail.push(`${verb} ${element.id}`);
+        if (how === 'remove') await removeElement(real, element);
+        else
+            await change(
+                real,
+                () => {
+                    setAttribute(real, element, how, true);
+                },
+                element
+            );
+    });
 };
 
 /** Watches a part with its own place as the target, as a page attaches it. */
@@ -930,15 +939,11 @@ const attach = (part: Part) =>
             driverStep(real);
             watch(real, part);
             await settled();
-            // An attach reads where focus is, heard or not, as the window's return would. A watch
-            // attached outside the closed root reads focus inside it as the root's host, so the kit
-            // keeps the host, as record 48 writes as a limit.
+            // An attach reads where focus is, heard or not, as the window's return would, through
+            // the closed root the kit holds.
             const now = real.deep();
-            const lifted =
-                now?.getRootNode() === real.closedRoot &&
-                real.part(part).getRootNode() !== real.closedRoot;
             real.unheardIn = null;
-            real.keepers = keepersOf(real, lifted ? real.element('closed-host') : now);
+            real.keepers = keepersOf(real, now);
         },
         (real) => !running(real, part)
     );
@@ -1054,8 +1059,29 @@ const PROFILES: readonly (Profile & { readonly name: string })[] = [
     { name: 'heard while away, focusout on a removal', silentAway: false, removalFocusout: true },
 ];
 
+/**
+ * The end of the last run's cleanup. A profile that times out leaves its loop running until it
+ * sees its signal, so each run waits for the one before it to clean up, and no two share the page.
+ */
+let previous: Promise<void> = Promise.resolve();
+
 /** Runs the steps given on a fresh page under the profile given, with every part watched. */
 const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
+    const before = previous;
+    let done = () => {};
+    previous = new Promise((resolve) => {
+        done = resolve;
+    });
+    await before;
+    try {
+        await runAlone(profile, steps);
+    } finally {
+        done();
+    }
+};
+
+/** One run on its own page, which it cleans up however it ends. */
+const runAlone = async (profile: Profile, steps: Iterable<Step>) => {
     // Only what the kit asks of the clock, since jsdom's focus sets immediates of its own that a
     // count of the kit's timers would take for a leak.
     vi.useFakeTimers({
@@ -1069,6 +1095,7 @@ const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
         ],
     });
     const real = pageFor(profile);
+    current = real;
     const off = driverListeners(real);
     // Every part starts watched, so a run spends its steps on focus and the page.
     for (const part of PARTS) watch(real, part);
@@ -1090,6 +1117,7 @@ const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
         connected.clear();
         document.body.innerHTML = '';
         Reflect.deleteProperty(document, 'hasFocus');
+        current = undefined;
     }
 };
 
@@ -1181,11 +1209,14 @@ const report = async (
 describe('kept focus against a model of random focus changes', () => {
     // Each run is checked on its own, so a run that fails never keeps the runs after it from
     // finding another.
-    it.each(PROFILES)(
+    it.for(PROFILES)(
         'holds every invariant under the $name profile',
-        async (profile) => {
+        { timeout: RUNS_TIMEOUT },
+        async (profile, { signal }) => {
             const failures: string[] = [];
-            for (let index = 0; index < RUNS; index += 1) {
+            let index = 0;
+            // A profile that times out stops at its next run, so it never runs beside the next.
+            for (; index < RUNS && !signal.aborted; index += 1) {
                 const seed = seedOf(index);
                 const run = await runOnce(profile, seed, false);
                 if (run.failed)
@@ -1193,9 +1224,9 @@ describe('kept focus against a model of random focus changes', () => {
                         await report(profile, seed, run, failures.length < SHRUNK_AT_MOST)
                     );
             }
+            console.log(`${profile.name}: ${index} of ${RUNS} runs finished`);
             expect(!failures.length, `Runs that failed:\n${failures.join('\n')}`);
-        },
-        RUNS_TIMEOUT
+        }
     );
 });
 
@@ -1338,17 +1369,12 @@ describe('kept focus with a watched part in a closed root inside another', () =>
     }
 });
 
-// In Chromium a script's blur while the window is away fires nothing, and neither does a removal
-// then or an attribute that blurs the control, so the kit cannot tell a control blurred and then
-// taken away from one taken away with focus, as record 48 writes it. The model lets that move
-// land, on the places of the parts that kept the control or the main content, and these hold
-// where it stops.
-// Record 48 writes two limits of a closed root: a watch attached outside the root reads focus
-// inside it as the root's host, and a move inside the root reaches no watch where no watched part
-// sits in it. These hold each limit, and beside each the case next to it that still lands.
-describe('kept focus with focus inside a closed root it cannot read', () => {
+// Record 48 writes one limit of a closed root: a move inside the root reaches no watch where no
+// watched part sits in it. These hold it, and beside it the cases next to it that still land, a
+// watch attached outside the root with focus inside it among them.
+describe('kept focus with focus inside a closed root', () => {
     it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
-        'moves nothing once a control in the root goes, after a watch outside the root was attached with focus on it, the written limit, under the $name profile',
+        'lands on the place of the part in the root once its control goes, after a watch outside the root was attached with focus in it, under the $name profile',
         (profile) =>
             runSteps(profile, [
                 stopWatch('inner', 'abort'),
@@ -1356,7 +1382,34 @@ describe('kept focus with focus inside a closed root it cannot read', () => {
                 attach('inner'),
                 removeOne('shadow-control'),
                 settle,
-                focusedOn(),
+                focusedOn('shadow-place'),
+            ])
+    );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        'lands on the place of the part in the root once its control goes, after the watch around the root was attached with focus in it, under the $name profile',
+        (profile) =>
+            runSteps(profile, [
+                stopWatch('outer', 'abort'),
+                focusOn('shadow-control', 'key'),
+                attach('outer'),
+                removeOne('shadow-control'),
+                settle,
+                focusedOn('shadow-place'),
+            ])
+    );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        'lands on the place of the part in the root once its control goes, after the watch around the root was attached with focus in it and stopped, under the $name profile',
+        (profile) =>
+            runSteps(profile, [
+                focusOn('shadow-control', 'key'),
+                stopWatch('outer', 'abort'),
+                attach('outer'),
+                stopWatch('outer', 'abort'),
+                removeOne('shadow-control'),
+                settle,
+                focusedOn('shadow-place'),
             ])
     );
 
@@ -1427,6 +1480,11 @@ describe('kept focus after a watch around the kept part was stopped', () => {
     );
 });
 
+// In Chromium a script's blur while the window is away fires nothing, and neither does a removal
+// then or an attribute that blurs the control, so the kit cannot tell a control blurred and then
+// taken away from one taken away with focus, as record 48 writes it. The model lets that move
+// land, on the places of the parts that kept the control or the main content, and these hold
+// where it stops.
 describe('kept focus on a change while the window is away', () => {
     it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
         runSteps(CHROMIUM, [

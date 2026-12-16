@@ -1804,6 +1804,26 @@ test.describe('a part React takes away with focus inside', () => {
         expect(await focusedList(page)).toEqual(['inner-fallback']);
     });
 
+    test("lands the hook's landing where a script moves focus off a kept control beside it and hides it in one task, and then takes away the control it focused", async ({
+        page,
+    }) => {
+        await openScene(page, 'pendingBeside');
+        await page.evaluate(async () => {
+            const { act } = window as unknown as Unmount;
+            act['unmount']?.();
+            const kept = document.getElementById('kept')!;
+            const other = document.getElementById('other')!;
+            kept.focus();
+            await Promise.resolve();
+            other.focus();
+            kept.hidden = true;
+            for (let turn = 0; turn < 3; turn += 1) await Promise.resolve();
+            other.remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#after-heading')).toBeFocused();
+    });
+
     test("lands on the open shadow root's own element as a part inside it unmounts", async ({
         page,
     }) => {
@@ -2443,6 +2463,39 @@ test.describe('a part that keeps focus in one record for its page', () => {
         });
         await expect(page.locator('#fresh-main')).toBeFocused();
     });
+
+    for (const stopped of [false, true])
+        test(`lands on a closed root's watched part as its control is removed, after a part around the root was watched with focus on that control${stopped ? ' and then stopped' : ''}`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((stop) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                $('#filters').insertAdjacentHTML('beforeend', '<div id="watch-host"></div>');
+                const root = $('#watch-host').attachShadow({ mode: 'closed' });
+                root.innerHTML =
+                    '<div id="watch-part"><button type="button" id="watch-place">Place</button>' +
+                    '<button type="button" id="watch-control">Control</button></div>';
+                keepFocus(root.querySelector('#watch-part') as Element, 'watch-place');
+                root.querySelector<HTMLElement>('#watch-control')?.focus();
+                const around = keepFocus($('#filters'), 'filters-heading');
+                if (stop) around();
+                Object.assign(window, {
+                    removeControl: () => root.querySelector('#watch-control')?.remove(),
+                    placeFocused: () => root.activeElement?.id === 'watch-place',
+                });
+            }, stopped);
+            await page.evaluate(() => {
+                (window as unknown as { removeControl: () => void }).removeControl();
+            });
+            await expect
+                .poll(() =>
+                    page.evaluate(() =>
+                        (window as unknown as { placeFocused: () => boolean }).placeFocused()
+                    )
+                )
+                .toBe(true);
+        });
 });
 
 test.describe('a part that keeps focus in one record for its page, while the window is away', () => {

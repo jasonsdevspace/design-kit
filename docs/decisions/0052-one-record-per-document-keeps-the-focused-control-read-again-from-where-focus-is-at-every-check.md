@@ -41,8 +41,8 @@ the next.
 while the window is away and as a control is removed, so the record would go stale as the watches'
 own state did.
 
-**C. One `focusin` listener on the document.** Rejected. It reads focus inside a closed shadow root
-as the root's host, which only the watches' own listeners see past.
+**C. One `focusin` listener on the document.** Rejected. A focus move inside a closed shadow root
+reaches no listener outside the root, so only a watch whose part sits in it hears the move.
 
 **D. One record per document, read again from where focus is at every check, with each watch's own
 listeners.** Chosen. React Aria, Radix's focus scope since [radix-ui/primitives#4327] and
@@ -82,15 +82,15 @@ Option D, in `src/kept.ts`.
   hands the look the changes the connected observer has queued and not yet delivered, so a check in
   the same task as a loss, such as an attach after a removal, never throws that loss away by
   disconnecting or replacing the observer. The look's own check finds nothing left queued. A
-  `focusin` gives the event's first path node, read into the closed root the kit holds where that
-  node is the root's host. The microtask after a `focusout` and the window's `focus` give where
-  focus is now, read from the kept control while it is on the page. An attach gives where focus is
-  inside the part, read as the host of any closed root inside it, and reads the context afresh, so a
-  watch started around a part that holds focus joins the chain though the line is the same. The look
-  gives focus as it read it, where nothing was lost. A keeper's teardown gives the kept control a
-  microtask after the stop, kept only where it is on the page, can hold focus and has it. `letGo`
-  gives nothing, where the record's chain holds the hook's part, which it does for a control in a
-  closed root inside the part too, though the hook reads focus there as the root's host.
+  `focusin` gives the event's first path node. The microtask after a `focusout` and the window's
+  `focus` give where focus is now, read from the kept control while it is on the page. An attach
+  gives where focus is as its part sees it, with the host of each closed root the part is outside,
+  and reads the context afresh, so a watch started around a part that holds focus joins the chain
+  though the line is the same. The look gives focus as it read it, where nothing was lost. A
+  keeper's teardown gives the kept control a microtask after the stop, kept only where it is on the
+  page, can hold focus and has it. `letGo` gives nothing, where the record's chain holds the hook's
+  part, which it does for a control in a closed root inside the part too, though the hook reads
+  focus there as the root's host.
 - **The look reads focus before any style,** so no engine has yet moved focus off a control made
   hidden, inert or disabled, as Firefox and WebKit do at the next frame. Before it looks for the
   loss, it drops from the chain each watch stopped since the record was read, so no loss is read in
@@ -98,17 +98,19 @@ Option D, in `src/kept.ts`.
   same node from naming its root's homes. Then it finds the innermost part in the chain whose node
   can no longer hold focus. Where none is, or the delivery holds child changes alone with the
   control still on the page, it reads again where focus is, which follows a `moveBefore` out of the
-  part. Where no `focusout` was heard since the record was read and that node is off the line of
-  where focus is now, with focus on another element, or with the node still on the page and the
+  part. Where that node is off the line of where focus is now, with focus on another element, or,
+  with no `focusout` heard since the record was read, with the node still on the page and the
   document holding focus, focus had left it before the change, so nothing moves and the record
-  follows focus. A control taken away leaves focus on the body in every engine, so focus on another
-  element after a removal shows the control had lost it first, as after a script's move nobody heard
-  while the window was away. Otherwise the record lets go, and a landing starts from that part
-  outward, with the homes of each root whose part sees its own node lost. The chain is read again
-  from the innermost running part where it is still on the page, and the part that lost focus is
-  found in it by its watch, so where that watch is no longer on it, nothing moves. A removed control
-  cannot be asked where focus was, so with focus on the body the record is trusted, which is why
-  every other check keeps it current.
+  follows focus. A `focusout` counts only while focus sits on the body, so a script that moves focus
+  to a control no part watches and takes the kept one away in the same task starts no landing, and a
+  landing already on its way still lands. A control taken away leaves focus on the body in every
+  engine, so focus on another element after a removal shows the control had lost it first, as after
+  a script's move nobody heard while the window was away. Otherwise the record lets go, and a
+  landing starts from that part outward, with the homes of each root whose part sees its own node
+  lost. The chain is read again from the innermost running part where it is still on the page, and
+  the part that lost focus is found in it by its watch, so where that watch is no longer on it,
+  nothing moves. A removed control cannot be asked where focus was, so with focus on the body the
+  record is trusted, which is why every other check keeps it current.
 - **Each `focusin` is read once,** by the first watch to hear it, which is the innermost. The event
   is kept in a `WeakSet`, which holds no subtree the page removes, and the outer listeners on the
   same event return.
@@ -120,13 +122,14 @@ Option D, in `src/kept.ts`.
   reaches the observer with the record still on it, and the landing that starts finds focus on the
   control the handler focused, which is not free for it, so nothing moves.
 - **Closed shadow roots are read where a watched part sits or has sat,** on the owner's call of
-  2026-12-15. As a part is watched, each shadow root out from it is kept by its host, and a
-  `focusin` an outer part hears on that host reads focus inside the root. Only a `focusin` reads
-  into a root this way, so an attach outside a closed root with focus inside it keeps the host, and
-  a move inside a closed root where no watched part runs reaches no listener, two limits record 48
-  writes. The read goes into a root the kit holds and no further, so a closed root nested in it with
-  no watched part reads as its own host. Where no watched part sits or has sat in a closed root, its
-  host stands for the control.
+  2026-12-15. As a part is watched, each shadow root out from it is kept by its host. Every check
+  follows the node it is given into the root the kit holds where that node is the host, and on into
+  each held root inside that one, whatever asked it, a `focusin`, the microtask after a `focusout`,
+  an attach, a teardown, the window's return or the look. So an attach outside a closed root with
+  focus inside it keeps the control. A move inside a closed root where no watched part runs reaches
+  no listener, the limit record 48 writes for such a root. The read goes into the roots the kit
+  holds and no further, so a closed root the kit never held still reads as its host, which stands
+  for the control.
 - **The kit never forgets a closed root's host.** The roots are kept in a `WeakMap` by host that is
   never emptied, so a root the kit once read through stays read after the part in it stops or goes,
   and nothing is held past the host itself.
@@ -159,11 +162,10 @@ Option D, in `src/kept.ts`.
   nothing. A closed root's host made inert with focus beside the part in it lands on the outer
   part's places, whether or not that part was watched again. A plain part in a closed root inside a
   hook's part, with focus inside as the hook's part unmounts, moves focus once, and a route change
-  that replaces the main content around a closed root and a watched part outside it lands on the
-  new main content. A stopped inner watch's control passes
-  to the watch around it, in open roots as in closed ones. A watch attached while the window is
-  away, or given its control by `moveBefore` then, reads focus again as the window comes back. A
-  stopped watch's stand-in ends.
+  that replaces the main content around a closed root and a watched part outside it lands on the new
+  main content. A stopped inner watch's control passes to the watch around it, in open roots as in
+  closed ones. A watch attached while the window is away, or given its control by `moveBefore` then,
+  reads focus again as the window comes back. A stopped watch's stand-in ends.
 - In Chromium, a control a script blurred while the window is away and that the page then removes,
   hides, disables or makes inert lands. Chromium blurs a control as one of the three attributes is
   set, and fires `focusout` for it only while the window has focus, so with the window away the
@@ -174,7 +176,7 @@ Option D, in `src/kept.ts`.
 - A page holds one connected observer at most, the innermost keeper's, however many parts are nested
   around the control. So a check that connects another or none first hands the look what the old one
   has queued, and a stopped watch's observer, disconnected at once, drops its own.
-- A closed root the kit has read through is read on each `focusin` for the life of its host, so a
+- A closed root the kit has read through is read at every check for the life of its host, so a
   control in it is read there after its part has gone, where a page that never watched a part in it
   sees the host.
 - The random runs find only the orders they draw. `test:run` makes 300 runs a profile on one fixed
@@ -209,17 +211,18 @@ The paths are in `packages/design-kit`.
   places of the parts that kept the control or the main content. With the outer watch stopped and
   focus on a control in a closed root inside the part, that root's host made inert moves nothing
   under the Chromium profile and the Firefox and WebKit one.
-- `src/kept-model.test.ts` writes record 48's two closed-root limits as rules of its own, each held
-  by a guard: a watch attached outside the root with focus on a control in it, and then that control
-  removed, moves nothing, where the part in the root, attached the same way, lands on its place, and
-  after focus moved inside the root with that part's watch stopped and the control it left was taken
-  away, the root's host removed lands on the outer part's place, as it does with the part watched. A
-  loss the kit sees while the window is away, with focus a script put on another element, moves
-  nothing under every profile, and the page's later removal of that element, `hidden` set on it or a
-  script's blur moves nothing either. Record 48's limit for an engine silent while away that keeps
-  focus until the next frame is a rule of its own too: a control a script focused, kept once `inert`
-  around both it and the kept control stopped it holding focus, lands on the outer part's place when
-  the page then disables it, and the window's return before that moves nothing.
+- `src/kept-model.test.ts` writes record 48's closed-root limit as a rule of its own, held by a
+  guard: after focus moved inside the root with the watch of the part in it stopped and the control
+  it left was taken away, the root's host removed lands on the outer part's place, as it does with
+  that part watched. With focus on a control in the root, a watch attached to a part beside the root
+  or around it, or around it and then stopped, leaves that control's removal landing on the place of
+  the part in the root, as that part's own watch attached the same way does. A loss the kit sees
+  while the window is away, with focus a script put on another element, moves nothing under every
+  profile, and the page's later removal of that element, `hidden` set on it or a script's blur moves
+  nothing either. Record 48's limit for an engine silent while away that keeps focus until the next
+  frame is a rule of its own too: a control a script focused, kept once `inert` around both it and
+  the kept control stopped it holding focus, lands on the outer part's place when the page then
+  disables it, and the window's return before that moves nothing.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another lands
   on the page's main content as the outer part goes, a control beside it in the root removed and
   then the outer part moves nothing, the root's host made inert with focus beside the part lands on
@@ -228,19 +231,23 @@ The paths are in `packages/design-kit`.
   landing that moves focus on. A route change that replaces the main content lands on the new one,
   around a watched part and around a closed root holding one with a watched part outside it. A
   control removed, hidden, made inert or disabled, with another part watched in the same task, lands
-  on its own part's target. A page's `focusin` handler between two
-  parts that moves focus on, with the first control removed in the same task, moves nothing, beside
-  a handler that moves nothing, where the removal lands on the inner part's target. Under Chromium's
-  real window blur, a watch attached around a focused control while the window is away, or given it
-  by `moveBefore` then, lands on its target once the window is back and the control removed, and
-  moves nothing where a script moved focus, the window came back and a blank area was clicked first.
-  There too a control hidden while the window is away lands on its target whether it had focus or a
-  script blurred it first, and so does one a script blurred and the page removed then, each case of
-  a script's blur titled as the limit, while one removed after a script focused a control outside
-  moves nothing. An inner watch stopped by its function or by its signal, with focus inside and the
-  outer part's watch running, passes the control on: a control removed or hidden a task after the
-  stop lands on the outer part's target, and one removed or hidden in the same task as the stop
-  moves nothing.
+  on its own part's target. A page's `focusin` handler between two parts that moves focus on, with
+  the first control removed in the same task, moves nothing, beside a handler that moves nothing,
+  where the removal lands on the inner part's target. With focus on a control in a closed root and
+  the part in the root watched, a watch attached around the root, or attached and then stopped,
+  leaves the control's removal landing on that part's place. A hook part's landing on its way still
+  lands where a script moves focus off a kept control in a plain part beside it to a control outside
+  every part, hides the kept control in the same task and then takes away the control it focused.
+  Under Chromium's real window blur, a watch attached around a focused control while the window is
+  away, or given it by `moveBefore` then, lands on its target once the window is back and the
+  control removed, and moves nothing where a script moved focus, the window came back and a blank
+  area was clicked first. There too a control hidden while the window is away lands on its target
+  whether it had focus or a script blurred it first, and so does one a script blurred and the page
+  removed then, each case of a script's blur titled as the limit, while one removed after a script
+  focused a control outside moves nothing. An inner watch stopped by its function or by its signal,
+  with focus inside and the outer part's watch running, passes the control on: a control removed or
+  hidden a task after the stop lands on the outer part's target, and one removed or hidden in the
+  same task as the stop moves nothing.
 - Every test of kept focus before 0.9.16 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
   `src/teardown.test.ts` holds the record unchanged.
 

@@ -1061,6 +1061,52 @@ const ClosedPlain = () => {
     );
 };
 
+/**
+ * A hook's part that unmounts with focus inside, starting its landing, and a plain part beside it
+ * whose control a script focuses, then leaves for a control outside every part in the task that
+ * hides the control.
+ */
+const PendingBeside = () => {
+    const [shown, setShown] = useState(true);
+    const kept = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['after-heading'] });
+    acts({
+        unmount: () => {
+            document.getElementById('inside')?.focus();
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <h2 id="after-heading" tabIndex={-1}>
+                After
+            </h2>
+            {shown ? (
+                <div id="part" ref={kept}>
+                    <button type="button" id="inside">
+                        Inside
+                    </button>
+                </div>
+            ) : null}
+            <div
+                id="plain"
+                ref={(element) => {
+                    if (element) keepFocus(element, 'plain-target');
+                }}
+            >
+                <h3 id="plain-target" tabIndex={-1}>
+                    Plain target
+                </h3>
+                <button type="button" id="kept">
+                    Kept
+                </button>
+            </div>
+            <button type="button" id="other">
+                Other
+            </button>
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1084,6 +1130,7 @@ const SCENES: Record<string, () => ReactNode> = {
     plainAround: PlainAround,
     scripted: Scripted,
     closedPlain: ClosedPlain,
+    pendingBeside: PendingBeside,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

@@ -208,19 +208,28 @@ const flush = (doc: Document, one: Held) => {
     if (queued?.length) look(doc, queued);
 };
 
+/** The node given, read on into each closed shadow root the kit holds where it is the host. */
+const through = (doc: Document, node: Element | null | undefined) => {
+    let at = node;
+    for (let root, inner; (root = at && roots.get(at)); at = inner)
+        if ((inner = seenNow(doc, root)) === at || !inner) break;
+    return at;
+};
+
 /**
- * The one read of who keeps what, run at every check with where focus is as that check reads it:
- * the record keeps the control given where a running watched part is around it, with the innermost
- * part's observer on its line, and else keeps nothing. It first hands the look what the connected
- * observer has queued. Asked to be sure, it keeps no control that cannot hold focus or has lost it.
- * Where the line and its observer are as they were, nothing is observed again and the context is
- * read again only where asked. While the document lacks focus, the record reads focus again as the
- * window comes back.
+ * The one read of who keeps what, run at every check with where focus is as that check reads it,
+ * read on into each closed shadow root the kit holds: the record keeps that control where a
+ * running watched part is around it, with the innermost part's observer on its line, and else keeps
+ * nothing. It first hands the look what the connected observer has queued. Asked to be sure, it
+ * keeps no control that cannot hold focus or has lost it. Where the line and its observer are as
+ * they were, nothing is observed again and the context is read again only where asked. While the
+ * document lacks focus, the record reads focus again as the window comes back.
  */
-const check = (doc: Document, control: Element | null | undefined, how?: number) => {
+const check = (doc: Document, given: Element | null | undefined, how?: number) => {
     const one = held.get(doc)!;
     flush(doc, one);
     one.out = false;
+    const control = through(doc, given);
     let [line, chain] = lineOf(control);
     if (!chain.length || (how === SURE && !holdsNow(control!))) line = chain = [];
     const owner = chain[0]?.[0];
@@ -403,17 +412,19 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
             ? -1
             : chain.findIndex(([, , node]) => !holdsFocus(node));
     const node = chain[at]?.[2];
-    // A node had lost focus before the change where focus is elsewhere now and no `focusout` was
-    // heard since the record was read, while focus is on something else, or the node is still on
-    // the page and the document has focus. A removal leaves focus on the body in every engine, so
-    // focus elsewhere after one was moved there first, by a script unheard while the window was
-    // away. Chromium blurs a control made hidden, inert or disabled as the attribute is set, with a
-    // `focusout` while the window has focus and none while it is away, so while the window is away
-    // focus on the body trusts the record, as a script's move then is not heard either.
+    // A node had lost focus before the change where it is off the line of where focus is now and
+    // focus is on another element, or where no `focusout` was heard since the record was read and
+    // the node is still on the page with the document holding focus. A `focusout` counts only while
+    // focus is on the body, so a script that moves focus to a control no part watches and takes the
+    // kept one away in the same task starts no landing, and the landing on its way still lands. A
+    // removal leaves focus on the body in every engine, so focus elsewhere after one was moved
+    // there first, by a script unheard while the window was away. Chromium blurs a control made
+    // hidden, inert or disabled as the attribute is set, with a `focusout` while the window has
+    // focus and none while it is away, so while the window is away focus on the body trusts the
+    // record, as a script's move then is not heard either.
     if (
         !node ||
-        (!one.out &&
-            (now || (node.isConnected && (doc as Partial<Document>).hasFocus?.())) &&
+        ((now || (!one.out && node.isConnected && (doc as Partial<Document>).hasFocus?.())) &&
             !lineOf(now)[0].includes(node))
     ) {
         check(doc, now, FRESH);
@@ -480,9 +491,7 @@ export const keepFocus = (
             // holds a shadow root another part sits in hears its host, so focus is read in it.
             if (heard.has(event)) return;
             heard.add(event);
-            const control = event.composedPath()[0] as Element;
-            const root = roots.get(control);
-            check(doc, root ? (seenNow(doc, root) ?? control) : control);
+            check(doc, event.composedPath()[0] as Element);
         },
         { signal }
     );

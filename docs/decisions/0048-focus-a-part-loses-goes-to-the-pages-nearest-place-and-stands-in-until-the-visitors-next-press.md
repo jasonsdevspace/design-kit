@@ -220,12 +220,13 @@ export const useKeptFocus: <Part extends HTMLElement>(
   microtask any `focusout` it causes queues, in all three engines, and the observer reads focus
   before any style, so a control made hidden, inert or disabled still lands. Where the node a part
   saw focused is off the line of where focus is now, it had lost focus before the change and nothing
-  moves, but this is read only where no `focusout` was heard since the record was read, and only
-  where focus is on another element, or the node is still on the page and the document has focus.
-  A removal leaves focus on the body in every engine, so focus on another element after one shows
-  the control had lost it first. So Chromium's blur of a control as one of the attributes is set on
-  a focused window, which fires `focusout`, is still a loss, and while the window is away with focus
-  on the body the record is trusted, on the owner's call of 2026-12-15.
+  moves, but this is read only where focus is on another element, or where no `focusout` was heard
+  since the record was read and the node is still on the page with the document holding focus. So a
+  script that moves focus to a control no part watches and takes the kept one away in the same task
+  starts no landing. A removal leaves focus on the body in every engine, so focus on another element
+  after one shows the control had lost it first. So Chromium's blur of a control as one of the
+  attributes is set on a focused window, which fires `focusout`, is still a loss, and while the
+  window is away with focus on the body the record is trusted, on the owner's call of 2026-12-15.
 - **Focus is read again as the window comes back.** Wherever a check keeps a control while the
   document lacks focus, after the `focusout` a window blur gives, at an attach or as `moveBefore`
   brings a focused control into a part, the record adds its one listener for the window's next
@@ -343,20 +344,19 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   not ask for.
 - Closed shadow roots are supported where a watched part sits or has sat, on the owner's call of
   2026-12-15. Before 0.9.16 two watches each kept a control across a closed root, the inner one the
-  control and the outer one the root's host, and record 52's one record per document ends that. A
-  `focusin` heard on the host reads focus into such a root, one root deep, and the kit keeps reading
-  it there for the life of its host. Focus inside a closed root nested in the part where no watched
-  part sits or has sat reads as its host, which stands for the control, so a removal inside it, or
-  one of the three attributes set inside it, is not seen. An open one is on the control's line, so
-  it is watched.
-- Two cases in such a root are support limits, on the owner's call of 2026-12-15. A watch attached
-  outside the root while focus is inside it reads focus as the root's host, so a removal inside the
-  root moves nothing until focus moves again, and the page sees focus drop to the body. A focus move
-  inside the root reaches no listener outside it, so where no running watch's part sits in the root
-  the record keeps the control focus left, and a removal of the control focus moved to moves
-  nothing, so the page sees focus drop to the body. Once the page takes the kept control away, the
-  record reads focus again and keeps the root's host, so a later removal of the host lands on the
-  places around it.
+  control and the outer one the root's host, and record 52's one record per document ends that.
+  Every read of the record, whatever asks it, reads focus on into such a root, and the kit keeps
+  reading it there for the life of its host, so a watch attached outside the root while focus is
+  inside it keeps the control. A closed root the kit never held still reads as its host, which
+  stands for the control, so where focus is inside a closed root nested in the part where no watched
+  part sits or has sat, a removal inside it, or one of the three attributes set inside it, is not
+  seen. An open one is on the control's line, so it is watched.
+- One case in such a root is a support limit, on the owner's call of 2026-12-15. A focus move inside
+  the root reaches no listener outside it, so where no running watch's part sits in the root the
+  record keeps the control focus left, and a removal of the control focus moved to moves nothing, so
+  the page sees focus drop to the body. Once the page takes the kept control away, the record reads
+  focus again, on the control focus moved to, which the part around the root sees as the root's
+  host, so a later removal of the host lands on the places around it.
 - A focused part moved into a shadow root by `moveBefore` is untested. Chromium 159 and Chrome 158
   crash the page on that move, with or without the kit on it, which looks like a browser bug, so
   the kit leaves the case untested until Chromium fixes it.
@@ -451,24 +451,26 @@ The paths are in `packages/design-kit`.
   part's places, in either order of attach. Since 0.9.16, an outer part that goes with a watched
   part in a closed root inside it lands on the page's main content, and on the new one where a route
   change replaces the main content around both, the root's host made inert with focus beside that
-  part lands on the outer part's target, also after the part was watched again,
-  and a visitor's key on the place a stopped watch's landing stood in on keeps focus there. An inner
-  watch stopped by its function or by its signal with focus inside passes the control to the outer
-  part's watch, so a control removed or hidden a task after the stop lands on the outer part's
-  target, and one removed or hidden in the same task moves nothing. Guards hold that a control
-  beside the part in the closed root, removed, and then the outer part removed move nothing, that a
-  page's `focusin` handler between two parts that moves focus on, with the first control removed in
-  the same task, moves nothing, and that a move that drops focus, a keyed reorder, a stopped watch
-  in each order, a page's own `moveFocus`, focus moved off the part, focus moved out of a nested
-  open root and a custom element that stops its inner watch move nothing more, that an `inert` set
-  outside the shadow root the control is in, and a frame the page removes with focus in a part
-  inside it, move nothing, that a part in a shadow root with no main content of its own never lands
-  on the page's, that a child change that stops drawing the control without taking it away moves
-  nothing, that a control focused after another inside the part lands on the target, and that a
-  control lost in the outer part after an inner landing was asked lands on the outer part's target.
-  In Chromium, where `moveBefore` is, a part moved with focus kept lands from where it went, a
-  control moved within the part lands on the target, a control moved out of the part moves nothing,
-  and one moved into another watched part lands on that part's target.
+  part lands on the outer part's target, also after the part was watched again, and a visitor's key
+  on the place a stopped watch's landing stood in on keeps focus there. With focus on a control in a
+  closed root whose part is watched, a watch attached around the root, or attached and then stopped,
+  leaves the control's removal landing on that part's place. An inner watch stopped by its function
+  or by its signal with focus inside passes the control to the outer part's watch, so a control
+  removed or hidden a task after the stop lands on the outer part's target, and one removed or
+  hidden in the same task moves nothing. Guards hold that a control beside the part in the closed
+  root, removed, and then the outer part removed move nothing, that a page's `focusin` handler
+  between two parts that moves focus on, with the first control removed in the same task, moves
+  nothing, and that a move that drops focus, a keyed reorder, a stopped watch in each order, a
+  page's own `moveFocus`, focus moved off the part, focus moved out of a nested open root and a
+  custom element that stops its inner watch move nothing more, that an `inert` set outside the
+  shadow root the control is in, and a frame the page removes with focus in a part inside it, move
+  nothing, that a part in a shadow root with no main content of its own never lands on the page's,
+  that a child change that stops drawing the control without taking it away moves nothing, that a
+  control focused after another inside the part lands on the target, and that a control lost in the
+  outer part after an inner landing was asked lands on the outer part's target. In Chromium, where
+  `moveBefore` is, a part moved with focus kept lands from where it went, a control moved within the
+  part lands on the target, a control moved out of the part moves nothing, and one moved into
+  another watched part lands on that part's target.
 - `e2e/kept-focus.spec.tsx`, for a window that loses focus, in all three engines: after the
   `focusout` a window blur gives, dispatched on the focused control with focus left on it, the part
   removed lands on its fallback with one move, the control removed lands on the target, and a
@@ -524,7 +526,10 @@ The paths are in `packages/design-kit`.
   fallback as the hook's part unmounts with focus inside, and from a closed root inside the hook's
   part lands once on the hook part's fallback. A hook part a script takes away lands, and lands once
   where React unmounts it before the landing, and a hook part unmounting with the observer's
-  delivery before or after the hook's microtasks, each order recorded, lands once.
+  delivery before or after the hook's microtasks, each order recorded, lands once. A hook part's
+  landing on its way still lands where a script moves focus off a kept control in a plain part
+  beside it to a control outside every part, hides the kept control in the same task and then takes
+  away the control it focused.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside
   lands and holds nothing past the stand-in's second. A plain part removed with focus inside lands
