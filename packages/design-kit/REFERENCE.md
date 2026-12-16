@@ -38,8 +38,14 @@ each piece live in both themes.
         - [Choices as cards](#choices-as-cards)
     - [A checkbox field](#a-checkbox-field)
     - [A list of options](#a-list-of-options)
+    - [Stepper](#stepper)
+        - [A stepper in a row](#a-stepper-in-a-row)
+    - [Dialog](#dialog)
+        - [A panel from the side](#a-panel-from-the-side)
+        - [A Close in the corner](#a-close-in-the-corner)
     - [Callouts](#callouts)
         - [A failure with Try again](#a-failure-with-try-again)
+    - [Toast](#toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
     - [Tabs](#tabs)
@@ -85,25 +91,20 @@ each piece live in both themes.
     - [Tables](#tables)
         - [A pinned first column](#a-pinned-first-column)
     - [Code blocks](#code-blocks)
-- [App frame](#app-frame)
-    - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
-- [Tab bar](#tab-bar)
-- [Stepper](#stepper)
-    - [A stepper in a row](#a-stepper-in-a-row)
-- [Toast](#toast)
-- [Button grid](#button-grid)
-- [Rows](#rows)
-    - [An empty state](#an-empty-state)
-    - [A row with several buttons](#a-row-with-several-buttons)
-    - [A row with a picture](#a-row-with-a-picture)
-    - [Tiles](#tiles)
-        - [Tiles in columns](#tiles-in-columns)
-        - [Cards that lead nowhere](#cards-that-lead-nowhere)
-        - [A tile with actions](#a-tile-with-actions)
-        - [A card covered by one link](#a-card-covered-by-one-link)
-- [Dialog](#dialog)
-    - [A panel from the side](#a-panel-from-the-side)
-    - [A Close in the corner](#a-close-in-the-corner)
+- [App pieces](#app-pieces)
+    - [App frame](#app-frame)
+        - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
+    - [Tab bar](#tab-bar)
+    - [Button grid](#button-grid)
+    - [Rows](#rows)
+        - [An empty state](#an-empty-state)
+        - [A row with several buttons](#a-row-with-several-buttons)
+        - [A row with a picture](#a-row-with-a-picture)
+        - [Tiles](#tiles)
+            - [Tiles in columns](#tiles-in-columns)
+            - [Cards that lead nowhere](#cards-that-lead-nowhere)
+            - [A tile with actions](#a-tile-with-actions)
+            - [A card covered by one link](#a-card-covered-by-one-link)
 - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -2505,6 +2506,752 @@ row takes `LinkText`, as the link rows beside it do.
 
 </details>
 
+### Stepper
+
+A stepper is a field for a small whole number, such as a bid from nothing to ten, that is quicker
+to step than to type on a phone: a number field with a button to lower the value before it and one
+to raise it after.
+
+<!-- example: stepper -->
+
+```html
+<div class="dk-field dk-stepper-inline">
+    <label class="dk-field-label" for="players" id="players-label">Players</label>
+    <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
+        <span class="dk-visually-hidden">Error:</span>
+        Enter a whole number from 2 to 8.
+    </p>
+    <div class="dk-stepper dk-stepper-tall" role="group" aria-labelledby="players-label">
+        <button type="button" class="dk-button dk-stepper-down" aria-controls="players" hidden="">
+            <span aria-hidden="true">−</span>
+            <span class="dk-visually-hidden">Lower the number of players</span>
+        </button>
+        <input
+            class="dk-input dk-stepper-value"
+            type="number"
+            inputmode="numeric"
+            min="2"
+            max="8"
+            step="1"
+            required=""
+            id="players"
+            value="4"
+        />
+        <button type="button" class="dk-button dk-stepper-up" aria-controls="players" hidden="">
+            <span aria-hidden="true">+</span>
+            <span class="dk-visually-hidden">Raise the number of players</span>
+        </button>
+        <span class="dk-visually-hidden dk-stepper-limits" id="players-limits"></span>
+        <span
+            class="dk-visually-hidden dk-stepper-status"
+            role="log"
+            aria-relevant="additions"
+        ></span>
+    </div>
+</div>
+```
+
+```js
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
+
+attachStepper(document.querySelector('.dk-stepper'));
+```
+
+It is the kit's field, so its label, hint and error work as every field's do, around a native `input
+type="number"` that says its value to a screen reader. Most screen readers do not say a number
+field's limits, so once attached the field is described by its range in words, such as "From 2 to
+8.", after any description the page gives it, from a span out of sight with `dk-stepper-limits`,
+which the attach function fills and follows as the limits change, or "Only 3." where the least and
+the greatest are one value. A page no longer states the range in its hint, which would read it
+twice. While the stepper's error shows, the error, which names the range, describes the field in its
+place. The buttons are hidden until `attachStepper(element)` shows them, so without script it is a
+number field alone, and they are named for what they do and to which field, "Lower the number of
+players" and "Raise the number of players". A status line out of sight says the value a press sets,
+since focus stays on the button, and that it is the least or the most where a press lands on a
+limit, as "8, the most", or on the last value a step reaches short of the greatest, so a press that
+does nothing next is expected. The line is emptied once the value is typed over, its form is reset
+or the stepper is taken down, by the function `attachStepper(element, { signal })` returns or by its
+`signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby` naming
+the label's id, so the place focus may land has a name. A stepper taken down while one of its
+buttons has focus hands focus to the value where the value is read only and enabled, and otherwise,
+or where the value refuses focus, to the box, so a keyboard user keeps their place and an editable
+value does not open a phone's keyboard. Where the box has no tabindex, the kit gives it one of -1 as
+focus goes to it, and leaves it there, so a script can focus the box while the tab order passes it
+by. A tabindex the page gave the box is kept, and the box draws the kit's focus ring where the
+browser shows focus. Where the box refuses focus too, the tabindex it was given goes again at once,
+and focus goes on to the app frame's body or the page's main content, as it does from a toast, a
+dialog or a panel. A stepper the page attaches inside a frame of its own origin that it drives,
+other than one held inside a frame of another origin, as [Where focus can
+be](#where-focus-can-be) has it, reads focus there as it does on the page, so a button that has focus as its value turns read only stays
+until focus leaves it, and a takedown hands focus to the value or the box in the frame, and where
+both refuse it, to the frame's own app frame body or main content.
+
+A page that says something of its own after each press, such as how many tricks are still to enter,
+gives `attachStepper` its words as `words`, a function of the value read as the message is put on
+the line, a moment after the press, so the page's own state has caught up with it. One message then
+says the value and the page's words, "2, the most. Every trick is in.", rather than two lines
+changing at once, which can drop one. A page with a status line of its own gives it as `status`, and
+the stepper says each press there in place of its own line, where it leaves as every message there
+does, and clears only what it said there when the value is typed over, the form is reset or the
+stepper is taken down, so the page's own words stay. A page that has a function for its line
+already, as React's `useStatus` returns, gives it as `say`, and each press is said through it, and
+is the one used where both are given. Words said through it leave when the line's time for them is
+up, since the stepper cannot take them back from a function. A message still waiting then is not
+said. Options given when the stepper is attached again take the place of the last, by the rule
+[Taking a control down](#taking-a-control-down) sets for whose options apply. A stepper taken down
+and attached again as focus leaves it, as a page that checks a field on leaving and draws it again
+does, keeps its buttons.
+
+```js
+attachStepper(document.querySelector('.dk-stepper'), {
+    status: document.querySelector('#page-status'),
+    words: (players) => `${players} seats at the table.`,
+});
+```
+
+```tsx
+const say = useStatus();
+const box = useRef<HTMLDivElement>(null);
+useEffect(() => {
+    const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
+    return stepper ? attachStepper(stepper, { say }) : undefined;
+}, [say]);
+// <div ref={box}><StepperField id="seats" label="Seats" min={2} max={8} /></div>
+```
+
+`StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
+words after Lower and Raise, the label unless given, and a label that is more than words needs one.
+`inline` puts the label to the left on one line with the stepper, and `tall` gives the buttons the
+larger target. A field whose least value is below nothing asks a phone for its full keyboard, since
+the numeric one has no minus. A value that needs more than two figures, such as a score in the
+hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
+
+A press steps the value by the step, and one that changes it fires the `input` and `change` events a
+typed value fires. A button that would pass the least or the greatest value is off, by
+`aria-disabled` so focus stays on it, as both are on a field that is disabled or read only, and a
+press of an off button does nothing. Each press reads the value again first, so a value a script or
+a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
+a React field refusing a change while a save is under way does, is not said, and as the press's
+events end the buttons follow the value kept and the stepper's error stays as it was before the
+press. One put back while the words of a press the page took still wait says the value taken, once.
+A value the page takes after the press's events, as one a timer sets, is not said, and the buttons
+follow it by the next press or focus. A page that takes a value later says it itself as it takes it.
+`words` is not asked for a press that says nothing.
+
+Before a press changes the value, its field fires `dk-step`, which bubbles and is not composed, with
+a `detail` of the `value` the press would step to as the event fires, as the field's string, and
+`raise`, true for the raise button. A page that calls `preventDefault()` on it refuses the press:
+the value stays, no `input` or `change` fires, nothing is said and the buttons are marked for the
+value that stands, while the words of a press the page took that still wait are said, naming the
+value as that press's events ended, unless the page says words of its own through the same `say`,
+which take their place, as newer words on a `say` always do. A listener that disables the field,
+sets a value of its own, changes the step or the limits so the press would land elsewhere, or takes
+the stepper down stops the press too. A press of an off button, one that would change nothing, or
+one on a field whose step is `any` fires none. Only the buttons fire it, and the field's own keys
+fire none. A value stepped by them is the browser's, whose own `beforeinput` Firefox does not let a
+page cancel, so a page refuses a key step by putting the value back, as it refuses a typed value.
+React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React page listens through
+a ref. `StepperStep` types the detail, and the event is named in `HTMLElementEventMap`, so a
+listener on the field needs no cast. [Decision record
+0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
+gives why the event has the kit's own name.
+
+```js
+const say = attachStatus(document.querySelector('#page-status'));
+document.querySelector('#bid').addEventListener('dk-step', (event) => {
+    if (Number(event.detail.value) + othersBid === tricks) {
+        event.preventDefault();
+        say('The bids may not add up to the tricks.');
+    }
+});
+```
+
+```tsx
+const say = useStatus();
+const field = useRef<HTMLInputElement>(null);
+const saving = useRef(false);
+useEffect(() => {
+    const stop = new AbortController();
+    field.current?.addEventListener(
+        'dk-step',
+        (event) => {
+            if (saving.current) {
+                event.preventDefault();
+                say('Wait for the save to finish.');
+            }
+        },
+        { signal: stop.signal }
+    );
+    return () => {
+        stop.abort();
+    };
+}, [say]);
+// <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />
+```
+
+A page that refuses presses for a while, as while a save is under way, cancels `dk-step` and says
+why in the same listener, on its own line or through the `say` it gives the stepper, since a refused
+press is silent. A page that puts a press back instead says why there too, where it refuses. It may
+disable the field only while focus is not in it, since a focused field that is disabled drops focus
+in Chromium and Firefox, and a disabled field leaves the tab order and the form's data. A disabled
+`fieldset` around the stepper is not a way to refuse, since it drops a focused button's focus and
+the stepper does not hear it. The buttons' `aria-disabled` is the stepper's to set.
+
+A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
+form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
+that is no number, or none at all in a field that is `required`, shows the stepper's own error,
+which waits hidden in the markup, once the value is changed, and the status line says it after the
+field's name, as a refused form names a field, such as "Bid: Error: Enter a whole number from 0 to
+10.", since focus has moved on by then. The name is the label's words without any part the label
+hides from a screen reader, so a required mark is left out. A press says the value alone. A blank in
+a field that is not required passes, shows no error, and its form saves, so a stepper whose blank
+has no meaning takes `required`, as the example here does. The `required` attribute is what makes a
+blank wrong, not the mark in the label, which only says the field is required, so a stepper marked
+required takes `required` too where a blank must be refused. The error's words are the markup's,
+which `rangeError` sets on `StepperField`, never `data-error-*` or a form's `errorWords`, which do
+not reach an attached stepper. They are shown for a blank required field and for letters as well as
+a value past the limits or between steps, so they are written as an instruction, and need not name
+the field, which the status line names before them. An attached stepper owns its error for every
+failure it holds, at a submit and a reset as at a change, so a required one drawn blank and
+submitted untouched shows its own error, and its form draws no error on it, never marks it, and in
+React hands `invalid` nothing for it. Letters typed into a blank field leave its value blank and
+fire no `change`, so the stepper shows its error for them and says it as focus leaves the field,
+while a blank that focus only passes through stays quiet until it is changed. A press of the
+stepper's own button straight after the letters is left to the press, which sets a number, so no
+error is drawn above the field as the pointer goes down and the press lands. A press the page
+refuses by `dk-step` sets none, so it shows the error for the letters and says it, before the page
+is asked, so a reason the page says through the same `say` as it refuses takes its place. A press on
+a control anywhere outside the stepper, as a Save button below it, one tied to the form from outside
+it, or a button beside a stepper in no form, holds the error of a change or of letters back until
+the press ends, however long the press is held, so the error drawn above never moves the control
+from under the pointer, and the click and the submit it makes land. A submit the form refuses then
+shows the error and says one message, a press dragged off and let go without a click shows the error
+once it ends, a press that turns into a drag shows it as the drag starts, and focus leaving by the
+keyboard shows it at once. An error put right as the value is typed clears at once, before any
+press. A field that is disabled or read only, or that shows an error of the page's, shows no error
+for the letters, and focus that stays on the value, as when the window is switched, reports nothing.
+A value typed past the range in a field that already shows an error of the page's shows both, the
+page's until the page clears it. As its error clears, a stepper in a form the kit checks is marked
+`aria-invalid="false"`, as every field not in error is there, and one outside such a form loses the
+mark. A stepper taken down once its field has left the page has every form the kit checks that held
+the field let go of it and takes its mark away, so a stepper drawn again and again in one form
+leaves no field held, while a field still in the page keeps its mark until its form is let go. An
+error that shows follows `required` and `step` as a script changes them, as it does its limits. A
+refusal the page sets of its own with `setCustomValidity` is left to the page, and a stepper that
+fails it and its range at once shows its range error alone, with the page's words at the next submit
+once the value is in range, since one error shows at a time and a value the field cannot hold comes
+first. A value drawn outside the limits or between steps shows the error as the stepper is attached,
+and again when a form's reset brings it back, with nothing said, so a page that draws that state
+writes no code of its own for it. A field drawn blank shows none, and a required one none until it
+is changed, so a stepper attached again, as on a remount, shows the error for a value past its
+limits but not for a field left blank. A field that is disabled or read only shows none, since no
+one can put it right, and where the page draws its own error in the field, the page's error is the
+one shown as the page loads. The error is cleared as soon as the value is right again, and the
+attach function adds and takes away only its own error, so an error or a hint the page draws keeps
+its place. A page that draws the field again, as React does when the page's own error comes or goes,
+rewrites the field's description and its invalid mark, and the attach function puts its shown error
+back in both at once. It takes the stepper or its field, attaches each stepper once whichever it is
+given, and returns what takes it down again.
+
+**`StepperField` props**
+
+| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
+| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
+| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
+| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
+| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
+| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
+| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
+| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
+| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
+| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
+
+<details>
+<summary>How a stepper is drawn</summary>
+
+A stepper takes its height from the rules a field and a button take theirs from. On a page wider
+than 48rem, in a panel and in a dialog there too, its buttons and its value are `--dk-field-height`
+tall, 36 pixels. At 48rem wide or less, in an app's frame, on a page that ends in a tab bar and in a
+dialog on either, they are `--dk-target` tall, 44 pixels. Either way a stepper stands level with a
+field or a button beside it, and its buttons are `--dk-target` wide, so a press keeps the target's
+width where the stepper is a field's height. In a tall stepper the buttons are `--dk-target-large`
+both ways and the value as tall, at every width. [Decision record
+0026](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0026-a-stepper-is-as-tall-as-a-field-wherever-it-stands.md)
+gives why. Where a large text size leaves the stepper less room than its buttons take, on a phone,
+the buttons grow narrower, never under the target at the usual text size, and keep their height, so
+the stepper fits its field, in an app's dock too. How wide its field stands in a row is under [a
+stepper in a row](#a-stepper-in-a-row). The value is in the mono face with figures of one width,
+centered, with room for two figures unless `--dk-stepper-digits` says more, and for the spacing
+between letters WCAG asks a page to allow, so the field does not change width as the value changes
+and no figure is cut off, and in a tall stepper it is at the heading size. Its height, edge
+included, is its buttons', so it stands level with them. With its label to the left the label takes
+the room the stepper leaves and wraps within it, and the stepper moves under the label where a large
+text size leaves no room for both. Its errors sit on lines above it, as every field's do, and its
+hint on a line below, which only the inline stepper does. In a stepper with its label above, the
+hint sits under the label and over the errors, as in any field. The number field's own spin buttons
+are taken away, since the stepper's buttons stand in for them and they would keep their room even
+out of sight.
+
+</details>
+
+#### A stepper in a row
+
+A stepper's field with its label above is never narrower than the stepper at the least width its
+buttons narrow to, in a browser with `:has()`, wherever the page's row leaves its items their own
+least width, so beside a text field the field keeps its stepper and the row's other fields take the
+room left. The stepper alone sets that width, so a long word, a picture or words that never wrap in
+its label, hint or error leave the field as wide as its stepper. A row whose items or tracks have no
+least width, such as `min-width: 0` or `minmax(0, 1fr)`, can still squeeze the field below its
+stepper, which is the row's choice. A stepper's field with its label to the left keeps that least
+width in such a row too, in every browser, its stepper moving under the label where the row leaves
+no room for both. In a page's own row that cannot wrap, the stepper's field keeps its least width
+and the fields beside it take what is left, which at a large text size can be too little for a word
+in their labels.
+
+Set beside other fields in a `dk-fields` row, as [fields side by side](#fields-side-by-side) shows,
+the stepper's field starts from the row's length, wider than a stepper of two figures, and a field
+with no room left beside it moves to a line of its own. A row with a stepper wider than 10rem sets
+`--dk-fields-least` to hold it at its full size: 10.5rem for a stepper of three figures, by
+`--dk-stepper-digits`, 12rem for a tall stepper and 13.25rem for a tall one of three figures. Left
+at 10rem, such a stepper keeps its field as wide as itself in a browser with `:has()`, a tall one
+with its buttons narrowed toward the target but never under it, and the pair stacks on a screen
+where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
+the length to 9.75rem, still as wide as a stepper of two figures.
+
+### Dialog
+
+A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
+its side form a full-height panel from the side. Each is the native `dialog` element opened as a
+modal, so the browser holds focus inside, closes it on Escape and makes the page behind it inert.
+
+<!-- example: dialog -->
+
+```html
+<button type="button" class="dk-button" id="finish">Finish the game</button>
+<dialog
+    class="dk-dialog"
+    id="end-game"
+    aria-labelledby="end-game-title"
+    aria-describedby="end-game-text"
+>
+    <h2 class="dk-dialog-title" id="end-game-title">End the game now?</h2>
+    <p id="end-game-text">The scores so far are kept in the history.</p>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="submit" class="dk-button" value="keep">Keep playing</button>
+        <button type="submit" class="dk-button dk-button-accent" value="end">End the game</button>
+    </form>
+</dialog>
+<dialog class="dk-dialog dk-dialog-sheet" id="round-options" aria-labelledby="round-options-title">
+    <h2 class="dk-dialog-title" id="round-options-title" tabindex="-1" autofocus="">
+        Round options
+    </h2>
+    <div class="dk-field">
+        <label class="dk-field-label" for="dealt" id="dealt-label">Cards dealt</label>
+        <select class="dk-select" id="dealt">
+            <option value="10">Ten each</option>
+            <option value="7">Seven each</option>
+        </select>
+    </div>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="submit" class="dk-button dk-button-accent">Done</button>
+    </form>
+</dialog>
+```
+
+```js
+import { attachDialog } from '@jasonsdevspace/design-kit/controls';
+
+const open = attachDialog(document.querySelector('#end-game'));
+document.querySelector('#finish').addEventListener('click', open);
+```
+
+A dialog is named by its heading, a `dk-dialog-title` its `aria-labelledby` points to. A short
+question is also described by its text, through `aria-describedby`, so a screen reader says what an
+answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of one
+closes it and leaves the answer in the dialog's `returnValue`. The first of them takes focus as it
+opens, so an answer that cannot be taken back comes last and the one that keeps things as they are
+first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and options
+come before its first control gives its title `tabindex="-1"`, so it opens at its top with its title
+said, rather than scrolled to a control further down. `attachDialog` focuses that title as the
+dialog opens unless focus landed on an element the page marked with `autofocus`, in every engine and
+whether React drew it on the server or in the browser. The title also takes `autofocus`, so it opens
+there before the page's script has run. A dialog that asks a question gives its first answer
+`autofocus` and its title no `tabindex`, so it opens on that answer however it is drawn. In a dialog
+React draws in the browser, `autoFocus` writes no attribute, so a title with `tabindex="-1"` takes
+focus first, and a dialog meant to open on a field gives its title no `tabindex`.
+
+With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads everything
+in it three times, its title, fields and buttons, before it says what has focus. It does so wherever
+focus lands, however late it moves and with the dialog's animation removed, for a modal or modeless
+`<dialog>` with none of the kit's sheets or script, named by its title or with no name and with no
+description, and for a `<div role="dialog" aria-modal="true">`, while the same text without the
+dialog role is read once. The kit keeps the role, which is what tells a screen reader a dialog has
+opened, so the repeat is a limit of that pairing, not one a page can work around.
+
+`attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
+goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
+press that opened it, from a listener on the button, on a part of the page that holds it or in
+React, it finds the button the press landed on, since Safari gives a clicked button no focus to
+remember. Called otherwise, it takes the element to return to, or remembers what had focus. Where
+nothing had focus, or what it returns to is gone from the page by the time the dialog closes, focus
+goes to what `returnTo` gives, and then to each frame the opener sat inside as the dialog opened,
+the innermost first, so an opener that went with the page its frame left hands focus to that frame,
+and last to the app frame's body or the main content, the page's before the dialog's own where a
+dialog inside a frame was opened from the page, where that takes focus, as the skip link's
+`tabindex="-1"` lets it, as every piece does where nothing nearer takes focus. A dialog whose answer
+removes what opened it, such as a Delete that takes its row, gives `returnTo` the next row's control
+or the list's heading, so focus stays where the visitor was working rather than going to the main
+content. Since such a frame is of the page's origin, `returnTo` can give a place in its next page,
+such as its heading, which is nearer than the frame, and that is why it comes first. A page that has
+somewhere more useful for focus, such as the next field after a Save, asks for it with `moveFocus`
+in the task that closes the dialog, whether that task closes it, takes it from the page or takes it
+down, and focus goes there rather than to the opener. Focus the page moves elsewhere in that task
+stays where it put it, while focus it puts back on what had focus as the dialog opened counts as the
+browser's handing it back. A request asked in an earlier task, such as before an awaited save, lands
+only where its frame comes after the dialog closes, so a page that awaits before closing asks again
+just before it closes. It also closes the dialog on a tap on the scrim around it once the dialog is
+in place, one that starts and ends there so a drag out of the dialog closes nothing. A tap that
+starts while the dialog moves into place closes nothing, since the scrim there is where the dialog
+is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the page's own on
+the dialog that ends, and a transition of its translate, transform or scale. An animation of the
+page's own on the dialog that never ends does not hold off a close. A dialog the page attaches
+inside a frame of its own origin that it drives hands focus back as it does on the page, to an
+opener in the frame or on the page, and stays in the document it was attached in, so a page that
+moves it into another takes it down and attaches it again. A dialog in a frame makes only that frame
+inert, so Tab past its last control and a screen reader's reading keys reach the page around it, and
+a page that needs the whole view held opens the dialog on the page.
+
+A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
+phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
+from version 134. Chrome 125 to 133, at the kit's floor, lets a page refuse a close once and closes
+the dialog on a second Escape or Back, so a page there treats a dialog that must be answered as one
+that can be dismissed too. Attaching a dialog again with options replaces them, by the rule for
+whose options apply that the section linked below sets out, and attaching it again with none leaves
+them as they were, so a dialog attached to stay still stays, and either returns the same function,
+an open dialog staying open. Options with no key but `signal` given a value, as `{}`, `{ signal }`
+or `{ stay: undefined }`, count as none, so a dialog attached through a ref made afresh on every
+render, or with props that leave `stay` undefined, keeps `stay`, and a page that means it to be
+dismissed again attaches it with `{ stay: false }`. Its listeners are on the dialog, so a dialog
+taken from the page takes them with it. Taken down by its `signal`, as [Taking a control
+down](#taking-a-control-down) has it, an open dialog closes, with focus handed back to what opened
+it where focus is in the dialog, inside a shadow tree within it too, has fallen to the body or is
+still where the browser handed it as the dialog closed, the page's own `closedby` is put back, and
+the function that opens it does nothing. At the takedown, a `closedby` the page set while the
+dialog was attached without `stay` stays as the page set it, while one that options given since
+took away gives way to the page's own.
+
+On a page with an app's frame, or one that ends in a tab bar, a dialog is written inside the frame,
+or before or after it as its sibling, so it takes the frame's sizes at every width, a phone's target
+for each control among them. A dialog that sits anywhere else, such as one a page portals to the
+body beside a wrapper that holds the frame, carries `dk-dialog-app` to take them:
+
+```html
+<div id="root">
+    <div class="dk-app">...</div>
+</div>
+<dialog class="dk-dialog dk-dialog-app" aria-labelledby="rename-title">...</dialog>
+```
+
+The kit's app takes an action at once and offers Undo in a toast rather than asking first, so it
+asks in a dialog only where nothing could undo the answer.
+
+<details>
+<summary>How a dialog is drawn</summary>
+
+A dialog sits in the middle of the screen, at most `--dk-dialog-width` wide, on the raised ground
+with the raised shadow and an edge forced colors keep, over a scrim in `--dk-scrim`. It scrolls
+inside itself when it holds more than the screen does, and while one is open as a modal the page
+behind it does not scroll, in a browser with `:has()`. It stands what it holds `--dk-space-3` apart,
+and its actions further. Its title is at the title size, and its actions sit at its end, wrapping
+under one another where the room runs out. On a phone, and in a dialog on an app's page at every
+width, the actions grow to fill their row, so stacked ones are the dialog's width rather than two
+widths at its end, and a text button keeps its link's width. It pads by `--dk-space-5`, and by
+`--dk-space-4` at 48rem wide or less and on an app's page, as a panel does, with a sheet still clear
+of the home indicator. A dialog is on an app's page where it is written inside an app's frame or a
+page that ends in a tab bar, or before or after one as its sibling, a picture of either aside, or
+where it carries `dk-dialog-app`. One set apart with no such class, such as inside a wrapper of its
+own beside the frame, is drawn as on a content page, which shows above 48rem wide: its controls at
+the field's height, the wider inset and its actions at its end. Its margins from the screen's edges
+and its padding stop growing with the text past their usual size, so on a phone at a large text size
+what it holds, such as a stepper, keeps its room. They stop there too where a page sets the space
+tokens larger.
+
+A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
+its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
+opens, at once for a visitor who asks for less motion.
+
+</details>
+
+#### A panel from the side
+
+<!-- example: sidePanel -->
+
+```html
+<button type="button" class="dk-button" id="show-filters">Filters</button>
+<dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+    <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus="">Filters</h2>
+    <form class="dk-close" method="dialog">
+        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
+            <span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Close</span>
+        </button>
+    </form>
+    <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+    <div class="dk-field">
+        <label class="dk-field-label" for="filter-sort" id="filter-sort-label">Sort by</label>
+        <select class="dk-select" id="filter-sort">
+            <option value="relevance">Relevance</option>
+            <option value="price">Price, low to high</option>
+        </select>
+    </div>
+    <div class="dk-field">
+        <div class="dk-choices">
+            <label class="dk-choice" for="filter-in-stock" id="filter-in-stock-label">
+                <input type="checkbox" id="filter-in-stock" name="in-stock" />
+                <span class="dk-choice-words">In stock only</span>
+            </label>
+        </div>
+    </div>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="button" class="dk-button">Clear</button>
+        <button type="submit" class="dk-button dk-button-accent" value="show">Show results</button>
+    </form>
+</dialog>
+```
+
+```js
+import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
+
+const open = attachDialog(document.querySelector('#filters'));
+document.querySelector('#show-filters').addEventListener('click', open);
+const say = attachStatus(document.querySelector('#filters [role="log"]'));
+// The count the page works out, said once a run of choices settles.
+document
+    .querySelector('#filter-in-stock')
+    .addEventListener('change', () => say(resultsLeft(), { settle: 700 }));
+```
+
+A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
+start of the line, or at its end with `dk-dialog-side-end`. It is a form of the dialog, written and
+attached as one, so `attachDialog` opens it, the browser holds focus inside and makes the page
+behind it inert, and Escape, its Close, an answer, a tap on the scrim that starts and ends there and
+a phone's Back each close it and hand focus back to what opened it. It has no swipe to close, since
+Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its side comes from the
+page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
+on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
+page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
+`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
+there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
+than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
+
+Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
+so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
+Close next. React writes `autofocus` only in the markup it renders on the server, and `attachDialog`
+opens a panel React draws in the browser on its title all the same, in every engine.
+
+Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
+screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
+where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
+foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
+them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
+actions whose labels fit on one line at twice the text size, and none of them a tall button, as
+Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
+control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
+text size, the whole panel scrolls as one, so nothing stays over the control in focus.
+
+While the panel is open the page behind it is inert, and a status line there is not heard. A panel
+that says something while it is open, such as the count of results its filters leave, says it on a
+line inside it, an `attachStatus` line written in the panel or, in React, a `StatusProvider` inside
+the `dialog` element. A count that changes with each choice asks to settle, as [Status
+line](#status-line) sets out, so a quick run of choices is heard once. What is said as the panel
+closes, such as the count once Show results is pressed, goes on the page's own line, since the
+panel's line leaves with it.
+
+The kit writes no `aria-expanded` on the button that opens the panel, since that button is on the
+inert page behind the panel for as long as it is open.
+
+<details>
+<summary>How a side panel is drawn</summary>
+
+It is full height, `100dvh`, at every width, and never turns into a sheet, so a page that wants a
+sheet on a phone uses `dk-dialog-sheet`. It is `--dk-app-column` wide, 28rem, and leaves a strip of
+scrim 44px wide, or the target's width where that is less, so at 320px it is 276px wide at any text
+size. It is drawn on the raised ground with the raised shadow, square, over a scrim in `--dk-scrim`,
+with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
+dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
+Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
+Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
+edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
+left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
+
+</details>
+
+#### A Close in the corner
+
+<!-- example: cornerClose -->
+
+```html
+<dialog
+    class="dk-dialog"
+    id="leave-game"
+    aria-labelledby="leave-game-title"
+    aria-describedby="leave-game-text"
+>
+    <h2 class="dk-dialog-title" id="leave-game-title">Leave the game for now?</h2>
+    <form class="dk-close" method="dialog">
+        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
+            <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span>
+        </button>
+    </form>
+    <p id="leave-game-text">The scores are kept, and the game waits where you left it.</p>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="submit" class="dk-button" value="stay" autofocus="">Keep playing</button
+        ><button type="submit" class="dk-button dk-button-accent" value="leave">
+            Leave the game
+        </button>
+    </form>
+</dialog>
+<div class="dk-panel" id="round-tips">
+    <h3 class="dk-panel-title">Round tips</h3>
+    <div class="dk-close">
+        <button type="button" class="dk-button dk-button-text dk-button-quiet">
+            <span aria-hidden="true">×</span
+            ><span class="dk-visually-hidden">Close round tips</span>
+        </button>
+    </div>
+    <p>Ana deals first, and the cards go round to the left.</p>
+</div>
+```
+
+A quiet Close sits in the top corner of a dialog or a panel in a `dk-close` right after the title,
+which wraps beside it rather than run under it. In a dialog the `dk-close` is a `form
+method="dialog"`, so a press closes the dialog with no script and leaves `close` in its
+`returnValue`, apart from an answer. The Close comes after the title, so the keyboard and a screen
+reader meet the dialog's name first, and it never takes focus as the dialog opens: a dialog that
+asks a question gives its first answer `autofocus`, and a sheet its title, as above. Where nothing
+asks for focus, as when React's `autoFocus` writes no attribute, `attachDialog` opens the dialog on
+a title given `tabindex="-1"`, and otherwise moves focus off the Close to the first field or answer
+after it that takes focus, or to the title where nothing can. It keeps the ×, with Close out of
+sight beside it, and is the target at every width, centered on the title's first line wherever the
+padding leaves it room. At a large text size, where a dialog's or a phone's panel padding is held at
+no more than 16px, it keeps its ring inside instead and sits a little below that line. It is placed
+in the corner rather than laid out, so what the dialog or panel holds stays in its order and at its
+own width, and what comes before the Close keeps free the room it takes, so a title or an eyebrow
+wraps beside it. Its ring stays inside the dialog and clear of what follows the title. A dialog has
+one Close, in the corner or among its actions, never both, and a dialog attached to stay, which must
+be answered, has none.
+
+A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
+the words that head it, and marks it with `dk-button-end`:
+
+```html
+<div class="tour-head">
+    <p class="tour-count">Stop 2 of 5</p>
+    <button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-end">
+        <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close the tour</span>
+    </button>
+</div>
+```
+
+`dk-button-end` on a quiet button sets the × on the content edge, where a text button's words sit,
+with no rule of the page's, and React's `Button` takes it as `className`. On any other button it
+does nothing. It is for the × alone, written as a child hidden from a screen reader, as above and as
+`Button` draws it with `text` and `quiet` and no children. The row ends at its holder's padding
+edge, and the holder pads that side by at least `--dk-space-4-held`, as a panel, a tile and a dialog
+do. The target keeps its size and reaches into that padding, and the focus ring is a square
+centered on the ×, no larger than the field height, so it stays inside the padding at any text
+size. A quiet button that shows its words keeps its own place, since a square centered on a word
+would not hold it, and one with no hidden × of its own keeps the ring around its box. A Close in a
+`dk-close` and a toast's close need no class.
+
+A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
+name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
+`aria-expanded` whether it starts open, is attached by its button:
+
+```js
+import { attachPanel } from '@jasonsdevspace/design-kit/controls';
+
+const tips = attachPanel(document.querySelector('[aria-controls="round-tips"]'));
+```
+
+Then the button opens and closes the panel, every attached button that names it follows, and the
+Close closes it and marks the buttons collapsed, with no script of the page's own. A panel that
+starts closed carries `hidden` in its markup, so it never shows before the script runs. What it
+returns, of the type `PanelControl`, holds `set`, of the type `SetPanel`, which opens or closes the
+panel from the page's own code, as `tips.set(false)`, and `detach`, which takes the button down, as
+a page does before it removes the button, after which `set` does nothing. The first button attached
+for a panel starts it as its markup says, and a button attached for it later, one drawn again among
+them, marks itself as the panel is and leaves the panel alone. A press of a button that is off, with
+`aria-disabled="true"`, does nothing, and focus never goes back to one. A button attached again
+returns the same, and one with no `aria-controls` is refused with an error that says so. The button
+and the panel are found at each press, so a panel drawn again keeps working, and listeners on the
+document serve every panel in it, taken off once every button in it is taken down. Escape with focus
+in a panel or on its button closes the innermost such panel and marks the press handled, so a dialog
+around the panel stays open. It leaves alone an Escape the page has already handled, one that ends
+typing in a script such as Japanese, one on a panel's button that is off, one in an open dialog or
+an open popover inside the panel, and one on a search with words in it or on a combobox or a button
+whose list or menu is open. Those checks read where the key was pressed, inside a page's own
+component where the component's shadow root is open, and the component's host among them, so a
+component that marks its host as an open combobox keeps its Escape. Inside a closed shadow root the
+page sees only the host, so the kit listens on a closed root a button sits in as well, and the panel
+opens, closes and hands focus back to its button there, as [Where focus can be](#where-focus-can-be)
+has it. A button's panel is looked for by the id its `aria-controls` names, in the button's own root
+and then in each root around it, out through the hosts to the document, as a focus request finds an
+id, so a widget's panel beside its button inside a shadow root opens there, and a page's panel opens
+from a button inside a widget. The root is looked for as the button is attached and kept, so a panel
+the page draws later in another root is never found, and a page attaches the button once its panel
+is drawn. Each panel's state is kept by the root that holds it, so a widget's panel and the page's
+with the same id stay apart, and an element of one root that shares a panel's id in another closes
+nothing. Keep a panel in the same root as its button. A button that names a panel in a root around
+it still opens it, but a screen reader hears only its expanded state, and an accessibility check
+reports the id as missing while it is open. A panel's id must be the only one in its root, so a page
+that shows markup its visitors wrote prefixes or strips the ids in it. A panel whose button the page
+attaches inside a frame of its own origin that it drives, other than one held inside a frame of
+another origin, as [Where focus can be](#where-focus-can-be) has it, works in that frame's document
+as it does on the page, and the button stays in the document it was attached in, so a page that
+moves it into another takes it down and attaches it again.
+
+`attachPanel(button, { signal })` takes the button down when `signal` aborts, as `detach` does and
+as [Taking a control down](#taking-a-control-down) has it, and a signal already aborted attaches
+nothing. A button taken from the page without being taken down stays held by the kit until it is, so
+a page takes a button down before it removes it. An open panel stays the kit's while an attached
+button names it. Once the button that opened it is taken down, Escape and its Close both still close
+it, and focus goes back to the first attached button in the page that names it, as [decision
+0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
+has it. A button taken down, by its signal or `detach`, takes `aria-expanded="false"`, since it no
+longer follows the panel and would otherwise go on saying the panel is open after another button
+closes it. A button attached for it while it is open takes it where no attached button named it, so
+a button drawn again, the only one among them, keeps the panel open whatever its new markup says and
+closes it by Escape. Once no attached button names it, neither Escape nor its Close closes it, and
+it stays as it is for the page to hide.
+
+However a panel closes, by its button, its Close, Escape, a Done of the page's own or `set`, focus
+goes to the button that opened it where focus is in the panel, inside a shadow tree within it too,
+or where nothing has focus and the visitor's last place, the last focus that moved or their last
+press, was in it, as [decision
+0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
+sets out. Focus anywhere else, where the visitor or the page put it, stays where it is, so a Done or
+a link that moves focus to what it shows keeps it there, before or after it closes the panel, and a
+close from the page's code after the visitor focused or pressed something outside the panel leaves
+them where they are. Where focus goes back and the visitor's last press was a link in the panel to a
+place on the same page outside it, one that opens no new tab and downloads nothing, focus goes to
+that place instead. Where the button that opened the panel takes no focus, focus goes to the first
+other attached button that names it, else the first thing after the panel the keyboard reaches by
+Tab, in the order the page draws it, so a control slotted into a widget after its panel, one inside
+a following widget's open shadow root, a following frame and a custom element whose closed shadow
+root takes focus for it come in their turn, past the host of a shadow root the panel sits in to the
+page after it too, else the app frame's body or the page's main content. Safari
+focuses a pressed button only where it has a tabindex, so the kit writes `tabindex="0"` on an
+attached button and the corner Close, and `tabindex="-1"` on the panel, so a press anywhere in it
+leaves focus in it, and on the place a link sends focus to, each where the page set none, and keeps
+a tabindex the page set. A panel the page draws again while it is open takes them as a press in it
+begins. A page closes a panel from a press's `click`, since a close from its `pointerdown` comes
+before the browser moves focus for the press. A panel no button opens is closed by the page's own
+script, which moves focus to what comes after the panel, or to the heading before it where nothing
+follows.
+
 ### Callouts
 
 <!-- example: callout -->
@@ -2776,6 +3523,186 @@ export const Products = ({
 
 A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
 dropped and the edge marks where the callout starts and ends.
+
+### Toast
+
+A toast is a short message that appears over the page, says what just happened and offers one
+action, such as Undo, in place of asking before a save or a delete. The markup holds its live region
+and its two buttons, empty and hidden, in the group that keeps them together, and draws nothing
+until a message is shown.
+
+<!-- example: toast -->
+
+```html
+<div class="dk-toast">
+    <p class="dk-toast-message" aria-hidden="true"></p>
+    <div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"></div>
+    <div class="dk-toast-buttons">
+        <button
+            type="button"
+            tabindex="0"
+            class="dk-button dk-button-text dk-toast-action"
+            hidden=""
+        ></button>
+        <button
+            type="button"
+            tabindex="0"
+            class="dk-button dk-button-text dk-button-quiet dk-toast-close"
+            hidden=""
+        >
+            <span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Close</span>
+        </button>
+    </div>
+</div>
+```
+
+```js
+import { attachToast } from '@jasonsdevspace/design-kit/controls';
+
+const show = attachToast(document.querySelector('.dk-toast'));
+show('Round 3 saved.', { label: 'Undo', onAction: () => undoLastRound() });
+```
+
+`attachToast(element)` returns the function that shows a message, with one action or none. The
+message is drawn in the toast and said on its status line, which is out of sight and on the page
+from the start, so a screen reader hears it without focus moving. The line keeps the message until
+the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
+it. With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a
+visitor who cannot see the toast learns there is a way back, and the same words shown twice are
+heard twice. The function returns what dismisses that message, which does nothing once another has
+replaced it or it has gone. A shown toast is drawn from its `data-shown` attribute, which a page
+that draws the toast again, as React does when its class changes, leaves alone. `dk-toast-shown` is
+still set beside it for a page that reads the class, though such a redraw takes it away while the
+toast stays shown, so `data-shown` is the one to read.
+
+A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
+next message replaces it. One with an action stays until then, since a timer would take the action
+away from anyone slower than it. One with no action also leaves after five seconds, a wait held
+while the pointer is over it or focus is in it. When a message arrives, what has focus stays in
+view, scrolled clear of the toast where the toast, measured where it comes to rest, would cover it.
+A control counts as covered only where it meets the toast across as well as down, so one beside a
+narrow toast on a wide screen stays where it is. With focus inside a frame of the page's own origin,
+that is the control that has focus there, which the toast reads as the message comes and measures
+where each frame around it places it, past the frame's border and padding, scaled across and down as
+the frame is drawn and cut to what the frame shows inside its scrollbars, so a tall frame does not
+hide it. A control the frame has scrolled out of its own sight is left where it is, and a frame
+rotated or skewed is measured by its bounding box. WebKit 27.2 lays out the document of a frame
+scaled by `zoom` larger than it draws it, so there a control in such a frame can sit past what the
+frame shows and be left where it is. A frame of another origin, whose controls a page cannot reach,
+or one where only its body has focus, is measured whole. A control taller than the room above the
+toast, such a frame included, is left where it is. When a toast leaves with focus in it, focus goes
+to the first of these that takes it: the control focus last came into the toast from, then the
+control outside the toast that had focus as the latest message came, then the body of the app's
+frame, or on a page with no frame its main content where that takes focus, as the `tabindex="-1"`
+the skip link's markup puts on it lets it. The first is passed over where focus last came into the
+toast from nowhere. So a keyboard user who moved on from where they were as the message came lands
+where they left off. Its Close and its action carry `tabindex="0"`, which `Toast` draws and
+`attachToast` adds where a page's markup has none, so Safari, which focuses a pressed button only
+where it has a tabindex, leaves focus in the toast on a press and focus goes back as the toast
+leaves. An action runs after the toast has left, so where it takes away what focus came from, it
+moves focus itself. A message with no action replaces one with an action and its way back, so a page
+shows one another only when the first is done with. More than one action is a dialog's job.
+
+F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
+Tab through the whole page to get to it, as [decision record
+0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
+has it. Pressed with no modifier while a toast with an action is shown, it moves focus to the
+action, and pressed again in the toast it sends focus back by the list above, with the toast still
+shown. Where nothing on that list takes focus, F8 in the toast leaves focus where it is. From the
+action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back to
+the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown. Focus
+never moves as a message shows, so a second Enter on the control that raised it does what it did the
+first time. F8 with Shift, Control, Alt or Meta, held so that it repeats, or pressed to convert text
+in an input method does nothing, and the toast keeps the key's default wherever it moves no focus. A
+page's own F8 handler on an element below the document runs first and wins where it prevents the
+default, while one on the window or the document may run after the toast's, so it checks
+`defaultPrevented`. On a keyboard whose top row sends media or action keys, a Mac's and many
+laptops' among them, it is Fn and F8, and on a Chromebook Search and the top-row key in its place.
+Without F8 the action is still last in the Tab order and stays until dismissed. A page needs nothing
+to give the key to its toast, and the toast listens for it on the document only while a message with
+an action is shown. Focus inside a frame sends its keys to the frame, so F8 there does not reach the
+toast. A toast the page attaches inside a frame of its own origin works in that frame's document as
+it does on the page, and stays in the document it was attached in, so a page that moves it into
+another takes it down and attaches it again. A page whose visitors should learn the key names it
+where its keyboard help lives, or in the message's words, which the status line reads.
+
+Focus leaves the toast where nothing on that list takes it, so it falls to the page's body in every
+engine rather than staying on the toast's hidden button. The toast takes off its shown state before
+it hands focus back, so the room the sheet keeps under a shown toast does not scroll the control
+focus goes to. Where a page's own listener moves focus elsewhere as the toast hands it back, the
+toast goes no further down the list and that focus stays. The toast reads focus from the page down,
+into each frame of the page's own origin that has it, so where focus was inside a frame as the
+latest message came, it goes back to the control there, inside a frame within that frame too, and
+focus that comes into the toast from inside a frame counts as coming from nowhere. It goes to the
+frame instead where that control is gone, marked off or on a page the frame has since replaced, and
+to the frame itself for a frame of another origin, whose controls a page cannot reach. Firefox does
+not focus a frame of another origin while a key is being pressed, so a dismiss by keyboard there
+goes on down the list, to the body of the app's frame or the main content.
+
+A page that takes a toast down while the toast stays on the page, such as on a screen it draws
+itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
+down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does,
+takes off its listeners, its observer, its listener on the window's size and its timer, takes away a
+tabindex it added that the page has not changed since and lets its line go. Focus goes back where a
+dismiss sends it only where it is in the toast, inside a shadow tree within it or on a control
+slotted into it too, or where the page has taken the toast away with focus in it so that focus has
+fallen to the body or to nothing, while focus a visitor has put anywhere else stays. A toast missing
+a part is refused at its first attach even with a signal already aborted.
+
+One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
+floating over the foot of the body just above the dock, so it never moves the dock, and the body
+pads so its last line scrolls clear of it, by the rows `attachToast` marks on the frame in
+`data-toast-rows` while the toast floats there and takes off as it leaves. On a page with no frame
+of its own it sits at the bottom of the screen, over the page and clear of the safe areas, in the
+app's column. While it is shown there, what the keyboard reaches stops short of it and the page's
+end scrolls clear of it, by the rows the toast takes, two at least and five at most, which its
+attach function marks in its `data-rows` attribute as it shows and while it stays. A message longer
+than five rows can cover what the keyboard reaches, so a toast's message is a short sentence. A page
+that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the bar. A
+toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a screen
+reader's reach, so a page shows its message once the dialog has closed.
+
+A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
+attach, writes the mark on the frame too, since the body keeps no room without it:
+
+```html
+<div class="dk-app" data-toast-rows="3">
+    ...
+    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
+    <div class="dk-app-toast">
+        <div class="dk-toast" data-shown="" data-rows="3">...</div>
+    </div>
+    ...
+</div>
+```
+
+The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
+attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
+
+**`Toast` props**
+
+| `Toast`     | Default | What it does                                               |
+| ----------- | ------- | ---------------------------------------------------------- |
+| `className` | none    | A page's class, after the kit's                            |
+| `ref`       | none    | The toast drawn, for a page that hands it to `attachToast` |
+
+<details>
+<summary>How the toast is drawn</summary>
+
+Shown, the toast is a raised card on `--dk-raised` with an edge in the line color, which forced
+colors draw where the shadow is gone. It rises into place over `--dk-duration-medium` as it arrives,
+at once for a visitor who asks for less motion. A message that replaces one still shown takes its
+place in the card without rising again, since the toast stays shown. A message of a few lines wraps
+beside the buttons. Where the buttons do not fit beside the message, as on a phone at a large text
+size, with a long action or in a frame narrower than the screen, their group takes the row under it,
+at its end, the action and the close button together. A toast written before 0.7.0, with no group,
+does so only on a screen under 20rem wide. The close button carries `dk-button-quiet` beside
+`dk-toast-close`, and that class alone draws it, so it stays quiet beside the action, and is the
+target both ways at every width. Outside a frame the toast sits at `--dk-stack-toast`, over a bar. A
+toast does not print.
+
+</details>
 
 ### Disclosures
 
@@ -5479,7 +6406,14 @@ block with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 </details>
 
-## App frame
+## App pieces
+
+App pieces build a page that works like a phone app, and each is shown live on [the app pieces
+page](https://design-kit.dev/app-pieces/). That page also shows [a raised panel](#a-raised-panel)
+and [a pinned first column](#a-pinned-first-column), which the reference keeps with Panels and
+Tables.
+
+### App frame
 
 An app's screen is a frame as tall as the screen: a bar across the top that says where the visitor
 is, a body that scrolls between, and a dock at the bottom for what the screen is for.
@@ -5663,7 +6597,7 @@ as wide as what it holds and the body prints whole.
 
 </details>
 
-### A compact action beside the main one
+#### A compact action beside the main one
 
 <!-- example: dockInline -->
 
@@ -5693,7 +6627,7 @@ word wider than the dock break inside it. Keep the compact action to a short wor
 is last, so it sits nearest the thumb and comes last in the keyboard's order, after the one used now
 and then.
 
-## Tab bar
+### Tab bar
 
 A tab bar holds an app's top-level places at the bottom of a phone, under the thumb. It is a `nav`
 holding a list of links, from two to five, each a label with room for an icon over it.
@@ -5786,501 +6720,7 @@ does not print, and a page that ends in one prints as long as what it holds.
 
 </details>
 
-## Stepper
-
-A stepper is a field for a small whole number, such as a bid from nothing to ten, that is quicker
-to step than to type on a phone: a number field with a button to lower the value before it and one
-to raise it after.
-
-<!-- example: stepper -->
-
-```html
-<div class="dk-field dk-stepper-inline">
-    <label class="dk-field-label" for="players" id="players-label">Players</label>
-    <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
-        <span class="dk-visually-hidden">Error:</span>
-        Enter a whole number from 2 to 8.
-    </p>
-    <div class="dk-stepper dk-stepper-tall" role="group" aria-labelledby="players-label">
-        <button type="button" class="dk-button dk-stepper-down" aria-controls="players" hidden="">
-            <span aria-hidden="true">−</span>
-            <span class="dk-visually-hidden">Lower the number of players</span>
-        </button>
-        <input
-            class="dk-input dk-stepper-value"
-            type="number"
-            inputmode="numeric"
-            min="2"
-            max="8"
-            step="1"
-            required=""
-            id="players"
-            value="4"
-        />
-        <button type="button" class="dk-button dk-stepper-up" aria-controls="players" hidden="">
-            <span aria-hidden="true">+</span>
-            <span class="dk-visually-hidden">Raise the number of players</span>
-        </button>
-        <span class="dk-visually-hidden dk-stepper-limits" id="players-limits"></span>
-        <span
-            class="dk-visually-hidden dk-stepper-status"
-            role="log"
-            aria-relevant="additions"
-        ></span>
-    </div>
-</div>
-```
-
-```js
-import { attachStepper } from '@jasonsdevspace/design-kit/controls';
-
-attachStepper(document.querySelector('.dk-stepper'));
-```
-
-It is the kit's field, so its label, hint and error work as every field's do, around a native `input
-type="number"` that says its value to a screen reader. Most screen readers do not say a number
-field's limits, so once attached the field is described by its range in words, such as "From 2 to
-8.", after any description the page gives it, from a span out of sight with `dk-stepper-limits`,
-which the attach function fills and follows as the limits change, or "Only 3." where the least and
-the greatest are one value. A page no longer states the range in its hint, which would read it
-twice. While the stepper's error shows, the error, which names the range, describes the field in its
-place. The buttons are hidden until `attachStepper(element)` shows them, so without script it is a
-number field alone, and they are named for what they do and to which field, "Lower the number of
-players" and "Raise the number of players". A status line out of sight says the value a press sets,
-since focus stays on the button, and that it is the least or the most where a press lands on a
-limit, as "8, the most", or on the last value a step reaches short of the greatest, so a press that
-does nothing next is expected. The line is emptied once the value is typed over, its form is reset
-or the stepper is taken down, by the function `attachStepper(element, { signal })` returns or by its
-`signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby` naming
-the label's id, so the place focus may land has a name. A stepper taken down while one of its
-buttons has focus hands focus to the value where the value is read only and enabled, and otherwise,
-or where the value refuses focus, to the box, so a keyboard user keeps their place and an editable
-value does not open a phone's keyboard. Where the box has no tabindex, the kit gives it one of -1 as
-focus goes to it, and leaves it there, so a script can focus the box while the tab order passes it
-by. A tabindex the page gave the box is kept, and the box draws the kit's focus ring where the
-browser shows focus. Where the box refuses focus too, the tabindex it was given goes again at once,
-and focus goes on to the app frame's body or the page's main content, as it does from a toast, a
-dialog or a panel. A stepper the page attaches inside a frame of its own origin that it drives,
-other than one held inside a frame of another origin, as [Where focus can
-be](#where-focus-can-be) has it, reads focus there as it does on the page, so a button that has focus as its value turns read only stays
-until focus leaves it, and a takedown hands focus to the value or the box in the frame, and where
-both refuse it, to the frame's own app frame body or main content.
-
-A page that says something of its own after each press, such as how many tricks are still to enter,
-gives `attachStepper` its words as `words`, a function of the value read as the message is put on
-the line, a moment after the press, so the page's own state has caught up with it. One message then
-says the value and the page's words, "2, the most. Every trick is in.", rather than two lines
-changing at once, which can drop one. A page with a status line of its own gives it as `status`, and
-the stepper says each press there in place of its own line, where it leaves as every message there
-does, and clears only what it said there when the value is typed over, the form is reset or the
-stepper is taken down, so the page's own words stay. A page that has a function for its line
-already, as React's `useStatus` returns, gives it as `say`, and each press is said through it, and
-is the one used where both are given. Words said through it leave when the line's time for them is
-up, since the stepper cannot take them back from a function. A message still waiting then is not
-said. Options given when the stepper is attached again take the place of the last, by the rule
-[Taking a control down](#taking-a-control-down) sets for whose options apply. A stepper taken down
-and attached again as focus leaves it, as a page that checks a field on leaving and draws it again
-does, keeps its buttons.
-
-```js
-attachStepper(document.querySelector('.dk-stepper'), {
-    status: document.querySelector('#page-status'),
-    words: (players) => `${players} seats at the table.`,
-});
-```
-
-```tsx
-const say = useStatus();
-const box = useRef<HTMLDivElement>(null);
-useEffect(() => {
-    const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
-    return stepper ? attachStepper(stepper, { say }) : undefined;
-}, [say]);
-// <div ref={box}><StepperField id="seats" label="Seats" min={2} max={8} /></div>
-```
-
-`StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
-words after Lower and Raise, the label unless given, and a label that is more than words needs one.
-`inline` puts the label to the left on one line with the stepper, and `tall` gives the buttons the
-larger target. A field whose least value is below nothing asks a phone for its full keyboard, since
-the numeric one has no minus. A value that needs more than two figures, such as a score in the
-hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
-
-A press steps the value by the step, and one that changes it fires the `input` and `change` events a
-typed value fires. A button that would pass the least or the greatest value is off, by
-`aria-disabled` so focus stays on it, as both are on a field that is disabled or read only, and a
-press of an off button does nothing. Each press reads the value again first, so a value a script or
-a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
-a React field refusing a change while a save is under way does, is not said, and as the press's
-events end the buttons follow the value kept and the stepper's error stays as it was before the
-press. One put back while the words of a press the page took still wait says the value taken, once.
-A value the page takes after the press's events, as one a timer sets, is not said, and the buttons
-follow it by the next press or focus. A page that takes a value later says it itself as it takes it.
-`words` is not asked for a press that says nothing.
-
-Before a press changes the value, its field fires `dk-step`, which bubbles and is not composed, with
-a `detail` of the `value` the press would step to as the event fires, as the field's string, and
-`raise`, true for the raise button. A page that calls `preventDefault()` on it refuses the press:
-the value stays, no `input` or `change` fires, nothing is said and the buttons are marked for the
-value that stands, while the words of a press the page took that still wait are said, naming the
-value as that press's events ended, unless the page says words of its own through the same `say`,
-which take their place, as newer words on a `say` always do. A listener that disables the field,
-sets a value of its own, changes the step or the limits so the press would land elsewhere, or takes
-the stepper down stops the press too. A press of an off button, one that would change nothing, or
-one on a field whose step is `any` fires none. Only the buttons fire it, and the field's own keys
-fire none. A value stepped by them is the browser's, whose own `beforeinput` Firefox does not let a
-page cancel, so a page refuses a key step by putting the value back, as it refuses a typed value.
-React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React page listens through
-a ref. `StepperStep` types the detail, and the event is named in `HTMLElementEventMap`, so a
-listener on the field needs no cast. [Decision record
-0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
-gives why the event has the kit's own name.
-
-```js
-const say = attachStatus(document.querySelector('#page-status'));
-document.querySelector('#bid').addEventListener('dk-step', (event) => {
-    if (Number(event.detail.value) + othersBid === tricks) {
-        event.preventDefault();
-        say('The bids may not add up to the tricks.');
-    }
-});
-```
-
-```tsx
-const say = useStatus();
-const field = useRef<HTMLInputElement>(null);
-const saving = useRef(false);
-useEffect(() => {
-    const stop = new AbortController();
-    field.current?.addEventListener(
-        'dk-step',
-        (event) => {
-            if (saving.current) {
-                event.preventDefault();
-                say('Wait for the save to finish.');
-            }
-        },
-        { signal: stop.signal }
-    );
-    return () => {
-        stop.abort();
-    };
-}, [say]);
-// <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />
-```
-
-A page that refuses presses for a while, as while a save is under way, cancels `dk-step` and says
-why in the same listener, on its own line or through the `say` it gives the stepper, since a refused
-press is silent. A page that puts a press back instead says why there too, where it refuses. It may
-disable the field only while focus is not in it, since a focused field that is disabled drops focus
-in Chromium and Firefox, and a disabled field leaves the tab order and the form's data. A disabled
-`fieldset` around the stepper is not a way to refuse, since it drops a focused button's focus and
-the stepper does not hear it. The buttons' `aria-disabled` is the stepper's to set.
-
-A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
-form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
-that is no number, or none at all in a field that is `required`, shows the stepper's own error,
-which waits hidden in the markup, once the value is changed, and the status line says it after the
-field's name, as a refused form names a field, such as "Bid: Error: Enter a whole number from 0 to
-10.", since focus has moved on by then. The name is the label's words without any part the label
-hides from a screen reader, so a required mark is left out. A press says the value alone. A blank in
-a field that is not required passes, shows no error, and its form saves, so a stepper whose blank
-has no meaning takes `required`, as the example here does. The `required` attribute is what makes a
-blank wrong, not the mark in the label, which only says the field is required, so a stepper marked
-required takes `required` too where a blank must be refused. The error's words are the markup's,
-which `rangeError` sets on `StepperField`, never `data-error-*` or a form's `errorWords`, which do
-not reach an attached stepper. They are shown for a blank required field and for letters as well as
-a value past the limits or between steps, so they are written as an instruction, and need not name
-the field, which the status line names before them. An attached stepper owns its error for every
-failure it holds, at a submit and a reset as at a change, so a required one drawn blank and
-submitted untouched shows its own error, and its form draws no error on it, never marks it, and in
-React hands `invalid` nothing for it. Letters typed into a blank field leave its value blank and
-fire no `change`, so the stepper shows its error for them and says it as focus leaves the field,
-while a blank that focus only passes through stays quiet until it is changed. A press of the
-stepper's own button straight after the letters is left to the press, which sets a number, so no
-error is drawn above the field as the pointer goes down and the press lands. A press the page
-refuses by `dk-step` sets none, so it shows the error for the letters and says it, before the page
-is asked, so a reason the page says through the same `say` as it refuses takes its place. A press on
-a control anywhere outside the stepper, as a Save button below it, one tied to the form from outside
-it, or a button beside a stepper in no form, holds the error of a change or of letters back until
-the press ends, however long the press is held, so the error drawn above never moves the control
-from under the pointer, and the click and the submit it makes land. A submit the form refuses then
-shows the error and says one message, a press dragged off and let go without a click shows the error
-once it ends, a press that turns into a drag shows it as the drag starts, and focus leaving by the
-keyboard shows it at once. An error put right as the value is typed clears at once, before any
-press. A field that is disabled or read only, or that shows an error of the page's, shows no error
-for the letters, and focus that stays on the value, as when the window is switched, reports nothing.
-A value typed past the range in a field that already shows an error of the page's shows both, the
-page's until the page clears it. As its error clears, a stepper in a form the kit checks is marked
-`aria-invalid="false"`, as every field not in error is there, and one outside such a form loses the
-mark. A stepper taken down once its field has left the page has every form the kit checks that held
-the field let go of it and takes its mark away, so a stepper drawn again and again in one form
-leaves no field held, while a field still in the page keeps its mark until its form is let go. An
-error that shows follows `required` and `step` as a script changes them, as it does its limits. A
-refusal the page sets of its own with `setCustomValidity` is left to the page, and a stepper that
-fails it and its range at once shows its range error alone, with the page's words at the next submit
-once the value is in range, since one error shows at a time and a value the field cannot hold comes
-first. A value drawn outside the limits or between steps shows the error as the stepper is attached,
-and again when a form's reset brings it back, with nothing said, so a page that draws that state
-writes no code of its own for it. A field drawn blank shows none, and a required one none until it
-is changed, so a stepper attached again, as on a remount, shows the error for a value past its
-limits but not for a field left blank. A field that is disabled or read only shows none, since no
-one can put it right, and where the page draws its own error in the field, the page's error is the
-one shown as the page loads. The error is cleared as soon as the value is right again, and the
-attach function adds and takes away only its own error, so an error or a hint the page draws keeps
-its place. A page that draws the field again, as React does when the page's own error comes or goes,
-rewrites the field's description and its invalid mark, and the attach function puts its shown error
-back in both at once. It takes the stepper or its field, attaches each stepper once whichever it is
-given, and returns what takes it down again.
-
-**`StepperField` props**
-
-| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
-| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
-| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
-| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
-| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
-| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
-| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
-| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
-| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
-| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
-| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
-
-<details>
-<summary>How a stepper is drawn</summary>
-
-A stepper takes its height from the rules a field and a button take theirs from. On a page wider
-than 48rem, in a panel and in a dialog there too, its buttons and its value are `--dk-field-height`
-tall, 36 pixels. At 48rem wide or less, in an app's frame, on a page that ends in a tab bar and in a
-dialog on either, they are `--dk-target` tall, 44 pixels. Either way a stepper stands level with a
-field or a button beside it, and its buttons are `--dk-target` wide, so a press keeps the target's
-width where the stepper is a field's height. In a tall stepper the buttons are `--dk-target-large`
-both ways and the value as tall, at every width. [Decision record
-0026](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0026-a-stepper-is-as-tall-as-a-field-wherever-it-stands.md)
-gives why. Where a large text size leaves the stepper less room than its buttons take, on a phone,
-the buttons grow narrower, never under the target at the usual text size, and keep their height, so
-the stepper fits its field, in an app's dock too. How wide its field stands in a row is under [a
-stepper in a row](#a-stepper-in-a-row). The value is in the mono face with figures of one width,
-centered, with room for two figures unless `--dk-stepper-digits` says more, and for the spacing
-between letters WCAG asks a page to allow, so the field does not change width as the value changes
-and no figure is cut off, and in a tall stepper it is at the heading size. Its height, edge
-included, is its buttons', so it stands level with them. With its label to the left the label takes
-the room the stepper leaves and wraps within it, and the stepper moves under the label where a large
-text size leaves no room for both. Its errors sit on lines above it, as every field's do, and its
-hint on a line below, which only the inline stepper does. In a stepper with its label above, the
-hint sits under the label and over the errors, as in any field. The number field's own spin buttons
-are taken away, since the stepper's buttons stand in for them and they would keep their room even
-out of sight.
-
-</details>
-
-### A stepper in a row
-
-A stepper's field with its label above is never narrower than the stepper at the least width its
-buttons narrow to, in a browser with `:has()`, wherever the page's row leaves its items their own
-least width, so beside a text field the field keeps its stepper and the row's other fields take the
-room left. The stepper alone sets that width, so a long word, a picture or words that never wrap in
-its label, hint or error leave the field as wide as its stepper. A row whose items or tracks have no
-least width, such as `min-width: 0` or `minmax(0, 1fr)`, can still squeeze the field below its
-stepper, which is the row's choice. A stepper's field with its label to the left keeps that least
-width in such a row too, in every browser, its stepper moving under the label where the row leaves
-no room for both. In a page's own row that cannot wrap, the stepper's field keeps its least width
-and the fields beside it take what is left, which at a large text size can be too little for a word
-in their labels.
-
-Set beside other fields in a `dk-fields` row, as [fields side by side](#fields-side-by-side) shows,
-the stepper's field starts from the row's length, wider than a stepper of two figures, and a field
-with no room left beside it moves to a line of its own. A row with a stepper wider than 10rem sets
-`--dk-fields-least` to hold it at its full size: 10.5rem for a stepper of three figures, by
-`--dk-stepper-digits`, 12rem for a tall stepper and 13.25rem for a tall one of three figures. Left
-at 10rem, such a stepper keeps its field as wide as itself in a browser with `:has()`, a tall one
-with its buttons narrowed toward the target but never under it, and the pair stacks on a screen
-where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
-the length to 9.75rem, still as wide as a stepper of two figures.
-
-## Toast
-
-A toast is a short message that appears over the page, says what just happened and offers one
-action, such as Undo, in place of asking before a save or a delete. The markup holds its live region
-and its two buttons, empty and hidden, in the group that keeps them together, and draws nothing
-until a message is shown.
-
-<!-- example: toast -->
-
-```html
-<div class="dk-toast">
-    <p class="dk-toast-message" aria-hidden="true"></p>
-    <div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"></div>
-    <div class="dk-toast-buttons">
-        <button
-            type="button"
-            tabindex="0"
-            class="dk-button dk-button-text dk-toast-action"
-            hidden=""
-        ></button>
-        <button
-            type="button"
-            tabindex="0"
-            class="dk-button dk-button-text dk-button-quiet dk-toast-close"
-            hidden=""
-        >
-            <span aria-hidden="true">×</span>
-            <span class="dk-visually-hidden">Close</span>
-        </button>
-    </div>
-</div>
-```
-
-```js
-import { attachToast } from '@jasonsdevspace/design-kit/controls';
-
-const show = attachToast(document.querySelector('.dk-toast'));
-show('Round 3 saved.', { label: 'Undo', onAction: () => undoLastRound() });
-```
-
-`attachToast(element)` returns the function that shows a message, with one action or none. The
-message is drawn in the toast and said on its status line, which is out of sight and on the page
-from the start, so a screen reader hears it without focus moving. The line keeps the message until
-the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
-it. With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a
-visitor who cannot see the toast learns there is a way back, and the same words shown twice are
-heard twice. The function returns what dismisses that message, which does nothing once another has
-replaced it or it has gone. A shown toast is drawn from its `data-shown` attribute, which a page
-that draws the toast again, as React does when its class changes, leaves alone. `dk-toast-shown` is
-still set beside it for a page that reads the class, though such a redraw takes it away while the
-toast stays shown, so `data-shown` is the one to read.
-
-A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
-next message replaces it. One with an action stays until then, since a timer would take the action
-away from anyone slower than it. One with no action also leaves after five seconds, a wait held
-while the pointer is over it or focus is in it. When a message arrives, what has focus stays in
-view, scrolled clear of the toast where the toast, measured where it comes to rest, would cover it.
-A control counts as covered only where it meets the toast across as well as down, so one beside a
-narrow toast on a wide screen stays where it is. With focus inside a frame of the page's own origin,
-that is the control that has focus there, which the toast reads as the message comes and measures
-where each frame around it places it, past the frame's border and padding, scaled across and down as
-the frame is drawn and cut to what the frame shows inside its scrollbars, so a tall frame does not
-hide it. A control the frame has scrolled out of its own sight is left where it is, and a frame
-rotated or skewed is measured by its bounding box. WebKit 27.2 lays out the document of a frame
-scaled by `zoom` larger than it draws it, so there a control in such a frame can sit past what the
-frame shows and be left where it is. A frame of another origin, whose controls a page cannot reach,
-or one where only its body has focus, is measured whole. A control taller than the room above the
-toast, such a frame included, is left where it is. When a toast leaves with focus in it, focus goes
-to the first of these that takes it: the control focus last came into the toast from, then the
-control outside the toast that had focus as the latest message came, then the body of the app's
-frame, or on a page with no frame its main content where that takes focus, as the `tabindex="-1"`
-the skip link's markup puts on it lets it. The first is passed over where focus last came into the
-toast from nowhere. So a keyboard user who moved on from where they were as the message came lands
-where they left off. Its Close and its action carry `tabindex="0"`, which `Toast` draws and
-`attachToast` adds where a page's markup has none, so Safari, which focuses a pressed button only
-where it has a tabindex, leaves focus in the toast on a press and focus goes back as the toast
-leaves. An action runs after the toast has left, so where it takes away what focus came from, it
-moves focus itself. A message with no action replaces one with an action and its way back, so a page
-shows one another only when the first is done with. More than one action is a dialog's job.
-
-F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
-Tab through the whole page to get to it, as [decision record
-0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
-has it. Pressed with no modifier while a toast with an action is shown, it moves focus to the
-action, and pressed again in the toast it sends focus back by the list above, with the toast still
-shown. Where nothing on that list takes focus, F8 in the toast leaves focus where it is. From the
-action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back to
-the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown. Focus
-never moves as a message shows, so a second Enter on the control that raised it does what it did the
-first time. F8 with Shift, Control, Alt or Meta, held so that it repeats, or pressed to convert text
-in an input method does nothing, and the toast keeps the key's default wherever it moves no focus. A
-page's own F8 handler on an element below the document runs first and wins where it prevents the
-default, while one on the window or the document may run after the toast's, so it checks
-`defaultPrevented`. On a keyboard whose top row sends media or action keys, a Mac's and many
-laptops' among them, it is Fn and F8, and on a Chromebook Search and the top-row key in its place.
-Without F8 the action is still last in the Tab order and stays until dismissed. A page needs nothing
-to give the key to its toast, and the toast listens for it on the document only while a message with
-an action is shown. Focus inside a frame sends its keys to the frame, so F8 there does not reach the
-toast. A toast the page attaches inside a frame of its own origin works in that frame's document as
-it does on the page, and stays in the document it was attached in, so a page that moves it into
-another takes it down and attaches it again. A page whose visitors should learn the key names it
-where its keyboard help lives, or in the message's words, which the status line reads.
-
-Focus leaves the toast where nothing on that list takes it, so it falls to the page's body in every
-engine rather than staying on the toast's hidden button. The toast takes off its shown state before
-it hands focus back, so the room the sheet keeps under a shown toast does not scroll the control
-focus goes to. Where a page's own listener moves focus elsewhere as the toast hands it back, the
-toast goes no further down the list and that focus stays. The toast reads focus from the page down,
-into each frame of the page's own origin that has it, so where focus was inside a frame as the
-latest message came, it goes back to the control there, inside a frame within that frame too, and
-focus that comes into the toast from inside a frame counts as coming from nowhere. It goes to the
-frame instead where that control is gone, marked off or on a page the frame has since replaced, and
-to the frame itself for a frame of another origin, whose controls a page cannot reach. Firefox does
-not focus a frame of another origin while a key is being pressed, so a dismiss by keyboard there
-goes on down the list, to the body of the app's frame or the main content.
-
-A page that takes a toast down while the toast stays on the page, such as on a screen it draws
-itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
-down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does,
-takes off its listeners, its observer, its listener on the window's size and its timer, takes away a
-tabindex it added that the page has not changed since and lets its line go. Focus goes back where a
-dismiss sends it only where it is in the toast, inside a shadow tree within it or on a control
-slotted into it too, or where the page has taken the toast away with focus in it so that focus has
-fallen to the body or to nothing, while focus a visitor has put anywhere else stays. A toast missing
-a part is refused at its first attach even with a signal already aborted.
-
-One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
-floating over the foot of the body just above the dock, so it never moves the dock, and the body
-pads so its last line scrolls clear of it, by the rows `attachToast` marks on the frame in
-`data-toast-rows` while the toast floats there and takes off as it leaves. On a page with no frame
-of its own it sits at the bottom of the screen, over the page and clear of the safe areas, in the
-app's column. While it is shown there, what the keyboard reaches stops short of it and the page's
-end scrolls clear of it, by the rows the toast takes, two at least and five at most, which its
-attach function marks in its `data-rows` attribute as it shows and while it stays. A message longer
-than five rows can cover what the keyboard reaches, so a toast's message is a short sentence. A page
-that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the bar. A
-toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a screen
-reader's reach, so a page shows its message once the dialog has closed.
-
-A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
-attach, writes the mark on the frame too, since the body keeps no room without it:
-
-```html
-<div class="dk-app" data-toast-rows="3">
-    ...
-    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
-    <div class="dk-app-toast">
-        <div class="dk-toast" data-shown="" data-rows="3">...</div>
-    </div>
-    ...
-</div>
-```
-
-The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
-attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
-
-**`Toast` props**
-
-| `Toast`     | Default | What it does                                               |
-| ----------- | ------- | ---------------------------------------------------------- |
-| `className` | none    | A page's class, after the kit's                            |
-| `ref`       | none    | The toast drawn, for a page that hands it to `attachToast` |
-
-<details>
-<summary>How the toast is drawn</summary>
-
-Shown, the toast is a raised card on `--dk-raised` with an edge in the line color, which forced
-colors draw where the shadow is gone. It rises into place over `--dk-duration-medium` as it arrives,
-at once for a visitor who asks for less motion. A message that replaces one still shown takes its
-place in the card without rising again, since the toast stays shown. A message of a few lines wraps
-beside the buttons. Where the buttons do not fit beside the message, as on a phone at a large text
-size, with a long action or in a frame narrower than the screen, their group takes the row under it,
-at its end, the action and the close button together. A toast written before 0.7.0, with no group,
-does so only on a screen under 20rem wide. The close button carries `dk-button-quiet` beside
-`dk-toast-close`, and that class alone draws it, so it stays quiet beside the action, and is the
-target both ways at every width. Outside a frame the toast sits at `--dk-stack-toast`, over a bar. A
-toast does not print.
-
-</details>
-
-## Button grid
+### Button grid
 
 A grid of buttons is a set picked from, such as the cards in a hand, each a toggle that says
 whether it is on, or a pad of plain keys that act when pressed, as a number pad's do. It is classes
@@ -6381,7 +6821,7 @@ that is on rests where a held one lands.
 
 </details>
 
-## Rows
+### Rows
 
 A list of rows holds the games played, the players or the steps to install: each row a title, a
 muted line of detail under it, and room at its end for a figure, a tag, one button or a group of
@@ -6502,7 +6942,7 @@ its own padding, since it cuts the row and its ring at its edge.
 }
 ```
 
-### An empty state
+#### An empty state
 
 A list, a table or a set of rows with nothing in it yet draws a `dk-empty` in its place: what is
 missing, in words, and the next step as a button under it, with no picture needed:
@@ -6616,7 +7056,7 @@ export const Games = () => {
 };
 ```
 
-### A row with several buttons
+#### A row with several buttons
 
 <!-- example: rowActions -->
 
@@ -6671,7 +7111,7 @@ sight where the button shows only an icon. A button that cannot act for this row
 seat's Move up, is off with `aria-disabled="true"` rather than taken away, so the buttons keep their
 places down the list, and a press of it that moved the seat to the top keeps focus on it.
 
-### A row with a picture
+#### A row with a picture
 
 <!-- example: rowPicture -->
 
@@ -6706,7 +7146,7 @@ end in a sign alone, in a figure or in a group of buttons, make the same choice 
 The title names the link, so the picture has empty alt text, and the link's name starts with its
 title. It sits inside the room the row keeps for its focus ring, so the ring never covers it.
 
-### Tiles
+#### Tiles
 
 A list of tiles offers a few places to go, such as the games to start, each on a ground of its own.
 
@@ -6753,7 +7193,7 @@ A tile takes a picture at its start as a row does. Where it sits in a panel and 
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
 panel and to the card's, `--dk-surface`, in a raised one.
 
-#### Tiles in columns
+##### Tiles in columns
 
 <!-- example: tileColumns -->
 
@@ -6886,7 +7326,7 @@ system's.
 
 </details>
 
-#### Cards that lead nowhere
+##### Cards that lead nowhere
 
 <!-- example: tileCards -->
 
@@ -6941,7 +7381,7 @@ a list a mark or none, so their titles stay level. The mark is a container for i
 page's own `@container` query inside it measures the mark. A link tile, a tile with actions or a
 button and a row in a plain list take no mark, and one written there is drawn as plain text.
 
-#### A tile with actions
+##### A tile with actions
 
 <!-- example: tileActions -->
 
@@ -6997,7 +7437,7 @@ hidden on purpose leaves no gap, while one whose script fails to load or whose s
 aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
 shows, so what holds it grows then.
 
-#### A card covered by one link
+##### A card covered by one link
 
 <!-- example: coveredCard -->
 
@@ -7062,438 +7502,6 @@ Don't cover a card that leads to several places of equal weight, which is a tile
 card holding any control, a button included, a card holding a menu or a list that opens over its
 neighbors, which the card's layer would keep under the next card, a card whose words a visitor
 copies, or a card whose link's words do not name where it goes on their own.
-
-## Dialog
-
-A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
-its side form a full-height panel from the side. Each is the native `dialog` element opened as a
-modal, so the browser holds focus inside, closes it on Escape and makes the page behind it inert.
-
-<!-- example: dialog -->
-
-```html
-<button type="button" class="dk-button" id="finish">Finish the game</button>
-<dialog
-    class="dk-dialog"
-    id="end-game"
-    aria-labelledby="end-game-title"
-    aria-describedby="end-game-text"
->
-    <h2 class="dk-dialog-title" id="end-game-title">End the game now?</h2>
-    <p id="end-game-text">The scores so far are kept in the history.</p>
-    <form class="dk-dialog-actions" method="dialog">
-        <button type="submit" class="dk-button" value="keep">Keep playing</button>
-        <button type="submit" class="dk-button dk-button-accent" value="end">End the game</button>
-    </form>
-</dialog>
-<dialog class="dk-dialog dk-dialog-sheet" id="round-options" aria-labelledby="round-options-title">
-    <h2 class="dk-dialog-title" id="round-options-title" tabindex="-1" autofocus="">
-        Round options
-    </h2>
-    <div class="dk-field">
-        <label class="dk-field-label" for="dealt" id="dealt-label">Cards dealt</label>
-        <select class="dk-select" id="dealt">
-            <option value="10">Ten each</option>
-            <option value="7">Seven each</option>
-        </select>
-    </div>
-    <form class="dk-dialog-actions" method="dialog">
-        <button type="submit" class="dk-button dk-button-accent">Done</button>
-    </form>
-</dialog>
-```
-
-```js
-import { attachDialog } from '@jasonsdevspace/design-kit/controls';
-
-const open = attachDialog(document.querySelector('#end-game'));
-document.querySelector('#finish').addEventListener('click', open);
-```
-
-A dialog is named by its heading, a `dk-dialog-title` its `aria-labelledby` points to. A short
-question is also described by its text, through `aria-describedby`, so a screen reader says what an
-answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of one
-closes it and leaves the answer in the dialog's `returnValue`. The first of them takes focus as it
-opens, so an answer that cannot be taken back comes last and the one that keeps things as they are
-first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and options
-come before its first control gives its title `tabindex="-1"`, so it opens at its top with its title
-said, rather than scrolled to a control further down. `attachDialog` focuses that title as the
-dialog opens unless focus landed on an element the page marked with `autofocus`, in every engine and
-whether React drew it on the server or in the browser. The title also takes `autofocus`, so it opens
-there before the page's script has run. A dialog that asks a question gives its first answer
-`autofocus` and its title no `tabindex`, so it opens on that answer however it is drawn. In a dialog
-React draws in the browser, `autoFocus` writes no attribute, so a title with `tabindex="-1"` takes
-focus first, and a dialog meant to open on a field gives its title no `tabindex`.
-
-With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads everything
-in it three times, its title, fields and buttons, before it says what has focus. It does so wherever
-focus lands, however late it moves and with the dialog's animation removed, for a modal or modeless
-`<dialog>` with none of the kit's sheets or script, named by its title or with no name and with no
-description, and for a `<div role="dialog" aria-modal="true">`, while the same text without the
-dialog role is read once. The kit keeps the role, which is what tells a screen reader a dialog has
-opened, so the repeat is a limit of that pairing, not one a page can work around.
-
-`attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
-goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
-press that opened it, from a listener on the button, on a part of the page that holds it or in
-React, it finds the button the press landed on, since Safari gives a clicked button no focus to
-remember. Called otherwise, it takes the element to return to, or remembers what had focus. Where
-nothing had focus, or what it returns to is gone from the page by the time the dialog closes, focus
-goes to what `returnTo` gives, and then to each frame the opener sat inside as the dialog opened,
-the innermost first, so an opener that went with the page its frame left hands focus to that frame,
-and last to the app frame's body or the main content, the page's before the dialog's own where a
-dialog inside a frame was opened from the page, where that takes focus, as the skip link's
-`tabindex="-1"` lets it, as every piece does where nothing nearer takes focus. A dialog whose answer
-removes what opened it, such as a Delete that takes its row, gives `returnTo` the next row's control
-or the list's heading, so focus stays where the visitor was working rather than going to the main
-content. Since such a frame is of the page's origin, `returnTo` can give a place in its next page,
-such as its heading, which is nearer than the frame, and that is why it comes first. A page that has
-somewhere more useful for focus, such as the next field after a Save, asks for it with `moveFocus`
-in the task that closes the dialog, whether that task closes it, takes it from the page or takes it
-down, and focus goes there rather than to the opener. Focus the page moves elsewhere in that task
-stays where it put it, while focus it puts back on what had focus as the dialog opened counts as the
-browser's handing it back. A request asked in an earlier task, such as before an awaited save, lands
-only where its frame comes after the dialog closes, so a page that awaits before closing asks again
-just before it closes. It also closes the dialog on a tap on the scrim around it once the dialog is
-in place, one that starts and ends there so a drag out of the dialog closes nothing. A tap that
-starts while the dialog moves into place closes nothing, since the scrim there is where the dialog
-is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the page's own on
-the dialog that ends, and a transition of its translate, transform or scale. An animation of the
-page's own on the dialog that never ends does not hold off a close. A dialog the page attaches
-inside a frame of its own origin that it drives hands focus back as it does on the page, to an
-opener in the frame or on the page, and stays in the document it was attached in, so a page that
-moves it into another takes it down and attaches it again. A dialog in a frame makes only that frame
-inert, so Tab past its last control and a screen reader's reading keys reach the page around it, and
-a page that needs the whole view held opens the dialog on the page.
-
-A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
-phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
-from version 134. Chrome 125 to 133, at the kit's floor, lets a page refuse a close once and closes
-the dialog on a second Escape or Back, so a page there treats a dialog that must be answered as one
-that can be dismissed too. Attaching a dialog again with options replaces them, by the rule for
-whose options apply that the section linked below sets out, and attaching it again with none leaves
-them as they were, so a dialog attached to stay still stays, and either returns the same function,
-an open dialog staying open. Options with no key but `signal` given a value, as `{}`, `{ signal }`
-or `{ stay: undefined }`, count as none, so a dialog attached through a ref made afresh on every
-render, or with props that leave `stay` undefined, keeps `stay`, and a page that means it to be
-dismissed again attaches it with `{ stay: false }`. Its listeners are on the dialog, so a dialog
-taken from the page takes them with it. Taken down by its `signal`, as [Taking a control
-down](#taking-a-control-down) has it, an open dialog closes, with focus handed back to what opened
-it where focus is in the dialog, inside a shadow tree within it too, has fallen to the body or is
-still where the browser handed it as the dialog closed, the page's own `closedby` is put back, and
-the function that opens it does nothing. At the takedown, a `closedby` the page set while the
-dialog was attached without `stay` stays as the page set it, while one that options given since
-took away gives way to the page's own.
-
-On a page with an app's frame, or one that ends in a tab bar, a dialog is written inside the frame,
-or before or after it as its sibling, so it takes the frame's sizes at every width, a phone's target
-for each control among them. A dialog that sits anywhere else, such as one a page portals to the
-body beside a wrapper that holds the frame, carries `dk-dialog-app` to take them:
-
-```html
-<div id="root">
-    <div class="dk-app">...</div>
-</div>
-<dialog class="dk-dialog dk-dialog-app" aria-labelledby="rename-title">...</dialog>
-```
-
-The kit's app takes an action at once and offers Undo in a toast rather than asking first, so it
-asks in a dialog only where nothing could undo the answer.
-
-<details>
-<summary>How a dialog is drawn</summary>
-
-A dialog sits in the middle of the screen, at most `--dk-dialog-width` wide, on the raised ground
-with the raised shadow and an edge forced colors keep, over a scrim in `--dk-scrim`. It scrolls
-inside itself when it holds more than the screen does, and while one is open as a modal the page
-behind it does not scroll, in a browser with `:has()`. It stands what it holds `--dk-space-3` apart,
-and its actions further. Its title is at the title size, and its actions sit at its end, wrapping
-under one another where the room runs out. On a phone, and in a dialog on an app's page at every
-width, the actions grow to fill their row, so stacked ones are the dialog's width rather than two
-widths at its end, and a text button keeps its link's width. It pads by `--dk-space-5`, and by
-`--dk-space-4` at 48rem wide or less and on an app's page, as a panel does, with a sheet still clear
-of the home indicator. A dialog is on an app's page where it is written inside an app's frame or a
-page that ends in a tab bar, or before or after one as its sibling, a picture of either aside, or
-where it carries `dk-dialog-app`. One set apart with no such class, such as inside a wrapper of its
-own beside the frame, is drawn as on a content page, which shows above 48rem wide: its controls at
-the field's height, the wider inset and its actions at its end. Its margins from the screen's edges
-and its padding stop growing with the text past their usual size, so on a phone at a large text size
-what it holds, such as a stepper, keeps its room. They stop there too where a page sets the space
-tokens larger.
-
-A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
-its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
-opens, at once for a visitor who asks for less motion.
-
-</details>
-
-### A panel from the side
-
-<!-- example: sidePanel -->
-
-```html
-<button type="button" class="dk-button" id="show-filters">Filters</button>
-<dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
-    <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus="">Filters</h2>
-    <form class="dk-close" method="dialog">
-        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
-            <span aria-hidden="true">×</span>
-            <span class="dk-visually-hidden">Close</span>
-        </button>
-    </form>
-    <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
-    <div class="dk-field">
-        <label class="dk-field-label" for="filter-sort" id="filter-sort-label">Sort by</label>
-        <select class="dk-select" id="filter-sort">
-            <option value="relevance">Relevance</option>
-            <option value="price">Price, low to high</option>
-        </select>
-    </div>
-    <div class="dk-field">
-        <div class="dk-choices">
-            <label class="dk-choice" for="filter-in-stock" id="filter-in-stock-label">
-                <input type="checkbox" id="filter-in-stock" name="in-stock" />
-                <span class="dk-choice-words">In stock only</span>
-            </label>
-        </div>
-    </div>
-    <form class="dk-dialog-actions" method="dialog">
-        <button type="button" class="dk-button">Clear</button>
-        <button type="submit" class="dk-button dk-button-accent" value="show">Show results</button>
-    </form>
-</dialog>
-```
-
-```js
-import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
-
-const open = attachDialog(document.querySelector('#filters'));
-document.querySelector('#show-filters').addEventListener('click', open);
-const say = attachStatus(document.querySelector('#filters [role="log"]'));
-// The count the page works out, said once a run of choices settles.
-document
-    .querySelector('#filter-in-stock')
-    .addEventListener('change', () => say(resultsLeft(), { settle: 700 }));
-```
-
-A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
-start of the line, or at its end with `dk-dialog-side-end`. It is a form of the dialog, written and
-attached as one, so `attachDialog` opens it, the browser holds focus inside and makes the page
-behind it inert, and Escape, its Close, an answer, a tap on the scrim that starts and ends there and
-a phone's Back each close it and hand focus back to what opened it. It has no swipe to close, since
-Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its side comes from the
-page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
-on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
-page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
-`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
-there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
-than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
-
-Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
-so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
-Close next. React writes `autofocus` only in the markup it renders on the server, and `attachDialog`
-opens a panel React draws in the browser on its title all the same, in every engine.
-
-Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
-screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
-where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
-foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
-them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
-actions whose labels fit on one line at twice the text size, and none of them a tall button, as
-Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
-control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
-text size, the whole panel scrolls as one, so nothing stays over the control in focus.
-
-While the panel is open the page behind it is inert, and a status line there is not heard. A panel
-that says something while it is open, such as the count of results its filters leave, says it on a
-line inside it, an `attachStatus` line written in the panel or, in React, a `StatusProvider` inside
-the `dialog` element. A count that changes with each choice asks to settle, as [Status
-line](#status-line) sets out, so a quick run of choices is heard once. What is said as the panel
-closes, such as the count once Show results is pressed, goes on the page's own line, since the
-panel's line leaves with it.
-
-The kit writes no `aria-expanded` on the button that opens the panel, since that button is on the
-inert page behind the panel for as long as it is open.
-
-<details>
-<summary>How a side panel is drawn</summary>
-
-It is full height, `100dvh`, at every width, and never turns into a sheet, so a page that wants a
-sheet on a phone uses `dk-dialog-sheet`. It is `--dk-app-column` wide, 28rem, and leaves a strip of
-scrim 44px wide, or the target's width where that is less, so at 320px it is 276px wide at any text
-size. It is drawn on the raised ground with the raised shadow, square, over a scrim in `--dk-scrim`,
-with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
-dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
-Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
-Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
-edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
-left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
-
-</details>
-
-### A Close in the corner
-
-<!-- example: cornerClose -->
-
-```html
-<dialog
-    class="dk-dialog"
-    id="leave-game"
-    aria-labelledby="leave-game-title"
-    aria-describedby="leave-game-text"
->
-    <h2 class="dk-dialog-title" id="leave-game-title">Leave the game for now?</h2>
-    <form class="dk-close" method="dialog">
-        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
-            <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span>
-        </button>
-    </form>
-    <p id="leave-game-text">The scores are kept, and the game waits where you left it.</p>
-    <form class="dk-dialog-actions" method="dialog">
-        <button type="submit" class="dk-button" value="stay" autofocus="">Keep playing</button
-        ><button type="submit" class="dk-button dk-button-accent" value="leave">
-            Leave the game
-        </button>
-    </form>
-</dialog>
-<div class="dk-panel" id="round-tips">
-    <h3 class="dk-panel-title">Round tips</h3>
-    <div class="dk-close">
-        <button type="button" class="dk-button dk-button-text dk-button-quiet">
-            <span aria-hidden="true">×</span
-            ><span class="dk-visually-hidden">Close round tips</span>
-        </button>
-    </div>
-    <p>Ana deals first, and the cards go round to the left.</p>
-</div>
-```
-
-A quiet Close sits in the top corner of a dialog or a panel in a `dk-close` right after the title,
-which wraps beside it rather than run under it. In a dialog the `dk-close` is a `form
-method="dialog"`, so a press closes the dialog with no script and leaves `close` in its
-`returnValue`, apart from an answer. The Close comes after the title, so the keyboard and a screen
-reader meet the dialog's name first, and it never takes focus as the dialog opens: a dialog that
-asks a question gives its first answer `autofocus`, and a sheet its title, as above. Where nothing
-asks for focus, as when React's `autoFocus` writes no attribute, `attachDialog` opens the dialog on
-a title given `tabindex="-1"`, and otherwise moves focus off the Close to the first field or answer
-after it that takes focus, or to the title where nothing can. It keeps the ×, with Close out of
-sight beside it, and is the target at every width, centered on the title's first line wherever the
-padding leaves it room. At a large text size, where a dialog's or a phone's panel padding is held at
-no more than 16px, it keeps its ring inside instead and sits a little below that line. It is placed
-in the corner rather than laid out, so what the dialog or panel holds stays in its order and at its
-own width, and what comes before the Close keeps free the room it takes, so a title or an eyebrow
-wraps beside it. Its ring stays inside the dialog and clear of what follows the title. A dialog has
-one Close, in the corner or among its actions, never both, and a dialog attached to stay, which must
-be answered, has none.
-
-A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
-the words that head it, and marks it with `dk-button-end`:
-
-```html
-<div class="tour-head">
-    <p class="tour-count">Stop 2 of 5</p>
-    <button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-end">
-        <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close the tour</span>
-    </button>
-</div>
-```
-
-`dk-button-end` on a quiet button sets the × on the content edge, where a text button's words sit,
-with no rule of the page's, and React's `Button` takes it as `className`. On any other button it
-does nothing. It is for the × alone, written as a child hidden from a screen reader, as above and as
-`Button` draws it with `text` and `quiet` and no children. The row ends at its holder's padding
-edge, and the holder pads that side by at least `--dk-space-4-held`, as a panel, a tile and a dialog
-do. The target keeps its size and reaches into that padding, and the focus ring is a square
-centered on the ×, no larger than the field height, so it stays inside the padding at any text
-size. A quiet button that shows its words keeps its own place, since a square centered on a word
-would not hold it, and one with no hidden × of its own keeps the ring around its box. A Close in a
-`dk-close` and a toast's close need no class.
-
-A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
-name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
-`aria-expanded` whether it starts open, is attached by its button:
-
-```js
-import { attachPanel } from '@jasonsdevspace/design-kit/controls';
-
-const tips = attachPanel(document.querySelector('[aria-controls="round-tips"]'));
-```
-
-Then the button opens and closes the panel, every attached button that names it follows, and the
-Close closes it and marks the buttons collapsed, with no script of the page's own. A panel that
-starts closed carries `hidden` in its markup, so it never shows before the script runs. What it
-returns, of the type `PanelControl`, holds `set`, of the type `SetPanel`, which opens or closes the
-panel from the page's own code, as `tips.set(false)`, and `detach`, which takes the button down, as
-a page does before it removes the button, after which `set` does nothing. The first button attached
-for a panel starts it as its markup says, and a button attached for it later, one drawn again among
-them, marks itself as the panel is and leaves the panel alone. A press of a button that is off, with
-`aria-disabled="true"`, does nothing, and focus never goes back to one. A button attached again
-returns the same, and one with no `aria-controls` is refused with an error that says so. The button
-and the panel are found at each press, so a panel drawn again keeps working, and listeners on the
-document serve every panel in it, taken off once every button in it is taken down. Escape with focus
-in a panel or on its button closes the innermost such panel and marks the press handled, so a dialog
-around the panel stays open. It leaves alone an Escape the page has already handled, one that ends
-typing in a script such as Japanese, one on a panel's button that is off, one in an open dialog or
-an open popover inside the panel, and one on a search with words in it or on a combobox or a button
-whose list or menu is open. Those checks read where the key was pressed, inside a page's own
-component where the component's shadow root is open, and the component's host among them, so a
-component that marks its host as an open combobox keeps its Escape. Inside a closed shadow root the
-page sees only the host, so the kit listens on a closed root a button sits in as well, and the panel
-opens, closes and hands focus back to its button there, as [Where focus can be](#where-focus-can-be)
-has it. A button's panel is looked for by the id its `aria-controls` names, in the button's own root
-and then in each root around it, out through the hosts to the document, as a focus request finds an
-id, so a widget's panel beside its button inside a shadow root opens there, and a page's panel opens
-from a button inside a widget. The root is looked for as the button is attached and kept, so a panel
-the page draws later in another root is never found, and a page attaches the button once its panel
-is drawn. Each panel's state is kept by the root that holds it, so a widget's panel and the page's
-with the same id stay apart, and an element of one root that shares a panel's id in another closes
-nothing. Keep a panel in the same root as its button. A button that names a panel in a root around
-it still opens it, but a screen reader hears only its expanded state, and an accessibility check
-reports the id as missing while it is open. A panel's id must be the only one in its root, so a page
-that shows markup its visitors wrote prefixes or strips the ids in it. A panel whose button the page
-attaches inside a frame of its own origin that it drives, other than one held inside a frame of
-another origin, as [Where focus can be](#where-focus-can-be) has it, works in that frame's document
-as it does on the page, and the button stays in the document it was attached in, so a page that
-moves it into another takes it down and attaches it again.
-
-`attachPanel(button, { signal })` takes the button down when `signal` aborts, as `detach` does and
-as [Taking a control down](#taking-a-control-down) has it, and a signal already aborted attaches
-nothing. A button taken from the page without being taken down stays held by the kit until it is, so
-a page takes a button down before it removes it. An open panel stays the kit's while an attached
-button names it. Once the button that opened it is taken down, Escape and its Close both still close
-it, and focus goes back to the first attached button in the page that names it, as [decision
-0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
-has it. A button taken down, by its signal or `detach`, takes `aria-expanded="false"`, since it no
-longer follows the panel and would otherwise go on saying the panel is open after another button
-closes it. A button attached for it while it is open takes it where no attached button named it, so
-a button drawn again, the only one among them, keeps the panel open whatever its new markup says and
-closes it by Escape. Once no attached button names it, neither Escape nor its Close closes it, and
-it stays as it is for the page to hide.
-
-However a panel closes, by its button, its Close, Escape, a Done of the page's own or `set`, focus
-goes to the button that opened it where focus is in the panel, inside a shadow tree within it too,
-or where nothing has focus and the visitor's last place, the last focus that moved or their last
-press, was in it, as [decision
-0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
-sets out. Focus anywhere else, where the visitor or the page put it, stays where it is, so a Done or
-a link that moves focus to what it shows keeps it there, before or after it closes the panel, and a
-close from the page's code after the visitor focused or pressed something outside the panel leaves
-them where they are. Where focus goes back and the visitor's last press was a link in the panel to a
-place on the same page outside it, one that opens no new tab and downloads nothing, focus goes to
-that place instead. Where the button that opened the panel takes no focus, focus goes to the first
-other attached button that names it, else the first thing after the panel the keyboard reaches by
-Tab, in the order the page draws it, so a control slotted into a widget after its panel, one inside
-a following widget's open shadow root, a following frame and a custom element whose closed shadow
-root takes focus for it come in their turn, past the host of a shadow root the panel sits in to the
-page after it too, else the app frame's body or the page's main content. Safari
-focuses a pressed button only where it has a tabindex, so the kit writes `tabindex="0"` on an
-attached button and the corner Close, and `tabindex="-1"` on the panel, so a press anywhere in it
-leaves focus in it, and on the place a link sends focus to, each where the page set none, and keeps
-a tabindex the page set. A panel the page draws again while it is open takes them as a press in it
-begins. A page closes a panel from a press's `click`, since a close from its `pointerdown` comes
-before the browser moves focus for the press. A panel no button opens is closed by the page's own
-script, which moves focus to what comes after the panel, or to the heading before it where nothing
-follows.
 
 ## React components
 
