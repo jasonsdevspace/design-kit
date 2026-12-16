@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+import { pageWindow } from '../src/controls.js';
 import * as kit from '../src/react.js';
 import {
     Button,
@@ -91,6 +92,40 @@ export const currentButton: ReactElement = (
         <a className="dk-button" href="/articles/3/" aria-label="Page 3">
             3
         </a>
+    </nav>
+);
+
+/** The address of an article page, the first at the list's own. */
+const articles = (page: number) => (page === 1 ? '/articles/' : `/articles/${String(page)}/`);
+
+/**
+ * A row of page numbers written from `pageWindow`, page 7 of 20 open: the first and the last, the
+ * open page and one either side, each a link drawn as a button, and a gap for each run left out
+ * with its words for a screen reader.
+ */
+export const pageNumbers: ReactElement = (
+    <nav className="dk-page-numbers" aria-label="Article pages">
+        {pageWindow(7, 20).map((shown) =>
+            typeof shown === 'number' ? (
+                <a
+                    key={shown}
+                    className="dk-button"
+                    href={articles(shown)}
+                    aria-label={`Page ${String(shown)}`}
+                    aria-current={shown === 7 ? 'page' : undefined}
+                >
+                    {shown}
+                </a>
+            ) : (
+                <span key={`gap-${String(shown[0])}`} className="dk-page-gap">
+                    <span className="dk-visually-hidden">
+                        {shown[0] === shown[1]
+                            ? `Page ${String(shown[0])} skipped`
+                            : `Pages ${String(shown[0])} to ${String(shown[1])} skipped`}
+                    </span>
+                </span>
+            )
+        )}
     </nav>
 );
 
@@ -1845,6 +1880,7 @@ export const EXAMPLES = {
     buttons,
     busyButton,
     currentButton,
+    pageNumbers,
     fields,
     fieldMarks,
     readOnlyFields,

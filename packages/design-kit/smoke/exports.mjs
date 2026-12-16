@@ -60,6 +60,7 @@ export const VALUE_EXPORTS = {
         'focusOnArrival',
         'keepFocus',
         'moveFocus',
+        'pageWindow',
     ],
     '@jasonsdevspace/design-kit/vite': [
         'browserFloor',

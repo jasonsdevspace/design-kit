@@ -932,11 +932,32 @@
      * where a space between them would leave the rows touching. It sets no margin of its own, so
      * it stands from what is around it by the step of the container it sits in.
      */
-    :where(.dk-actions) {
+    :where(.dk-actions, .dk-page-numbers) {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--dk-space-2);
+    }
+
+    /*
+     * A row of page numbers is a row of buttons whose numbers keep one width per digit and take
+     * the least padding beside them, so a number of five digits still sits beside a gap and
+     * another number on a narrow screen at twice the text size. A gap between numbers draws an
+     * ellipsis a screen reader passes over, saying the words the page writes in it instead. A
+     * browser that reads no alternative text in content keeps the first line.
+     */
+    :where(.dk-page-numbers > .dk-button) {
+        padding-inline: var(--dk-space-1);
+        font-variant-numeric: tabular-nums;
+    }
+
+    :where(.dk-page-gap) {
+        color: var(--dk-muted);
+    }
+
+    :where(.dk-page-gap)::before {
+        content: '\2026';
+        content: '\2026' / '';
     }
 
     /*

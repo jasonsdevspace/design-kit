@@ -50,6 +50,8 @@ import {
     focusOnArrival,
     keepFocus,
     moveFocus,
+    pageWindow,
+    type PageGap,
     type ArrivalOptions,
     type AttachOptions,
     type BusyOptions,
@@ -411,6 +413,13 @@ export const keptOf = (
 
 // @ts-expect-error A kept part lands only where focus was lost, so it takes no from.
 export const keptFrom = (part: HTMLElement) => keepFocus(part, 'results', { from: null });
+
+// The numbers a row of page numbers shows, each a page or the first and last of a run left out.
+export const shownOf = (current: number, total: number): readonly (number | PageGap)[] =>
+    pageWindow(current, total);
+
+// @ts-expect-error A run left out holds its first and last page alone.
+export const gapOf: PageGap = [2, 3, 4];
 
 // A form refused once its errors are drawn, said on a line or through a page's own say.
 export const refuseOf = (form: HTMLElement, line: HTMLElement): Refuse =>

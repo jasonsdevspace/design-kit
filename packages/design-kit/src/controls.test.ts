@@ -271,8 +271,11 @@ describe('the controls', () => {
         const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
         // Every module of the source but the build's plugin, so an internal module the entry does
         // not name, as the marks, is read too, by the pattern the package's layout reads them by.
+        // The page window attaches nothing and takes no signal, so its own tests hold its throw.
         const parts = readdirSync(new URL('./', import.meta.url))
-            .filter((file) => /^[^.]+\.ts$/.test(file) && file !== 'vite.ts')
+            .filter(
+                (file) => /^[^.]+\.ts$/.test(file) && !['vite.ts', 'page-window.ts'].includes(file)
+            )
             .map((file) => `./${file}`);
         expect(parts).toEqual(expect.arrayContaining(['./stepper.ts', './marks.ts']));
         const source = parts.map(read).join('\n');

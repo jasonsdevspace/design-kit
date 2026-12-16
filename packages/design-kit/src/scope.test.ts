@@ -142,6 +142,15 @@ const PLACED = [
 const STRUT =
     /:where\(\.dk-choice:has\(> \.dk-choice-words\)\)::before \{\s*content: '\\200b';\s*content: '\\200b' \/ '';\s*grid-area: 1 \/ 1;\s*\}/;
 
+/**
+ * The ellipsis a gap in a row of page numbers draws, its whole rule: the glyph, then the same
+ * glyph with an empty alternative, so a screen reader reads the gap's own words and never the
+ * glyph, and nothing else.
+ */
+const GAP = ':where(.dk-page-gap)::before';
+const GAP_RULE =
+    /:where\(\.dk-page-gap\)::before \{\s*content: '\\2026';\s*content: '\\2026' \/ '';\s*\}/;
+
 /** The rule for forced colors, the one place a drawn mark may set its colors alone. */
 const FORCED = '@media (forced-colors: active)';
 
@@ -264,7 +273,7 @@ describe('what the sheets style', () => {
                             }) &&
                             !(
                                 layerOf(name) === 'dk.components' &&
-                                [...Object.keys(DRAWN), ...PLACED].includes(selector)
+                                [...Object.keys(DRAWN), ...PLACED, GAP].includes(selector)
                             )
                     )
             ).toEqual([]);
@@ -340,6 +349,14 @@ describe('what the sheets style', () => {
             }
         }
         expect(withoutComments(css)).toMatch(STRUT);
+    });
+
+    it("draws a page gap's ellipsis with an empty alternative in one rule, and nothing else there", () => {
+        const css = readFileSync(new URL('components.css', folder), 'utf8');
+        expect(rulesOf(css).filter(({ selector }) => split(selector).includes(GAP))).toHaveLength(
+            1
+        );
+        expect(withoutComments(css)).toMatch(GAP_RULE);
     });
 
     it('reads a rule inside forced colors apart from the same rule outside it', () => {
