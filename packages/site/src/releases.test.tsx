@@ -220,16 +220,33 @@ describe('a page of releases', () => {
             />
         );
 
+    /** The inside of the row of page numbers a page draws. */
+    const rowOf = (markup: string) =>
+        /<nav class="dk-page-numbers" aria-label="Release pages">(.*?)<\/nav>/.exec(markup)?.[1];
+
     it('draws a row of every page’s number, its own marked as the current page', () => {
         const markup = drawn(changelogOf(versions(21)), '1.0.20', 2);
-        const row = /<nav class="dk-actions" aria-label="Release pages">(.*?)<\/nav>/.exec(
-            markup
-        )?.[1];
+        const row = rowOf(markup);
         expect(row).toBe(
             [
                 '<a class="dk-button" href="/releases/" aria-label="Page 1">1</a>',
                 '<a class="dk-button" href="/releases/2/" aria-label="Page 2" aria-current="page">2</a>',
                 '<a class="dk-button" href="/releases/3/" aria-label="Page 3">3</a>',
+            ].join('')
+        );
+    });
+
+    it('draws the first, the last and the pages around its own, with words for each run left out', () => {
+        const markup = drawn(changelogOf(versions(71)), '1.0.70', 4);
+        expect(rowOf(markup)).toBe(
+            [
+                '<a class="dk-button" href="/releases/" aria-label="Page 1">1</a>',
+                '<span class="dk-page-gap"><span class="dk-visually-hidden">Page 2 skipped</span></span>',
+                '<a class="dk-button" href="/releases/3/" aria-label="Page 3">3</a>',
+                '<a class="dk-button" href="/releases/4/" aria-label="Page 4" aria-current="page">4</a>',
+                '<a class="dk-button" href="/releases/5/" aria-label="Page 5">5</a>',
+                '<span class="dk-page-gap"><span class="dk-visually-hidden">Pages 6 to 7 skipped</span></span>',
+                '<a class="dk-button" href="/releases/8/" aria-label="Page 8">8</a>',
             ].join('')
         );
     });

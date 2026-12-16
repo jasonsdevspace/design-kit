@@ -1,3 +1,4 @@
+import { pageWindow } from 'design-kit-release/controls';
 import * as kit from 'design-kit-release/react';
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
@@ -2287,10 +2288,11 @@ const Sentence = ({ of }: { readonly of: string }) =>
 /**
  * A page of the kit's releases, by its number: each version on it under a heading that is its
  * number, with the first sentence of its changelog entry's opening and a link to its notes on
- * GitHub, then a row of every page's number, each a link drawn as the kit's button, the page's own
- * marked as the current page, as the reference's page numbers are written. A list that fits on one
- * page draws no row, since one number leads nowhere. Each version's id is its tag, as its release
- * is named.
+ * GitHub, then the kit's row of page numbers, written from `pageWindow` as the reference writes it:
+ * each number a link drawn as the kit's button, the page's own marked as the current page, and a gap
+ * for each run of pages left out, with its words for a screen reader. A list that fits on one page
+ * draws no row, since one number leads nowhere. Each version's id is its tag, as its release is
+ * named.
  */
 export const Releases = ({ build, number }: { readonly build: Build; readonly number: number }) => {
     const page = build.releases[number - 1];
@@ -2316,18 +2318,28 @@ export const Releases = ({ build, number }: { readonly build: Build; readonly nu
                 </section>
             ))}
             {page.total === 1 ? null : (
-                <nav className="dk-actions" aria-label="Release pages">
-                    {build.releases.map((each) => (
-                        <a
-                            key={each.number}
-                            className="dk-button"
-                            href={each.path}
-                            aria-label={`Page ${String(each.number)}`}
-                            aria-current={each.number === number ? 'page' : undefined}
-                        >
-                            {each.number}
-                        </a>
-                    ))}
+                <nav className="dk-page-numbers" aria-label="Release pages">
+                    {pageWindow(number, page.total).map((shown) =>
+                        typeof shown === 'number' ? (
+                            <a
+                                key={shown}
+                                className="dk-button"
+                                href={build.releases[shown - 1]?.path}
+                                aria-label={`Page ${String(shown)}`}
+                                aria-current={shown === number ? 'page' : undefined}
+                            >
+                                {shown}
+                            </a>
+                        ) : (
+                            <span key={`gap-${String(shown[0])}`} className="dk-page-gap">
+                                <span className="dk-visually-hidden">
+                                    {shown[0] === shown[1]
+                                        ? `Page ${String(shown[0])} skipped`
+                                        : `Pages ${String(shown[0])} to ${String(shown[1])} skipped`}
+                                </span>
+                            </span>
+                        )
+                    )}
                 </nav>
             )}
         </Page>
