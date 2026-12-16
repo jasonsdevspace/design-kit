@@ -118,6 +118,8 @@ type Held = {
     observer?: MutationObserver | undefined;
     line: readonly Node[];
     back?: AbortController;
+    /** Whether a watch heard focus leave a control since the record was last read. */
+    out?: boolean;
 };
 
 /** Each document's record, made as the first part in it is watched. */
@@ -195,6 +197,7 @@ const FRESH = 2;
  */
 const check = (doc: Document, control: Element | null | undefined, how?: number) => {
     const one = held.get(doc)!;
+    one.out = false;
     let [line, chain] = lineOf(control);
     if (!chain.length || (how === SURE && !holdsNow(control!))) line = chain = [];
     const owner = chain[0]?.[0];
@@ -325,9 +328,22 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
 };
 
 /**
- * The observer's callback. It reads where focus is before any style, so no engine has moved focus
- * yet, then finds the innermost part whose node it sees focused can no longer hold focus. Where
- * none is, or that node is on the page and focus had left it already, nothing moves and the record
+ * Whether a node a part saw focused, which can no longer hold focus, had lost focus before the
+ * change: still on the page, with focus elsewhere now and no `focusout` heard since the record was
+ * read, while the document has focus. Chromium blurs a control made hidden, inert or disabled as
+ * the attribute is set, with a `focusout` while the window has focus and none while it is away, so
+ * while the window is away the record is trusted, as a script's move then is not heard either.
+ */
+const stale = (doc: Document, one: Held, node: Element, now: Element | null) =>
+    node.isConnected &&
+    !one.out &&
+    !!(doc as Partial<Document>).hasFocus?.() &&
+    !lineOf(now)[0].includes(node);
+
+/**
+ * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
+ * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost part whose node it sees focused can no longer hold focus. Where
+ * none is, or that node is on the page and had lost focus before the change, nothing moves and the record
  * follows focus. Else the record lets go and a landing starts from that part outward, with the
  * homes of each root whose part sees its own node lost.
  */
@@ -345,7 +361,7 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
             ? -1
             : context.chain.findIndex(([, , node]) => !holdsFocus(node));
     const node = context.chain[at]?.[2];
-    if (!node || (node.isConnected && !lineOf(now)[0].includes(node))) {
+    if (!node || stale(doc, one, node, now)) {
         check(doc, now, FRESH);
         return;
     }
@@ -431,6 +447,7 @@ export const keepFocus = (
     part.addEventListener(
         'focusout',
         () => {
+            one.out = true;
             queueMicrotask(() => {
                 reread(doc);
             });

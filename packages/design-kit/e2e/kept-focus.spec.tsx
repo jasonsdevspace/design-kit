@@ -2359,24 +2359,23 @@ test.describe('a part that keeps focus in one record for its page, while the win
         }
     };
 
+    // As with a removal, Chromium fires nothing for a script's blur or for the attribute while the
+    // window is away, so a control blurred and then hidden is taken for one hidden with focus.
     for (const blurred of [false, true])
-        test(`${blurred ? 'moves nothing' : 'lands on the target'} where a control hidden after the window came back ${blurred ? 'was blurred by a script while the window was away' : 'kept focus while the window was away'}`, async ({
+        test(`lands on the target where the page hid ${blurred ? 'a control a script blurred while the window was away, the written limit' : 'the focused control while the window was away'}`, async ({
             browserName,
             playwright,
         }) => {
             test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
             await whileBlurred(playwright, async (page, back) => {
-                if (blurred)
-                    await page.evaluate(() => {
-                        (window as unknown as Kept).$('#blue').blur();
-                    });
-                await page.evaluate(() => {
-                    (window as unknown as Kept).$('#blue').hidden = true;
-                });
+                await page.evaluate((blur) => {
+                    const { $ } = window as unknown as Kept;
+                    if (blur) $('#blue').blur();
+                    $('#blue').hidden = true;
+                }, blurred);
                 await pastLanding(page);
                 await back();
-                await pastLanding(page);
-                expect(await focusedId(page)).toBe(blurred ? 'body' : 'filters-heading');
+                expect(await focusedId(page)).toBe('filters-heading');
             });
         });
 

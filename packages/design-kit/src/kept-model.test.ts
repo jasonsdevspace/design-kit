@@ -11,7 +11,8 @@ import { keepFocus } from './kept.js';
  * from a control that stops holding it, as the browser does at its next frame, and the window going
  * away and coming back. The engines differ in two ways the kit reads, so each profile sets them as
  * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
- * alone fires `focusout` as a focused control is removed. Each run is one command list from its
+ * alone fires `focusout` as a focused control is removed and blurs a control as an attribute stops
+ * it holding focus, where the others keep focus on it until the next frame. Each run is one command list from its
  * own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets how many
  * runs each profile makes. A failure is shrunk and printed as the values of `KEPT_MODEL_SEED`,
  * `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it again, with its
@@ -522,11 +523,11 @@ const change = async (real: Real, act: () => void) => {
     const by = control ? holding(real, control) : new Set<Part>();
     const chains = chainsOf(real);
     // While the window is away in an engine that hears nothing then, the kit keeps the control it
-    // last heard focused. A removal of it then, with nothing focused before or after, is one the
-    // kit cannot tell from a removal of a focused control, as record 48 writes it: "A removal while
-    // it is away lands only where its gate finds focus free, a blank body for a part that has gone,
-    // so focus the script put elsewhere stays." Hidden, inert and disabled stay strict, since the
-    // kit reads focus on a control still on the page.
+    // last heard focused. A removal of it then, or one of the three attributes set on it, with
+    // nothing focused before or after, is one the kit cannot tell from the same change to a
+    // focused control, as record 48 writes it: "A removal while it is away lands only where its
+    // gate finds focus free, a blank body for a part that has gone, so focus the script put
+    // elsewhere stays."
     const unheard =
         real.profile.silentAway && real.away && !real.heard && !control ? [...real.keepers] : [];
     for (const due of real.dues) due.disturbed = true;
@@ -539,7 +540,7 @@ const change = async (real: Real, act: () => void) => {
     if (!real.deep())
         for (const [part, node] of unheard) {
             const holders = holding(real, real.part(part));
-            if (!node.isConnected && holders.size)
+            if (lostForKit(node) && holders.size)
                 real.dues.push({
                     at: performance.now(),
                     by: holders,
@@ -785,12 +786,24 @@ const removeOne = (name: (typeof ELEMENTS)[number]) =>
         (real) => real.element(name).isConnected
     );
 
+/**
+ * Sets or clears an attribute, and where the profile is Chromium's, drops focus from a control that
+ * can no longer hold it in the same task, as Chromium blurs it as the attribute is set.
+ */
+const setAttribute = (real: Real, element: Element, attr: Attribute, on: boolean) => {
+    element.toggleAttribute(attr, on);
+    const now = real.deep();
+    if (real.profile.removalFocusout && now && !canHold(now)) (now as HTMLElement).blur();
+};
+
 const attribute = (name: (typeof ELEMENTS)[number], attr: Attribute, on: boolean) =>
     new Command(
         `${on ? 'set' : 'clear'} ${attr} on ${name}`,
         async (real) => {
             driverStep(real);
-            await change(real, () => real.element(name).toggleAttribute(attr, on));
+            await change(real, () => {
+                setAttribute(real, real.element(name), attr, on);
+            });
         },
         (real) => real.element(name).hasAttribute(attr) !== on
     );
@@ -816,7 +829,10 @@ const loseFocused = (how: 'remove' | Attribute, out: number) => {
             if (!element || element.id === 'home') return;
             command.label = `${how === 'remove' ? 'remove' : `set ${how} on`} ${element.id}`;
             if (how === 'remove') await removeElement(real, element);
-            else await change(real, () => element.toggleAttribute(how, true));
+            else
+                await change(real, () => {
+                    setAttribute(real, element, how, true);
+                });
         }
     );
     return command;
@@ -1125,15 +1141,6 @@ describe('kept focus on the cases the model found', () => {
             runSteps(profile, [focusOn('shadow-control', 'key'), removeOne('outer'), settle])
     );
 
-    it('moves nothing for a control a script blurred while the window was away, once it is hidden', () =>
-        runSteps(CHROMIUM, [
-            focusOn('outer-control', 'key'),
-            windowAway,
-            scriptBlur,
-            attribute('outer-control', 'hidden', true),
-            waitStandIn,
-        ]));
-
     it.each(HEARD)(
         'moves nothing once the outer part goes after a control in its closed root was removed, under the $name profile',
         (profile) =>
@@ -1237,12 +1244,11 @@ describe('kept focus with a watched part in a closed root inside another', () =>
 });
 
 // In Chromium a script's blur while the window is away fires nothing, and neither does a removal
-// then, so the kit cannot tell a control blurred and removed from one removed with focus, as
-// record 48 writes it: "A removal while it is away lands only where its gate finds focus free, a
-// blank body for a part that has gone, so focus the script put elsewhere stays." The model lets
-// that move land, on the places of the parts that kept the control or the main content, and
-// these hold where it stops.
-describe('kept focus on a removal while the window is away', () => {
+// then or an attribute that blurs the control, so the kit cannot tell a control blurred and then
+// taken away from one taken away with focus, as record 48 writes it. The model lets that move
+// land, on the places of the parts that kept the control or the main content, and these hold
+// where it stops.
+describe('kept focus on a change while the window is away', () => {
     it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
         runSteps(CHROMIUM, [
             focusOn('outer-control', 'key'),
@@ -1251,6 +1257,26 @@ describe('kept focus on a removal while the window is away', () => {
             removeOne('outer-control'),
             settle,
             focusedOn('outer-place', 'home'),
+        ]));
+
+    it('lands for a control a script blurred while the window was away and the page hid then, in Chromium', () =>
+        runSteps(CHROMIUM, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            attribute('outer-control', 'hidden', true),
+            settle,
+            focusedOn('outer-place', 'home'),
+        ]));
+
+    it('moves nothing for a control a script blurred while the window was away and the page hid then, where that blur is heard', () =>
+        runSteps(FIREFOX_AND_WEBKIT, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            attribute('outer-control', 'hidden', true),
+            waitStandIn,
+            focusedOn(),
         ]));
 
     it('moves nothing for the same steps where a blur while the window is away is heard', () =>
