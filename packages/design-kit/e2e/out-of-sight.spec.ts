@@ -1,14 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { lengthOf, writePage } from './page.js';
+import { box, lengthOf, writePage } from './page.js';
+import { textSize } from './text-size.js';
 
 /*
  * Every rule of the kit's that steps a piece from the one before it, keeps room under the last one
  * or draws a first or last piece its own way, drawn with a piece out of sight before, between and
  * after the pieces it spaces, and with each of those pieces out of sight in turn. A piece out of
  * sight is one visually hidden, a link hidden until focused while it has no focus, one hidden, a
- * live callout marked empty while it waits for its words, or a dialog, which the browser draws out
- * of the flow. Each piece in sight stands where it stands with the piece out of sight left out, and
+ * live callout marked empty while it waits for its words, or a dialog or a popover, which the
+ * browser draws out of the flow. Each piece in sight stands where it stands with the piece out of sight left out, and
  * what holds them keeps its length, so a piece out of sight never adds a step, takes one away or
  * moves a step onto another piece. With nothing out of sight, each rule's pieces stand the step the
  * reference gives them, so a rule that stops matching fails here rather than passing on both sides
@@ -296,6 +297,12 @@ const OUT_OF_SIGHT: Readonly<
             tag === 'p' ? '<dialog class="dk-dialog" open><p>Now.</p></dialog>' : null,
         mark: null,
     },
+    // A popover is no cell of a row or item of a list, and one open needs a script once the page
+    // is drawn, so the tests further down open one.
+    'a closed popover': {
+        piece: (tag) => (tag === 'p' ? '<div popover><p>Later.</p></div>' : null),
+        mark: null,
+    },
 };
 
 /**
@@ -426,13 +433,14 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
         // is the box and no step of the kit's.
         if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
             continue;
-        // A dialog, closed or open, and a link hidden until focused, which each engine draws or
-        // reaches its own way, run in every engine. The other pieces pass over margins the HTML
+        // A dialog, closed or open, a closed popover and a link hidden until focused, which each
+        // engine draws or reaches its own way, run in every engine. The other pieces pass over margins the HTML
         // rendering rules give alike, which failed the same way in every engine.
         const alike = ![
             'a link hidden until focused',
             'a closed dialog',
             'an open dialog',
+            'a closed popover',
         ].includes(way);
         test(
             `passes over a piece ${way} as over none, in ${rule}`,
@@ -486,6 +494,39 @@ for (const rule of Object.keys(RULES).filter((name) => name.startsWith('the flow
             const alone = await inSight(page);
             await draw(`<p class="dk-visually-hidden">Unseen</p>${LINK}`);
             expect(await inSight(page)).toEqual(alone);
+        }
+    );
+
+for (const [pair, pieces] of [
+    [
+        'a closed popover, then a dialog',
+        '<div popover><p>Later.</p></div><dialog><p>Later.</p></dialog>',
+    ],
+    [
+        'a dialog, then a closed popover',
+        '<dialog><p>Later.</p></dialog><div popover><p>Later.</p></div>',
+    ],
+    ['a closed popover, then a piece hidden', '<div popover><p>Later.</p></div><p hidden>Gone</p>'],
+    ['a piece hidden, then a closed popover', '<p hidden>Gone</p><div popover><p>Later.</p></div>'],
+] as const)
+    // A title's step, a margin the HTML rendering rules give alike, which failed the same way in
+    // every engine.
+    test(
+        `steps a piece after ${pair} under a content page's title as after any other piece`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await writePage(page, {
+                title: 'Two out of sight',
+                body: `<main class="dk-page"><h1 id="title">Players</h1>${pieces}<p id="after">Ana</p></main>`,
+            });
+            const step = await page.evaluate(() => {
+                const title = document.querySelector('#title')?.getBoundingClientRect();
+                const after = document.querySelector('#after')?.getBoundingClientRect();
+                if (!title || !after) throw new Error('expected a title and a piece after it');
+                return Math.round(after.top - title.bottom);
+            });
+            // A step passes over one piece out of sight, so after two the flow's own step stands.
+            expect(step).toBe(Math.round(await lengthOf(page, 'var(--dk-space-4)')));
         }
     );
 
@@ -809,35 +850,88 @@ const STEPPED_FROM: Readonly<Record<string, string>> = {
     ),
 };
 
-for (const [place, body] of Object.entries(STEPPED_FROM))
-    for (const [between, before] of [
-        ['right after', ''],
-        ['after a piece hidden after', '<p hidden>Gone</p>'],
-    ] as const)
-        test(`opens a dialog written ${between} ${place} in the middle of the screen`, async ({
-            page,
-        }) => {
-            await writePage(page, {
-                title: 'Modal',
-                width: 1280,
-                height: 800,
-                body: body.replace(
-                    'DIALOG',
-                    `${before}<dialog class="dk-dialog" id="modal"><p>Now.</p></dialog>`
-                ),
+/** A dialog or a popover written where DIALOG stands, which the test opens. */
+const OPENED = {
+    dialog: '<dialog class="dk-dialog" id="modal"><p>Now.</p></dialog>',
+    popover: '<div id="modal" popover><p>Now.</p></div>',
+} as const;
+
+for (const [kind, markup] of Object.entries(OPENED))
+    for (const [place, body] of Object.entries(STEPPED_FROM))
+        for (const [between, before] of [
+            ['right after', ''],
+            ['after a piece hidden after', '<p hidden>Gone</p>'],
+        ] as const)
+            test(`opens a ${kind} written ${between} ${place} in the middle of the screen`, async ({
+                page,
+            }) => {
+                await writePage(page, {
+                    title: 'Modal',
+                    width: 1280,
+                    height: 800,
+                    body: body.replace('DIALOG', `${before}${markup}`),
+                });
+                const off = await page.locator('#modal').evaluate((element, opened) => {
+                    if (opened === 'dialog') {
+                        if (!(element instanceof HTMLDialogElement))
+                            throw new Error('expected a dialog');
+                        element.showModal();
+                    } else if (element instanceof HTMLElement) element.showPopover();
+                    const { left, top, width, height } = element.getBoundingClientRect();
+                    return [
+                        Math.round(left - (window.innerWidth - width) / 2),
+                        Math.round(top - (window.innerHeight - height) / 2),
+                    ];
+                }, kind);
+                for (const [axis, by] of [
+                    ['across', off[0] ?? 0],
+                    ['down', off[1] ?? 0],
+                ] as const)
+                    expect(Math.abs(by), axis).toBeLessThanOrEqual(1);
             });
-            const off = await page.locator('#modal').evaluate((dialog) => {
-                if (!(dialog instanceof HTMLDialogElement)) throw new Error('expected a dialog');
-                dialog.showModal();
-                const { left, top, width, height } = dialog.getBoundingClientRect();
-                return [
-                    Math.round(left - (window.innerWidth - width) / 2),
-                    Math.round(top - (window.innerHeight - height) / 2),
-                ];
-            });
-            for (const [axis, by] of [
-                ['across', off[0] ?? 0],
-                ['down', off[1] ?? 0],
-            ] as const)
-                expect(Math.abs(by), axis).toBeLessThanOrEqual(1);
-        });
+
+test('opens a popover anchored to its button in a content page against the button', async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Anchored',
+        width: 1280,
+        height: 800,
+        body: '<main class="dk-page"><h1>Players</h1><p><button type="button" class="dk-button" id="opener" popovertarget="list" style="anchor-name: --opener">Players</button></p><div id="list" popover style="position-anchor: --opener; position-area: block-end span-inline-end"><p>Ana</p></div></main>',
+    });
+    await page.locator('#opener').click();
+    await expect(page.locator('#list')).toBeVisible();
+    const button = await box(page.locator('#opener'));
+    const list = await box(page.locator('#list'));
+    // The browser places it by its anchor, touching the button, with no step of the flow above it.
+    expect(Math.round(list.y - (button.y + button.height))).toBe(0);
+});
+
+test('opens a popover taller than a 320px phone at twice the text size from the top of the screen, scrolling inside it', async ({
+    page,
+}) => {
+    const words = Array.from({ length: 40 }, (_, index) => `<p>Round ${String(index + 1)}</p>`);
+    await writePage(page, {
+        title: 'Tall',
+        width: 320,
+        height: 640,
+        body: `<main class="dk-page"><h1>Players</h1><div id="tall" popover>${words.join('')}</div></main>`,
+    });
+    await textSize(page, 2);
+    const drawn = await page.locator('#tall').evaluate((element) => {
+        if (!(element instanceof HTMLElement)) throw new Error('expected a popover');
+        element.showPopover();
+        const { top, bottom } = element.getBoundingClientRect();
+        const before = element.scrollTop;
+        element.scrollTop = element.scrollHeight;
+        return {
+            top: Math.round(top),
+            bottom: Math.round(bottom),
+            screen: window.innerHeight,
+            scrolled: element.scrollTop > before,
+        };
+    });
+    expect(drawn.top).toBeGreaterThanOrEqual(0);
+    expect(drawn.bottom).toBeLessThanOrEqual(drawn.screen);
+    expect(drawn.scrolled).toBe(true);
+});

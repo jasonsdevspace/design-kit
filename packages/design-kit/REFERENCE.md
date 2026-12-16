@@ -5015,12 +5015,17 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
-root does not name, or a dialog, which the browser draws out of the flow unless an [inert
-picture](#app-frame) draws it in place. One
-marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
-draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
-kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
-in the middle of the screen wherever it is written. A title or a heading out of sight gives what
+root does not name, a dialog, which the browser draws out of the flow unless an [inert
+picture](#app-frame) draws it in place, or a popover, open or closed, which the browser draws in the
+top layer or not at all. One marked `hidden="until-found"` is in sight and takes its step, since a
+browser that reads the value draws it as a box. Firefox before 139 and Safari before 26.2 hide a
+paragraph marked so while the kit still counts it, as the accessibility notes say. A dialog or a
+popover takes no step either, so a modal opens in the middle of the screen wherever it is written,
+and a popover stands in the middle of the screen or where its anchor places it. A popover taller
+than the screen is held to it and scrolls inside, so it starts at the screen's top. A popover a page
+draws in place with a rule of its own still counts as out of sight, so it takes no step and the
+piece after it stands as if it were not there. Write such a popover inside an element of its own. A
+title or a heading out of sight gives what
 follows it none of its own step. A step between two pieces passes over one piece out of sight
 between them. After two in a row a piece takes the step it would take after any other piece, since a
 rule names each piece it passes over and cannot pass over any number of them. The spacing is set

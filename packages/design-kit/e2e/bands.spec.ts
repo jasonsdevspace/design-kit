@@ -700,6 +700,44 @@ test("keeps the flow's step after a band on a content page, whose own room stand
     );
 });
 
+for (const [where, write] of [
+    [
+        'a content page',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>Releases</h1>${release('first')}${release('second')}${popover}</main>`,
+    ],
+    [
+        'a band, the popover in the band',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>About</h1><section class="dk-band" aria-label="Releases"><h2>Releases</h2>${release('first')}${release('second')}${popover}</section></main>`,
+    ],
+    [
+        'a band, the popover after it',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>About</h1><section class="dk-band" aria-label="Releases"><h2>Releases</h2>${release('first')}${release('second')}</section>${popover}</main>`,
+    ],
+] as const)
+    test(`ends ${where} on the room it has with nothing after its last section, with a popover after it closed and open`, async ({
+        page,
+    }) => {
+        const draw = (popover: string) =>
+            writePage(page, {
+                width: 1280,
+                title: 'Ends',
+                body: `${write(popover)}<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+            });
+        await draw('');
+        const alone = await gapOf(page, '#second', '#page-footer');
+        expect(alone).toBe(await endRoom(page, ''));
+        await draw('<div id="notes" popover><p>Notes.</p></div>');
+        expect(await gapOf(page, '#second', '#page-footer'), 'closed').toBe(alone);
+        await page.locator('#notes').evaluate((popover) => {
+            if (popover instanceof HTMLElement) popover.showPopover();
+        });
+        await expect(page.locator('#notes')).toBeVisible();
+        expect(await gapOf(page, '#second', '#page-footer'), 'open').toBe(alone);
+    });
+
 test("reaches a row and a switch past a band's column by their ring, as on a content page", async ({
     page,
 }) => {
