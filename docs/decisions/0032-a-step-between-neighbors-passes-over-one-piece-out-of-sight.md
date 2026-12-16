@@ -75,8 +75,8 @@ anchor gives it. A popover in a container that spaces what it holds is held to t
 so one taller than the screen starts at its top and scrolls inside, where the browser's centering
 would start it above the top once the margins are gone. A popover takes no room in the page open or
 closed, so its entry is the bare attribute, whatever its value, with no exception for a picture,
-since the kit has no picture that draws a popover in place. A first or last piece is the first or last in sight, by
-`:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's script finds the
+since the kit has no picture that draws a popover in place. A first or last piece is the first or
+last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's script finds the
 pinned cell by the same list, from the module that holds its one spelling.
 
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
