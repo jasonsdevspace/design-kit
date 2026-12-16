@@ -2673,10 +2673,9 @@ read because focus reaches it.
 
 A live callout's message is drawn even when it is empty, so the page can fill it later, and the
 callout marks itself `data-empty` until it has words or actions. One mounted on the client with them
-holds them back for 100 ms first, as explained above. Every other prop goes to the
-callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
-attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
-`live` alone.
+holds them back for 100 ms first. Every other prop goes to the callout's `<div>`, `id`, `ref` and
+`className` included, except `style`, `role`, the `title` attribute, `dangerouslySetInnerHTML` and
+the live attributes, since the message takes its role from `live` alone.
 
 #### A failure with Try again
 
