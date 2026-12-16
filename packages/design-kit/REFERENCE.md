@@ -4410,9 +4410,9 @@ A part of the page waiting for its content, such as a product on its way, carrie
 line's wait is timed from when it first matches. The line shows only once the wait outlasts
 `--dk-wait`, 400ms, so a fast answer shows nothing. The wait is a delay rather than a motion, so it
 stands under reduced motion and in forced colors. The line is words in the muted text, with no
-spinner, since its words already show what is happening. A part a script draws after the page
-keeps its room while it waits, so nothing below it moves when it comes, as [Keeping a part's
-room](#keeping-a-parts-room) has it.
+spinner, since its words already show what is happening. To keep the room the content will take,
+so nothing below it moves when it comes, the page writes a copy of it in its place, as [Keeping a
+part's room](#keeping-a-parts-room) has it.
 
 Once the content is drawn, the page takes the line out and the mark away in one change, since the
 line shows at once the moment the mark goes. Where the wait fails, the page puts a danger callout
