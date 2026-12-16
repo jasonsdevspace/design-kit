@@ -177,12 +177,6 @@ type Real = {
      * where no running watch's part sits to hear the move, as record 48 writes as a limit.
      */
     unheardIn: Element | null;
-    /**
-     * The running watches around a part whose loss the kit saw while the window was away with
-     * focus on something a script put elsewhere, whose landing waits on that focus until time
-     * passes, as record 48 writes as a limit.
-     */
-    waiting: ReadonlySet<Part> | null;
     dues: Due[];
     /** The kit's focus moves in the current run of time steps, with where each landed. */
     moves: Element[];
@@ -392,7 +386,6 @@ const pageFor = (profile: Profile): Real => {
         heard: true,
         keepers: new Map(),
         unheardIn: null,
-        waiting: null,
         dues: [],
         moves: [],
         timeRun: false,
@@ -483,39 +476,32 @@ const expect = (held: boolean, what: string) => {
 };
 
 /**
- * Lets the record go where the control the kit kept after an unheard move inside the closed root
- * was taken away, with focus elsewhere in the root, as the kit does.
+ * Where the control the kit kept after an unheard move inside the closed root was taken away, the
+ * kit reads focus again and keeps where it truly is, as it does for any loss of a control that had
+ * lost focus before the change.
  */
 const leftInRoot = (real: Real) => {
     if (real.unheardIn && !real.unheardIn.isConnected) {
         real.unheardIn = null;
-        real.keepers = new Map();
+        real.keepers = keepersOf(real, real.deep());
     }
 };
 
 /**
  * Pushes an unheard loss: where nothing is focused after the change, a move the kit may make for
- * it, and where a script's focus elsewhere holds its landing, the watches it waits for.
+ * it. Where a script's focus elsewhere went unheard, the kit sees the control had lost focus before
+ * the change, so nothing moves and it keeps where focus truly is.
  */
 const unheardLoss = (real: Real, lost: readonly (readonly [Part, Element, Set<Part>])[]) => {
-    freeWaiting(real);
     if (!lost.length) return;
-    const holders = new Set(lost.flatMap(([, , by]) => [...by]));
-    if (real.deep()) real.waiting = holders;
-    else real.dues.push({ at: performance.now(), by: holders, disturbed: false, unheard: true });
-};
-
-/**
- * While the window is away, a loss the kit sees with focus a script put on another element lands
- * once an unheard blur or a removal leaves focus on the body before its time passes, as record 48
- * writes as a limit: "In Chromium, a loss the kit sees while the window is away, with focus a
- * script put on another element, lands where a later blur or removal leaves the body focused
- * before the landing runs, a task after the second frame."
- */
-const freeWaiting = (real: Real) => {
-    if (!real.waiting || !real.away || real.deep()) return;
-    real.dues.push({ at: performance.now(), by: real.waiting, disturbed: false, unheard: true });
-    real.waiting = null;
+    const now = real.deep();
+    if (now) {
+        real.heard = true;
+        real.keepers = keepersOf(real, now);
+        return;
+    }
+    const by = new Set(lost.flatMap(([, , holders]) => [...holders]));
+    real.dues.push({ at: performance.now(), by, disturbed: false, unheard: true });
 };
 
 /** Reads focus after a step the driver took, so the model follows where it truly is. */
@@ -702,7 +688,6 @@ const pass = async (real: Real, ms: number) => {
         real.seen = real.timeFrom;
     }
     const seen = real.moves.length;
-    real.waiting = null;
     await vi.advanceTimersByTimeAsync(ms);
     await settled();
     const to = real.moves[seen];
@@ -752,7 +737,6 @@ const scriptBlur = new Command('blur by script', async (real) => {
     const before = real.deep();
     (before as HTMLElement | null)?.blur();
     await settled();
-    freeWaiting(real);
     followFocus(real, before);
 });
 
@@ -1354,7 +1338,7 @@ describe('kept focus with focus inside a closed root it cannot read', () => {
     );
 
     it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
-        "moves nothing once the root's host goes, after focus moved inside the root with its part's watch stopped and the control it left was taken away, the written limit, under the $name profile",
+        "lands on the outer part's place once the root's host goes, after focus moved inside the root with its part's watch stopped and the control it left was taken away, under the $name profile",
         (profile) =>
             runSteps(profile, [
                 stopWatch('shadow-part', 'abort'),
@@ -1363,7 +1347,7 @@ describe('kept focus with focus inside a closed root it cannot read', () => {
                 removeOne('shadow-part'),
                 removeOne('closed-host'),
                 settle,
-                focusedOn(),
+                focusedOn('outer-place'),
             ])
     );
 
@@ -1448,27 +1432,47 @@ describe('kept focus on a change while the window is away', () => {
             focusedOn(),
         ]));
 
-    it("lands on the outer part's place where a script focused another control while the window was away, the page took the kept control's part away and then the control the script focused, the written limit, in Chromium", () =>
-        runSteps(CHROMIUM, [
-            focusOn('inner-place', 'key'),
-            windowAway,
-            focusOn('outside', 'script'),
-            removeOne('middle'),
-            removeOne('outside'),
-            settle,
-            focusedOn('outer-place'),
-        ]));
+    it.each(PROFILES)(
+        "moves nothing where a script focused another control while the window was away, the page took the kept control's part away and then the control the script focused, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('inner-place', 'key'),
+                windowAway,
+                focusOn('outside', 'script'),
+                removeOne('middle'),
+                removeOne('outside'),
+                settle,
+                focusedOn(),
+            ])
+    );
 
-    it("lands on the outer part's place where a script focused another control while the window was away, the page took the kept control's root away and a script then blurred, the written limit, in Chromium", () =>
-        runSteps(CHROMIUM, [
-            focusOn('closed-control', 'key'),
-            windowAway,
-            focusOn('outer-place', 'script'),
-            removeOne('closed-host'),
-            scriptBlur,
-            settle,
-            focusedOn('outer-place'),
-        ]));
+    it.each(PROFILES)(
+        "moves nothing where a script focused another control while the window was away, the page took the kept control's root away and a script then blurred, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('closed-control', 'key'),
+                windowAway,
+                focusOn('outer-place', 'script'),
+                removeOne('closed-host'),
+                scriptBlur,
+                settle,
+                focusedOn(),
+            ])
+    );
+
+    it.each(PROFILES)(
+        "moves nothing where a script focused another control while the window was away, the page took the kept control's part away and then hid the control the script focused, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('inner-place', 'key'),
+                windowAway,
+                focusOn('outside', 'script'),
+                removeOne('middle'),
+                attribute('outside', 'hidden', true),
+                settle,
+                focusedOn(),
+            ])
+    );
 
     it("moves nothing where a script focused another control while the window was away and the page took the kept control's part away, once the landing's time passed before the blur, in Chromium", () =>
         runSteps(CHROMIUM, [

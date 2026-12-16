@@ -4304,13 +4304,7 @@ The rest are rarer:
 - While the window lacks focus, a class or a style that hides the control lets it go only where the
   engine fires `focusout` for it. Where it fires none, the next change on the control's line lands
   on the target.
-- While the window lacks focus in Chromium, a script that moves focus off the control leaves it
-  kept until the window comes back, when the watch reads focus again and lets it go. So a removal
-  while the window is away, or `hidden`, `inert` or `disabled` set then, lands only where focus is
-  free for it.
-- Focus is free for such a landing where a later blur or removal leaves the body focused before it
-  runs, a task after the second frame, so the page sees focus land on the part's places or the main
-  content though a script had moved focus off the control first.
+- While the window lacks focus in Chromium, a script that moves focus off the control leaves it kept until the window comes back, when the watch reads focus again and lets it go. A removal while the window is away, or `hidden`, `inert` or `disabled` set then, reads where focus is, so with focus on another element nothing moves, and with focus on the body it lands.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without the kit on it.
 

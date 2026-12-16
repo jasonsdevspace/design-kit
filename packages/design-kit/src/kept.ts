@@ -362,17 +362,17 @@ const landOut = (doc: Document, from: Context, start: number) => {
 /**
  * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
  * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost
- * part whose node it sees focused can no longer hold focus. Where none is, or that node is on the
- * page and had lost focus before the change, nothing moves and the record follows focus. Else the
- * record lets go and a landing starts from that part outward, with the homes of each root whose
- * part sees its own node lost.
+ * part whose node it sees focused can no longer hold focus. Where none is, or that node had lost
+ * focus before the change, nothing moves and the record follows focus. Else the record lets go and
+ * a landing starts from that part outward, with the homes of each root whose part sees its own node
+ * lost.
  */
 const look = (doc: Document, records: readonly MutationRecord[]) => {
     const one = held.get(doc)!;
     const { control, context } = one;
     if (!control || !context) return;
     const on = control.isConnected;
-    const now = on ? seenNow(doc, control) : null;
+    const now = seenNow(doc, on ? control : null);
     // Children added or taken away with the control still on the page leave it held without a
     // read of its style, since that read would work out the page's new style a frame early. A
     // child change that stops it being drawn without taking it away goes unseen until focus moves.
@@ -381,17 +381,17 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
             ? -1
             : context.chain.findIndex(([entry, , node]) => running(entry) && !holdsFocus(node));
     const node = context.chain[at]?.[2];
-    // A node still on the page had lost focus before the change where focus is elsewhere now and
-    // no `focusout` was heard since the record was read, while the document has focus or focus is
-    // on something else. Chromium blurs a control made hidden, inert or disabled as the attribute
-    // is set, with a `focusout` while the window has focus and none while it is away, so while the
-    // window is away focus on the body trusts the record, as a script's move then is not heard
-    // either.
+    // A node had lost focus before the change where focus is elsewhere now and no `focusout` was
+    // heard since the record was read, while focus is on something else, or the node is still on
+    // the page and the document has focus. A removal leaves focus on the body in every engine, so
+    // focus elsewhere after one was moved there first, by a script unheard while the window was
+    // away. Chromium blurs a control made hidden, inert or disabled as the attribute is set, with a
+    // `focusout` while the window has focus and none while it is away, so while the window is away
+    // focus on the body trusts the record, as a script's move then is not heard either.
     if (
         !node ||
-        (node.isConnected &&
-            !one.out &&
-            (now || (doc as Partial<Document>).hasFocus?.()) &&
+        (!one.out &&
+            (now || (node.isConnected && (doc as Partial<Document>).hasFocus?.())) &&
             !lineOf(now)[0].includes(node))
     ) {
         check(doc, now, FRESH);
