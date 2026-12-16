@@ -568,9 +568,8 @@ const change = async (real: Real, act: () => void) => {
     // While the window is away in an engine that hears nothing then, the kit keeps the control it
     // last heard focused. A removal of it then, or one of the three attributes set on it, with
     // nothing focused after, is one the kit cannot tell from the same change to a focused control,
-    // whatever a script focused before it unheard, as record 48 writes it: "A removal while it is
-    // away lands only where its gate finds focus free, a blank body for a part that has gone, so
-    // focus the script put elsewhere stays."
+    // whatever a script did before it unheard, as record 48 writes it. With focus a script put on
+    // another element, the kit sees the control had lost focus first, and nothing moves.
     const unheard =
         real.profile.silentAway && real.away && !real.heard
             ? [...real.keepers].map(

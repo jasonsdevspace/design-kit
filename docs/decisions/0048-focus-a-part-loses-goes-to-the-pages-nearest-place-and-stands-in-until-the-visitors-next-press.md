@@ -219,12 +219,13 @@ export const useKeptFocus: <Part extends HTMLElement>(
   visitor is in another window still lands. An attribute change delivers to the observer before the
   microtask any `focusout` it causes queues, in all three engines, and the observer reads focus
   before any style, so a control made hidden, inert or disabled still lands. Where the node a part
-  saw focused is still on the page and focus is elsewhere, it had lost focus before the change and
-  nothing moves, but this is read only where no `focusout` was heard since the record was read, and
-  only where focus is on another element or the document has focus. So Chromium's blur of a control
-  as one of the attributes is set on a focused window, which fires `focusout`, is still a loss, and
-  while the window is away with focus on the body the record is trusted, on the owner's call of
-  2026-12-15.
+  saw focused is off the line of where focus is now, it had lost focus before the change and nothing
+  moves, but this is read only where no `focusout` was heard since the record was read, and only
+  where focus is on another element, or the node is still on the page and the document has focus.
+  A removal leaves focus on the body in every engine, so focus on another element after one shows
+  the control had lost it first. So Chromium's blur of a control as one of the attributes is set on
+  a focused window, which fires `focusout`, is still a loss, and while the window is away with focus
+  on the body the record is trusted, on the owner's call of 2026-12-15.
 - **Focus is read again as the window comes back.** Wherever a check keeps a control while the
   document lacks focus, after the `focusout` a window blur gives, at an attach or as `moveBefore`
   brings a focused control into a part, the record adds its one listener for the window's next
@@ -383,8 +384,9 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
 - A script that moves focus off the control while the window lacks focus fires no `focusout` in
   Chromium, as a probe under the real window blur showed, so the control stays kept while the window
   is away and is let go as it comes back. A removal while it is away reads where focus is, so with
-  focus the script put on another element nothing moves and the record keeps that element, and a
-  later blur or removal of it moves nothing.
+  focus the script put on another element nothing moves and the record follows focus to that
+  element. Where it sits outside every watched part, the control is let go, so a later blur or
+  removal of it moves nothing.
 - In Chromium, a control a script blurred while the window lacks focus and that the page then hides,
   disables or makes inert is taken for one changed with focus, and lands, as such a control removed
   then does. Chromium blurs a control as one of the three attributes is set, firing `focusout` only

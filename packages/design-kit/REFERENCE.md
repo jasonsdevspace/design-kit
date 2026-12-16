@@ -4302,7 +4302,8 @@ The rest are rarer:
 - A watch attached outside a closed shadow root while focus is inside it, or a focus move inside the
   root where no watched part runs, leaves the watch keeping the root's host or the control focus
   left. A removal inside the root then moves nothing, and focus drops to the body, so a page that
-  removes there moves focus itself, with `moveFocus`.
+  removes there moves focus itself, with `moveFocus`. Once the control the watch kept is taken away,
+  the watch keeps the host, so a later removal of the host lands.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
 - While the window lacks focus, a class or a style that hides the control lets it go only where the
