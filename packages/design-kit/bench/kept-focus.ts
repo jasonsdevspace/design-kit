@@ -7,15 +7,24 @@ import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
 import { build } from 'vite';
 
-import {
-    BENCHMARKS,
-    recorded,
-    recordedTable,
-    requireCommitted,
-    writeRecord,
-} from '../../../scripts/record.mjs';
-import { table } from '../../../scripts/summary.mjs';
+import { BENCHMARKS, recorded, requireCommitted, writeRecord } from '../../../scripts/record.mjs';
 import type { Bench } from './kept-focus-page.tsx';
+import {
+    BAR,
+    keptFocusMarkdown,
+    type KeptRecord,
+    KEYS,
+    median,
+    type PerKey,
+    quantile,
+    range,
+    RESAMPLES,
+    RUNS,
+    SEED,
+    signed,
+    THROTTLE,
+    WARM,
+} from './kept-focus-record.ts';
 
 /**
  * What the kit's own work costs a page that React draws again on each key, or that a Tab moves
@@ -44,19 +53,6 @@ const REPOSITORY = fileURLToPath(new URL('../../../', import.meta.url));
 const PAGE = fileURLToPath(new URL('kept-focus-page.tsx', import.meta.url));
 const ORIGIN = 'https://bench.test';
 
-/** The keys pressed in each run, and the keys pressed before them that are not counted. */
-const KEYS = 200;
-const WARM = 10;
-/** The pairs of runs of each scene. */
-const RUNS = 40;
-/** How many times slower the processor runs. */
-const THROTTLE = 4;
-/** The bar a scene's cost per key stays under, in milliseconds. */
-const BAR = 0.1;
-/** The resamples the bootstrap interval is drawn from, and the seed that makes them again. */
-const RESAMPLES = 10_000;
-const SEED = 1332;
-
 type Scene = Bench['scene'];
 
 /**
@@ -84,7 +80,8 @@ const ORDER = Object.keys(SCENES) as Scene[];
 /**
  * The scenes this run measures, all of them unless `KEPT_SCENES` names some, as `A2,D2,Tab`. The
  * record keeps the other scenes as the record before it gave them, each with the commit it was
- * measured at.
+ * measured at and the pull request that commit went into, and `KEPT_WHY` says why only these
+ * were rerun, as `the change adds a read to the focusout microtask`.
  */
 const CHOSEN: readonly Scene[] = (() => {
     const named = process.env['KEPT_SCENES']?.split(',').map((name) => name.trim());
@@ -102,17 +99,6 @@ type Script = {
     readonly entry: string;
     readonly kit: string;
     readonly files: Readonly<Record<string, string>>;
-};
-
-/**
- * One run's time per key in the kit's own calls, in milliseconds, the part of it the style and
- * layout those calls force take, its whole task time per key, and the deliveries per key.
- */
-type PerKey = {
-    readonly kit: number;
-    readonly forced: number;
-    readonly task: number;
-    readonly deliveries: number;
 };
 
 /** A call the trace records from the browser into script, with where it ran and for how long. */
@@ -247,18 +233,6 @@ const seeded = (seed: number) => {
     };
 };
 
-/** The value at the share given of the values, read between the two nearest. */
-const quantile = (values: readonly number[], share: number): number => {
-    const sorted = [...values].sort((a, b) => a - b);
-    const at = (sorted.length - 1) * share;
-    const low = Math.floor(at);
-    const lower = sorted[low] ?? NaN;
-    const upper = sorted[Math.min(low + 1, sorted.length - 1)] ?? NaN;
-    return lower + (upper - lower) * (at - low);
-};
-
-const median = (values: readonly number[]): number => quantile(values, 0.5);
-
 /** The 90 percent interval of the median, from resamples of the values drawn with replacement. */
 const interval = (values: readonly number[], random: () => number): readonly [number, number] => {
     const medians = Array.from({ length: RESAMPLES }, () =>
@@ -377,11 +351,23 @@ const measure = async (
     return runs;
 };
 
-/** Milliseconds to two places, or three for a cost. */
-const ms = (value: number, places = 2): string => `${value.toFixed(places)} ms`;
-
-/** A difference in milliseconds with its sign, to three places. */
-const signed = (value: number): string => `${value >= 0 ? '+' : ''}${value.toFixed(3)} ms`;
+/**
+ * The pull request of the branch this run is on, from `gh`, or none where the branch has none yet
+ * or `gh` cannot say.
+ */
+const pullRequestOf = (): number | null => {
+    try {
+        const number = Number(
+            execFileSync('gh', ['pr', 'view', '--json', 'number', '--jq', '.number'], {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+            }).trim()
+        );
+        return Number.isInteger(number) && number > 0 ? number : null;
+    } catch {
+        return null;
+    }
+};
 
 /** The deliveries per key a scene's runs took, one figure where every run took the same. */
 const deliveriesOf = (taken: readonly PerKey[]): string => {
@@ -396,6 +382,13 @@ const main = async () => {
     const against = execFileSync('git', ['rev-parse', '--short', 'origin/main'], {
         encoding: 'utf8',
     }).trim();
+    const pullRequest = pullRequestOf();
+    // The record before this one, whose scenes a run that measures only some of them keeps.
+    const before = new URL('kept-focus.json', BENCHMARKS);
+    const earlier =
+        CHOSEN.length < ORDER.length && existsSync(before)
+            ? (JSON.parse(readFileSync(before, 'utf8')) as KeptRecord)
+            : undefined;
     const folder = mkdtempSync(join(tmpdir(), 'design-kit-main-'));
     try {
         // The kit's sources as main has them, beside the working tree's.
@@ -416,6 +409,11 @@ const main = async () => {
             const random = seeded(SEED);
             const runs = await measure(browser, scripts, random);
             const chrome = browser.version();
+            // The record says every run it combines ran in the same Chromium on the same machine.
+            if (earlier && (earlier.chromium !== chrome || earlier.recorded.machine !== at.machine))
+                throw new Error(
+                    `the kept scenes ran in Chromium ${earlier.chromium} on ${earlier.recorded.machine}, so rerun every scene`
+                );
             const differences = (scene: Scene) =>
                 runs[scene].change.map(
                     (change, pair) => change.kit - (runs[scene].main[pair]?.kit ?? NaN)
@@ -442,6 +440,8 @@ const main = async () => {
                     scene,
                     name: SCENES[scene].name,
                     commit: at.commit,
+                    against,
+                    pullRequest,
                     ...adjusted,
                     raw: summary(raw),
                     // The cost with the style and layout the kit's calls force taken out, which a
@@ -465,112 +465,51 @@ const main = async () => {
                     change: runs[scene].change,
                 };
             });
-            // The scenes this run left out, as the record before it gave them.
-            const before = new URL('kept-focus.json', BENCHMARKS);
-            const kept: typeof measured =
-                CHOSEN.length < ORDER.length && existsSync(before)
-                    ? (() => {
-                          const record = JSON.parse(readFileSync(before, 'utf8')) as {
-                              readonly recorded: { readonly commit: string };
-                              readonly scenes: (Omit<(typeof measured)[number], 'commit'> & {
-                                  readonly commit?: string;
-                              })[];
-                          };
-                          return record.scenes
-                              .filter((one) => !CHOSEN.includes(one.scene))
-                              .map((one) => ({
-                                  ...one,
-                                  commit: one.commit ?? record.recorded.commit,
-                              }));
-                      })()
-                    : [];
+            // The scenes this run left out, as the record before it gave them, each with the
+            // commit it ran at, the commit of main it ran against and its pull request.
+            const kept: KeptRecord['scenes'] = earlier
+                ? earlier.scenes
+                      .filter((one) => !CHOSEN.includes(one.scene as Scene))
+                      .map((one) => ({
+                          ...one,
+                          against: one.against ?? earlier.against,
+                          pullRequest: one.pullRequest ?? null,
+                      }))
+                : [];
             const scenes = [...measured, ...kept].sort(
-                (a, b) => ORDER.indexOf(a.scene) - ORDER.indexOf(b.scene)
+                (a, b) => ORDER.indexOf(a.scene as Scene) - ORDER.indexOf(b.scene as Scene)
             );
-            const earlier = [...new Set(kept.map((one) => one.commit))];
-            const listed = (names: readonly string[]) =>
-                names.length < 2
-                    ? names.join('')
-                    : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-            const combined =
-                kept.length === 0
-                    ? ''
-                    : `\n\nThis record combines runs. ${listed(CHOSEN)} ran at \`${at.commit}\`, the commit in the table below. ${listed(kept.map((one) => one.scene))} are kept from the run at ${earlier.map((one) => `\`${one}\``).join(' and ')} as that run's record gave them. Scene C runs no kit code, so where a run leaves it out, the cost of the scenes it ran is their raw difference.`;
-            const range = ([low, high]: readonly [number, number]) =>
-                `${signed(low)} to ${signed(high)}`;
-            const markdown = `# Kept focus
-
-Run \`npm run bench:kept\` to reproduce it. The raw results are in [kept-focus.json](kept-focus.json).
-
-What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at \`origin/main\` and on the commit each scene names, main and the change running side by side in the same run for each scene.
-
-Chromium runs headless with its processor slowed ${String(THROTTLE)} times, as Lighthouse slows a phone. The page is bundled with the kit's code in a script of its own. Each run presses ${String(KEYS)} keys, each waited to its next frame, after ${String(WARM)} keys that are not counted, in a fresh browser context, under a Chromium performance trace of the \`devtools.timeline\` category. A run's cost per key is the time of every call the trace records from the browser into the kit's script or into the page's counter that calls each observer callback, the kit's listeners and its observer deliveries, with a call inside another counted once, divided by the keys. React calling the kit from its own code is no such call, so React's redraw and the browser's own work after it drop out. The style and layout a kit call forces inside it, as a read of a computed style does, count as the kit's, and are also given apart, since a frame would work them out anyway. The page's counter also gives the deliveries to the kit's observers per key.
-
-Each scene runs ${String(RUNS)} pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from ${RESAMPLES.toLocaleString('en-US')} resamples of the pairs drawn with seed ${String(SEED)}. The bar is ${String(BAR)} ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.${combined}
-
-${recordedTable(at)}
-Measured in Chromium ${chrome}, against \`origin/main\` at \`${against}\`.
-
-${table(
-    [
-        'Scene',
-        'Commit',
-        'Deliveries per key, main',
-        'Deliveries per key, change',
-        'Cost per key',
-        'Interquartile range',
-        '90 percent interval',
-        'Raw difference',
-        'Raw 90 percent interval',
-        'Without forced style, 90 percent interval',
-    ],
-    scenes.map((one) => [
-        one.name,
-        `\`${one.commit}\``,
-        one.deliveries.main,
-        one.deliveries.change,
-        signed(one.median),
-        range(one.quartiles),
-        range(one.interval),
-        signed(one.raw.median),
-        range(one.raw.interval),
-        range(one.unforced.interval),
-    ])
-)}
-The kit's own time per key, the part of it in style and layout its calls force, and the whole task time per key, at the median of each build's runs:
-
-${table(
-    [
-        'Scene',
-        'Kit, main',
-        'Kit, change',
-        'Forced, main',
-        'Forced, change',
-        'Tasks, main',
-        'Tasks, change',
-    ],
-    scenes.map((one) => [
-        one.name,
-        ms(median(one.main.map((taken) => taken.kit)), 3),
-        ms(median(one.change.map((taken) => taken.kit)), 3),
-        ms(median(one.main.map((taken) => taken.forced)), 3),
-        ms(median(one.change.map((taken) => taken.forced)), 3),
-        ms(median(one.main.map((taken) => taken.task))),
-        ms(median(one.change.map((taken) => taken.task))),
-    ])
-)}`;
+            const why = process.env['KEPT_WHY'];
+            const record: KeptRecord = {
+                recorded: at,
+                chromium: chrome,
+                against,
+                ...(kept.length > 0 && why ? { why } : {}),
+                ...(kept.length > 0
+                    ? {
+                          commits: [
+                              ...new Set([
+                                  at.commit,
+                                  ...(earlier?.commits ?? []),
+                                  ...kept.map((one) => one.commit),
+                              ]),
+                          ].filter((one) => scenes.some((scene) => scene.commit === one)),
+                      }
+                    : {}),
+                scenes,
+            };
+            const markdown = keptFocusMarkdown(record);
+            const { scenes: all, ...about } = record;
             const json = `${JSON.stringify(
                 {
-                    recorded: at,
-                    chromium: chrome,
-                    against,
+                    ...about,
                     throttle: THROTTLE,
                     keys: KEYS,
                     runs: RUNS,
                     bar: BAR,
                     resamples: RESAMPLES,
                     seed: SEED,
-                    scenes,
+                    scenes: all,
                 },
                 null,
                 4
