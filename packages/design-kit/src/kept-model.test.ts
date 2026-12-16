@@ -13,9 +13,9 @@ import { keepFocus } from './kept.js';
  * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
  * alone fires `focusout` as a focused control is removed. Each run is one command list from its
  * own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets how many
- * runs each profile makes. A failure not on the known list is shrunk and printed as the values of
- * `KEPT_MODEL_SEED`, `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it
- * again, with its commands and its error.
+ * runs each profile makes. A failure is shrunk and printed as the values of `KEPT_MODEL_SEED`,
+ * `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it again, with its
+ * commands and its error.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -29,19 +29,6 @@ const PATH = process.env['KEPT_MODEL_PATH'];
 
 /** The commands' own replay path, printed beside them, which `fc.commands` needs with the path. */
 const REPLAY = process.env['KEPT_MODEL_REPLAY'];
-
-/**
- * The failures main still has, each by the words its check throws, which #1350 fixes and empties
- * this list: a watched part in a closed root inside another lands without the outer part's main
- * content, a watch keeps a control that no longer has focus and later moves focus for it, and
- * stopping the watch whose move put down a stand-in leaves the stand-in in force. A random run that
- * fails for one of these is counted and named, and any other failure fails its test.
- */
-const KNOWN = [
-    "a lost control's move did not land",
-    'with no loss of a control that had focus',
-    'though the driver did not move it',
-] as const;
 
 /** How long a landing may take after the loss that asks it: two frames and a task, with room. */
 const LANDS_WITHIN = 64;
@@ -157,6 +144,11 @@ type Due = {
     readonly owed?: { readonly parts: ReadonlySet<Part>; readonly main: boolean };
     /** Whether the driver has changed the page or focus since, so the owed move is not checked. */
     disturbed: boolean;
+    /**
+     * Whether the loss is one the kit cannot tell from a removal of a control with focus, so a move
+     * for it may land only on the places of the parts in `by` or the main content.
+     */
+    readonly unheard?: true;
 };
 
 /** The page, the watches and what the model reads of them. */
@@ -395,6 +387,8 @@ const pageFor = (profile: Profile): Real => {
         movedAt: 0,
         standing: null,
     };
+    // jsdom's document always has focus, so the driver answers from its own window.
+    document.hasFocus = () => !real.away;
     return real;
 };
 
@@ -527,6 +521,14 @@ const change = async (real: Real, act: () => void) => {
     const control = real.deep();
     const by = control ? holding(real, control) : new Set<Part>();
     const chains = chainsOf(real);
+    // While the window is away in an engine that hears nothing then, the kit keeps the control it
+    // last heard focused. A removal of it then, with nothing focused before or after, is one the
+    // kit cannot tell from a removal of a focused control, as record 48 writes it: "A removal while
+    // it is away lands only where its gate finds focus free, a blank body for a part that has gone,
+    // so focus the script put elsewhere stays." Hidden, inert and disabled stay strict, since the
+    // kit reads focus on a control still on the page.
+    const unheard =
+        real.profile.silentAway && real.away && !real.heard && !control ? [...real.keepers] : [];
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
@@ -534,6 +536,17 @@ const change = async (real: Real, act: () => void) => {
         const owed = owedFrom(chains);
         real.dues.push({ at: performance.now(), by, ...(owed ? { owed } : {}), disturbed: false });
     }
+    if (!real.deep())
+        for (const [part, node] of unheard) {
+            const holders = holding(real, real.part(part));
+            if (!node.isConnected && holders.size)
+                real.dues.push({
+                    at: performance.now(),
+                    by: holders,
+                    disturbed: false,
+                    unheard: true,
+                });
+        }
     await fixup(real);
     followFocus(real, control);
 };
@@ -592,7 +605,11 @@ const checkMove = (real: Real, to: Element) => {
         `focus landed on ${to.id}, no running watch's place or home`
     );
     expect(
-        real.dues.some(({ by }) => [...by].some((part) => running(real, part))),
+        real.dues.some(
+            ({ by, unheard }) =>
+                [...by].some((part) => running(real, part)) &&
+                (!unheard || to.id === 'home' || [...by].some((part) => to.id === PLACE[part]))
+        ),
         `focus moved to ${to.id} with no loss of a control that had focus`
     );
     real.dues = [];
@@ -961,27 +978,13 @@ const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
         listening.clear();
         connected.clear();
         document.body.innerHTML = '';
+        Reflect.deleteProperty(document, 'hasFocus');
     }
 };
 
 /** The words of an error and of every error it was caused by. */
 const wordsOf = (error: unknown): string =>
     error instanceof Error ? `${error.message} ${wordsOf(error.cause)}` : '';
-
-/**
- * Runs a check known to fail on main for one of the causes named, under `it.fails`: it throws only
- * where the failure is one of those, so the test passes while the known cause is there, and a check
- * that fails for any other reason, or passes, fails the test.
- */
-const failsFor = async (causes: readonly string[], check: () => Promise<void>) => {
-    const failure = await check().then(
-        () => undefined,
-        (error: unknown) => error
-    );
-    if (causes.some((cause) => wordsOf(failure).includes(cause))) throw failure;
-};
-
-const [NOT_LANDED, NO_LOSS, NOT_MOVED_BY_DRIVER] = KNOWN;
 
 const CHROMIUM = PROFILES[0]!;
 const FIREFOX_AND_WEBKIT = PROFILES[1]!;
@@ -992,7 +995,7 @@ const seedOf = (index: number) => (SEED + Math.imul(index, 0x9e3779b1)) | 0;
 /** How long the shrinking of one failure may take before it stops and prints its best so far. */
 const SHRINK_LIMIT = 10_000;
 
-/** How many failures off the known list are shrunk, each within the limit, the rest as found. */
+/** How many failures are shrunk, each within the limit, the rest as found. */
 const SHRUNK_AT_MOST = 3;
 
 /**
@@ -1041,17 +1044,17 @@ const replayLine = (seed: number, run: Run, label: string): string => {
 };
 
 /**
- * A failure not on the known list, printed as found the moment it fails, so a timeout never loses
- * it, then shrunk within the limit where few have been, and printed again as it shrank.
+ * A failure, printed as found the moment it fails, so a timeout never loses it, then shrunk within
+ * the limit where few have been, and printed again as it shrank.
  */
-const reportUnknown = async (
+const report = async (
     profile: (typeof PROFILES)[number],
     seed: number,
     found: Run,
     shrink: boolean
 ): Promise<string> => {
     const lines = [replayLine(seed, found, 'Found')];
-    console.log(`A failure not on the known list, under the ${profile.name} profile:\n${lines[0]}`);
+    console.log(`A failure under the ${profile.name} profile:\n${lines[0]}`);
     if (!shrink) return lines[0]!;
     const shrunk = await runOnce(profile, seed, true);
     const line = replayLine(
@@ -1065,34 +1068,21 @@ const reportUnknown = async (
 };
 
 describe('kept focus against a model of random focus changes', () => {
-    // Each run is checked on its own, so a run that fails for a cause #1350 fixes never keeps the
-    // runs after it from finding another.
+    // Each run is checked on its own, so a run that fails never keeps the runs after it from
+    // finding another.
     it.each(PROFILES)(
-        'holds every invariant under the $name profile, but for the causes #1350 fixes',
+        'holds every invariant under the $name profile',
         async (profile) => {
-            const known = new Map<string, number>(KNOWN.map((cause) => [cause, 0]));
-            const unknown: string[] = [];
+            const failures: string[] = [];
             for (let index = 0; index < RUNS; index += 1) {
                 const seed = seedOf(index);
                 const run = await runOnce(profile, seed, false);
-                if (!run.failed) continue;
-                const cause = KNOWN.find((one) => wordsOf(run.errorInstance).includes(one));
-                if (cause) known.set(cause, known.get(cause)! + 1);
-                else
-                    unknown.push(
-                        await reportUnknown(profile, seed, run, unknown.length < SHRUNK_AT_MOST)
+                if (run.failed)
+                    failures.push(
+                        await report(profile, seed, run, failures.length < SHRUNK_AT_MOST)
                     );
             }
-            const counted = [...known].filter(([, count]) => count);
-            if (counted.length)
-                console.log(
-                    `Runs that failed for a cause #1350 fixes, under the ${profile.name} profile:\n` +
-                        counted.map(([cause, count]) => `  ${count} × ${cause}`).join('\n')
-                );
-            expect(
-                !unknown.length,
-                `Runs that failed for a cause not on the known list:\n${unknown.join('\n')}`
-            );
+            expect(!failures.length, `Runs that failed:\n${failures.join('\n')}`);
         },
         RUNS_TIMEOUT
     );
@@ -1123,77 +1113,163 @@ describe('kept focus on a stand-in a script focused again', () => {
         ]));
 });
 
-// The counterexamples the model found on main, each replayed as it shrank, and each a known
-// failure until #1350 fixes it, which turns it back into a passing test.
+/** The profiles where the window's absence changes nothing the kit hears. */
+const HEARD = [FIREFOX_AND_WEBKIT, PROFILES[3]!];
+
+// The counterexamples the model found, each replayed as it shrank, under every profile its case
+// does not rest on the window for.
 describe('kept focus on the cases the model found', () => {
-    it.fails(
-        "lands on the page's main content once the outer part goes with a watched part in a closed root inside it",
-        () =>
-            failsFor([NOT_LANDED], () =>
-                runSteps(FIREFOX_AND_WEBKIT, [
-                    focusOn('shadow-control', 'key'),
-                    removeOne('outer'),
-                    settle,
-                ])
-            )
+    it.each(HEARD)(
+        "lands on the page's main content once the outer part goes with a watched part in a closed root inside it, under the $name profile",
+        (profile) =>
+            runSteps(profile, [focusOn('shadow-control', 'key'), removeOne('outer'), settle])
     );
 
-    it.fails(
-        'moves nothing for a control a script blurred while the window was away, once it is hidden',
-        () =>
-            failsFor([NO_LOSS], () =>
-                runSteps(CHROMIUM, [
-                    focusOn('outer-control', 'key'),
-                    windowAway,
-                    scriptBlur,
-                    attribute('outer-control', 'hidden', true),
-                    waitStandIn,
-                ])
-            )
+    it('moves nothing for a control a script blurred while the window was away, once it is hidden', () =>
+        runSteps(CHROMIUM, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            attribute('outer-control', 'hidden', true),
+            waitStandIn,
+        ]));
+
+    it.each(HEARD)(
+        'moves nothing once the outer part goes after a control in its closed root was removed, under the $name profile',
+        (profile) =>
+            runSteps(profile, [
+                focusOn('closed-control', 'key'),
+                removeOne('closed-control'),
+                settle,
+                removeOne('outer'),
+                settle,
+            ])
     );
 
-    it.fails(
-        'moves nothing once the outer part goes after a control in its closed root was removed',
-        () =>
-            failsFor([NO_LOSS], () =>
-                runSteps(FIREFOX_AND_WEBKIT, [
-                    focusOn('closed-control', 'key'),
-                    removeOne('closed-control'),
-                    settle,
-                    removeOne('outer'),
-                    settle,
-                ])
-            )
+    it.each(HEARD)(
+        "lands on the outer part's place once the closed root's host is made inert, after the part in the root was watched again with focus beside it, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('closed-control', 'script'),
+                stopWatch('shadow-part', 'abort'),
+                attach('shadow-part'),
+                attribute('closed-host', 'inert', true),
+                settle,
+            ])
     );
 
-    it.fails(
-        "lands on the outer part's place once the closed root's host is made inert, after the part in the root was watched again with focus beside it",
-        () =>
-            failsFor([NOT_LANDED], () =>
-                runSteps(FIREFOX_AND_WEBKIT, [
-                    focusOn('closed-control', 'script'),
-                    stopWatch('shadow-part', 'abort'),
-                    attach('shadow-part'),
-                    attribute('closed-host', 'inert', true),
-                    settle,
-                ])
-            )
+    it.each(HEARD)(
+        "leaves focus a visitor's key put on the place the stand-in held, once the watch that landed there was stopped, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('outer-place', 'key'),
+                removeOne('outer-place'),
+                settle,
+                stopWatch('outer', 'abort'),
+                focusOn('middle-control', 'key'),
+                removeOne('middle-control'),
+                focusOn('home', 'key'),
+                settle,
+            ])
     );
 
-    it.fails(
-        "leaves focus a visitor's key put on the place the stand-in held, once the watch that landed there was stopped",
-        () =>
-            failsFor([NOT_MOVED_BY_DRIVER], () =>
-                runSteps(FIREFOX_AND_WEBKIT, [
-                    focusOn('outer-place', 'key'),
-                    removeOne('outer-place'),
-                    settle,
-                    stopWatch('outer', 'abort'),
-                    focusOn('middle-control', 'key'),
-                    removeOne('middle-control'),
-                    focusOn('home', 'key'),
-                    settle,
-                ])
-            )
-    );
+    it('moves nothing for a control a script blurred while the window was away, once the window is back, a blank area clicked and the control removed', () =>
+        runSteps(CHROMIUM, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            windowBack,
+            clickBlank,
+            removeOne('outer-control'),
+            settle,
+        ]));
+
+    it('moves nothing for a control a part was watched around while the window was away, once a script blurred it, the window is back, a blank area clicked and the control removed', () =>
+        runSteps(CHROMIUM, [
+            stopWatch('outer', 'abort'),
+            focusOn('outer-control', 'key'),
+            windowAway,
+            attach('outer'),
+            scriptBlur,
+            windowBack,
+            clickBlank,
+            removeOne('outer-control'),
+            settle,
+        ]));
+});
+
+/** A step that checks where focus truly is: on one of the elements named, or nowhere for none. */
+const focusedOn = (...names: Name[]) =>
+    new Command(`check focus on ${names.join(' or ') || 'the body'}`, (real) => {
+        const now = real.deep();
+        expect(
+            names.length ? names.some((name) => now === real.element(name)) : !now,
+            `focus is on ${now?.id ?? 'the body'}`
+        );
+        return Promise.resolve();
+    });
+
+/** A step that checks how many observers of the kit are connected. */
+const observersConnected = (count: number) =>
+    new Command(`check ${count} observers connected`, () => {
+        expect(
+            connected.size === count,
+            `${connected.size} observers are connected, ${count} expected`
+        );
+        return Promise.resolve();
+    });
+
+describe('kept focus with a watched part in a closed root inside another', () => {
+    for (const first of ['outer', 'shadow-part'] as const) {
+        const second = first === 'outer' ? 'shadow-part' : 'outer';
+        it(`connects one observer for the control kept, the ${first === 'outer' ? 'outer' : 'inner'} part watched first, and lands once the outer part goes`, () =>
+            runSteps(FIREFOX_AND_WEBKIT, [
+                stopWatch('outer', 'abort'),
+                stopWatch('shadow-part', 'abort'),
+                attach(first),
+                attach(second),
+                focusOn('shadow-control', 'key'),
+                observersConnected(1),
+                removeOne('outer'),
+                settle,
+            ]));
+    }
+});
+
+// In Chromium a script's blur while the window is away fires nothing, and neither does a removal
+// then, so the kit cannot tell a control blurred and removed from one removed with focus, as
+// record 48 writes it: "A removal while it is away lands only where its gate finds focus free, a
+// blank body for a part that has gone, so focus the script put elsewhere stays." The model lets
+// that move land, on the places of the parts that kept the control or the main content, and
+// these hold where it stops.
+describe('kept focus on a removal while the window is away', () => {
+    it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
+        runSteps(CHROMIUM, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            removeOne('outer-control'),
+            settle,
+            focusedOn('outer-place', 'home'),
+        ]));
+
+    it('moves nothing for the same steps where a blur while the window is away is heard', () =>
+        runSteps(FIREFOX_AND_WEBKIT, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            scriptBlur,
+            removeOne('outer-control'),
+            settle,
+            focusedOn(),
+        ]));
+
+    it('moves nothing where a script focused a control outside while the window was away, then the page removed the control', () =>
+        runSteps(CHROMIUM, [
+            focusOn('outer-control', 'key'),
+            windowAway,
+            focusOn('outside', 'script'),
+            removeOne('outer-control'),
+            settle,
+            focusedOn('outside'),
+        ]));
 });
