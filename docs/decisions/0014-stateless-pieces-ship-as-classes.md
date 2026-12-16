@@ -3,7 +3,8 @@
 **Status:** accepted, amended by record 20, for hooks that may run a piece's keys or move its focus
 while the state a page owns stays the page's, and in 0.9.0 for `attachRoving`, which runs a tab
 row's keys and a grid's in place of the page while the page still chooses the tab, so Option A stays
-turned down for the chosen tab alone
+turned down for the chosen tab alone, and in 0.9.16 for `pageWindow`, which gives the numbers a row
+of page numbers shows while the row stays classes on markup the page writes
 
 ## Context
 
@@ -44,6 +45,14 @@ reference and the browser tests cannot drift from each other.
   page would otherwise write twice.
 - The site's own tabs, caps labels and preview switch move to the kit's classes when it pins the
   version that carries them.
+- A row of page numbers is classes on markup the page writes, `dk-page-numbers` and `dk-page-gap`.
+  Which numbers it shows is the kit's, `pageWindow(current, total)` from `./controls`, a pure
+  function a page calls where it writes its HTML, at build time, in a server render or in the
+  browser, so the row needs no script and no component. The words a gap says and the name of the
+  row's `nav` are the page's, in its own language, as a tab's label is. The row holds three lines
+  on a phone at twice the text size up to 9,999 pages. Past that is a support limit, since a number
+  of five digits beside a gap and another number is wider than the column in a face as wide as
+  DejaVu Sans.
 
 ## How it is tested
 
@@ -57,5 +66,9 @@ The paths are in `packages/design-kit`.
   that never reads as a control, the current pill marked by weight, the eyebrow in caps at the
   caption size in the muted text, and no word cut off under the wider text spacing a visitor may
   set.
+- `src/page-window.test.ts` holds `pageWindow` to a plain reading of its rule at every page of
+  every total up to twelve, and to the same five numbers for a total past any loop over every page.
+  `e2e/page-numbers.spec.ts` draws the reference's row and rows written from it, within three lines
+  on a phone at twice the text size up to 9,999 pages, with each gap read by its own words.
 - `e2e/roving.spec.tsx` moves along a row of tabs and a grid by the arrow keys, Home and End, as
   one stop for Tab, and finds the chosen tab the page's to set.

@@ -621,7 +621,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -636,7 +637,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )
@@ -664,7 +666,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -679,7 +682,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )
@@ -708,7 +712,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -723,7 +728,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )
@@ -746,7 +752,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -761,7 +768,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )
@@ -784,7 +792,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -799,7 +808,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )
@@ -822,7 +832,8 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *)
+                            dialog:not(.dk-picture[inert] *),
+                            [popover]
                         )
                 )
             ):not(
@@ -837,7 +848,8 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *)
+                                dialog:not(.dk-picture[inert] *),
+                                [popover]
                             )
                     )
                 )

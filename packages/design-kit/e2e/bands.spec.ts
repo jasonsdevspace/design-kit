@@ -700,6 +700,199 @@ test("keeps the flow's step after a band on a content page, whose own room stand
     );
 });
 
+for (const [where, write] of [
+    [
+        'a content page',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>Releases</h1>${release('first')}${release('second')}${popover}</main>`,
+    ],
+    [
+        'a band, the popover in the band',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>About</h1><section class="dk-band" aria-label="Releases"><h2>Releases</h2>${release('first')}${release('second')}${popover}</section></main>`,
+    ],
+    [
+        'a band, the popover after it',
+        (popover: string) =>
+            `<main id="main-content" class="dk-page"><h1>About</h1><section class="dk-band" aria-label="Releases"><h2>Releases</h2>${release('first')}${release('second')}</section>${popover}</main>`,
+    ],
+] as const)
+    test(`ends ${where} on the room it has with nothing after its last section, with a popover after it closed and open`, async ({
+        page,
+    }) => {
+        const draw = (popover: string) =>
+            writePage(page, {
+                width: 1280,
+                title: 'Ends',
+                body: `${write(popover)}<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+            });
+        await draw('');
+        const alone = await gapOf(page, '#second', '#page-footer');
+        expect(alone).toBe(await endRoom(page, ''));
+        await draw('<div id="notes" popover><p>Notes.</p></div>');
+        expect(await gapOf(page, '#second', '#page-footer'), 'closed').toBe(alone);
+        await page.locator('#notes').evaluate((popover) => {
+            if (popover instanceof HTMLElement) popover.showPopover();
+        });
+        await expect(page.locator('#notes')).toBeVisible();
+        expect(await gapOf(page, '#second', '#page-footer'), 'open').toBe(alone);
+    });
+
+/** A piece a page shows on screen and leaves off paper, as a page writes an invitation. */
+const MARKED = '<p class="dk-hidden-in-print" id="marked">Get in touch to talk about a role.</p>';
+
+/**
+ * Each page a piece marked hidden in print ends or sits in, written with MARKED where it stands,
+ * the piece measured to the next, and whether a section's step stands under that piece's section
+ * on screen. A footer page is drawn with the class on the body.
+ */
+const PRINTED: readonly {
+    readonly kind: string;
+    readonly body: string;
+    readonly from: string;
+    readonly to: string;
+    readonly footerPage?: boolean;
+}[] = [
+    {
+        kind: 'a content page, the piece last',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1>${release('first')}${release('second')}MARKED</main>`,
+        from: '#second',
+        to: '#page-footer',
+    },
+    {
+        kind: 'a content page, the piece before a popover',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1>${release('first')}${release('second')}MARKED<div popover><p>Notes.</p></div></main>`,
+        from: '#second',
+        to: '#page-footer',
+    },
+    {
+        kind: 'a band in a content page, the piece last in it',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1><section class="dk-band" aria-label="Roles"><h2>Roles</h2>${release('first')}${release('second')}MARKED</section></main>`,
+        from: '#second',
+        to: '#page-footer',
+    },
+    {
+        kind: 'a band last in a content page, the piece after it',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1><section class="dk-band" id="band" aria-label="Roles"><h2>Roles</h2>${release('first')}</section>MARKED</main>`,
+        from: '#band',
+        to: '#page-footer',
+    },
+    {
+        kind: 'a content page, the piece between two sections',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1>${release('first')}MARKED${release('second')}</main>`,
+        from: '#first',
+        to: '#second',
+    },
+    {
+        kind: 'an explainer as main, the piece last',
+        body: `<main id="main-content" class="dk-explainer"><h1>Career</h1><section id="second"><h2>Roles</h2><p>What each role held.</p></section>MARKED</main>`,
+        from: '#second',
+        to: '#page-footer',
+    },
+    {
+        kind: 'an explainer as main ending in a band, the piece after it',
+        body: `<main id="main-content" class="dk-explainer"><h1>Career</h1><section class="dk-band" id="band" aria-label="Roles"><h2>Roles</h2><p>What each role held.</p></section>MARKED</main>`,
+        from: '#band',
+        to: '#page-footer',
+    },
+    {
+        kind: 'an explainer last in main, the piece last in it',
+        body: `<main id="main-content"><div class="dk-explainer"><h1>Career</h1><section id="second"><h2>Roles</h2><p>What each role held.</p></section>MARKED</div></main>`,
+        from: '#second',
+        to: '#page-footer',
+    },
+    {
+        kind: 'a footer page, the piece last',
+        body: `<main id="main-content" class="dk-page"><h1>Career</h1>${release('first')}${release('second')}MARKED</main>`,
+        from: '#second',
+        to: '#page-footer',
+        footerPage: true,
+    },
+];
+
+/** A page of PRINTED with the piece given in place of MARKED, in the medium given. */
+const drawPrinted = async (
+    page: Page,
+    { body, footerPage = false }: (typeof PRINTED)[number],
+    piece: string,
+    { media, css = '' }: { readonly media: 'print' | 'screen'; readonly css?: string }
+): Promise<void> => {
+    await page.emulateMedia({ media });
+    await writePage(page, {
+        width: 1280,
+        // A screen shorter than the page, so a footer page's column moves nothing.
+        height: 100,
+        title: 'Printed',
+        body: `${body.replace('MARKED', piece)}<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+        css,
+    });
+    if (footerPage)
+        await page.evaluate(() => {
+            document.body.className = 'dk-footer-page';
+        });
+};
+
+for (const printed of PRINTED)
+    test(`passes over a piece hidden in print when it prints ${printed.kind}, and keeps it on screen`, async ({
+        page,
+    }) => {
+        const { from, to } = printed;
+        await drawPrinted(page, printed, '', { media: 'print' });
+        const without = await gapOf(page, from, to);
+        await drawPrinted(page, printed, MARKED, { media: 'print' });
+        await expect(page.locator('#marked')).toBeHidden();
+        expect(await gapOf(page, from, to), 'on paper').toBe(without);
+        // On screen the piece is in sight, so it stands where any piece would.
+        await drawPrinted(page, printed, '<p id="marked">Get in touch to talk about a role.</p>', {
+            media: 'screen',
+        });
+        const shown = await gapOf(page, from, '#marked');
+        await drawPrinted(page, printed, MARKED, { media: 'screen' });
+        await expect(page.locator('#marked')).toBeVisible();
+        expect(await gapOf(page, from, '#marked'), 'on screen').toBe(shown);
+    });
+
+test("leaves a piece hidden in print off paper whatever display the page's own rule gives it", async ({
+    page,
+}) => {
+    const [first] = PRINTED;
+    if (!first) throw new Error('expected a page to print');
+    await drawPrinted(page, first, MARKED, { media: 'print', css: '#marked { display: grid }' });
+    await expect(page.locator('#marked')).toBeHidden();
+    await drawPrinted(page, first, MARKED, { media: 'screen', css: '#marked { display: grid }' });
+    await expect(page.locator('#marked')).toBeVisible();
+});
+
+test('keeps focus on a Print button hidden in print as it is pressed, and leaves it off paper', async ({
+    page,
+}) => {
+    const [first] = PRINTED;
+    if (!first) throw new Error('expected a page to print');
+    await drawPrinted(
+        page,
+        first,
+        '<p class="dk-hidden-in-print"><button type="button" class="dk-button" id="print" onclick="window.print()">Print this page</button></p>',
+        { media: 'screen' }
+    );
+    // The browser's own print dialog is stubbed and counted, so the press finishes at once.
+    await page.evaluate(() => {
+        Object.assign(window, { printed: 0 });
+        window.print = () => {
+            Object.assign(window, { printed: 1 });
+        };
+    });
+    const button = page.locator('#print');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+    await expect(button).toBeFocused();
+    // Printing lays out a copy of the page and leaves the screen's alone, while emulating print
+    // lays out the screen itself as paper, where a browser takes focus off a button it no longer
+    // draws, so focus is read on screen and the button's absence under emulation.
+    await page.emulateMedia({ media: 'print' });
+    await expect(button).toBeHidden();
+});
+
 test("reaches a row and a switch past a band's column by their ring, as on a content page", async ({
     page,
 }) => {

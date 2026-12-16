@@ -5,7 +5,8 @@
 dialog's `::backdrop`, and in 0.8.7 to let a value the kit works out for itself start with `--_dk-`,
 as record 16 has it, and in 0.9.0 to let a component reach a progress bar's track and fill,
 `::-webkit-progress-bar`, `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine
-names apart, and in 0.9.4 to let a busy button draw the dots that show it at work in its `::after`
+names apart, and in 0.9.4 to let a busy button draw the dots that show it at work in its `::after`,
+and in 0.9.16 to name the two classes hidden on paper with `!important`
 
 ## Context
 
@@ -30,8 +31,8 @@ unlayered rules.
 **C. A prefix, dk layers, and `:where()` inside them.** Every name prefixed, every rule in a layer
 of the kit's, and every selector but the kit's own classes one `:where()`, followed at most by a
 focus pseudo-class, by a pseudo-element in the base, or in the components by a number field's spin
-buttons or a dialog's `::backdrop` or a progress bar's track and fill, or a busy button's
-`::after`.
+buttons or a dialog's `::backdrop` or a progress bar's track and fill, or a mark a component draws
+in its `::after` or `::before`.
 
 ## Decision
 
@@ -49,13 +50,18 @@ names apart. Each is a part of a browser's own element that only a pseudo-elemen
 
 Every pseudo-element allowed until 0.9.4 is such a part. The one exception is a mark a component
 draws of its own state, which bends that rule. A component may draw such a mark in its own `::after`
-only where three things hold:
+or `::before` only where three things hold:
 
 - The mark holds no words, with `content: ''`, so no name changes.
 - It takes no place in the row, being absolutely placed, so the piece keeps its size.
 - No element of the kit's markup could carry it without a page writing one more by hand.
 
-A busy button's dots of work are the one such mark. Each selector that draws one is named in the
+Such marks are a busy button's dots of work, the focus ring of a quiet Close that ends a row and the
+press area of a link that covers a card, each in its `::after`, and the slash between two items of
+a breadcrumb in its `::before`. Two more hold a character with an empty alternative, so no name
+changes either: the strut of a choice that marks its words, a space of no width in its `::before`,
+and the ellipsis of a gap in a row of page numbers, in its `::before`. A choice's grid also places
+its `::after`, for a mark a page draws after its words. Each selector that draws one is named in the
 scope test, and no other pseudo-element follows a component's `:where()`. So only the kit's
 classes, the focus rules and those pseudo-elements carry any weight, and that weight counts for
 nothing against a page's own rule outside a layer.
@@ -81,6 +87,13 @@ nothing against a page's own rule outside a layer.
   with a class that starts with `dk-`, and `hidden="until-found"` is left to the browser. As with
   the cut to motion, an important rule in a `style` attribute or in a layer the page orders before
   `dk` still wins.
+- On paper two classes hide their piece with `!important`, `dk-only-dark`, since paper is light,
+  and `dk-hidden-in-print`, which a page sets to leave a piece off paper. Each has one job, to hide,
+  and a page often gives the same piece a display of its own for its layout, such as a grid or a
+  flex, which as a normal declaration outside a layer would win over the kit's and bring the piece
+  back on paper. An important declaration in a layer wins over a page's normal one and over its
+  important one outside a layer, so the piece stays off paper. `dk-hidden-in-print` does nothing
+  on screen.
 - The focus rules follow their `:where()` with `:focus-visible` or `:focus`, so they carry a
   pseudo-class's weight, as the scope test allows. They still lose to a page's rule outside a
   layer.
@@ -108,10 +121,12 @@ The paths are in `packages/design-kit`.
   tokens and nowhere else, every block to the layer its sheet is named for, every selector to the
   kit's own class or one `:where()` followed at most by a focus pseudo-class, or in the base by a
   pseudo-element, or in the components by a number field's spin buttons or a dialog's `::backdrop`
-  or a progress bar's track and fill, or a busy button's `::after`, with no pseudo-element inside a
+  or a progress bar's track and fill, or a mark named below, with no pseudo-element inside a
   `:where()`, and custom properties to the tokens. It finds each mark named as drawn in a
-  component's `::after` in the components sheet, holding `content: ''` and `position: absolute`
-  wherever it is drawn, and setting only its colors and its wait in forced colors.
+  component's `::after` or `::before` in the components sheet, holding `content: ''` and
+  `position: absolute` wherever it is drawn, and setting only its colors and its wait in forced
+  colors. It holds the strut's rule and the gap's rule whole, and the choice's placed `::after` to
+  its one selector.
 - `e2e/busy.spec.tsx` finds a busy button's dots in Chromium, WebKit and Firefox, with the button's
   name unchanged and neither its box nor its neighbor's changed by them.
 - `src/tokens.test.ts` holds every custom property to the `--dk-` prefix, or `--_dk-` for the kit's
@@ -129,3 +144,5 @@ The paths are in `packages/design-kit`.
   toast's buttons, a tab's item and a tab bar's link marked `hidden`, under the page's own display
   rules outside a layer, and leaves one marked `hidden="until-found"` drawn, and a page's own class
   that only holds `dk-` to the page.
+- `e2e/bands.spec.ts` prints a piece marked `dk-hidden-in-print` that a page's own rule outside a
+  layer sets to `display: grid`, and finds it gone on paper and shown on screen.

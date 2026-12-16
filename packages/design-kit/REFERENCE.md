@@ -11,6 +11,7 @@ each piece live in both themes.
     - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
     - [A widget in a shadow root](#a-widget-in-a-shadow-root)
+- [Layers and palettes](#layers-and-palettes)
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
@@ -19,6 +20,7 @@ each piece live in both themes.
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
+        - [A row of page numbers](#a-row-of-page-numbers)
         - [A busy button](#a-busy-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
@@ -47,12 +49,6 @@ each piece live in both themes.
     - [Eyebrows](#eyebrows)
     - [Breadcrumb](#breadcrumb)
     - [React components](#react-components)
-- [Taking a control down](#taking-a-control-down)
-    - [A signal already aborted](#a-signal-already-aborted)
-    - [Signals that hold a control](#signals-that-hold-a-control)
-    - [Handing focus back](#handing-focus-back)
-    - [Whose options apply](#whose-options-apply)
-    - [A page that draws its own screens](#a-page-that-draws-its-own-screens)
 - [Theme switch and copy button](#theme-switch-and-copy-button)
     - [Theme switch](#theme-switch)
         - [A picture for each theme](#a-picture-for-each-theme)
@@ -109,6 +105,12 @@ each piece live in both themes.
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
+- [Taking a control down](#taking-a-control-down)
+    - [A signal already aborted](#a-signal-already-aborted)
+    - [Signals that hold a control](#signals-that-hold-a-control)
+    - [Handing focus back](#handing-focus-back)
+    - [Whose options apply](#whose-options-apply)
+    - [A page that draws its own screens](#a-page-that-draws-its-own-screens)
 - [What the package exports](#what-the-package-exports)
     - [`@jasonsdevspace/design-kit/tokens.css`](#jasonsdevspacedesign-kittokenscss)
     - [`@jasonsdevspace/design-kit/tokens.resolver.json`](#jasonsdevspacedesign-kittokensresolverjson)
@@ -119,7 +121,6 @@ each piece live in both themes.
     - [`@jasonsdevspace/design-kit/react`](#jasonsdevspacedesign-kitreact)
     - [`@jasonsdevspace/design-kit/vite`](#jasonsdevspacedesign-kitvite)
     - [`@jasonsdevspace/design-kit/arrival-presses`](#jasonsdevspacedesign-kitarrival-presses)
-- [Layers and palettes](#layers-and-palettes)
 - [The theme contract](#the-theme-contract)
 
 ## The sheets
@@ -181,6 +182,19 @@ reaches in a dialog, since a dialog moves focus there as it opens and would show
 visitor. While hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a
 screen reader reads it in its place. Safari 17 does not let the keyboard reach it while it is
 hidden, and Safari 18 and later do.
+
+`dk-hidden-in-print` leaves a piece off paper, such as a Print button or an invitation that means
+nothing printed, and does nothing on screen. On paper the room a content page keeps under its last
+section and the room it, an explainer or a footer page ends on pass over it, as they pass over a
+piece out of sight on screen, so the page prints with the room it has without that piece. The class
+hides by `display: none !important`, so a display the page gives the piece, in its own rules or a
+style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
+an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
+after those takes the flow's step rather than the shorter one. Write it after the first piece of
+its container, or inside an element of its own. The kit already leaves off paper the theme switch,
+the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so none of
+those needs the class. A page that keeps its own print rule, such as Tailwind's `print:hidden`,
+spaces as it did, with the end room on the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -423,6 +437,77 @@ The controls find ids inside the widget's root and hand focus back there, as [an
 root](#an-id-inside-a-shadow-root) sets out. [Decision
 0049](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md)
 records why.
+
+## Layers and palettes
+
+The tokens declare three layers, `dk.tokens`, `dk.base` and `dk.components`, in that order, and each
+sheet fills its own. A page's own rule outside a layer, however little it weighs and wherever its
+sheet loads, wins over every rule of the kit's except the reduced-motion rule and the rule that
+hides a kit element marked `hidden`, or anything marked `hidden` inside one, as [decision
+0002](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0002-rules-sit-in-dk-layers.md)
+explains. A page shows a hidden kit element again by taking the attribute away.
+
+A page with layers of its own names where `dk` goes, before any rule of its own. A layer takes its
+place where its name first appears, so a page whose layers come first without naming `dk` puts the
+kit's rules over its own.
+
+Write one of these, never both, since only the first order written counts. To keep the page's layer
+over the kit's, before any rule of the page's layer:
+
+```css
+@layer dk, page;
+```
+
+To put the kit's layer over the page's, before the kit's sheets load:
+
+```css
+@layer page, dk;
+```
+
+Each sheet declares the layer it fills, so a sheet a page imports into a layer of its own keeps its
+rules in the kit's layer nested inside that one. A page with a reset in a layer, as a framework's
+base is, has the reset win over the kit's components wherever its layer comes after `dk`, and a
+button loses its edge. Such a page puts the kit's layer first in its own order, then its reset's,
+then one for the components, and imports the components sheet into that one:
+
+```css
+@layer dk, reset, kit;
+@import '@jasonsdevspace/design-kit/tokens.css';
+@import '@jasonsdevspace/design-kit/base.css';
+@import '@jasonsdevspace/design-kit/components.css' layer(kit);
+```
+
+The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the
+reset. A reset outside any layer wins over every layer, the components' included, so a page keeps
+its reset in one.
+
+For a visitor who asks for less motion, the reduced-motion rule in `base.css` cuts every animation
+and transition to a hundredth of a millisecond, plays every animation once, and turns smooth
+scrolling into a jump. A delay before either is kept, since a delay moves nothing and a page may use
+one as a timer, such as a waiting line shown only once a load has taken a moment. Entrances a page
+staggers by delay come in sequence for this visitor, each at once, so a page that wants them
+together zeroes its own delays under the same query. The rule is held with `!important`, since it is
+the visitor's choice. It wins over every normal rule a page writes, and over an important one in a
+sheet, outside a layer or in a layer after the kit's. An important declaration in a `style`
+attribute still wins over it, as does an important rule in a layer the page orders before the kit's.
+
+Each color role holds its light and its dark value in one `light-dark()`. A page with its own
+palette sets the roles again, with both values at once. Set on `:root`, outside a layer or in one
+after the kit's, they win whichever sheet loads first. Set on one container, they restyle the pieces
+inside it that read them, and a container that wears `dk-look` takes its ground and its text from
+them too, and works out its spacing from them, as [a look of its own](#a-look-of-its-own) sets out.
+A role set to one color draws that color in both themes.
+
+```css
+:root {
+    --dk-accent: light-dark(#2f5bd3, #7b9cff);
+}
+```
+
+The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
+meant for, in both themes, as [the accessibility
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/docs/ACCESSIBILITY.md#how-it-is-checked)
+lists. A page that sets its own palette answers for its own pairings.
 
 ## Page chrome
 
@@ -1170,7 +1255,9 @@ a press shows the errors rather than doing nothing.
 A button for the place the visitor is in, such as the open page in a row of page numbers, carries
 `aria-current`, `"page"` or the kind of place it is. Page numbers that each lead to an address are
 links drawn as buttons, as above, each number written in its link with no `dk-button-label`, as
-this reference's other links drawn as buttons are, and the open page's number stays a link.
+this reference's other links drawn as buttons are, and the open page's number stays a link. A list
+of more than a few pages writes its numbers as a [row of page numbers](#a-row-of-page-numbers), so
+the row stays short on a phone.
 `Button` writes the same attribute with `current`, for a row a page's own script pages in place. A
 current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
 page's text at the strong weight on the highlight, over an accent line at its foot in place of its
@@ -1190,6 +1277,48 @@ since it can still be pressed to do something, such as picking today in a calend
 and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps the hand, since
 a press turns it off. Pills, the tab bar and the strip's and footer's links keep the browser's link
 pointer.
+
+#### A row of page numbers
+
+<!-- example: pageNumbers -->
+
+```html
+<nav class="dk-page-numbers" aria-label="Article pages">
+    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 2 to 5 skipped</span></span>
+    <a class="dk-button" href="/articles/6/" aria-label="Page 6">6</a>
+    <a class="dk-button" href="/articles/7/" aria-label="Page 7" aria-current="page">7</a>
+    <a class="dk-button" href="/articles/8/" aria-label="Page 8">8</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 9 to 19 skipped</span></span>
+    <a class="dk-button" href="/articles/20/" aria-label="Page 20">20</a>
+</nav>
+```
+
+A list paged at addresses of its own, such as the articles above, writes its numbers in a
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
+the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
+write, in order: up to six pages every one, and from seven the first, the last, the current page
+and one either side, with a pair, the first and the last page of the run, for each run of pages
+left out between them, a run of one page included. A list of one page, or none, gives nothing, and
+draws no row, since a row of one number leads nowhere. A total that is not a whole number of zero
+or more, or a current page outside it, throws a `RangeError` naming both. It reads no page and
+keeps no state, so it runs where the page writes its HTML, at build time, in a server render or in
+the browser, and the row needs no script to work. It works from the numbers it shows, so a total of
+a million pages costs what seven do.
+
+Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
+over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
+page and "Pages 2 to 5 skipped" for more, in the page's own language. The keyboard never stops on a
+gap. Name the `nav` for what it pages, such as "Article pages", without the word "navigation",
+which a screen reader already says, and give two rows on one page, such as one above a list and one
+below it, two names. Each number keeps the link and the `aria-label` of a button for the current
+page, so voice control finds it by the number it shows.
+
+The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
+pages. Past that a row can take four or five lines there, since a number of five digits beside a
+gap and another number is wider than the column in a face as wide as DejaVu Sans. Firefox before
+128 reads no alternative text in `content`, so there it draws the ellipsis and a screen reader may
+say it beside the gap's words.
 
 #### A busy button
 
@@ -3159,132 +3288,6 @@ part says on `StatusProvider`'s line in a first effect are kept through that sec
 function `useStatus` returns keeps speaking. A page without React calls the same function on the
 same markup and gets the same behavior.
 
-## Taking a control down
-
-The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, the
-stepper, a table's frame, a group the arrow keys move through, a busy button, progress and the
-dialog take an `AbortSignal` as `signal` in their options, as `addEventListener` does. `moveFocus`
-and `focusOnArrival` take one too, which calls off a request not yet landed, as the function each
-returns does, and the rest of this section covers the attaches. The status line, the toast, a form's
-check and the dialog return what says, shows, refuses or opens rather than what takes them down, so
-the signal alone takes them down: the line is let go, the toast's message is dismissed as its Close
-dismisses it, and an open dialog closes with focus handed back to what opened it, and what each
-returned does nothing after. The others return a function that takes them down.
-
-Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
-and calling that function or aborting a signal again does nothing.
-
-### A signal already aborted
-
-A signal already aborted does nothing: the control stays as the markup drew it, a control already
-attached keeps the options it had, and what the attach returns does nothing. A part a control cannot
-work without is looked for at the first attach, before the signal is read, so markup missing one,
-such as a stepper with no buttons or a panel's button with no `aria-controls`, throws under a signal
-already aborted as it does under any other. A control already attached is handed back as it is, so
-attaching it again after its markup has lost a part returns the control and throws nothing.
-
-### Signals that hold a control
-
-Each signal an attach of an element is given holds that element's control, and a control attached
-again returns what its first attach returned, as [decision
-0022](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0022-every-attach-takes-a-signal-that-takes-its-piece-down.md)
-and [decision
-0023](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0023-a-control-outlives-a-takedown-and-an-attach-in-one-task.md)
-set out. Once every signal holding a control has aborted, the control is taken down a microtask
-later, unless the same element is attached again by then, which keeps the control as it was, with
-its state, such as a busy wait, a form's check and its errors, an open dialog or a shown toast. So a
-page that aborts and attaches the same element in one task keeps its control, and one that attaches
-after a microtask starts afresh. Until the takedown lands, the control is whole, so a call in the
-abort's own task, such as a panel's `set`, still acts, and a dialog left open keeps the page behind
-it inert.
-
-The function an attach returns takes the control down at once, whoever holds it, so a page that
-means to start afresh within the task calls it. A call with no signal holds the control for the
-page's life where nothing else holds it, an attach in the abort's own task among them, is filed
-under that hold where the page already holds the control without a signal, and elsewhere speaks for
-the newest holder without holding. An attach made from inside a control's own takedown, as a
-dialog's close handler that attaches it again, gets a control of its own. A page that passes a fresh
-signal it never aborts on every call keeps each one as a holder, so it aborts what it no longer
-needs.
-
-### Handing focus back
-
-The kit hands focus back as a toast, a dialog, a panel or a stepper is taken down. A toast, a dialog
-or a panel hands it back only where focus is in it, inside a shadow tree within it too, such as on a
-page's own button component in a toast or a dialog's form, or where focus is on the body or nowhere
-and the piece had it as it left, and a dialog also where focus is still on what the browser handed
-it to as the dialog closed. A stepper hands it back only where focus is on one of the buttons it
-hides. Either way, focus a page sets in the abort's own task stays, and a `moveFocus` asked in that
-task still lands. A control slotted into a piece drawn inside a shadow root counts as in the piece.
-
-Where nothing nearer takes focus, a piece hands it to the body of an app frame around it or a main
-content, tried in order from the piece out through the page as it is drawn, through the slot an
-element is drawn in and the host of each shadow root: the body of each app frame it is in, each
-main content it is in, and as the walk leaves a shadow root, that root's main content, out to the
-document's. One that takes no focus, as a main content with no tabindex, is passed over for the
-next. So a widget's own main content comes before the app frame around the widget, and a piece
-inside a widget in an app a component draws, or slotted into one, finds the app's body.
-
-Each place a piece hands focus back to can be any HTML or SVG element that takes focus, such as a
-link in an inline chart, and one that is hidden, inert or disabled is passed over for the next. A
-control marked off with `aria-disabled` still takes focus, so it is passed over only where a piece
-checks for it, as a panel does for its buttons. The toast and the dialog hand focus to it, though a
-toast does not follow a frame on to a control marked off inside it.
-
-As the kit hands focus back, it tries each place in turn and counts one as taken where focus moves
-onto it or inside it, in a shadow tree it holds or on a control slotted into it too, as a host that
-delegates focus hands it on, or where it has focus already. One that refuses focus is passed over
-though focus is inside it, as a section with no tabindex is. Where a page's own listener moves focus
-elsewhere as one is tried, it goes no further and that focus stays. A walk that focuses nothing is
-not taken for a handback, so a `moveFocus` asked before it leaves alone what the page focused. A
-dialog lists what the browser handed focus to as it closed last, so where its opener has gone and
-nothing else takes focus, a `moveFocus` asked in the task that closed it still lands.
-
-### Whose options apply
-
-A control runs on its newest holder's options. A new holder's options apply at once. A later call
-from the newest holder, or from the holder whose options apply, replaces them, and a call from an
-older holder is kept and applies once every newer holder that gave options has let go. When the
-holder whose options apply lets go, the newest one left that gave options takes over with them a
-microtask later, unless a newer holder has given its own by then. A call with no signal applies its
-options at once, and they stay with the page where the page holds the control without a signal, and
-elsewhere leave with the newest holder they are filed under.
-
-Options count as given only where a key other than `signal` has a value, `null` and `false` among
-values, so `{}`, `{ signal }` and options whose every other key is `undefined` count as none, and a
-call that gives none keeps its holder's last ones. Options that count as given replace the holder's
-last ones whole, so a key left out goes back to its default, and a page puts every default back by
-giving one option the value it has by default, as `{ stay: false }` for a dialog, which puts back
-its `returnTo` too. Where no holder left gave options, the control goes back to its defaults, as a
-first attach that gave none has them, though a copy button keeps the source and status line it has.
-
-### A page that draws its own screens
-
-A page that draws its screens itself gives each screen's controls one controller, and aborts the old
-screen's as it attaches the next, so a control the next screen draws afresh is attached afresh and
-the old one comes down, while one it keeps on the page is kept, its state with it. Until it is
-aborted, a signal keeps what its controls hold alive, so a page hands over one that lives no longer
-than the controls. A control that stays for the page's whole life, such as the switch in the strip,
-is attached once with no signal.
-
-```js
-import { attachCopyButton, attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
-
-attachThemeSwitch(document.querySelector('.dk-theme-switch'));
-
-let screen = new AbortController();
-const showScreen = () => {
-    screen.abort();
-    screen = new AbortController();
-    // Draw the screen, then attach its controls.
-    attachCopyButton(document.querySelector('.dk-copy'), {
-        source: () => document.querySelector('#install-command'),
-        status: document.querySelector('.screen-status'),
-        signal: screen.signal,
-    });
-};
-```
-
 ## Theme switch and copy button
 
 Two of the kit's controls that do something in the browser: a switch for the theme a visitor saves,
@@ -3294,16 +3297,7 @@ returns a function that takes it down again. The markup is hidden until it is at
 without script meets no control that does nothing, and the functions set no style, so a page's
 policy can refuse every style it did not serve. Nothing runs when the module is imported. One
 listener, for the page going out of sight or coming back, which drops a focus request made while the
-page is out of sight or before it goes, starts once a piece or a request that reads it loads. The
-listeners that note the visitor's last press for `focusOnArrival`, for keys, clicks and submits on
-the document and on that of each frame of the page's own origin a piece is attached in, and on the
-window for focus entering a frame, start only once `focusOnArrival`, `useArrivalFocus` or the
-`./arrival-presses` entry loads, and then hear the frames the pieces attached before them sit in. A
-press made before then is not heard, so a page whose arrival views load in a later chunk, as a lazy
-route's do, writes `import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup
-and in React alike, or the press that loads them brings no focus. A development server, and a
-bundler that keeps every module an entry gathers, as Parcel does, load them on any import, so check
-focus on arrival in a production build.
+page is out of sight or before it goes, starts once a piece or a request that reads it loads.
 
 ### Theme switch
 
@@ -4160,6 +4154,16 @@ and one asked once the page is back in sight lands without the views asked befor
 a `signal` as `moveFocus` does: an abort calls off a request not yet landed, as the function it
 returns does, and a signal already aborted asks for nothing and leaves the press for another view.
 
+The listeners that note the visitor's last press for `focusOnArrival`, for keys, clicks and submits
+on the document and on that of each frame of the page's own origin a piece is attached in, and on
+the window for focus entering a frame, start only once `focusOnArrival`, `useArrivalFocus` or the
+`./arrival-presses` entry loads, and then hear the frames the pieces attached before them sit in. A
+press made before then is not heard, so a page whose arrival views load in a later chunk, as a lazy
+route's do, writes `import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup
+and in React alike, or the press that loads them brings no focus. A development server, and a
+bundler that keeps every module an entry gathers, as Parcel does, load them on any import, so check
+focus on arrival in a production build.
+
 The hook's key is a string, a number or a boolean, compared by value, and changes on a press or a
 submit, never as a visitor chooses in a list or a set of radios, which would move them as they
 choose, as WCAG 3.2.2 has it.
@@ -4404,7 +4408,9 @@ A part of the page waiting for its content, such as a product on its way, carrie
 line's wait is timed from when it first matches. The line shows only once the wait outlasts
 `--dk-wait`, 400ms, so a fast answer shows nothing. The wait is a delay rather than a motion, so it
 stands under reduced motion and in forced colors. The line is words in the muted text, with no
-spinner, since its words already show what is happening.
+spinner, since its words already show what is happening. To keep the room the content will take,
+so nothing below it moves when it comes, the page writes a copy of it in its place, as [Keeping a
+part's room](#keeping-a-parts-room) has it.
 
 Once the content is drawn, the page takes the line out and the mark away in one change, since the
 line shows at once the moment the mark goes. Where the wait fails, the page puts a danger callout
@@ -5013,18 +5019,24 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
-root does not name, or a dialog, which the browser draws out of the flow unless an [inert
-picture](#app-frame) draws it in place. One
-marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
-draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
-kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
-in the middle of the screen wherever it is written. A title or a heading out of sight gives what
-follows it none of its own step. A step between two pieces passes over one piece out of sight
-between them. After two in a row a piece takes the step it would take after any other piece, since a
-rule names each piece it passes over and cannot pass over any number of them. The spacing is set
-between the pieces, never on a paragraph's own margin, so a reader's own sheet that adds room under
-a paragraph adds the room it asks for. A group with a heading needs no `section` of its own, since a
-named section is a landmark, and one for every round fills a screen reader's list of landmarks.
+root does not name, a dialog, which the browser draws out of the flow unless an [inert
+picture](#app-frame) draws it in place, or a popover, open or closed, which the browser draws in the
+top layer or not at all. One marked `hidden="until-found"` is in sight and takes its step, since a
+browser that reads the value draws it as a box. Firefox before 139 and Safari before 26.2 hide a
+paragraph marked so while the kit still counts it, as the accessibility notes say. A dialog or a
+popover takes no step either, so a modal opens in the middle of the screen wherever it is written,
+and a popover stands in the middle of the screen or where its anchor places it. A popover taller
+than the screen is held to it and scrolls inside, so it starts at the screen's top, while one
+anchored near the screen's edge still takes the place a fallback such as `flip-block` offers. A
+popover a page draws in place with a rule of its own still counts as out of sight, so it takes no
+step and the piece after it stands as if it were not there. Write such a popover inside an element
+of its own. A title or a heading out of sight gives what follows it none of its own step. A step
+between two pieces passes over one piece out of sight between them. After two in a row a piece takes
+the step it would take after any other piece, since a rule names each piece it passes over and
+cannot pass over any number of them. The spacing is set between the pieces, never on a paragraph's
+own margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for. A
+group with a heading needs no `section` of its own, since a named section is a landmark, and one for
+every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
@@ -7550,6 +7562,132 @@ before the browser moves focus for the press. A panel no button opens is closed 
 script, which moves focus to what comes after the panel, or to the heading before it where nothing
 follows.
 
+## Taking a control down
+
+The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, the
+stepper, a table's frame, a group the arrow keys move through, a busy button, progress and the
+dialog take an `AbortSignal` as `signal` in their options, as `addEventListener` does. `moveFocus`
+and `focusOnArrival` take one too, which calls off a request not yet landed, as the function each
+returns does, and the rest of this section covers the attaches. The status line, the toast, a form's
+check and the dialog return what says, shows, refuses or opens rather than what takes them down, so
+the signal alone takes them down: the line is let go, the toast's message is dismissed as its Close
+dismisses it, and an open dialog closes with focus handed back to what opened it, and what each
+returned does nothing after. The others return a function that takes them down.
+
+Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
+and calling that function or aborting a signal again does nothing.
+
+### A signal already aborted
+
+A signal already aborted does nothing: the control stays as the markup drew it, a control already
+attached keeps the options it had, and what the attach returns does nothing. A part a control cannot
+work without is looked for at the first attach, before the signal is read, so markup missing one,
+such as a stepper with no buttons or a panel's button with no `aria-controls`, throws under a signal
+already aborted as it does under any other. A control already attached is handed back as it is, so
+attaching it again after its markup has lost a part returns the control and throws nothing.
+
+### Signals that hold a control
+
+Each signal an attach of an element is given holds that element's control, and a control attached
+again returns what its first attach returned, as [decision
+0022](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0022-every-attach-takes-a-signal-that-takes-its-piece-down.md)
+and [decision
+0023](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0023-a-control-outlives-a-takedown-and-an-attach-in-one-task.md)
+set out. Once every signal holding a control has aborted, the control is taken down a microtask
+later, unless the same element is attached again by then, which keeps the control as it was, with
+its state, such as a busy wait, a form's check and its errors, an open dialog or a shown toast. So a
+page that aborts and attaches the same element in one task keeps its control, and one that attaches
+after a microtask starts afresh. Until the takedown lands, the control is whole, so a call in the
+abort's own task, such as a panel's `set`, still acts, and a dialog left open keeps the page behind
+it inert.
+
+The function an attach returns takes the control down at once, whoever holds it, so a page that
+means to start afresh within the task calls it. A call with no signal holds the control for the
+page's life where nothing else holds it, an attach in the abort's own task among them, is filed
+under that hold where the page already holds the control without a signal, and elsewhere speaks for
+the newest holder without holding. An attach made from inside a control's own takedown, as a
+dialog's close handler that attaches it again, gets a control of its own. A page that passes a fresh
+signal it never aborts on every call keeps each one as a holder, so it aborts what it no longer
+needs.
+
+### Handing focus back
+
+The kit hands focus back as a toast, a dialog, a panel or a stepper is taken down. A toast, a dialog
+or a panel hands it back only where focus is in it, inside a shadow tree within it too, such as on a
+page's own button component in a toast or a dialog's form, or where focus is on the body or nowhere
+and the piece had it as it left, and a dialog also where focus is still on what the browser handed
+it to as the dialog closed. A stepper hands it back only where focus is on one of the buttons it
+hides. Either way, focus a page sets in the abort's own task stays, and a `moveFocus` asked in that
+task still lands. A control slotted into a piece drawn inside a shadow root counts as in the piece.
+
+Where nothing nearer takes focus, a piece hands it to the body of an app frame around it or a main
+content, tried in order from the piece out through the page as it is drawn, through the slot an
+element is drawn in and the host of each shadow root: the body of each app frame it is in, each
+main content it is in, and as the walk leaves a shadow root, that root's main content, out to the
+document's. One that takes no focus, as a main content with no tabindex, is passed over for the
+next. So a widget's own main content comes before the app frame around the widget, and a piece
+inside a widget in an app a component draws, or slotted into one, finds the app's body.
+
+Each place a piece hands focus back to can be any HTML or SVG element that takes focus, such as a
+link in an inline chart, and one that is hidden, inert or disabled is passed over for the next. A
+control marked off with `aria-disabled` still takes focus, so it is passed over only where a piece
+checks for it, as a panel does for its buttons. The toast and the dialog hand focus to it, though a
+toast does not follow a frame on to a control marked off inside it.
+
+As the kit hands focus back, it tries each place in turn and counts one as taken where focus moves
+onto it or inside it, in a shadow tree it holds or on a control slotted into it too, as a host that
+delegates focus hands it on, or where it has focus already. One that refuses focus is passed over
+though focus is inside it, as a section with no tabindex is. Where a page's own listener moves focus
+elsewhere as one is tried, it goes no further and that focus stays. A walk that focuses nothing is
+not taken for a handback, so a `moveFocus` asked before it leaves alone what the page focused. A
+dialog lists what the browser handed focus to as it closed last, so where its opener has gone and
+nothing else takes focus, a `moveFocus` asked in the task that closed it still lands.
+
+### Whose options apply
+
+A control runs on its newest holder's options. A new holder's options apply at once. A later call
+from the newest holder, or from the holder whose options apply, replaces them, and a call from an
+older holder is kept and applies once every newer holder that gave options has let go. When the
+holder whose options apply lets go, the newest one left that gave options takes over with them a
+microtask later, unless a newer holder has given its own by then. A call with no signal applies its
+options at once, and they stay with the page where the page holds the control without a signal, and
+elsewhere leave with the newest holder they are filed under.
+
+Options count as given only where a key other than `signal` has a value, `null` and `false` among
+values, so `{}`, `{ signal }` and options whose every other key is `undefined` count as none, and a
+call that gives none keeps its holder's last ones. Options that count as given replace the holder's
+last ones whole, so a key left out goes back to its default, and a page puts every default back by
+giving one option the value it has by default, as `{ stay: false }` for a dialog, which puts back
+its `returnTo` too. Where no holder left gave options, the control goes back to its defaults, as a
+first attach that gave none has them, though a copy button keeps the source and status line it has.
+
+### A page that draws its own screens
+
+A page that draws its screens itself gives each screen's controls one controller, and aborts the old
+screen's as it attaches the next, so a control the next screen draws afresh is attached afresh and
+the old one comes down, while one it keeps on the page is kept, its state with it. Until it is
+aborted, a signal keeps what its controls hold alive, so a page hands over one that lives no longer
+than the controls. A control that stays for the page's whole life, such as the switch in the strip,
+is attached once with no signal.
+
+```js
+import { attachCopyButton, attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+
+attachThemeSwitch(document.querySelector('.dk-theme-switch'));
+
+let screen = new AbortController();
+const showScreen = () => {
+    screen.abort();
+    screen = new AbortController();
+    // Draw the screen, then attach its controls.
+    attachCopyButton(document.querySelector('.dk-copy'), {
+        source: () => document.querySelector('#install-command'),
+        status: document.querySelector('.screen-status'),
+        signal: screen.signal,
+    });
+};
+```
+
 ## What the package exports
 
 Import each entry by the package name and the entry's own, such as
@@ -7594,12 +7732,13 @@ checks a form against the browser's constraints on submit, draws the errors and 
 `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
 steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
 list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what
-scrolls into view clear of a pinned site header, and the types `AttachOptions`, which carries the
+scrolls into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of
+page numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, which carries the
 `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
 `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
 `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
 `RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions` and `ProgressOptions`.
+`Refuse`, `BusyOptions`, `ProgressOptions` and `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 
@@ -7622,78 +7761,7 @@ chrome does not link and a page can link itself.
 ### `@jasonsdevspace/design-kit/arrival-presses`
 
 No values. Imported bare, it starts the listeners that note the visitor's last press for focus on
-arrival, as [Theme switch and copy button](#theme-switch-and-copy-button) has it.
-
-## Layers and palettes
-
-The tokens declare three layers, `dk.tokens`, `dk.base` and `dk.components`, in that order, and each
-sheet fills its own. A page's own rule outside a layer, however little it weighs and wherever its
-sheet loads, wins over every rule of the kit's except the reduced-motion rule and the rule that
-hides a kit element marked `hidden`, or anything marked `hidden` inside one, as [decision
-0002](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0002-rules-sit-in-dk-layers.md)
-explains. A page shows a hidden kit element again by taking the attribute away.
-
-A page with layers of its own names where `dk` goes, before any rule of its own. A layer takes its
-place where its name first appears, so a page whose layers come first without naming `dk` puts the
-kit's rules over its own.
-
-Write one of these, never both, since only the first order written counts. To keep the page's layer
-over the kit's, before any rule of the page's layer:
-
-```css
-@layer dk, page;
-```
-
-To put the kit's layer over the page's, before the kit's sheets load:
-
-```css
-@layer page, dk;
-```
-
-Each sheet declares the layer it fills, so a sheet a page imports into a layer of its own keeps its
-rules in the kit's layer nested inside that one. A page with a reset in a layer, as a framework's
-base is, has the reset win over the kit's components wherever its layer comes after `dk`, and a
-button loses its edge. Such a page puts the kit's layer first in its own order, then its reset's,
-then one for the components, and imports the components sheet into that one:
-
-```css
-@layer dk, reset, kit;
-@import '@jasonsdevspace/design-kit/tokens.css';
-@import '@jasonsdevspace/design-kit/base.css';
-@import '@jasonsdevspace/design-kit/components.css' layer(kit);
-```
-
-The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the
-reset. A reset outside any layer wins over every layer, the components' included, so a page keeps
-its reset in one.
-
-For a visitor who asks for less motion, the reduced-motion rule in `base.css` cuts every animation
-and transition to a hundredth of a millisecond, plays every animation once, and turns smooth
-scrolling into a jump. A delay before either is kept, since a delay moves nothing and a page may use
-one as a timer, such as a waiting line shown only once a load has taken a moment. Entrances a page
-staggers by delay come in sequence for this visitor, each at once, so a page that wants them
-together zeroes its own delays under the same query. The rule is held with `!important`, since it is
-the visitor's choice. It wins over every normal rule a page writes, and over an important one in a
-sheet, outside a layer or in a layer after the kit's. An important declaration in a `style`
-attribute still wins over it, as does an important rule in a layer the page orders before the kit's.
-
-Each color role holds its light and its dark value in one `light-dark()`. A page with its own
-palette sets the roles again, with both values at once. Set on `:root`, outside a layer or in one
-after the kit's, they win whichever sheet loads first. Set on one container, they restyle the pieces
-inside it that read them, and a container that wears `dk-look` takes its ground and its text from
-them too, and works out its spacing from them, as [a look of its own](#a-look-of-its-own) sets out.
-A role set to one color draws that color in both themes.
-
-```css
-:root {
-    --dk-accent: light-dark(#2f5bd3, #7b9cff);
-}
-```
-
-The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
-meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/docs/ACCESSIBILITY.md#how-it-is-checked)
-lists. A page that sets its own palette answers for its own pairings.
+arrival, as [Focus on arrival](#focus-on-arrival) has it.
 
 ## The theme contract
 

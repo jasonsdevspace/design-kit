@@ -266,6 +266,13 @@ describe('the controls', () => {
         }
     );
 
+    /**
+     * The opening words of the one error `pageWindow` throws, for a page it is not given. The
+     * function attaches nothing and takes no signal, so no case above reaches it, and
+     * `page-window.test.ts` holds its throw instead.
+     */
+    const PAGE_WINDOW_THROWN = 'no page ';
+
     it('throws only errors whose words a case above holds to a signal already aborted', async () => {
         const { readdirSync, readFileSync } = await import('node:fs');
         const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -292,6 +299,7 @@ describe('the controls', () => {
         // being told before the signal is read, so an attach that gains a throw gains a case.
         for (const words of thrown) {
             expect(words.trim()).not.toBe('');
+            if (words === PAGE_WINDOW_THROWN) continue;
             expect(missing.some(([, , error]) => error.startsWith(words))).toBe(true);
         }
     });
