@@ -81,7 +81,9 @@ guide](hand-checks/README.md).
 A piece's file is made with its first walk, so a piece in the guide that links to no file has no
 walk kept.
 
-A trial job, the VoiceOver workflow, hears two of the guide's pages in VoiceOver in WebKit on a Mac
+A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
+focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
+status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
 runner through Guidepup, on each push to main, and reports without blocking. It asserts the results
 heading said on the focus page with no status words and the count said once on the status page. On
 the focus page with its status words it asserts no speech, as the kit's owner decided, only that

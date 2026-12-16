@@ -1,7 +1,8 @@
 # Checking by hand
 
-How a hand walk is written and the steps each piece is walked by, for the walks the
-[accessibility statement](../ACCESSIBILITY.md#checked-by-hand) records in this folder.
+A hand walk is written to the checklist below, walked by its piece's steps and kept in this folder,
+in the piece's file. The [accessibility statement](../ACCESSIBILITY.md#checked-by-hand) says what
+is walked by hand and why.
 
 ## How a hand walk is written
 
@@ -72,10 +73,10 @@ What the walk expects, in two parts:
 
 ### Keeping a walk
 
-A piece's file under `docs/hand-checks` is named for the piece's heading here, and the whole site's
-walks are kept in `every-piece.md`. A file holds a section for each walk, under the walk's name as
-written here or, for the whole site's walks, a name of their own, with a block for each time it was
-walked, oldest first. A block's heading gives the date, the reader, the browser, the system and the
+A piece's file in this folder is named for the piece's heading here, and the whole site's walks are
+kept in `every-piece.md`. A file holds a section for each walk, under the walk's name as written
+here or, for the whole site's walks, a name of their own, with a block for each time it was walked,
+oldest first. A block's heading gives the date, the reader, the browser, the system and the
 setting the walk varies, and its fields come in this order: Page, Kit, Commit, Device, System,
 Reader, Browser, Settings, Precondition seen, Logged, Verdicts, Side effects and Against the last
 block. A block is compared with the last one of the same walk, page, reader, browser, device and
