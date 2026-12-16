@@ -857,11 +857,11 @@ gives its own size before and after.
 
 In 0.9.16, on Jason's call of 2026-12-15, three limits rose one quarter of a kilobyte each for one
 kept-focus record per document ([#1350]), measured on its build against main's. It takes `keepFocus`
-alone from 3,570 bytes to 3,840, past 3.5 KiB, so its limit rose to 3.75 KiB, which it fills to the
-byte, `useKeptFocus` alone from 4,038 to 4,265, past 4 KiB, so its limit rose to 4.25 KiB, with 87
-to spare, and the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010
-to 8,216, past 8 KiB, so that limit rose to 8.25 KiB, with 232 to spare. They rose in a pull request
-of their own ahead of that change, which gives its own size before and after.
+alone from 3,570 bytes to 3,829, past 3.5 KiB, so its limit rose to 3.75 KiB, with 11 to spare,
+`useKeptFocus` alone from 4,038 to 4,254, past 4 KiB, so its limit rose to 4.25 KiB, with 98 to
+spare, and the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to
+8,206, past 8 KiB, so that limit rose to 8.25 KiB, with 242 to spare. They rose in a pull request of
+their own ahead of that change, which gives its own size before and after.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
