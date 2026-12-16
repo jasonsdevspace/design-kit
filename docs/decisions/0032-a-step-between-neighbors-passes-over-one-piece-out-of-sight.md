@@ -86,8 +86,9 @@ which a page sets to leave a piece off paper. The class is in sight on screen, s
 list every rule reads. The print block writes the two rules again with the paper list: a section
 with no piece after it that prints keeps no step under it, and the last piece that prints on a
 content page, an explainer that is `main` or last in it, and a footer page takes the end room, a
-band keeping its own. The other rules that read the list do not take the paper list, since a copy of
-each for a piece rarely hidden on paper would cost about as many copies of the list again.
+band in a content page keeping its own as on screen. The other rules that read the list do not take
+the paper list, since a copy of each for a piece rarely hidden on paper would cost about as many
+copies of the list again.
 
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
 eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
@@ -171,9 +172,10 @@ The paths are in `packages/design-kit`.
   to one spelling, fails a step added without its guard, and fails a step that could land on a
   dialog or a popover.
 - `e2e/bands.spec.ts` ends a content page and a band on the room they have with nothing after the
-  last section, with a popover after it closed and open. It prints a content page, a band in one,
-  an explainer and a footer page with a piece marked `dk-hidden-in-print` at the end or between two
-  sections, each with the room it prints with the piece left out, and the piece in sight on screen.
+  last section, with a popover after it closed and open. It prints a content page, a band in one, an
+  explainer, one ending in a band, and a footer page with a piece marked `dk-hidden-in-print` at the
+  end or between two sections, each with the room it prints with the piece left out, and the piece
+  in sight on screen.
 - `src/scope.test.ts` holds the print copies to their screen rules with the paper list in place of
   the list, and the class to `display: none !important` on paper alone.
 

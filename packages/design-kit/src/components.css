@@ -7061,8 +7061,8 @@
          * A piece the page marks hidden in print is gone on paper, important so a display the page
          * gives the piece does not bring it back, and the section step and a content page's end
          * pass over it there as they pass over a piece out of sight, so the last section that
-         * prints keeps the page's end room and no step stands under it for nothing. A band keeps
-         * its own room, so the end rules leave it out.
+         * prints keeps the page's end room and no step stands under it for nothing. A band in a
+         * content page ends on its own room, as on screen, so the end rules leave it out.
          */
         :where(.dk-hidden-in-print) {
             display: none !important;
@@ -7124,7 +7124,7 @@
                             [popover],
                             .dk-hidden-in-print
                         )
-                ):not(.dk-band)
+                ):not(.dk-page > .dk-band)
         ) {
             margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
         }
@@ -7165,7 +7165,7 @@
                             [popover],
                             .dk-hidden-in-print
                         )
-                ):not(.dk-band)
+                ):not(.dk-page > .dk-band)
         ) {
             margin-block-end: var(--dk-band-room, var(--dk-space-7));
         }

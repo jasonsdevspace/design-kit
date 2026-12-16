@@ -790,6 +790,12 @@ const PRINTED: readonly {
         to: '#page-footer',
     },
     {
+        kind: 'an explainer as main ending in a band, the piece after it',
+        body: `<main id="main-content" class="dk-explainer"><h1>Career</h1><section class="dk-band" id="band" aria-label="Roles"><h2>Roles</h2><p>What each role held.</p></section>MARKED</main>`,
+        from: '#band',
+        to: '#page-footer',
+    },
+    {
         kind: 'an explainer last in main, the piece last in it',
         body: `<main id="main-content"><div class="dk-explainer"><h1>Career</h1><section id="second"><h2>Roles</h2><p>What each role held.</p></section>MARKED</div></main>`,
         from: '#second',
