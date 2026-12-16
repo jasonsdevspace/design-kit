@@ -36,7 +36,7 @@ and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` 
 record 51 in 0.9.14, under which a stepper's press asks its page before the value changes, by an
 event of the kit's own name, and in 0.9.15 for the limits of `keepFocus` alone, of `useKeptFocus`
 alone, of `components.css` and of the status hooks with the focus pair, `useArrivalFocus` and
-`useKeptFocus`.
+`useKeptFocus`, and in 0.9.16 for the limit of `components.css`.
 
 ## Context
 
@@ -842,6 +842,17 @@ bare from the `./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` al
 234, `attachTable` alone 1,312 with 992, the status hooks alone 2,249 with 55, `tokens.css` 8,749
 with 211 and `base.css` 3,810 with 30, as 0.9.14 released them.
 
+In 0.9.16, on Jason's call before the batch, the limit of `components.css` rose once for it, sized
+from the design notes of its three sheet changes measured together on one build of their
+prototypes. A popover passed over as a piece out of sight and placed by the browser ([#1359]), a
+class that hides a piece on paper with the section step and a page's end passing over it there
+([#1378]) and a row of page numbers that holds three lines on a phone at twice the text size
+([#1381]) take `components.css` from 54,930 bytes to 55,716. The first step that holds it, 54.5
+KiB, would leave 92 to spare, under the median piece of 183 bytes, so by the same rule its limit
+rose to the step after, 54.75 KiB, with 348 to spare. It rose in a pull request of its own ahead of
+the batch, so no pull request of the batch fails on size whatever order they merge in, and each
+gives its own size before and after.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -900,6 +911,9 @@ with 211 and `base.css` 3,810 with 30, as 0.9.14 released them.
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 [#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
 [#1355]: https://github.com/jasonsdevspace/design-kit/issues/1355
+[#1359]: https://github.com/jasonsdevspace/design-kit/issues/1359
+[#1378]: https://github.com/jasonsdevspace/design-kit/issues/1378
+[#1381]: https://github.com/jasonsdevspace/design-kit/issues/1381
 
 ## The sheets beside other systems
 
