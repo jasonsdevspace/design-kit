@@ -1410,11 +1410,11 @@ const SHRINK_LIMIT = 10_000;
 const SHRUNK_AT_MOST = 3;
 
 /**
- * How long a profile's runs may take, so a slow run times out red: forty milliseconds a run, five
- * times what a run and its replay against main cost on CI's runner, the shrinking it may ask, and
- * ten seconds to spare.
+ * How long a profile's runs may take, so a slow run times out red: sixty milliseconds a run, twice
+ * what a run and its replay against main cost in the slowest profile on CI's runner, the shrinking
+ * it may ask, and ten seconds to spare.
  */
-const RUNS_TIMEOUT = 10_000 + RUNS * 40 + SHRUNK_AT_MOST * SHRINK_LIMIT;
+const RUNS_TIMEOUT = 10_000 + RUNS * 60 + SHRUNK_AT_MOST * SHRINK_LIMIT;
 
 /**
  * Runs one generated command list under the profile, from the seed given, with the path and
