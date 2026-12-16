@@ -444,8 +444,8 @@ export const keepFocus = (
     );
     // Chromium fires focusout as a focused control is removed, and every engine as one is hidden,
     // made inert or disabled, or as the window loses focus. A microtask later focus is read where
-    // it is, so a move inside a shadow root that reaches no listener outside it is followed too,
-    // and a control removed is left to the observer.
+    // it is, so a move inside a shadow root that reaches no listener outside it is followed where
+    // a watched part in that root hears it, and a control removed is left to the observer.
     part.addEventListener(
         'focusout',
         () => {

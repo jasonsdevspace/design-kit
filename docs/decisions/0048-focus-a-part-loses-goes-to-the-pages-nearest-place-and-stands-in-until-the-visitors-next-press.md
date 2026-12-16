@@ -212,18 +212,19 @@ export const useKeptFocus: <Part extends HTMLElement>(
   root's main content read as it lands.
 - **A control focus left while it stayed on the page counts for nothing.** A microtask after
   `focusout` the record reads where focus is, from the kept control while it is on the page, through
-  every shadow root the kit holds, and follows it, so a control hidden by a class or a style lets
-  the watch go too, and so does a move inside a shadow root that reaches no listener outside it. A
-  window losing focus fires `focusout` but leaves the document's focused element on the control, so
-  the record keeps it and its observer, and a part taken away while the visitor is in another window
-  still lands. An attribute change delivers to the observer before the microtask any `focusout` it
-  causes queues, in all three engines, and the observer reads focus before any style, so a control
-  made hidden, inert or disabled still lands. Where the node a part saw focused is still on the page
-  and focus is elsewhere, it had lost focus before the change and nothing moves, but this is read
-  only while the document has focus and no `focusout` was heard since the record was read. So
-  Chromium's blur of a control as one of the attributes is set on a focused window, which fires
-  `focusout`, is still a loss, and while the window is away the record is trusted, on the owner's
-  call of 2026-12-15.
+  each closed root around it, and follows it, so a control hidden by a class or a style lets the
+  watch go too, and so does a move inside a shadow root that a watched part in it hears but no
+  listener outside it does. A window losing focus fires `focusout` but leaves the document's focused
+  element on the control, so the record keeps it and its observer, and a part taken away while the
+  visitor is in another window still lands. An attribute change delivers to the observer before the
+  microtask any `focusout` it causes queues, in all three engines, and the observer reads focus
+  before any style, so a control made hidden, inert or disabled still lands. Where the node a part
+  saw focused is still on the page and focus is elsewhere, it had lost focus before the change and
+  nothing moves, but this is read only where no `focusout` was heard since the record was read, and
+  only where focus is on another element or the document has focus. So Chromium's blur of a control
+  as one of the attributes is set on a focused window, which fires `focusout`, is still a loss, and
+  while the window is away with focus on the body the record is trusted, on the owner's call of
+  2026-12-15.
 - **Focus is read again as the window comes back.** Wherever a check keeps a control while the
   document lacks focus, after the `focusout` a window blur gives, at an attach or as `moveBefore`
   brings a focused control into a part, the record adds its one listener for the window's next
@@ -339,11 +340,12 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   not ask for.
 - Closed shadow roots are supported where a watched part sits or has sat, on the owner's call of
   2026-12-15. Before 0.9.16 two watches each kept a control across a closed root, the inner one the
-  control and the outer one the root's host, and record 52's one record per document ends that.
-  Focus is read into such a root, one root deep, and the kit keeps reading it there for the life of
-  its host. Focus inside a closed root nested in the part where no watched part sits or has sat
-  reads as its host, which stands for the control, so a removal inside it, or one of the three
-  attributes set inside it, is not seen. An open one is on the control's line, so it is watched.
+  control and the outer one the root's host, and record 52's one record per document ends that. A
+  `focusin` heard on the host reads focus into such a root, one root deep, and the kit keeps reading
+  it there for the life of its host. Focus inside a closed root nested in the part where no watched
+  part sits or has sat reads as its host, which stands for the control, so a removal inside it, or
+  one of the three attributes set inside it, is not seen. An open one is on the control's line, so
+  it is watched.
 - Two cases in such a root are support limits, on the owner's call of 2026-12-15. A watch attached
   outside the root while focus is inside it reads focus as the root's host, so a removal inside the
   root moves nothing until focus moves again, and the page sees focus drop to the body. A focus move
@@ -384,10 +386,11 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   disables or makes inert is taken for one changed with focus, and lands, as such a control removed
   then does. Chromium blurs a control as one of the three attributes is set, firing `focusout` only
   while the window has focus, so with the window away the kit cannot tell a control a script blurred
-  first from a focused one, and it trusts the record then so that a focused control hidden while
-  the visitor is in another window still lands. Firefox and WebKit fire `focusout` for the script's
-  blur, so there nothing moves, which the model test holds, since tests cannot blur a window in
-  those engines.
+  first from a focused one, and it trusts the record while focus is on the body then, so that a
+  focused control hidden while the visitor is in another window still lands. Where a script put
+  focus on another element first, the control is let go and nothing moves. Firefox and WebKit fire
+  `focusout` for the script's blur, so there nothing moves, which the model test holds, since tests
+  cannot blur a window in those engines.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
