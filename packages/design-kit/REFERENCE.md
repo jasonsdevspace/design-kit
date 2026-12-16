@@ -1225,7 +1225,7 @@ pointer.
 
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
 `dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
-the least padding beside them and `--dk-space-1` between them across the row. `pageWindow(current, total)` from `./controls` gives the numbers to
+the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
 write, in order: up to six pages every one, and from seven the first, the last, the current page
 and one either side, with a pair, the first and the last page of the run, for each run of pages
 left out between them, a run of one page included. A list of one page, or none, gives nothing, and
@@ -1243,10 +1243,11 @@ which a screen reader already says, and give two rows on one page, such as one a
 below it, two names. Each number keeps the link and the `aria-label` of a button for the current
 page, so voice control finds it by the number it shows.
 
-The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 99,999
-pages. Past that a row can take four or five lines there. Firefox before 128 reads no alternative
-text in `content`, so there it draws the ellipsis and a screen reader may say it beside the gap's
-words.
+The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
+pages. Past that a row can take four or five lines there, since a number of five digits beside a
+gap and another number is wider than the column in a face as wide as DejaVu Sans. Firefox before
+128 reads no alternative text in `content`, so there it draws the ellipsis and a screen reader may
+say it beside the gap's words.
 
 #### A busy button
 

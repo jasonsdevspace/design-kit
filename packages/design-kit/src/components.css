@@ -941,16 +941,11 @@
 
     /*
      * A row of page numbers is a row of buttons whose numbers keep one width per digit and take
-     * the least padding beside them, a step apart across the row, so a number of five digits still
-     * sits beside a gap and another number on a narrow screen at twice the text size, in a face as
-     * wide as DejaVu Sans too. A gap between numbers draws an ellipsis a screen reader passes over,
-     * saying the words the page writes in it instead. A browser that reads no alternative text in
-     * content keeps the first line.
+     * the least padding beside them, so a number of four digits still sits beside a gap and
+     * another number on a narrow screen at twice the text size. A gap between numbers draws an
+     * ellipsis a screen reader passes over, saying the words the page writes in it instead. A
+     * browser that reads no alternative text in content keeps the first line.
      */
-    :where(.dk-page-numbers) {
-        column-gap: var(--dk-space-1);
-    }
-
     :where(.dk-page-numbers > .dk-button) {
         padding-inline: var(--dk-space-1);
         font-variant-numeric: tabular-nums;

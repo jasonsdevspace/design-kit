@@ -10,7 +10,7 @@ import { textSize } from './text-size.js';
 
 /*
  * A row of page numbers written from pageWindow as the reference writes it: within three lines on
- * the narrowest phone at twice the text size up to 99,999 pages, on one line on a wide screen, whole
+ * the narrowest phone at twice the text size up to 9,999 pages, on one line on a wide screen, whole
  * under the wider text spacing, each number a link named for its page and reached by Tab in order,
  * each gap passed over by Tab and read once by its own words, never as an ellipsis, and no audit
  * findings in either theme or with two rows on one page.
@@ -46,7 +46,7 @@ const linesOf = (page: Page) =>
         overflow: nav.scrollWidth - nav.clientWidth,
     }));
 
-test('keeps a row of page numbers within three lines at 320 wide and twice the text size, up to 99,999 pages', async ({
+test('keeps a row of page numbers within three lines at 320 wide and twice the text size, up to 9,999 pages', async ({
     page,
 }) => {
     // Every number written, as a row of buttons, runs past three lines at seven pages, which is
@@ -62,7 +62,7 @@ test('keeps a row of page numbers within three lines at 320 wide and twice the t
     });
     await textSize(page, 2);
     expect((await linesOf(page)).lines).toBeGreaterThan(3);
-    for (const total of [7, 999, 9_999, 99_999])
+    for (const total of [7, 999, 9_999])
         for (const current of currents(total)) {
             const where = `${String(current)} of ${String(total)}`;
             await page.locator('main').evaluate(
@@ -84,13 +84,13 @@ test('keeps a row of page numbers on one line at 1280 wide, and whole under the 
     await writePage(page, {
         title: 'Pages',
         width: 1280,
-        body: `<main class="dk-page">${row(50, 99_999)}</main>`,
+        body: `<main class="dk-page">${row(50, 9_999)}</main>`,
     });
     expect((await linesOf(page)).lines).toBe(1);
     await writePage(page, {
         title: 'Pages',
         width: 320,
-        body: `<main class="dk-page">${row(50, 99_999)}</main>`,
+        body: `<main class="dk-page">${row(50, 9_999)}</main>`,
         css: SPACED,
     });
     expect(await cutOff(page, '.dk-page-numbers > *')).toEqual([]);

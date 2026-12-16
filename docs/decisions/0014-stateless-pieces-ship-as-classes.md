@@ -49,7 +49,10 @@ reference and the browser tests cannot drift from each other.
   Which numbers it shows is the kit's, `pageWindow(current, total)` from `./controls`, a pure
   function a page calls where it writes its HTML, at build time, in a server render or in the
   browser, so the row needs no script and no component. The words a gap says and the name of the
-  row's `nav` are the page's, in its own language, as a tab's label is.
+  row's `nav` are the page's, in its own language, as a tab's label is. The row holds three lines
+  on a phone at twice the text size up to 9,999 pages. Past that is a support limit, since a number
+  of five digits beside a gap and another number is wider than the column in a face as wide as
+  DejaVu Sans.
 
 ## How it is tested
 
@@ -66,6 +69,6 @@ The paths are in `packages/design-kit`.
 - `src/page-window.test.ts` holds `pageWindow` to a plain reading of its rule at every page of
   every total up to twelve, and to the same five numbers for a total past any loop over every page.
   `e2e/page-numbers.spec.ts` draws the reference's row and rows written from it, within three lines
-  on a phone at twice the text size up to 99,999 pages, with each gap read by its own words.
+  on a phone at twice the text size up to 9,999 pages, with each gap read by its own words.
 - `e2e/roving.spec.tsx` moves along a row of tabs and a grid by the arrow keys, Home and End, as
   one stop for Tab, and finds the chosen tab the page's to set.
