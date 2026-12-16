@@ -105,7 +105,17 @@ jobs:
             - name: Install check
               run: npm run installs
 
+            # The kept-focus model replays each run against the kept.ts of the branch this change
+            # goes into, main on a push, which it reads from git, and the checkout holds this commit
+            # alone.
+            - name: Fetch the base branch for the kept-focus replay
+              env:
+                  BASE: ${{ github.base_ref || 'main' }}
+              run: git fetch --no-tags --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+
             - name: Unit tests
+              env:
+                  KEPT_MODEL_MAIN: origin/${{ github.base_ref || 'main' }}
               run: npm run test:run
 
             # The package compiles to what it ships, and the site builds from the version it pins.
