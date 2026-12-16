@@ -182,6 +182,19 @@ visitor. While hidden it takes no width, as `dk-visually-hidden` does, so it scr
 screen reader reads it in its place. Safari 17 does not let the keyboard reach it while it is
 hidden, and Safari 18 and later do.
 
+`dk-hidden-in-print` leaves a piece off paper, such as a Print button or an invitation that means
+nothing printed, and does nothing on screen. On paper the room a content page keeps under its last
+section and the room it, an explainer or a footer page ends on pass over it, as they pass over a
+piece out of sight on screen, so the page prints with the room it has without that piece. The class
+hides by `display: none !important`, so a display the page gives the piece, in its own rules or a
+style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
+an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
+after those takes the flow's step rather than the shorter one. Write it after the first piece of
+its container, or inside an element of its own. The kit already leaves off paper the theme switch,
+the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so none of
+those needs the class. A page that keeps its own print rule, such as Tailwind's `print:hidden`,
+spaces as it did, with the end room on the hidden piece.
+
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
 

@@ -1306,6 +1306,12 @@ const HERO_WORDS_HIDDEN = HERO_HIDDEN.replace(
 );
 
 /**
+ * The list on paper, for the section step and a page's end alone, with a piece the page marks
+ * hidden in print added, since it is in sight on screen and gone on paper.
+ */
+const PRINT_HIDDEN = `${HIDDEN}, .dk-hidden-in-print`;
+
+/**
  * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
  * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
  * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
@@ -1361,6 +1367,7 @@ const neighborsOf = (selector: string): string[] => {
         place
             .replaceAll(HERO_HIDDEN, 'HERO_HIDDEN')
             .replaceAll(HERO_WORDS_HIDDEN, 'HERO_WORDS_HIDDEN')
+            .replaceAll(PRINT_HIDDEN, 'PRINT_HIDDEN')
             .replaceAll(HIDDEN, 'HIDDEN')
             .trim()
     );
@@ -1420,6 +1427,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':nth-last-child(1 of :not(HIDDEN))': PASSES,
     // An explainer that ends a page's main.
     '.dk-explainer:nth-last-child(1 of :not(HIDDEN))': PASSES,
+    // The same explainer and a page's last piece on paper, a band keeping its own room there.
+    '.dk-explainer:nth-last-child(1 of :not(PRINT_HIDDEN))': PASSES,
+    ':nth-last-child(1 of :not(PRINT_HIDDEN)):not(.dk-band)': PASSES,
     // A dock's main action that holds its words in a label.
     ':nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)': PASSES,
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
@@ -1465,6 +1475,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // The room a content page's section keeps under it while any piece in sight follows, which
     // folds into the next piece's own step, so the nearest piece in sight takes it.
     ':has(~ :not(HIDDEN):not(script, style, template, link)': ANYTHING,
+    // The same room on paper, which a section keeps only while a piece that prints follows it.
+    ':has(~ :not(PRINT_HIDDEN):not(script, style, template, link)': ANYTHING,
     // A link back after a page's list, in a section or in the page, which the test below holds to
     // the link back alone.
     '.dk-contents ~ *': ANYTHING,
@@ -1523,7 +1535,8 @@ const hiddenListsOf = (selector: string): string[] => {
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
  * each list of pieces out of sight spelled other than HIDDEN, DRAWN_APART where a step lands on no
- * piece the browser draws apart, or HERO_HIDDEN or HERO_WORDS_HIDDEN in a hero's rule.
+ * piece the browser draws apart, PRINT_HIDDEN on paper, or HERO_HIDDEN or HERO_WORDS_HIDDEN in a
+ * hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1538,6 +1551,7 @@ const neighborProblems = (css: string): string[] => {
                     (list) =>
                         list !== HIDDEN &&
                         list !== DRAWN_APART &&
+                        list !== PRINT_HIDDEN &&
                         !(
                             [HERO_HIDDEN, HERO_WORDS_HIDDEN].includes(list) &&
                             selector.includes('.dk-band-hero')
@@ -1618,6 +1632,46 @@ describe('neighbors', () => {
             'not listed: :not([hidden], .dk-visually-hidden) ~ *',
             'spelled otherwise: [hidden], .dk-visually-hidden',
         ]);
+    });
+
+    it("copies the section step and a page's end onto paper with dk-hidden-in-print in the list, and hides the class on paper alone", () => {
+        const rules = sheets.flatMap((name) => rulesOf(read(name)));
+        // Spaced and quoted as rulesOf reads a selector, so a list compares whole.
+        const flat = (selector: string) =>
+            selector
+                .replace(/"[^"]*"|'[^']*'/g, "''")
+                .replace(/\s+/g, ' ')
+                .replace(/\( /g, '(')
+                .replace(/ \)/g, ')');
+        const onPaper = rules.filter(({ selector }) => flat(selector).includes(flat(PRINT_HIDDEN)));
+        expect(onPaper.map(({ within }) => within.at(-1))).toEqual([
+            '@media print',
+            '@media print',
+            '@media print',
+        ]);
+        const onScreen = new Set(
+            rules
+                .filter(({ within }) => !within.some((at) => at.startsWith('@media')))
+                .map(({ selector }) => flat(selector))
+        );
+        // Each copy is its screen rule with the list on paper, the section step turned to the
+        // section with no piece after it that prints, and a band left to its own room.
+        const screenOf = (selector: string) => {
+            const listed = flat(selector).replaceAll(flat(PRINT_HIDDEN), flat(HIDDEN));
+            return listed.includes(':not(:has(')
+                ? listed.replace(':not(:has(', ':has(').slice(0, -1)
+                : listed.replace(/\):not\(\.dk-band\)\)$/, '))');
+        };
+        for (const { selector } of onPaper)
+            expect(onScreen.has(screenOf(selector)), selector).toBe(true);
+        const hiding = rules.filter(
+            ({ selector }) =>
+                selector.includes('.dk-hidden-in-print') &&
+                !flat(selector).includes(flat(PRINT_HIDDEN))
+        );
+        expect(
+            hiding.map(({ selector, body, within }) => [selector, body.trim(), within.at(-1)])
+        ).toEqual([[':where(.dk-hidden-in-print)', 'display: none !important;', '@media print']]);
     });
 
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
