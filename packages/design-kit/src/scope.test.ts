@@ -1446,7 +1446,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-explainer:nth-last-child(1 of :not(HIDDEN))': PASSES,
     // The same explainer and a page's last piece on paper, a band keeping its own room there.
     '.dk-explainer:nth-last-child(1 of :not(PRINT_HIDDEN))': PASSES,
-    ':nth-last-child(1 of :not(PRINT_HIDDEN)):not(.dk-band)': PASSES,
+    ':nth-last-child(1 of :not(PRINT_HIDDEN)):not(.dk-page > .dk-band)': PASSES,
     // A dock's main action that holds its words in a label.
     ':nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)': PASSES,
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
@@ -1672,12 +1672,13 @@ describe('neighbors', () => {
                 .map(({ selector }) => flat(selector))
         );
         // Each copy is its screen rule with the list on paper, the section step turned to the
-        // section with no piece after it that prints, and a band left to its own room.
+        // section with no piece after it that prints, and a band in a content page left to its own
+        // room.
         const screenOf = (selector: string) => {
             const listed = flat(selector).replaceAll(flat(PRINT_HIDDEN), flat(HIDDEN));
             return listed.includes(':not(:has(')
                 ? listed.replace(':not(:has(', ':has(').slice(0, -1)
-                : listed.replace(/\):not\(\.dk-band\)\)$/, '))');
+                : listed.replace(/\):not\(\.dk-page > \.dk-band\)\)$/, '))');
         };
         for (const { selector } of onPaper)
             expect(onScreen.has(screenOf(selector)), selector).toBe(true);
