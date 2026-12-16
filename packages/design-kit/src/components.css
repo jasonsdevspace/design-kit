@@ -7056,6 +7056,119 @@
         :where(.dk-only-dark) {
             display: none !important;
         }
+
+        /*
+         * A piece the page marks hidden in print is gone on paper, important so a display the page
+         * gives the piece does not bring it back, and the section step and a content page's end
+         * pass over it there as they pass over a piece out of sight, so the last section that
+         * prints keeps the page's end room and no step stands under it for nothing. A band in a
+         * content page ends on its own room, as on screen, so the end rules leave it out.
+         */
+        :where(.dk-hidden-in-print) {
+            display: none !important;
+        }
+
+        :where(
+            :is(.dk-page, .dk-band)
+                > :is(section:not(.dk-band), .dk-sections):not(
+                    :has(
+                        ~ :not(
+                                .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                :root[data-theme='dark'] .dk-only-light,
+                                :root[data-theme='light'] .dk-only-dark,
+                                dialog:not(.dk-picture[inert] *),
+                                [popover],
+                                .dk-hidden-in-print
+                            ):not(script, style, template, link)
+                    )
+                )
+        ) {
+            margin-block-end: 0;
+        }
+
+        :where(
+            :is(
+                    .dk-page,
+                    main.dk-explainer,
+                    main
+                        > .dk-explainer:nth-last-child(
+                            1
+                                of
+                                :not(
+                                    .dk-visually-hidden,
+                                    .dk-hidden-until-focus:not(:focus-within),
+                                    [hidden]:not([hidden='until-found' i]),
+                                    .dk-callout[data-empty],
+                                    :root[data-theme='dark'] .dk-only-light,
+                                    :root[data-theme='light'] .dk-only-dark,
+                                    dialog:not(.dk-picture[inert] *),
+                                    [popover],
+                                    .dk-hidden-in-print
+                                )
+                        )
+                ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
+                > :nth-last-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog:not(.dk-picture[inert] *),
+                            [popover],
+                            .dk-hidden-in-print
+                        )
+                ):not(.dk-page > .dk-band)
+        ) {
+            margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
+        }
+
+        :where(
+            .dk-footer-page
+                :is(
+                    .dk-page,
+                    main.dk-explainer,
+                    main
+                        > .dk-explainer:nth-last-child(
+                            1
+                                of
+                                :not(
+                                    .dk-visually-hidden,
+                                    .dk-hidden-until-focus:not(:focus-within),
+                                    [hidden]:not([hidden='until-found' i]),
+                                    .dk-callout[data-empty],
+                                    :root[data-theme='dark'] .dk-only-light,
+                                    :root[data-theme='light'] .dk-only-dark,
+                                    dialog:not(.dk-picture[inert] *),
+                                    [popover],
+                                    .dk-hidden-in-print
+                                )
+                        )
+                ):not(.dk-picture, .dk-picture *)
+                > :nth-last-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog:not(.dk-picture[inert] *),
+                            [popover],
+                            .dk-hidden-in-print
+                        )
+                ):not(.dk-page > .dk-band)
+        ) {
+            margin-block-end: var(--dk-band-room, var(--dk-space-7));
+        }
     }
 
     /*

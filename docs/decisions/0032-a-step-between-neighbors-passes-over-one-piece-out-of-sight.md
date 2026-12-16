@@ -3,7 +3,8 @@
 **Status:** accepted, amended in 0.9.11 for a picture shown in one theme alone, which is out of
 sight in the other, and in 0.9.12 for a waiting control an inert picture draws, which the flow still
 counts out of sight, and a dialog drawn there, which it counts in sight, and in 0.9.16 for a
-popover, which the browser draws out of the flow as it does a dialog
+popover, which the browser draws out of the flow as it does a dialog, and for a list on paper that
+adds a piece the page marks hidden in print
 
 ## Context
 
@@ -80,6 +81,15 @@ since the kit has no picture that draws a popover in place. A first or last piec
 last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's
 script finds the pinned cell by the same list, from the module that holds its one spelling.
 
+On paper the section step and a page's end read a second list, the eight and `dk-hidden-in-print`,
+which a page sets to leave a piece off paper. The class is in sight on screen, so it cannot join the
+list every rule reads. The print block writes the two rules again with the paper list: a section
+with no piece after it that prints keeps no step under it, and the last piece that prints on a
+content page, an explainer that is `main` or last in it, and a footer page takes the end room, a
+band in a content page keeping its own as on screen. The other rules that read the list do not take
+the paper list, since a copy of each for a piece rarely hidden on paper would cost about as many
+copies of the list again.
+
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
 eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
 over it. That moves those pieces on a page that writes one outside a container that spaces what it
@@ -97,6 +107,12 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - A page that hides a heading, a title, a code block's head or a row adds no step and moves none.
 - A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
   modal opens in the middle of the screen wherever it is written.
+- On paper the last section that prints keeps the page's end room, and no step stands under it for
+  a piece marked `dk-hidden-in-print`. The steps that differ under a title, a heading, an eyebrow
+  or a field's intro still count the marked piece on paper, so the piece after one written right
+  after those takes the flow's step there. The reference writes this as a support limit, which the
+  marked piece written after the first piece of its container, or inside an element of its own,
+  avoids.
 - A popover, open or closed, adds no step and takes none, nor a content page's or a band's end room,
   so the page does not move as one opens, and an open one stands in the middle of the screen or
   where its anchor places it. A popover beside another piece out of sight is two in a row, as a pair
@@ -156,7 +172,12 @@ The paths are in `packages/design-kit`.
   to one spelling, fails a step added without its guard, and fails a step that could land on a
   dialog or a popover.
 - `e2e/bands.spec.ts` ends a content page and a band on the room they have with nothing after the
-  last section, with a popover after it closed and open.
+  last section, with a popover after it closed and open. It prints a content page, a band in one, an
+  explainer, one ending in a band, and a footer page with a piece marked `dk-hidden-in-print` at the
+  end or between two sections, each with the room it prints with the piece left out, and the piece
+  in sight on screen.
+- `src/scope.test.ts` holds the print copies to their screen rules with the paper list in place of
+  the list, and the class to `display: none !important` on paper alone.
 
 ## Sources
 

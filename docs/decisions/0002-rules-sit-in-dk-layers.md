@@ -5,7 +5,8 @@
 dialog's `::backdrop`, and in 0.8.7 to let a value the kit works out for itself start with `--_dk-`,
 as record 16 has it, and in 0.9.0 to let a component reach a progress bar's track and fill,
 `::-webkit-progress-bar`, `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine
-names apart, and in 0.9.4 to let a busy button draw the dots that show it at work in its `::after`
+names apart, and in 0.9.4 to let a busy button draw the dots that show it at work in its `::after`,
+and in 0.9.16 to name the two classes hidden on paper with `!important`
 
 ## Context
 
@@ -81,6 +82,13 @@ nothing against a page's own rule outside a layer.
   with a class that starts with `dk-`, and `hidden="until-found"` is left to the browser. As with
   the cut to motion, an important rule in a `style` attribute or in a layer the page orders before
   `dk` still wins.
+- On paper two classes hide their piece with `!important`, `dk-only-dark`, since paper is light,
+  and `dk-hidden-in-print`, which a page sets to leave a piece off paper. Each has one job, to hide,
+  and a page often gives the same piece a display of its own for its layout, such as a grid or a
+  flex, which as a normal declaration outside a layer would win over the kit's and bring the piece
+  back on paper. An important declaration in a layer wins over a page's normal one and over its
+  important one outside a layer, so the piece stays off paper. `dk-hidden-in-print` does nothing
+  on screen.
 - The focus rules follow their `:where()` with `:focus-visible` or `:focus`, so they carry a
   pseudo-class's weight, as the scope test allows. They still lose to a page's rule outside a
   layer.
@@ -129,3 +137,5 @@ The paths are in `packages/design-kit`.
   toast's buttons, a tab's item and a tab bar's link marked `hidden`, under the page's own display
   rules outside a layer, and leaves one marked `hidden="until-found"` drawn, and a page's own class
   that only holds `dk-` to the page.
+- `e2e/bands.spec.ts` prints a piece marked `dk-hidden-in-print` that a page's own rule outside a
+  layer sets to `display: grid`, and finds it gone on paper and shown on screen.
