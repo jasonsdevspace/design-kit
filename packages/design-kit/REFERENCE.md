@@ -6408,7 +6408,7 @@ block with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 ## App pieces
 
-The pieces of a screen that works like a phone app, each live on [the app pieces
+App pieces build a page that works like a phone app, and each is shown live on [the app pieces
 page](https://design-kit.dev/app-pieces/). That page also shows [a raised panel](#a-raised-panel)
 and [a pinned first column](#a-pinned-first-column), which the reference keeps with Panels and
 Tables.
