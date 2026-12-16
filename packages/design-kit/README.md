@@ -28,8 +28,9 @@ npm install --save-exact @jasonsdevspace/design-kit
 
 **Contents:** [What it is built for](#what-it-is-built-for) · [Setup](#setup) ·
 [A first example](#a-first-example) · [The theme script](#the-theme-script) ·
-[What is in it](#what-is-in-it) · [What it exports](#what-it-exports) ·
-[Foundations](#foundations) · [The theme and a strict policy](#the-theme-and-a-strict-policy) ·
+[What is in it](#what-is-in-it) · [Foundations](#foundations) ·
+[What it exports](#what-it-exports) ·
+[The theme and a strict policy](#the-theme-and-a-strict-policy) ·
 [Browser support](#browser-support) · [Going further](#going-further) ·
 [Versions and license](#versions-and-license)
 
@@ -49,10 +50,6 @@ npm install --save-exact @jasonsdevspace/design-kit
 on the site says more about the security policy and the contrast.
 
 ## Setup
-
-```sh
-npm install --save-exact @jasonsdevspace/design-kit
-```
 
 Every entry loads on Node 22.12 or later. Vite 8 or later and React `^19.3.0` are optional peers,
 needed only for the `vite` entry and the `react` entry.
@@ -205,6 +202,19 @@ The portfolio strip links to the author's portfolio, and the strip and the demo 
 for its demos. Everything else works on any page, and your own styles win over the kit's without
 extra specificity.
 
+## Foundations
+
+- **Color.** Backgrounds, text, an accent, a highlight, and success, warning and danger, each with
+  its light and dark value in one `light-dark()`.
+- **Type.** The system's sans and mono, from a 0.85rem caption to a 1.75rem display heading, a
+  2.25rem hero title on a wide screen, a 3.5rem numeral, and weights of 400, 500 and 600.
+- **Space.** Eight steps from 0.25rem to 4rem.
+- **Radius.** Small, the default, large and a pill.
+- **Motion.** 150ms for a change of state and 250ms for a surface arriving, both cut under reduced
+  motion, and a 400ms delay, `--dk-wait`, before a wait shows.
+
+[Tokens and theme](https://design-kit.dev/tokens/) shows every value in both themes.
+
 ## What it exports
 
 | Entry                  | What it gives a page                                                                              |
@@ -223,19 +233,6 @@ Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
 exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
-
-## Foundations
-
-- **Color.** Backgrounds, text, an accent, a highlight, and success, warning and danger, each with
-  its light and dark value in one `light-dark()`.
-- **Type.** The system's sans and mono, from a 0.85rem caption to a 1.75rem display heading, a
-  2.25rem hero title on a wide screen, a 3.5rem numeral, and weights of 400, 500 and 600.
-- **Space.** Eight steps from 0.25rem to 4rem.
-- **Radius.** Small, the default, large and a pill.
-- **Motion.** 150ms for a change of state and 250ms for a surface arriving, both cut under reduced
-  motion, and a 400ms delay, `--dk-wait`, before a wait shows.
-
-[Tokens and theme](https://design-kit.dev/tokens/) shows every value in both themes.
 
 ## The theme and a strict policy
 
