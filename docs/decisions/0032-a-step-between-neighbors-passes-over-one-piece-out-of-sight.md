@@ -71,9 +71,9 @@ while it has no focus, the form the kit hides it by, so once focused it takes it
 step. A piece hidden until found is in sight, since the browser draws it as a box, as the kit's own
 rule for hidden leaves it. No step lands on a dialog or a popover, since a margin there would
 replace the `auto` the browser centers a modal or a popover by, or move a popover off the place its
-anchor gives it. A popover in a container that spaces what it holds is held to the screen's height,
-so one taller than the screen starts at its top and scrolls inside, where the browser's centering
-would start it above the top once the margins are gone. A popover takes no room in the page open or
+anchor gives it. A popover anywhere inside a container that spaces what it holds is held to the
+screen's height, so one taller than the screen starts at its top and scrolls inside, where the
+browser's centering would start it above the top. A popover takes no room in the page open or
 closed, so its entry is the bare attribute, whatever its value, with no exception for a picture,
 since the kit has no picture that draws a popover in place. A first or last piece is the first or
 last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's
@@ -140,8 +140,9 @@ The paths are in `packages/design-kit`.
   outside a container. It steps a piece hidden until found as one in sight in every rule, and
   opens a modal written after each piece a step is taken from, and after one piece out of sight
   that follows it, in the middle of the screen, and a popover written in the same places, an
-  anchored one touching its button and one taller than a phone's screen at twice the text size
-  starting at the screen's top and scrolling inside. A closed popover beside a dialog or a hidden
+  anchored one touching its button and one taller than a phone's screen at twice the text size,
+  written in the page or inside an element of its own in a section, starting at the screen's top
+  and scrolling inside. A closed popover beside a dialog or a hidden
   piece under a title is two in a row, and the piece after them takes the flow's step. A picture
   for one theme is drawn out of sight by the other theme on the root.
 - `e2e/hidden.spec.ts` writes a pair of pictures first in a band, in each theme, with no step above

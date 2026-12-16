@@ -907,31 +907,38 @@ test('opens a popover anchored to its button in a content page against the butto
     expect(Math.round(list.y - (button.y + button.height))).toBe(0);
 });
 
-test('opens a popover taller than a 320px phone at twice the text size from the top of the screen, scrolling inside it', async ({
-    page,
-}) => {
-    const words = Array.from({ length: 40 }, (_, index) => `<p>Round ${String(index + 1)}</p>`);
-    await writePage(page, {
-        title: 'Tall',
-        width: 320,
-        height: 640,
-        body: `<main class="dk-page"><h1>Players</h1><div id="tall" popover>${words.join('')}</div></main>`,
+for (const [where, write] of [
+    ['in a content page', (popover: string) => popover],
+    [
+        "inside an element of the page's own in a section",
+        (popover: string) => `<section><h2>Rounds</h2><div>${popover}</div></section>`,
+    ],
+] as const)
+    test(`opens a popover taller than a 320px phone at twice the text size from the top of the screen, scrolling inside it, ${where}`, async ({
+        page,
+    }) => {
+        const words = Array.from({ length: 40 }, (_, index) => `<p>Round ${String(index + 1)}</p>`);
+        await writePage(page, {
+            title: 'Tall',
+            width: 320,
+            height: 640,
+            body: `<main class="dk-page"><h1>Players</h1>${write(`<div id="tall" popover>${words.join('')}</div>`)}</main>`,
+        });
+        await textSize(page, 2);
+        const drawn = await page.locator('#tall').evaluate((element) => {
+            if (!(element instanceof HTMLElement)) throw new Error('expected a popover');
+            element.showPopover();
+            const { top, bottom } = element.getBoundingClientRect();
+            const before = element.scrollTop;
+            element.scrollTop = element.scrollHeight;
+            return {
+                top: Math.round(top),
+                bottom: Math.round(bottom),
+                screen: window.innerHeight,
+                scrolled: element.scrollTop > before,
+            };
+        });
+        expect(drawn.top).toBeGreaterThanOrEqual(0);
+        expect(drawn.bottom).toBeLessThanOrEqual(drawn.screen);
+        expect(drawn.scrolled).toBe(true);
     });
-    await textSize(page, 2);
-    const drawn = await page.locator('#tall').evaluate((element) => {
-        if (!(element instanceof HTMLElement)) throw new Error('expected a popover');
-        element.showPopover();
-        const { top, bottom } = element.getBoundingClientRect();
-        const before = element.scrollTop;
-        element.scrollTop = element.scrollHeight;
-        return {
-            top: Math.round(top),
-            bottom: Math.round(bottom),
-            screen: window.innerHeight,
-            scrolled: element.scrollTop > before,
-        };
-    });
-    expect(drawn.top).toBeGreaterThanOrEqual(0);
-    expect(drawn.bottom).toBeLessThanOrEqual(drawn.screen);
-    expect(drawn.scrolled).toBe(true);
-});
