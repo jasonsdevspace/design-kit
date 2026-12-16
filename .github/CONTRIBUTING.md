@@ -121,8 +121,10 @@ release reaches npm". Around it, in this order, a maintainer:
 8. for a prerelease, walks the [steps to check by
    hand](../docs/hand-checks/README.md#steps-to-check-by-hand) of each piece it changes on the site,
    on both phones, so a bug found is fixed before the stable version ships
-9. runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
-   snapshot of the records is wanted
+9. records `npm run bench:package` on main at the `design-kit-vVERSION` tag, and
+   `npm run bench:pages` on main once the pin moves, so each record names a commit main keeps, and
+   lands the records in a follow-up pull request, since the squash takes a release pull request's
+   own commits off main
 10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
     touched against the code
 11. sets the date the [accessibility statement](../docs/ACCESSIBILITY.md) was last checked, and
