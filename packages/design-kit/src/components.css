@@ -2061,7 +2061,9 @@
      * A popover in what holds a column of pieces is drawn out of the flow, as a dialog is, and
      * takes no margin of the flow's, so the browser centers it or places it by its anchor. One
      * taller than the screen, at any depth inside, is held to it and scrolls inside, so its start is
-     * never above the top.
+     * never above the top. The hold is the screen's own height, not a percentage, which an anchored
+     * popover would read against the cell its area gives it, clamped there rather than taking the
+     * place a fallback offers.
      */
     :where(
         :is(
@@ -2076,7 +2078,7 @@
             )
             [popover]
     ) {
-        max-block-size: 100%;
+        max-block-size: 100dvh;
     }
 
     /*

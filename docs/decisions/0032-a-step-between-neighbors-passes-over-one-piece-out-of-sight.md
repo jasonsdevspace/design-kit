@@ -61,19 +61,20 @@ Every step between neighbors is taken from a piece in sight. Each rule that diff
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
 the pieces out of sight names all eight, `.dk-visually-hidden,
 .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
-.dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light,
-:root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]`, in that
-order. A picture for one theme is out of
-sight in the other, and its entry names the theme on the root, since a list cannot read the
-system's scheme from a media query. The kit's theme script always sets a theme on the root, so the
-hidden picture is the one listed. A link hidden until focused is out of sight only
-while it has no focus, the form the kit hides it by, so once focused it takes its own line and its
-step. A piece hidden until found is in sight, since the browser draws it as a box, as the kit's own
-rule for hidden leaves it. No step lands on a dialog or a popover, since a margin there would
-replace the `auto` the browser centers a modal or a popover by, or move a popover off the place its
-anchor gives it. A popover anywhere inside a container that spaces what it holds is held to the
-screen's height, so one taller than the screen starts at its top and scrolls inside, where the
-browser's centering would start it above the top. A popover takes no room in the page open or
+.dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light']
+.dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]`, in that order. A picture for one theme
+is out of sight in the other, and its entry names the theme on the root, since a list cannot read
+the system's scheme from a media query. The kit's theme script always sets a theme on the root, so
+the hidden picture is the one listed. A link hidden until focused is out of sight only while it has
+no focus, the form the kit hides it by, so once focused it takes its own line and its step. A piece
+hidden until found is in sight, since the browser draws it as a box, as the kit's own rule for
+hidden leaves it. No step lands on a dialog or a popover, since a margin there would replace the
+`auto` the browser centers a modal or a popover by, or move a popover off the place its anchor gives
+it. A popover anywhere inside a container that spaces what it holds is held to the screen's height,
+so one taller than the screen starts at its top and scrolls inside, where the browser's centering
+would start it above the top. The hold is `100dvh`, not `100%`, which an anchored popover reads
+against the cell its area gives it, so one near the screen's edge would be clamped there rather than
+take the place a fallback such as `flip-block` offers. A popover takes no room in the page open or
 closed, so its entry is the bare attribute, whatever its value, with no exception for a picture,
 since the kit has no picture that draws a popover in place. A first or last piece is the first or
 last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's
@@ -140,7 +141,8 @@ The paths are in `packages/design-kit`.
   outside a container. It steps a piece hidden until found as one in sight in every rule, and
   opens a modal written after each piece a step is taken from, and after one piece out of sight
   that follows it, in the middle of the screen, and a popover written in the same places, an
-  anchored one touching its button and one taller than a phone's screen at twice the text size,
+  anchored one touching its button, one anchored near the screen's bottom flipping above its button
+  whole, and one taller than a phone's screen at twice the text size,
   written in the page or inside an element of its own in a section, starting at the screen's top
   and scrolling inside. A closed popover beside a dialog or a hidden
   piece under a title is two in a row, and the piece after them takes the flow's step. A picture
