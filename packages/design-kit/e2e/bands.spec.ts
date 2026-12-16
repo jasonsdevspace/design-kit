@@ -857,7 +857,7 @@ test("leaves a piece hidden in print off paper whatever display the page's own r
     await expect(page.locator('#marked')).toBeVisible();
 });
 
-test('keeps focus on a Print button hidden in print once the page is back from paper', async ({
+test('keeps focus on a Print button hidden in print as it is pressed, and leaves it off paper', async ({
     page,
 }) => {
     const [first] = PRINTED;
@@ -868,17 +868,23 @@ test('keeps focus on a Print button hidden in print once the page is back from p
         '<p class="dk-hidden-in-print"><button type="button" class="dk-button" id="print" onclick="window.print()">Print this page</button></p>',
         { media: 'screen' }
     );
-    // The browser's own print dialog is stubbed, so the press finishes at once.
+    // The browser's own print dialog is stubbed and counted, so the press finishes at once.
     await page.evaluate(() => {
-        window.print = () => undefined;
+        Object.assign(window, { printed: 0 });
+        window.print = () => {
+            Object.assign(window, { printed: 1 });
+        };
     });
     const button = page.locator('#print');
     await button.focus();
     await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+    await expect(button).toBeFocused();
+    // Printing lays out a copy of the page and leaves the screen's alone, while emulating print
+    // lays out the screen itself as paper, where a browser takes focus off a button it no longer
+    // draws, so focus is read on screen and the button's absence under emulation.
     await page.emulateMedia({ media: 'print' });
     await expect(button).toBeHidden();
-    await page.emulateMedia({ media: 'screen' });
-    await expect(button).toBeFocused();
 });
 
 test("reaches a row and a switch past a band's column by their ring, as on a content page", async ({
