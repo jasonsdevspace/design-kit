@@ -100,10 +100,10 @@ Option D, in `src/kept.ts`.
   from that part outward, with the homes of each root whose part sees its own node lost. The chain
   is read again from the innermost part where it is still on the page, and the part that lost focus
   is found in it by its watch, so a watch stopped since the record was read sends nothing, and where
-  that was the part that lost focus, nothing moves. Homes are named by the running parts alone, so
-  where a stopped watch saw the same lost node as a running one outside it, the running one names
-  its root's homes. A removed control cannot be asked where focus was, so with focus on the body the
-  record is trusted, which is why every other check keeps it current.
+  that was the part that lost focus, nothing moves. A stopped watch names no homes and is passed
+  over when each lost node is compared with the one inside it, so it keeps no running part outside
+  it from naming its root's homes. A removed control cannot be asked where focus was, so with focus
+  on the body the record is trusted, which is why every other check keeps it current.
 - **Each `focusin` is read once,** by the first watch to hear it, which is the innermost. The event
   is kept in a `WeakSet`, which holds no subtree the page removes, and the outer listeners on the
   same event return.
