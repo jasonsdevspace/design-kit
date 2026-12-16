@@ -1,8 +1,9 @@
 name: Kept focus model
 
-# The model test of kept focus on random seeds, once a day and by hand. The unit tests run it on
-# one fixed seed in CI, which blocks, and this run looks for cases that seed never reaches. It
-# blocks nothing, since no pull request runs it and nothing waits on it.
+# The model test of kept focus on random seeds, once a day and by hand, each run replayed against
+# main's kept.ts. The unit tests run it on one fixed seed in CI, which blocks, and this run looks
+# for cases that seed never reaches. It blocks nothing, since no pull request runs it and nothing
+# waits on it. Run by hand on a branch, it replays that branch's kit against main.
 on:
     schedule:
         - cron: '17 6 * * *'
@@ -26,10 +27,11 @@ jobs:
     model:
         name: Kept focus model on a random seed
         runs-on: ubuntu-26.04
-        # A run costs about four milliseconds on this runner, so 2000 runs take about eight seconds
-        # a profile. Each profile's own limit at 2000 runs is eighty seconds, shrinking included,
-        # so the four come to under six minutes, which leaves room for the setup within ten.
-        timeout-minutes: 10
+        # A run and its replay against main cost about eight milliseconds on this runner, so 2000
+        # runs take about sixteen seconds a profile. Each profile's own limit at 2000 runs is two
+        # minutes, shrinking included, so the four come to eight, which leaves room for the setup
+        # within fifteen.
+        timeout-minutes: 15
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,6 +40,10 @@ jobs:
 
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
+
+            # The checkout holds one commit, and the replay reads main's kept.ts from git.
+            - name: Fetch main for the replay
+              run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 
             - name: Model test on a random seed
               env:

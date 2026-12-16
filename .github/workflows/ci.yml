@@ -105,6 +105,11 @@ jobs:
             - name: Install check
               run: npm run installs
 
+            # The kept-focus model replays each run against main's kept.ts, which it reads from git,
+            # and the checkout holds this commit alone.
+            - name: Fetch main for the kept-focus replay
+              run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+
             - name: Unit tests
               run: npm run test:run
 
