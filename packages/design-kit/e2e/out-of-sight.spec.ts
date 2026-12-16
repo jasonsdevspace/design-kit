@@ -907,6 +907,30 @@ test('opens a popover anchored to its button in a content page against the butto
     expect(Math.round(list.y - (button.y + button.height))).toBe(0);
 });
 
+test('flips a popover anchored to a button near the bottom of the screen above it, whole', async ({
+    page,
+}) => {
+    const items = Array.from({ length: 8 }, (_, index) => `<p>Player ${String(index + 1)}</p>`);
+    await writePage(page, {
+        title: 'Anchored',
+        width: 1280,
+        height: 800,
+        body: `<main class="dk-page"><h1>Players</h1><p style="position: fixed; inset-block-end: 4px"><button type="button" class="dk-button" id="opener" popovertarget="list" style="anchor-name: --opener">Players</button></p><div id="list" popover style="position-anchor: --opener; position-area: block-end span-inline-end; position-try-fallbacks: flip-block">${items.join('')}</div></main>`,
+    });
+    await page.locator('#opener').click();
+    await expect(page.locator('#list')).toBeVisible();
+    const button = await box(page.locator('#opener'));
+    const list = await page.locator('#list').evaluate((element) => ({
+        bottom: Math.round(element.getBoundingClientRect().bottom),
+        height: element.clientHeight,
+        content: element.scrollHeight,
+    }));
+    // Too tall for the room below, it takes the room above, ending on the button with all of
+    // its items in sight, rather than squeezed into the room below.
+    expect(list.bottom).toBe(Math.round(button.y));
+    expect(list.height).toBe(list.content);
+});
+
 for (const [where, write] of [
     ['in a content page', (popover: string) => popover],
     [

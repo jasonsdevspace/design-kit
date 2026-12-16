@@ -5035,16 +5035,17 @@ browser that reads the value draws it as a box. Firefox before 139 and Safari be
 paragraph marked so while the kit still counts it, as the accessibility notes say. A dialog or a
 popover takes no step either, so a modal opens in the middle of the screen wherever it is written,
 and a popover stands in the middle of the screen or where its anchor places it. A popover taller
-than the screen is held to it and scrolls inside, so it starts at the screen's top. A popover a page
-draws in place with a rule of its own still counts as out of sight, so it takes no step and the
-piece after it stands as if it were not there. Write such a popover inside an element of its own. A
-title or a heading out of sight gives what
-follows it none of its own step. A step between two pieces passes over one piece out of sight
-between them. After two in a row a piece takes the step it would take after any other piece, since a
-rule names each piece it passes over and cannot pass over any number of them. The spacing is set
-between the pieces, never on a paragraph's own margin, so a reader's own sheet that adds room under
-a paragraph adds the room it asks for. A group with a heading needs no `section` of its own, since a
-named section is a landmark, and one for every round fills a screen reader's list of landmarks.
+than the screen is held to it and scrolls inside, so it starts at the screen's top, while one
+anchored near the screen's edge still takes the place a fallback such as `flip-block` offers. A
+popover a page draws in place with a rule of its own still counts as out of sight, so it takes no
+step and the piece after it stands as if it were not there. Write such a popover inside an element
+of its own. A title or a heading out of sight gives what follows it none of its own step. A step
+between two pieces passes over one piece out of sight between them. After two in a row a piece takes
+the step it would take after any other piece, since a rule names each piece it passes over and
+cannot pass over any number of them. The spacing is set between the pieces, never on a paragraph's
+own margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for. A
+group with a heading needs no `section` of its own, since a named section is a landmark, and one for
+every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
