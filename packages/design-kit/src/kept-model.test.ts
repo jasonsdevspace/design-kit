@@ -490,16 +490,10 @@ const leftInRoot = (real: Real) => {
 /**
  * Pushes an unheard loss: where nothing is focused after the change, a move the kit may make for
  * it. Where a script's focus elsewhere went unheard, the kit sees the control had lost focus before
- * the change, so nothing moves and it keeps where focus truly is.
+ * the change, so nothing moves.
  */
 const unheardLoss = (real: Real, lost: readonly (readonly [Part, Element, Set<Part>])[]) => {
-    if (!lost.length) return;
-    const now = real.deep();
-    if (now) {
-        real.heard = true;
-        real.keepers = keepersOf(real, now);
-        return;
-    }
+    if (!lost.length || real.deep()) return;
     const by = new Set(lost.flatMap(([, , holders]) => [...holders]));
     real.dues.push({ at: performance.now(), by, disturbed: false, unheard: true });
 };
