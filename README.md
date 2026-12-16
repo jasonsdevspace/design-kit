@@ -46,8 +46,8 @@ promises, and since a style that quietly loses to another one shows no error, a 
 ## A path through the site
 
 Start at [the home page](https://design-kit.dev/). The theme switch at the foot of each page saves
-your choice for every page of the site. What the site counts of a visit, and how a browser turns
-the count off, is on [its privacy page](https://design-kit.dev/privacy/).
+your choice for every page of the site. The site's [privacy page](https://design-kit.dev/privacy/)
+says what it counts of a visit, and how a browser turns the count off.
 
 - **[Tokens and theme](https://design-kit.dev/tokens/)** shows every color role in
   both themes and the contrast of each pairing it is meant for.
@@ -381,7 +381,9 @@ npm run verify
 - `npm run verify` runs the type-check, lint, the format, prose, Node and install checks, the unit
   tests, the build and the size limits.
 - `npm run e2e` runs the browser tests in Chromium, and in WebKit and Firefox the specs each
-  engine's project in `playwright.config.ts` lists, each with the reason it runs there.
+  engine's project in `playwright.config.ts` lists, each with the reason it runs there, and each
+  engine's tests held out of its blocking run while they are flaky there, in a project of their
+  own.
 - `npm run lighthouse` builds the site and audits every page against the gates CI holds it to.
 - `npm run build` compiles the theme module, the controls, the plugin and the components into the
   package's `dist`, beside a copy of each sheet, and builds the site.
@@ -427,15 +429,16 @@ the pinned kit in a job of their own. The browser tests run in WebKit, on a Mac,
 more jobs that split them, as many as each job's matrix lists. The site's tests run again over each
 commit's own packed kit in another job, so a change that would break the site fails before it is
 released. A gate named Browser tests, the check the ruleset requires, passes only where every
-engine's jobs and both runs of the site's tests all passed. How a flaky test is quarantined, and
-where it still runs, is in [A flaky test](.github/CONTRIBUTING.md#a-flaky-test). A VoiceOver
-workflow of its own hears two pages in VoiceOver on a Mac on each push to main, and reports without
-blocking. The Lighthouse audit runs in a job of its own. A push to main runs the same checks from a
-deploy workflow of its own, and once every job passes, a job with read access alone builds the site,
-and a job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its
-checks read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs, within a
-time limit. Playwright's own reporter marks each failed browser test on the run's page on GitHub,
-and the package's size and the Lighthouse scores go to its summary from `scripts/summary.mjs`.
+engine's jobs and both runs of the site's tests all passed. [A flaky
+test](.github/CONTRIBUTING.md#a-flaky-test) in CONTRIBUTING says how a flaky test is quarantined,
+and where it still runs. A VoiceOver workflow of its own hears two pages in VoiceOver on a Mac on
+each push to main, and reports without blocking. The Lighthouse audit runs in a job of its own. A
+push to main runs the same checks from a deploy workflow of its own, and once every job passes, a
+job with read access alone builds the site, and a job that runs only GitHub's Pages actions deploys
+it, so a release that runs CI grants its checks read access alone. Each job runs on a named image,
+Ubuntu but for the WebKit jobs, within a time limit. Playwright's own reporter marks each failed
+browser test on the run's page on GitHub, and the package's size and the Lighthouse scores go to its
+summary from `scripts/summary.mjs`.
 
 </details>
 
