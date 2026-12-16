@@ -48,7 +48,6 @@ each piece live in both themes.
     - [Icons](#icons)
     - [Eyebrows](#eyebrows)
     - [Breadcrumb](#breadcrumb)
-    - [React components](#react-components)
 - [Theme switch and copy button](#theme-switch-and-copy-button)
     - [Theme switch](#theme-switch)
         - [A picture for each theme](#a-picture-for-each-theme)
@@ -105,6 +104,7 @@ each piece live in both themes.
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
+- [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
     - [Signals that hold a control](#signals-that-hold-a-control)
@@ -1240,6 +1240,27 @@ Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph 
 `aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
 a press shows the errors rather than doing nothing.
 
+**`Button` props**
+
+| `Button`  | Default    | What it does                                                                                                                                           |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                     |
+| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                              |
+| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                               |
+| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                             |
+| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                                       |
+| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off`          |
+| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                                   |
+| `current` | none       | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet` |
+| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                           |
+| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                          |
+| `type`    | `'button'` | The button's type                                                                                                                                      |
+
+Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
+`aria-disabled`, `aria-pressed` and `aria-current`. A click on an off button calls
+`preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
+run, so they must check `off` themselves.
+
 #### A button for the current page
 
 <!-- example: currentButton -->
@@ -1498,6 +1519,26 @@ tall as its rows, three unless given, its lines at the body's leading and its te
 than centered, and it resizes in height alone, since a wider one would push its column.
 
 </details>
+
+**`InputField`, `SelectField`, `TextareaField` and `ValueField` props**
+
+| `InputField`, `SelectField`, `TextareaField`, `ValueField` | Default         | What it does                                                                                        |
+| ---------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
+| `label`                                                    | required        | Names the control                                                                                   |
+| `hint`                                                     | none            | Drawn when it holds something, and read as a description                                            |
+| `error`                                                    | none            | Drawn when it holds something, and marks the control invalid                                        |
+| `id`                                                       | from `useId`    | The control's id. Set it when something else links to the field                                     |
+| `action`                                                   | none            | Drawn after the control in a `dk-field-action` row, on `InputField`, `SelectField` and `ValueField` |
+| `mark`                                                     | none            | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
+| `markWords`                                                | the kit's words | The mark's words in place of the kit's, as in another language                                      |
+| `measure`                                                  | none            | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
+| `readOnly`                                                 | `false`         | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
+| `rows`, `cols`, `readOnly`                                 | none            | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
+
+Every other prop goes to the control, `ref` and `className` included, except `style`, `aria-invalid`
+and `action`, which the field draws beside the control. A select field's children are its options,
+and a textarea field's text is its `defaultValue` or `value`, never children, with three rows unless
+given `rows`. An `aria-describedby` of the page's own is listed after the hint and the error.
 
 #### A field's width
 
@@ -2233,6 +2274,25 @@ frame a width.
 A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
 one, which would name the setting twice, once in its legend and once on its box.
 
+**`ChoiceField` props**
+
+| `ChoiceField`         | Default      | What it does                                                                                       |
+| --------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `label`               | required     | Names the set, as its legend                                                                       |
+| `name`                | required     | The controls' name, shared by every choice                                                         |
+| `choices`             | required     | Each a `value`, a `label`, a `hint` and the control's own props, and a `figure` with `cards`       |
+| `type`                | `'radio'`    | `'checkbox'` where any number of choices can be on                                                 |
+| `row`                 | `false`      | Draws the choices in a row that wraps                                                              |
+| `cards`               | `false`      | Draws the choices as [cards](#choices-as-cards), each `figure` under its `label`, never with `row` |
+| `hint`, `error`, `id` | as a field's | The hint and the error describe the set, and the id is the fieldset's                              |
+| `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required    |
+| `measure`             | as a field's | The named measure, on the fieldset                                                                 |
+
+Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
+`aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,
+`className` and `aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the
+choices apart.
+
 #### Choices as cards
 
 <!-- example: choiceCards -->
@@ -2373,6 +2433,22 @@ is. In a row of fields it takes a line of its own, so its hint never pushes the 
 the controls beside it. A box that is off is in the muted text, and in `GrayText` in forced colors.
 
 </details>
+
+**`CheckboxField` props**
+
+| `CheckboxField`       | Default      | What it does                                                                   |
+| --------------------- | ------------ | ------------------------------------------------------------------------------ |
+| `label`               | required     | Names the box, as the words beside it                                          |
+| `hint`, `error`, `id` | as a field's | The hint and the error describe the box, and the id is the box's               |
+| `mark`, `markWords`   | as a field's | The mark in the label, hidden from a screen reader where it says required      |
+| `measure`             | as a field's | The named measure, on the field's frame                                        |
+| `readOnly`            | `false`      | Draws the state in words as a value, never refused, and a hidden field when on |
+| `onWords`, `offWords` | `On`, `Off`  | The words a read-only field shows for each state                               |
+
+Every other prop goes to the box, `ref`, `className`, `checked` and `disabled` included, except
+`style`, `type` and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its
+`ref` among them, which holds that textarea, and `name`, `value`, `checked` and `defaultChecked` go
+to the hidden field. An `aria-describedby` of the page's own is listed after the hint and the error.
 
 ### A list of options
 
@@ -2583,6 +2659,23 @@ sight, so focus would land on nothing a visitor can see, and a live region that 
 words change can be read twice, once for the focus and once for the change. A message a page moves
 focus to, such as a summary of what went wrong after a failed submit, is a callout without `live`,
 read because focus reaches it.
+
+**`Callout` props**
+
+| `Callout`      | Default         | What it does                                                                         |
+| -------------- | --------------- | ------------------------------------------------------------------------------------ |
+| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
+| `title`        | none            | Drawn at the start of the message                                                    |
+| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
+| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
+| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
+| `actions`      | none            | Drawn after the message, outside it                                                  |
+
+A live callout's message is drawn even when it is empty, so the page can fill it later, and the
+callout marks itself `data-empty` until it has words or actions. One mounted on the client with them
+holds them back for 100 ms first. Every other prop goes to the callout's `<div>`, `id`, `ref` and
+`className` included, except `style`, `role`, the `title` attribute, `dangerouslySetInnerHTML` and
+the live attributes, since the message takes its role from `live` alone.
 
 #### A failure with Try again
 
@@ -3125,168 +3218,6 @@ as the mono face its eyebrows take, since a trail stands in an eyebrow's place o
     --dk-breadcrumb-font: var(--dk-font-mono);
 }
 ```
-
-### React components
-
-```tsx
-import { useState } from 'react';
-
-import { Button, Callout, InputField, SelectField } from '@jasonsdevspace/design-kit/react';
-
-type Props = { readonly error?: string; readonly saved?: string };
-
-export const Checkout = ({ error, saved }: Props) => {
-    const [gift, setGift] = useState(false);
-    return (
-        <form>
-            <InputField
-                label="Email"
-                name="email"
-                hint="Where the receipt goes"
-                error={error}
-                type="email"
-            />
-            <SelectField label="Delivery" name="delivery">
-                <option value="standard">Standard</option>
-                <option value="express">Express</option>
-            </SelectField>
-            <div className="dk-actions">
-                <Button pressed={gift} onClick={() => setGift(!gift)}>
-                    Gift wrap
-                </Button>
-                <Button type="submit" accent>
-                    Place order
-                </Button>
-            </div>
-            <Callout tone="success" live="status">
-                {saved}
-            </Callout>
-        </form>
-    );
-};
-```
-
-Every optional prop of every component takes `undefined` as if it were left out, so a wrapper that
-passes on a prop it might not have been given compiles under `exactOptionalPropertyTypes` too.
-
-**`Button` props**
-
-| `Button`  | Default    | What it does                                                                                                                                           |
-| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                     |
-| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                              |
-| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                               |
-| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                             |
-| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                                       |
-| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off`          |
-| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                                   |
-| `current` | none       | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet` |
-| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                           |
-| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                          |
-| `type`    | `'button'` | The button's type                                                                                                                                      |
-
-Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled`, `aria-pressed` and `aria-current`. A click on an off button calls
-`preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
-run, so they must check `off` themselves.
-
-**`InputField`, `SelectField`, `TextareaField` and `ValueField` props**
-
-| `InputField`, `SelectField`, `TextareaField`, `ValueField` | Default         | What it does                                                                                        |
-| ---------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
-| `label`                                                    | required        | Names the control                                                                                   |
-| `hint`                                                     | none            | Drawn when it holds something, and read as a description                                            |
-| `error`                                                    | none            | Drawn when it holds something, and marks the control invalid                                        |
-| `id`                                                       | from `useId`    | The control's id. Set it when something else links to the field                                     |
-| `action`                                                   | none            | Drawn after the control in a `dk-field-action` row, on `InputField`, `SelectField` and `ValueField` |
-| `mark`                                                     | none            | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
-| `markWords`                                                | the kit's words | The mark's words in place of the kit's, as in another language                                      |
-| `measure`                                                  | none            | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
-| `readOnly`                                                 | `false`         | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
-| `rows`, `cols`, `readOnly`                                 | none            | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
-
-Every other prop goes to the control, `ref` and `className` included, except `style`, `aria-invalid`
-and `action`, which the field draws beside the control. A select field's children are its options,
-and a textarea field's text is its `defaultValue` or `value`, never children, with three rows unless
-given `rows`. An `aria-describedby` of the page's own is listed after the hint and the error.
-
-**`ChoiceField` props**
-
-| `ChoiceField`         | Default      | What it does                                                                                       |
-| --------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| `label`               | required     | Names the set, as its legend                                                                       |
-| `name`                | required     | The controls' name, shared by every choice                                                         |
-| `choices`             | required     | Each a `value`, a `label`, a `hint` and the control's own props, and a `figure` with `cards`       |
-| `type`                | `'radio'`    | `'checkbox'` where any number of choices can be on                                                 |
-| `row`                 | `false`      | Draws the choices in a row that wraps                                                              |
-| `cards`               | `false`      | Draws the choices as [cards](#choices-as-cards), each `figure` under its `label`, never with `row` |
-| `hint`, `error`, `id` | as a field's | The hint and the error describe the set, and the id is the fieldset's                              |
-| `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required    |
-| `measure`             | as a field's | The named measure, on the fieldset                                                                 |
-
-Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
-`aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,
-`className` and `aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the
-choices apart.
-
-**`CheckboxField` props**
-
-| `CheckboxField`       | Default      | What it does                                                                   |
-| --------------------- | ------------ | ------------------------------------------------------------------------------ |
-| `label`               | required     | Names the box, as the words beside it                                          |
-| `hint`, `error`, `id` | as a field's | The hint and the error describe the box, and the id is the box's               |
-| `mark`, `markWords`   | as a field's | The mark in the label, hidden from a screen reader where it says required      |
-| `measure`             | as a field's | The named measure, on the field's frame                                        |
-| `readOnly`            | `false`      | Draws the state in words as a value, never refused, and a hidden field when on |
-| `onWords`, `offWords` | `On`, `Off`  | The words a read-only field shows for each state                               |
-
-Every other prop goes to the box, `ref`, `className`, `checked` and `disabled` included, except
-`style`, `type` and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its
-`ref` among them, which holds that textarea, and `name`, `value`, `checked` and `defaultChecked` go
-to the hidden field. An `aria-describedby` of the page's own is listed after the hint and the error.
-
-**`Callout` props**
-
-| `Callout`      | Default         | What it does                                                                         |
-| -------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
-| `title`        | none            | Drawn at the start of the message                                                    |
-| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
-| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
-| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
-| `actions`      | none            | Drawn after the message, outside it                                                  |
-
-A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has words or actions. One mounted on the client with them
-holds them back for 100 ms first, as [Callouts](#callouts) explains. Every other prop goes to the
-callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
-attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
-`live` alone.
-
-**Hooks**
-
-Where `./react` gives a hook for a control, it attaches that control's function from `./controls` to
-the element its ref lands on, and returns what the function returns, the same across renders, as
-[decision
-0020](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0020-react-hooks-wrap-the-attach-functions.md)
-has it. It sets its options again only when one changes. Its ref makes an `AbortController` as the
-element arrives, hands the function its `signal`, and returns the cleanup that aborts it, which
-React 19 calls as the element leaves, so the hook's part is taken down at once and the control comes
-down as [taking a control down](#taking-a-control-down) has it, a form's check included, a microtask
-after the last signal holding it aborts. React calls a ref's cleanup and the next ref in one commit,
-so a ref made afresh on every render, as an arrow that returns what the hook's ref returns, such as
-`ref={(el) => form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control,
-and so does an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on
-one form, which then runs on the hook it went to. Two hooks on one element, through a ref that
-merges both, each hold its control, so dropping one leaves the other working on its own options. The
-hook keeps every element its ref is on, so one ref on several elements keeps those left working as
-one goes, and a form refuses a failed submit through itself. A ref called with null, as a helper
-written to merge refs before React 19 calls it, dropping the cleanup, lets every element go in the
-same way. Under `StrictMode` in development, React runs the cleanup and the ref again as the page
-first draws, and the control stays attached as it was, with nothing doubled or dropped, so words a
-part says on `StatusProvider`'s line in a first effect are kept through that second run, and the
-function `useStatus` returns keeps speaking. A page without React calls the same function on the
-same markup and gets the same behavior.
 
 ## Theme switch and copy button
 
@@ -7563,6 +7494,36 @@ begins. A page closes a panel from a press's `click`, since a close from its `po
 before the browser moves focus for the press. A panel no button opens is closed by the page's own
 script, which moves focus to what comes after the panel, or to the heading before it where nothing
 follows.
+
+## React components
+
+Every optional prop of every component takes `undefined` as if it were left out, so a wrapper that
+passes on a prop it might not have been given compiles under `exactOptionalPropertyTypes` too.
+
+**Hooks**
+
+Where `./react` gives a hook for a control, it attaches that control's function from `./controls` to
+the element its ref lands on, and returns what the function returns, the same across renders, as
+[decision
+0020](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0020-react-hooks-wrap-the-attach-functions.md)
+has it. It sets its options again only when one changes. Its ref makes an `AbortController` as the
+element arrives, hands the function its `signal`, and returns the cleanup that aborts it, which
+React 19 calls as the element leaves, so the hook's part is taken down at once and the control comes
+down as [taking a control down](#taking-a-control-down) has it, a form's check included, a microtask
+after the last signal holding it aborts. React calls a ref's cleanup and the next ref in one commit,
+so a ref made afresh on every render, as an arrow that returns what the hook's ref returns, such as
+`ref={(el) => form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control,
+and so does an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on
+one form, which then runs on the hook it went to. Two hooks on one element, through a ref that
+merges both, each hold its control, so dropping one leaves the other working on its own options. The
+hook keeps every element its ref is on, so one ref on several elements keeps those left working as
+one goes, and a form refuses a failed submit through itself. A ref called with null, as a helper
+written to merge refs before React 19 calls it, dropping the cleanup, lets every element go in the
+same way. Under `StrictMode` in development, React runs the cleanup and the ref again as the page
+first draws, and the control stays attached as it was, with nothing doubled or dropped, so words a
+part says on `StatusProvider`'s line in a first effect are kept through that second run, and the
+function `useStatus` returns keeps speaking. A page without React calls the same function on the
+same markup and gets the same behavior.
 
 ## Taking a control down
 

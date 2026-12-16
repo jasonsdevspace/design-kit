@@ -281,8 +281,8 @@ limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.1
   for what the theme script sets for each saved value.
 - [React
   components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/packages/design-kit/REFERENCE.md#react-components),
-  for the props of the buttons, fields and callouts and how a hook attaches its control. Each other
-  component's props sit under its piece in the reference.
+  for the rule on a prop given `undefined` and how a hook attaches its control. Each component's
+  props sit under its piece in the reference.
 - [A refused form](https://design-kit.dev/behavior/#a-refused-form) works on the
   site, and [its
   reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.15/packages/design-kit/REFERENCE.md#a-refused-form)
