@@ -38,7 +38,7 @@ event of the kit's own name, and in 0.9.15 for the limits of `keepFocus` alone, 
 alone, of `components.css` and of the status hooks with the focus pair, `useArrivalFocus` and
 `useKeptFocus`, and in 0.9.16 for the limits of `components.css`, of `keepFocus` alone, of
 `useKeptFocus` alone and of the status hooks with the focus pair, `useArrivalFocus` and
-`useKeptFocus`.
+`useKeptFocus`, and the size entry of `pageWindow` alone.
 
 ## Context
 
@@ -854,6 +854,17 @@ KiB, would leave 92 to spare, under the median piece of 183 bytes, so by the sam
 rose to the step after, 54.75 KiB, with 348 to spare. It rose in a pull request of its own ahead of
 the batch, so no pull request of the batch fails on size whatever order they merge in, and each
 gives its own size before and after.
+
+In 0.9.16 `pageWindow` ([#1381]) joined the controls, a pure function that gives the numbers a row
+of page numbers shows and attaches nothing. A page that writes its row at build time sends none of
+it, and one that writes the row in the browser may import it alone, so on Jason's call an entry for
+`pageWindow` alone joins the others. Its limit is set by the rule above, the size and a
+tenth more, 252 bytes, rounded up to the next quarter of a kilobyte, which gives 0.25 KiB with 27 to
+spare. It takes every function of the controls from 21,888 bytes to 22,028, with 1,012 to spare.
+
+| Entry              | Before | Sent      | Limit    |
+| ------------------ | ------ | --------- | -------- |
+| `pageWindow` alone | none   | 229 bytes | 0.25 KiB |
 
 In 0.9.16, on Jason's calls of 2026-12-15 and 2026-12-16, three limits rose to the first step that
 holds each, for one kept-focus record per document ([#1350]), measured on its build against main's.

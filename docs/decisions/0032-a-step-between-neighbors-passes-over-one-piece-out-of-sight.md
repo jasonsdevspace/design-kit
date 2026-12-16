@@ -2,7 +2,9 @@
 
 **Status:** accepted, amended in 0.9.11 for a picture shown in one theme alone, which is out of
 sight in the other, and in 0.9.12 for a waiting control an inert picture draws, which the flow still
-counts out of sight, and a dialog drawn there, which it counts in sight
+counts out of sight, and a dialog drawn there, which it counts in sight, and in 0.9.16 for a
+popover, which the browser draws out of the flow as it does a dialog, and for a list on paper that
+adds a piece the page marks hidden in print
 
 ## Context
 
@@ -58,19 +60,35 @@ No library surveyed passes over a piece out of sight in a step between two neigh
 
 Every step between neighbors is taken from a piece in sight. Each rule that differs has two
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
-the pieces out of sight names all seven, `.dk-visually-hidden,
+the pieces out of sight names all eight, `.dk-visually-hidden,
 .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
-.dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light,
-:root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *)`, in that order. A picture for one theme is out of
-sight in the other, and its entry names the theme on the root, since a list cannot read the
-system's scheme from a media query. The kit's theme script always sets a theme on the root, so the
-hidden picture is the one listed. A link hidden until focused is out of sight only
-while it has no focus, the form the kit hides it by, so once focused it takes its own line and its
-step. A piece hidden until found is in sight, since the browser draws it as a box, as the kit's own
-rule for hidden leaves it. No step lands on a dialog, since a margin there would replace the `auto`
-the browser centers a modal by. A first or last piece is the first or last in sight, by
-`:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's script finds the
-pinned cell by the same list, from the module that holds its one spelling.
+.dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light']
+.dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]`, in that order. A picture for one theme
+is out of sight in the other, and its entry names the theme on the root, since a list cannot read
+the system's scheme from a media query. The kit's theme script always sets a theme on the root, so
+the hidden picture is the one listed. A link hidden until focused is out of sight only while it has
+no focus, the form the kit hides it by, so once focused it takes its own line and its step. A piece
+hidden until found is in sight, since the browser draws it as a box, as the kit's own rule for
+hidden leaves it. No step lands on a dialog or a popover, since a margin there would replace the
+`auto` the browser centers a modal or a popover by, or move a popover off the place its anchor gives
+it. A popover anywhere inside a container that spaces what it holds is held to the screen's height,
+so one taller than the screen starts at its top and scrolls inside, where the browser's centering
+would start it above the top. The hold is `100dvh`, not `100%`, which an anchored popover reads
+against the cell its area gives it, so one near the screen's edge would be clamped there rather than
+take the place a fallback such as `flip-block` offers. A popover takes no room in the page open or
+closed, so its entry is the bare attribute, whatever its value, with no exception for a picture,
+since the kit has no picture that draws a popover in place. A first or last piece is the first or
+last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's
+script finds the pinned cell by the same list, from the module that holds its one spelling.
+
+On paper the section step and a page's end read a second list, the eight and `dk-hidden-in-print`,
+which a page sets to leave a piece off paper. The class is in sight on screen, so it cannot join the
+list every rule reads. The print block writes the two rules again with the paper list: a section
+with no piece after it that prints keeps no step under it, and the last piece that prints on a
+content page, an explainer that is `main` or last in it, and a footer page takes the end room, a
+band in a content page keeping its own as on screen. The other rules that read the list do not take
+the paper list, since a copy of each for a piece rarely hidden on paper would cost about as many
+copies of the list again.
 
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
 eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
@@ -89,6 +107,18 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - A page that hides a heading, a title, a code block's head or a row adds no step and moves none.
 - A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
   modal opens in the middle of the screen wherever it is written.
+- On paper the last section that prints keeps the page's end room, and no step stands under it for
+  a piece marked `dk-hidden-in-print`. The steps that differ under a title, a heading, an eyebrow
+  or a field's intro still count the marked piece on paper, so the piece after one written right
+  after those takes the flow's step there. The reference writes this as a support limit, which the
+  marked piece written after the first piece of its container, or inside an element of its own,
+  avoids.
+- A popover, open or closed, adds no step and takes none, nor a content page's or a band's end room,
+  so the page does not move as one opens, and an open one stands in the middle of the screen or
+  where its anchor places it. A popover beside another piece out of sight is two in a row, as a pair
+  of pictures is. A popover a page draws in place with a rule of its own inside a container that
+  spaces what it holds still counts as out of sight, a support limit the reference writes, which
+  the popover written inside an element of its own avoids.
 - A piece hidden until found takes its step as any piece in sight does.
 - With no theme on the root, under either scheme, the hidden picture still counts as a neighbor,
   so the shown one stands a step low when the hidden one is written before it, first in a container
@@ -126,8 +156,13 @@ The paths are in `packages/design-kit`.
   heading, and reads a code block, its title, a table's title and a list of steps at no margin
   outside a container. It steps a piece hidden until found as one in sight in every rule, and
   opens a modal written after each piece a step is taken from, and after one piece out of sight
-  that follows it, in the middle of the screen. A picture for one theme is drawn out of sight by
-  the other theme on the root.
+  that follows it, in the middle of the screen, and a popover written in the same places, an
+  anchored one touching its button, one anchored near the screen's bottom flipping above its button
+  whole, and one taller than a phone's screen at twice the text size,
+  written in the page or inside an element of its own in a section, starting at the screen's top
+  and scrolling inside. A closed popover beside a dialog or a hidden
+  piece under a title is two in a row, and the piece after them takes the flow's step. A picture
+  for one theme is drawn out of sight by the other theme on the root.
 - `e2e/hidden.spec.ts` writes a pair of pictures first in a band, in each theme, with no step above
   the one shown and the next piece stepped from it.
 - `e2e/table.spec.ts` brings a link out from under the pinned column of a row whose first cell is
@@ -135,7 +170,14 @@ The paths are in `packages/design-kit`.
 - `src/scope.test.ts` finds every place a sheet reaches a neighbor or a first or last piece and
   holds them to a list, each with the guard or a reason. It holds every list of pieces out of sight
   to one spelling, fails a step added without its guard, and fails a step that could land on a
-  dialog.
+  dialog or a popover.
+- `e2e/bands.spec.ts` ends a content page and a band on the room they have with nothing after the
+  last section, with a popover after it closed and open. It prints a content page, a band in one, an
+  explainer, one ending in a band, and a footer page with a piece marked `dk-hidden-in-print` at the
+  end or between two sections, each with the room it prints with the piece left out, and the piece
+  in sight on screen.
+- `src/scope.test.ts` holds the print copies to their screen rules with the paper list in place of
+  the list, and the class to `display: none !important` on paper alone.
 
 ## Sources
 

@@ -19,6 +19,7 @@ each piece live in both themes.
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
+        - [A row of page numbers](#a-row-of-page-numbers)
         - [A busy button](#a-busy-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
@@ -181,6 +182,19 @@ reaches in a dialog, since a dialog moves focus there as it opens and would show
 visitor. While hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a
 screen reader reads it in its place. Safari 17 does not let the keyboard reach it while it is
 hidden, and Safari 18 and later do.
+
+`dk-hidden-in-print` leaves a piece off paper, such as a Print button or an invitation that means
+nothing printed, and does nothing on screen. On paper the room a content page keeps under its last
+section and the room it, an explainer or a footer page ends on pass over it, as they pass over a
+piece out of sight on screen, so the page prints with the room it has without that piece. The class
+hides by `display: none !important`, so a display the page gives the piece, in its own rules or a
+style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
+an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
+after those takes the flow's step rather than the shorter one. Write it after the first piece of
+its container, or inside an element of its own. The kit already leaves off paper the theme switch,
+the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so none of
+those needs the class. A page that keeps its own print rule, such as Tailwind's `print:hidden`,
+spaces as it did, with the end room on the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -1170,7 +1184,9 @@ a press shows the errors rather than doing nothing.
 A button for the place the visitor is in, such as the open page in a row of page numbers, carries
 `aria-current`, `"page"` or the kind of place it is. Page numbers that each lead to an address are
 links drawn as buttons, as above, each number written in its link with no `dk-button-label`, as
-this reference's other links drawn as buttons are, and the open page's number stays a link.
+this reference's other links drawn as buttons are, and the open page's number stays a link. A list
+of more than a few pages writes its numbers as a [row of page numbers](#a-row-of-page-numbers), so
+the row stays short on a phone.
 `Button` writes the same attribute with `current`, for a row a page's own script pages in place. A
 current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
 page's text at the strong weight on the highlight, over an accent line at its foot in place of its
@@ -1190,6 +1206,48 @@ since it can still be pressed to do something, such as picking today in a calend
 and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps the hand, since
 a press turns it off. Pills, the tab bar and the strip's and footer's links keep the browser's link
 pointer.
+
+#### A row of page numbers
+
+<!-- example: pageNumbers -->
+
+```html
+<nav class="dk-page-numbers" aria-label="Article pages">
+    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 2 to 5 skipped</span></span>
+    <a class="dk-button" href="/articles/6/" aria-label="Page 6">6</a>
+    <a class="dk-button" href="/articles/7/" aria-label="Page 7" aria-current="page">7</a>
+    <a class="dk-button" href="/articles/8/" aria-label="Page 8">8</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 9 to 19 skipped</span></span>
+    <a class="dk-button" href="/articles/20/" aria-label="Page 20">20</a>
+</nav>
+```
+
+A list paged at addresses of its own, such as the articles above, writes its numbers in a
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
+the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
+write, in order: up to six pages every one, and from seven the first, the last, the current page
+and one either side, with a pair, the first and the last page of the run, for each run of pages
+left out between them, a run of one page included. A list of one page, or none, gives nothing, and
+draws no row, since a row of one number leads nowhere. A total that is not a whole number of zero
+or more, or a current page outside it, throws a `RangeError` naming both. It reads no page and
+keeps no state, so it runs where the page writes its HTML, at build time, in a server render or in
+the browser, and the row needs no script to work. It works from the numbers it shows, so a total of
+a million pages costs what seven do.
+
+Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
+over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
+page and "Pages 2 to 5 skipped" for more, in the page's own language. The keyboard never stops on a
+gap. Name the `nav` for what it pages, such as "Article pages", without the word "navigation",
+which a screen reader already says, and give two rows on one page, such as one above a list and one
+below it, two names. Each number keeps the link and the `aria-label` of a button for the current
+page, so voice control finds it by the number it shows.
+
+The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
+pages. Past that a row can take four or five lines there, since a number of five digits beside a
+gap and another number is wider than the column in a face as wide as DejaVu Sans. Firefox before
+128 reads no alternative text in `content`, so there it draws the ellipsis and a screen reader may
+say it beside the gap's words.
 
 #### A busy button
 
@@ -5015,18 +5073,24 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
-root does not name, or a dialog, which the browser draws out of the flow unless an [inert
-picture](#app-frame) draws it in place. One
-marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
-draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
-kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
-in the middle of the screen wherever it is written. A title or a heading out of sight gives what
-follows it none of its own step. A step between two pieces passes over one piece out of sight
-between them. After two in a row a piece takes the step it would take after any other piece, since a
-rule names each piece it passes over and cannot pass over any number of them. The spacing is set
-between the pieces, never on a paragraph's own margin, so a reader's own sheet that adds room under
-a paragraph adds the room it asks for. A group with a heading needs no `section` of its own, since a
-named section is a landmark, and one for every round fills a screen reader's list of landmarks.
+root does not name, a dialog, which the browser draws out of the flow unless an [inert
+picture](#app-frame) draws it in place, or a popover, open or closed, which the browser draws in the
+top layer or not at all. One marked `hidden="until-found"` is in sight and takes its step, since a
+browser that reads the value draws it as a box. Firefox before 139 and Safari before 26.2 hide a
+paragraph marked so while the kit still counts it, as the accessibility notes say. A dialog or a
+popover takes no step either, so a modal opens in the middle of the screen wherever it is written,
+and a popover stands in the middle of the screen or where its anchor places it. A popover taller
+than the screen is held to it and scrolls inside, so it starts at the screen's top, while one
+anchored near the screen's edge still takes the place a fallback such as `flip-block` offers. A
+popover a page draws in place with a rule of its own still counts as out of sight, so it takes no
+step and the piece after it stands as if it were not there. Write such a popover inside an element
+of its own. A title or a heading out of sight gives what follows it none of its own step. A step
+between two pieces passes over one piece out of sight between them. After two in a row a piece takes
+the step it would take after any other piece, since a rule names each piece it passes over and
+cannot pass over any number of them. The spacing is set between the pieces, never on a paragraph's
+own margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for. A
+group with a heading needs no `section` of its own, since a named section is a landmark, and one for
+every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
@@ -7596,12 +7660,13 @@ checks a form against the browser's constraints on submit, draws the errors and 
 `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
 steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
 list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what
-scrolls into view clear of a pinned site header, and the types `AttachOptions`, which carries the
+scrolls into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of
+page numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, which carries the
 `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
 `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
 `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
 `RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions` and `ProgressOptions`.
+`Refuse`, `BusyOptions`, `ProgressOptions` and `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 
