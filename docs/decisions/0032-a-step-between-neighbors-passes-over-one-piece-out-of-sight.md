@@ -76,8 +76,8 @@ so one taller than the screen starts at its top and scrolls inside, where the br
 would start it above the top once the margins are gone. A popover takes no room in the page open or
 closed, so its entry is the bare attribute, whatever its value, with no exception for a picture,
 since the kit has no picture that draws a popover in place. A first or last piece is the first or
-last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's script finds the
-pinned cell by the same list, from the module that holds its one spelling.
+last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's
+script finds the pinned cell by the same list, from the module that holds its one spelling.
 
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
 eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
@@ -142,8 +142,8 @@ The paths are in `packages/design-kit`.
   that follows it, in the middle of the screen, and a popover written in the same places, an
   anchored one touching its button and one taller than a phone's screen at twice the text size
   starting at the screen's top and scrolling inside. A closed popover beside a dialog or a hidden
-  piece under a title is two in a row, and the piece after them takes the flow's step. A picture for one theme is drawn out of sight by
-  the other theme on the root.
+  piece under a title is two in a row, and the piece after them takes the flow's step. A picture
+  for one theme is drawn out of sight by the other theme on the root.
 - `e2e/hidden.spec.ts` writes a pair of pictures first in a band, in each theme, with no step above
   the one shown and the next piece stepped from it.
 - `e2e/table.spec.ts` brings a link out from under the pinned column of a row whose first cell is

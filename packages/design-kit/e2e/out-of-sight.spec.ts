@@ -9,11 +9,11 @@ import { textSize } from './text-size.js';
  * after the pieces it spaces, and with each of those pieces out of sight in turn. A piece out of
  * sight is one visually hidden, a link hidden until focused while it has no focus, one hidden, a
  * live callout marked empty while it waits for its words, or a dialog or a popover, which the
- * browser draws out of the flow. Each piece in sight stands where it stands with the piece out of sight left out, and
- * what holds them keeps its length, so a piece out of sight never adds a step, takes one away or
- * moves a step onto another piece. With nothing out of sight, each rule's pieces stand the step the
- * reference gives them, so a rule that stops matching fails here rather than passing on both sides
- * of the comparison.
+ * browser draws out of the flow. Each piece in sight stands where it stands with the piece out of
+ * sight left out, and what holds them keeps its length, so a piece out of sight never adds a step,
+ * takes one away or moves a step onto another piece. With nothing out of sight, each rule's pieces
+ * stand the step the reference gives them, so a rule that stops matching fails here rather than
+ * passing on both sides of the comparison.
  */
 
 const FIELD = (id: string) =>
@@ -434,8 +434,8 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
         if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
             continue;
         // A dialog, closed or open, a closed popover and a link hidden until focused, which each
-        // engine draws or reaches its own way, run in every engine. The other pieces pass over margins the HTML
-        // rendering rules give alike, which failed the same way in every engine.
+        // engine draws or reaches its own way, run in every engine. The other pieces pass over
+        // margins the HTML rendering rules give alike, which failed the same way in every engine.
         const alike = ![
             'a link hidden until focused',
             'a closed dialog',
