@@ -32,6 +32,9 @@ describe('a landing whose frames never come', () => {
                 disconnect() {
                     return undefined;
                 }
+                takeRecords() {
+                    return [];
+                }
             }
         );
         vi.stubGlobal('document', { hidden: false, activeElement: null });

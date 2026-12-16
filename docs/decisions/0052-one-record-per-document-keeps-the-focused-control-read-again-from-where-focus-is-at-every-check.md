@@ -211,7 +211,10 @@ The paths are in `packages/design-kit`.
   away, the root's host removed lands on the outer part's place, as it does with the part watched. A
   loss the kit sees while the window is away, with focus a script put on another element, moves
   nothing under every profile, and the page's later removal of that element, `hidden` set on it or a
-  script's blur moves nothing either.
+  script's blur moves nothing either. Record 48's limit for an engine silent while away that keeps
+  focus until the next frame is a rule of its own too: a control a script focused, kept once `inert`
+  around both it and the kept control stopped it holding focus, lands on the outer part's place when
+  the page then disables it, and the window's return before that moves nothing.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another lands
   on the page's main content as the outer part goes, a control beside it in the root removed and
   then the outer part moves nothing, the root's host made inert with focus beside the part lands on

@@ -396,6 +396,16 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   focus on another element first, the control is let go and nothing moves. Firefox and WebKit fire
   `focusout` for the script's blur, so there nothing moves, which the model test holds, since tests
   cannot blur a window in those engines.
+- In an engine that fires no focus event while the window lacks focus and keeps focus on a control
+  made hidden, inert or disabled until the next frame, one case is a limit, on the owner's call of
+  2026-12-16. A script focuses a control while the window is away, and the page then sets one of the
+  three attributes on an element around both that control and the one the record keeps. The kit
+  reads focus still on the script's control and keeps it, and the browser then moves focus to the
+  body with no event the kit hears. A later change that takes that control away or stops it holding
+  focus, with the window still away and focus still on the body, lands on the places of the parts
+  around it. Chromium blurs a control as one of the three attributes is set, and Firefox and WebKit
+  fire focus events while the window is away, so none of the three behaves this way, and the model
+  test holds the case.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a

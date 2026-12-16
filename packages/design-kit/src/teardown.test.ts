@@ -483,6 +483,7 @@ describe('a part that keeps focus', () => {
         readonly changed: (records?: readonly { readonly type: string }[]) => void;
         observed: (readonly [unknown, MutationObserverInit])[];
         disconnected: boolean;
+        queued: { readonly type: string }[];
     }[];
     /** The frames and timers asked for, by the number each was given. */
     let frames: Map<number, () => void>;
@@ -499,7 +500,7 @@ describe('a part that keeps focus', () => {
             class {
                 readonly made: (typeof observers)[number];
                 constructor(changed: () => void) {
-                    this.made = { changed, observed: [], disconnected: false };
+                    this.made = { changed, observed: [], disconnected: false, queued: [] };
                     observers.push(this.made);
                 }
                 observe(node: unknown, options: MutationObserverInit) {
@@ -508,6 +509,9 @@ describe('a part that keeps focus', () => {
                 disconnect() {
                     this.made.observed = [];
                     this.made.disconnected = true;
+                }
+                takeRecords() {
+                    return this.made.queued.splice(0);
                 }
             }
         );
@@ -785,6 +789,22 @@ describe('a part that keeps focus', () => {
         send(outer, 'focusin', control, [inner, outer]);
         expect(nodesOf(within)).toEqual([control, inner, outer, outer.ownerDocument]);
         expect(nodesOf(around)).toEqual([]);
+    });
+
+    it('looks at a change queued and not yet delivered before a check in the same task replaces the observer', () => {
+        const outer = partOf();
+        const inner = partOf(outer);
+        keepFocus(inner, 'results');
+        const [observer] = observers;
+        const control = controlIn(inner);
+        send(inner, 'focusin', control, [inner, outer]);
+        control.isConnected = false;
+        observer?.queued.push({ type: 'childList' });
+        // An attach in the same task reads focus on nothing and replaces the observer.
+        keepFocus(outer, 'filters');
+        expect(observer?.queued).toEqual([]);
+        runFrames();
+        expect(timers.size).toBe(1);
     });
 
     it('clears a timer still waiting as it is taken down', () => {

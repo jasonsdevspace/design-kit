@@ -193,11 +193,11 @@ const FRESH = 2;
  * Hands the look the changes the connected observer has queued and not yet delivered, while the
  * record still holds what they were seen against, so a check in the same task as a loss, such as an
  * attach after a removal, never throws that loss away by disconnecting or replacing the observer.
- * The look checks again, and that check finds nothing queued, since `takeRecords` empties the queue
- * first. The unit tests' stub observers have no `takeRecords`, so it is called only where present.
+ * The look checks again, and that check finds nothing queued, since `takeRecords` empties the
+ * queue first.
  */
 const flush = (doc: Document, one: Held) => {
-    const queued = (one.observer as Partial<MutationObserver> | undefined)?.takeRecords?.();
+    const queued = one.observer?.takeRecords();
     if (queued?.length) look(doc, queued);
 };
 

@@ -4244,6 +4244,12 @@ The rest are rarer:
   until the window comes back, when the watch reads focus again and lets it go. A removal while the
   window is away, or `hidden`, `inert` or `disabled` set then, reads where focus is, so with focus
   on another element nothing moves, and with focus on the body it lands.
+- In an engine that fires no focus event while the window lacks focus and keeps focus on a control
+  made hidden, inert or disabled until the next frame, a control a script focused while the window
+  is away stays kept once an attribute set around it and the kept control stops it holding focus,
+  though the browser then moves focus to the body. A later change that takes it away or stops it
+  holding focus, with the window still away, lands on the places of the parts around it. Chromium,
+  Firefox and WebKit do not behave this way.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without the kit on it.
 

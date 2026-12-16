@@ -177,6 +177,12 @@ type Real = {
      * where no running watch's part sits to hear the move, as record 48 writes as a limit.
      */
     unheardIn: Element | null;
+    /**
+     * A control a script focused unheard while the window was away, which the kit keeps once a
+     * change around it stops it holding focus in an engine that keeps focus there until the next
+     * frame, with the running watches around it, as record 48 writes as a limit.
+     */
+    blurredUnheard: { readonly node: Element; readonly by: ReadonlySet<Part> } | null;
     dues: Due[];
     /** The kit's focus moves in the current run of time steps, with where each landed. */
     moves: Element[];
@@ -386,6 +392,7 @@ const pageFor = (profile: Profile): Real => {
         heard: true,
         keepers: new Map(),
         unheardIn: null,
+        blurredUnheard: null,
         dues: [],
         moves: [],
         timeRun: false,
@@ -498,6 +505,30 @@ const unheardLoss = (real: Real, lost: readonly (readonly [Part, Element, Set<Pa
     real.dues.push({ at: performance.now(), by, disturbed: false, unheard: true });
 };
 
+/**
+ * Keeps the control a script focused unheard while the window is away, where an attribute on the
+ * line of the control the kit keeps stops it holding focus, in an engine that keeps focus there
+ * until the next frame, since the kit reads focus as it looks and the browser then blurs it unheard.
+ */
+const keepBlurred = (real: Real, control: Element | null, on?: Element) => {
+    const { profile, keepers } = real;
+    const unheard = profile.silentAway && real.away && !real.heard && !profile.removalFocusout;
+    if (!on || !unheard || !control || control !== real.deep() || canHold(control)) return;
+    if ([...keepers.values()].some((node) => around(on, node)))
+        real.blurredUnheard = { node: control, by: holding(real, control) };
+};
+
+/**
+ * Lets a change land for the control the kit kept after the browser moved focus off it unheard,
+ * once the change leaves the body focused while the window is away, as record 48 writes as a limit.
+ */
+const keptBlurred = (real: Real) => {
+    const kept = real.blurredUnheard;
+    if (!kept || real.heard || real.deep() || !lostForKit(kept.node)) return;
+    real.dues.push({ at: performance.now(), by: kept.by, disturbed: false, unheard: true });
+    real.blurredUnheard = null;
+};
+
 /** Reads focus after a step the driver took, so the model follows where it truly is. */
 const followFocus = (real: Real, before: Element | null) => {
     const now = real.deep();
@@ -555,7 +586,7 @@ const owedFrom = (chains: readonly Chain[]): Due['owed'] => {
  * had focus can no longer hold it inside a running watch, owing a move wherever a watch that keeps
  * it, by the reference, sees it lost.
  */
-const change = async (real: Real, act: () => void) => {
+const change = async (real: Real, act: () => void, on?: Element) => {
     const control = real.deep();
     const by = control ? holding(real, control) : new Set<Part>();
     const chains = chainsOf(real);
@@ -573,11 +604,13 @@ const change = async (real: Real, act: () => void) => {
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
+    keepBlurred(real, control, on);
     leftInRoot(real);
     if (control && by.size && !canHold(control)) {
         const owed = owedFrom(chains);
         real.dues.push({ at: performance.now(), by, ...(owed ? { owed } : {}), disturbed: false });
     }
+    keptBlurred(real);
     unheardLoss(
         real,
         unheard.filter(([, node, holders]) => lostForKit(node) && holders.size)
@@ -648,6 +681,7 @@ const checkMove = (real: Real, to: Element) => {
         `focus moved to ${to.id} with no loss of a control that had focus`
     );
     real.dues = [];
+    real.blurredUnheard = null;
     real.standing = { place: fromBody(real, to), until: real.movedAt + 1000 };
     real.heard = !(real.away && real.profile.silentAway);
     real.unheardIn = null;
@@ -773,6 +807,7 @@ const windowBack = new Command(
         now?.dispatchEvent(new FocusEvent('focus', { composed: true }));
         now?.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
         await settled();
+        real.blurredUnheard = null;
         if (!real.heard) {
             real.heard = true;
             real.keepers = keepersOf(real, now);
@@ -836,9 +871,13 @@ const attribute = (name: (typeof ELEMENTS)[number], attr: Attribute, on: boolean
         `${on ? 'set' : 'clear'} ${attr} on ${name}`,
         async (real) => {
             driverStep(real);
-            await change(real, () => {
-                setAttribute(real, real.element(name), attr, on);
-            });
+            await change(
+                real,
+                () => {
+                    setAttribute(real, real.element(name), attr, on);
+                },
+                real.element(name)
+            );
         },
         (real) => real.element(name).hasAttribute(attr) !== on
     );
@@ -865,9 +904,13 @@ const loseFocused = (how: 'remove' | Attribute, out: number) => {
             command.label = `${how === 'remove' ? 'remove' : `set ${how} on`} ${element.id}`;
             if (how === 'remove') await removeElement(real, element);
             else
-                await change(real, () => {
-                    setAttribute(real, element, how, true);
-                });
+                await change(
+                    real,
+                    () => {
+                        setAttribute(real, element, how, true);
+                    },
+                    element
+                );
         }
     );
     return command;
@@ -1422,6 +1465,31 @@ describe('kept focus on a change while the window is away', () => {
             focusOn('outer-place', 'script'),
             attribute('outer', 'hidden', true),
             waitStandIn,
+            focusedOn(),
+        ]));
+
+    it("lands on the outer part's place where a script focused a control while the window was away and the page made a part around it inert and then disabled it, the written limit, where an engine silent while away keeps focus until the next frame", () =>
+        runSteps(PROFILES[2]!, [
+            focusOn('open-control', 'key'),
+            windowAway,
+            focusOn('middle-place', 'script'),
+            attribute('middle', 'inert', true),
+            settle,
+            attribute('middle-place', 'disabled', true),
+            settle,
+            focusedOn('outer-place'),
+        ]));
+
+    it('moves nothing for the same steps where the window came back before the page disabled the control, where an engine silent while away keeps focus until the next frame', () =>
+        runSteps(PROFILES[2]!, [
+            focusOn('open-control', 'key'),
+            windowAway,
+            focusOn('middle-place', 'script'),
+            attribute('middle', 'inert', true),
+            settle,
+            windowBack,
+            attribute('middle-place', 'disabled', true),
+            settle,
             focusedOn(),
         ]));
 
