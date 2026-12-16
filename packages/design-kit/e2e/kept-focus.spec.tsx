@@ -583,6 +583,35 @@ test.describe('a part that keeps focus', () => {
         ).toBe('body');
     });
 
+    test("a frame's part leaves the page's watch on, so a control removed after a script moved focus into the frame's part and back in one task lands on the page part's target", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            const frame = document.createElement('iframe');
+            frame.srcdoc =
+                '<main><h2 id="frame-heading" tabindex="-1">Results</h2><div id="part">' +
+                '<button type="button" id="inside">Inside</button></div></main>';
+            const loaded = new Promise((resolve) => {
+                frame.addEventListener('load', resolve, { once: true });
+            });
+            document.body.append(frame);
+            await loaded;
+            const inner = frame.contentDocument as Document;
+            keepFocus(inner.querySelector('#part') as Element, 'frame-heading');
+            inner.querySelector<HTMLElement>('#inside')?.focus();
+            $('#blue').focus();
+        });
+        await expect(page.locator('#blue')).toBeFocused();
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#blue').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
     test("walks out to an outer part's target before the homes where the inner part's places are gone", async ({
         page,
     }) => {
