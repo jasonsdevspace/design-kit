@@ -120,7 +120,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
-    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *) ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *) ) )::before":
+    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover] ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover] ) )::before":
         [],
 };
 
@@ -1377,7 +1377,7 @@ const ANYTHING = 'reaches past anything between, a piece out of sight too';
 const NEIGHBORS: Readonly<Record<string, string>> = {
     // The flow, the room above a page's sections, a section's subheading, a pair's and a heading's
     // stack, a plain form.
-    ':not(HIDDEN) ~ :not(dialog)': PASSES,
+    ':not(HIDDEN) ~ :not(dialog, [popover])': PASSES,
     ':not(HIDDEN) ~ :is(section, .dk-sections)': PASSES,
     ':not(HIDDEN) ~ h3': PASSES,
     // A dialog an inert picture draws open in its place, which no modal centers.
@@ -1388,16 +1388,16 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // The steps that differ, each from the piece in sight before, over one out of sight between.
     ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :is(HIDDEN)':
         PASSES,
-    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog)':
+    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog, [popover])':
         PASSES,
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,
-    ':is(h2, h3):not(HIDDEN) + :not(dialog)': PASSES,
+    ':is(h2, h3):not(HIDDEN) + :not(dialog, [popover])': PASSES,
     'h2:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    'h2:not(HIDDEN) + :not(dialog)': PASSES,
+    'h2:not(HIDDEN) + :not(dialog, [popover])': PASSES,
     'h3:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    'h3:not(HIDDEN) + :not(dialog)': PASSES,
+    'h3:not(HIDDEN) + :not(dialog, [popover])': PASSES,
     '.dk-field-intro:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
@@ -1405,7 +1405,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
         PASSES,
-    ':is(HIDDEN) + :not(dialog)': PASSES,
+    ':is(HIDDEN) + :not(dialog, [popover])': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
     ':is(HIDDEN) + .dk-field': PASSES,
@@ -1488,6 +1488,12 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
 };
 
+/**
+ * The pieces the browser draws out of the flow, which the flow's steps never land on, so a modal or
+ * a popover keeps the place the browser gives it.
+ */
+const DRAWN_APART = 'dialog, [popover]';
+
 /** Each list in a :not() or an :is() that names a piece out of sight among others. */
 const hiddenListsOf = (selector: string): string[] => {
     const text = selector.replace(/\s+/g, ' ');
@@ -1516,8 +1522,8 @@ const hiddenListsOf = (selector: string): string[] => {
 
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
- * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN or HERO_WORDS_HIDDEN in
- * a hero's rule.
+ * each list of pieces out of sight spelled other than HIDDEN, DRAWN_APART where a step lands on no
+ * piece the browser draws apart, or HERO_HIDDEN or HERO_WORDS_HIDDEN in a hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1531,6 +1537,7 @@ const neighborProblems = (css: string): string[] => {
                 hiddenListsOf(selector).filter(
                     (list) =>
                         list !== HIDDEN &&
+                        list !== DRAWN_APART &&
                         !(
                             [HERO_HIDDEN, HERO_WORDS_HIDDEN].includes(list) &&
                             selector.includes('.dk-band-hero')
