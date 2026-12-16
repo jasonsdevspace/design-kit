@@ -85,25 +85,26 @@ each piece live in both themes.
     - [Tables](#tables)
         - [A pinned first column](#a-pinned-first-column)
     - [Code blocks](#code-blocks)
-- [App frame](#app-frame)
-    - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
-- [Tab bar](#tab-bar)
-- [Stepper](#stepper)
-    - [A stepper in a row](#a-stepper-in-a-row)
-- [Toast](#toast)
-- [Button grid](#button-grid)
-- [Rows](#rows)
-    - [An empty state](#an-empty-state)
-    - [A row with several buttons](#a-row-with-several-buttons)
-    - [A row with a picture](#a-row-with-a-picture)
-    - [Tiles](#tiles)
-        - [Tiles in columns](#tiles-in-columns)
-        - [Cards that lead nowhere](#cards-that-lead-nowhere)
-        - [A tile with actions](#a-tile-with-actions)
-        - [A card covered by one link](#a-card-covered-by-one-link)
-- [Dialog](#dialog)
-    - [A panel from the side](#a-panel-from-the-side)
-    - [A Close in the corner](#a-close-in-the-corner)
+- [App pieces](#app-pieces)
+    - [App frame](#app-frame)
+        - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
+    - [Tab bar](#tab-bar)
+    - [Stepper](#stepper)
+        - [A stepper in a row](#a-stepper-in-a-row)
+    - [Toast](#toast)
+    - [Button grid](#button-grid)
+    - [Rows](#rows)
+        - [An empty state](#an-empty-state)
+        - [A row with several buttons](#a-row-with-several-buttons)
+        - [A row with a picture](#a-row-with-a-picture)
+        - [Tiles](#tiles)
+            - [Tiles in columns](#tiles-in-columns)
+            - [Cards that lead nowhere](#cards-that-lead-nowhere)
+            - [A tile with actions](#a-tile-with-actions)
+            - [A card covered by one link](#a-card-covered-by-one-link)
+    - [Dialog](#dialog)
+        - [A panel from the side](#a-panel-from-the-side)
+        - [A Close in the corner](#a-close-in-the-corner)
 - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -5479,7 +5480,9 @@ block with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 </details>
 
-## App frame
+## App pieces
+
+### App frame
 
 An app's screen is a frame as tall as the screen: a bar across the top that says where the visitor
 is, a body that scrolls between, and a dock at the bottom for what the screen is for.
@@ -5663,7 +5666,7 @@ as wide as what it holds and the body prints whole.
 
 </details>
 
-### A compact action beside the main one
+#### A compact action beside the main one
 
 <!-- example: dockInline -->
 
@@ -5693,7 +5696,7 @@ word wider than the dock break inside it. Keep the compact action to a short wor
 is last, so it sits nearest the thumb and comes last in the keyboard's order, after the one used now
 and then.
 
-## Tab bar
+### Tab bar
 
 A tab bar holds an app's top-level places at the bottom of a phone, under the thumb. It is a `nav`
 holding a list of links, from two to five, each a label with room for an icon over it.
@@ -5786,7 +5789,7 @@ does not print, and a page that ends in one prints as long as what it holds.
 
 </details>
 
-## Stepper
+### Stepper
 
 A stepper is a field for a small whole number, such as a bid from nothing to ten, that is quicker
 to step than to type on a phone: a number field with a button to lower the value before it and one
@@ -6076,7 +6079,7 @@ out of sight.
 
 </details>
 
-### A stepper in a row
+#### A stepper in a row
 
 A stepper's field with its label above is never narrower than the stepper at the least width its
 buttons narrow to, in a browser with `:has()`, wherever the page's row leaves its items their own
@@ -6100,7 +6103,7 @@ with its buttons narrowed toward the target but never under it, and the pair sta
 where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
 the length to 9.75rem, still as wide as a stepper of two figures.
 
-## Toast
+### Toast
 
 A toast is a short message that appears over the page, says what just happened and offers one
 action, such as Undo, in place of asking before a save or a delete. The markup holds its live region
@@ -6280,7 +6283,7 @@ toast does not print.
 
 </details>
 
-## Button grid
+### Button grid
 
 A grid of buttons is a set picked from, such as the cards in a hand, each a toggle that says
 whether it is on, or a pad of plain keys that act when pressed, as a number pad's do. It is classes
@@ -6381,7 +6384,7 @@ that is on rests where a held one lands.
 
 </details>
 
-## Rows
+### Rows
 
 A list of rows holds the games played, the players or the steps to install: each row a title, a
 muted line of detail under it, and room at its end for a figure, a tag, one button or a group of
@@ -6502,7 +6505,7 @@ its own padding, since it cuts the row and its ring at its edge.
 }
 ```
 
-### An empty state
+#### An empty state
 
 A list, a table or a set of rows with nothing in it yet draws a `dk-empty` in its place: what is
 missing, in words, and the next step as a button under it, with no picture needed:
@@ -6616,7 +6619,7 @@ export const Games = () => {
 };
 ```
 
-### A row with several buttons
+#### A row with several buttons
 
 <!-- example: rowActions -->
 
@@ -6671,7 +6674,7 @@ sight where the button shows only an icon. A button that cannot act for this row
 seat's Move up, is off with `aria-disabled="true"` rather than taken away, so the buttons keep their
 places down the list, and a press of it that moved the seat to the top keeps focus on it.
 
-### A row with a picture
+#### A row with a picture
 
 <!-- example: rowPicture -->
 
@@ -6706,7 +6709,7 @@ end in a sign alone, in a figure or in a group of buttons, make the same choice 
 The title names the link, so the picture has empty alt text, and the link's name starts with its
 title. It sits inside the room the row keeps for its focus ring, so the ring never covers it.
 
-### Tiles
+#### Tiles
 
 A list of tiles offers a few places to go, such as the games to start, each on a ground of its own.
 
@@ -6753,7 +6756,7 @@ A tile takes a picture at its start as a row does. Where it sits in a panel and 
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
 panel and to the card's, `--dk-surface`, in a raised one.
 
-#### Tiles in columns
+##### Tiles in columns
 
 <!-- example: tileColumns -->
 
@@ -6886,7 +6889,7 @@ system's.
 
 </details>
 
-#### Cards that lead nowhere
+##### Cards that lead nowhere
 
 <!-- example: tileCards -->
 
@@ -6941,7 +6944,7 @@ a list a mark or none, so their titles stay level. The mark is a container for i
 page's own `@container` query inside it measures the mark. A link tile, a tile with actions or a
 button and a row in a plain list take no mark, and one written there is drawn as plain text.
 
-#### A tile with actions
+##### A tile with actions
 
 <!-- example: tileActions -->
 
@@ -6997,7 +7000,7 @@ hidden on purpose leaves no gap, while one whose script fails to load or whose s
 aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
 shows, so what holds it grows then.
 
-#### A card covered by one link
+##### A card covered by one link
 
 <!-- example: coveredCard -->
 
@@ -7063,7 +7066,7 @@ card holding any control, a button included, a card holding a menu or a list tha
 neighbors, which the card's layer would keep under the next card, a card whose words a visitor
 copies, or a card whose link's words do not name where it goes on their own.
 
-## Dialog
+### Dialog
 
 A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
 its side form a full-height panel from the side. Each is the native `dialog` element opened as a
@@ -7227,7 +7230,7 @@ opens, at once for a visitor who asks for less motion.
 
 </details>
 
-### A panel from the side
+#### A panel from the side
 
 <!-- example: sidePanel -->
 
@@ -7331,7 +7334,7 @@ left, and opens in place for a visitor who asks for less motion. It leaves with 
 
 </details>
 
-### A Close in the corner
+#### A Close in the corner
 
 <!-- example: cornerClose -->
 
