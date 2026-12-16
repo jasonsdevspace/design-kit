@@ -172,6 +172,11 @@ type Real = {
     heard: boolean;
     /** The node each running watch keeps, as the reference has the innermost part keep it. */
     keepers: Map<Part, Element>;
+    /**
+     * The control in the closed root the kit still keeps after focus moved on inside that root,
+     * where no running watch's part sits to hear the move, as record 48 writes as a limit.
+     */
+    unheardIn: Element | null;
     dues: Due[];
     /** The kit's focus moves in the current run of time steps, with where each landed. */
     moves: Element[];
@@ -380,6 +385,7 @@ const pageFor = (profile: Profile): Real => {
         away: false,
         heard: true,
         keepers: new Map(),
+        unheardIn: null,
         dues: [],
         moves: [],
         timeRun: false,
@@ -469,10 +475,29 @@ const expect = (held: boolean, what: string) => {
     if (!held) throw new Error(what);
 };
 
+/**
+ * Lets the record go where the control the kit kept after an unheard move inside the closed root
+ * was taken away, with focus elsewhere in the root, as the kit does.
+ */
+const leftInRoot = (real: Real) => {
+    if (real.unheardIn && !real.unheardIn.isConnected) {
+        real.unheardIn = null;
+        real.keepers = new Map();
+    }
+};
+
 /** Reads focus after a step the driver took, so the model follows where it truly is. */
 const followFocus = (real: Real, before: Element | null) => {
     const now = real.deep();
     if (now === before) return;
+    // A move inside the closed root reaches no listener outside it, so where no running watch's
+    // part sits in the root, the kit keeps the control focus left, as record 48 writes as a limit.
+    const within = [before, now].every((one) => one?.getRootNode() === real.closedRoot);
+    if (within && !running(real, 'shadow-part')) {
+        real.unheardIn ??= before;
+        return;
+    }
+    real.unheardIn = null;
     real.heard = !(real.away && real.profile.silentAway);
     if (real.heard) real.keepers = keepersOf(real, now);
     if (now) for (const due of real.dues) due.disturbed = true;
@@ -537,6 +562,7 @@ const change = async (real: Real, act: () => void) => {
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
+    leftInRoot(real);
     if (control && by.size && !canHold(control)) {
         const owed = owedFrom(chains);
         real.dues.push({ at: performance.now(), by, ...(owed ? { owed } : {}), disturbed: false });
@@ -619,6 +645,7 @@ const checkMove = (real: Real, to: Element) => {
     real.dues = [];
     real.standing = { place: fromBody(real, to), until: real.movedAt + 1000 };
     real.heard = !(real.away && real.profile.silentAway);
+    real.unheardIn = null;
     if (real.heard) real.keepers = keepersOf(real, to);
 };
 
@@ -855,8 +882,15 @@ const attach = (part: Part) =>
             driverStep(real);
             watch(real, part);
             await settled();
-            // An attach reads where focus is, heard or not, as the window's return would.
-            real.keepers = keepersOf(real, real.deep());
+            // An attach reads where focus is, heard or not, as the window's return would. A watch
+            // attached outside the closed root reads focus inside it as the root's host, so the kit
+            // keeps the host, as record 48 writes as a limit.
+            const now = real.deep();
+            const lifted =
+                now?.getRootNode() === real.closedRoot &&
+                real.part(part).getRootNode() !== real.closedRoot;
+            real.unheardIn = null;
+            real.keepers = keepersOf(real, lifted ? real.element('closed-host') : now);
         },
         (real) => !running(real, part)
     );
@@ -879,7 +913,7 @@ const stopWatch = (part: Part, how: 'abort' | 'function') =>
             if (!kept) real.keepers.delete(part);
             else
                 real.keepers =
-                    now && (real.heard || seenBy(real, now, part) === kept)
+                    now && !real.unheardIn && (real.heard || seenBy(real, now, part) === kept)
                         ? keepersOf(real, now)
                         : new Map<Part, Element>();
             const element = real.part(part);
@@ -1261,9 +1295,12 @@ describe('kept focus with a watched part in a closed root inside another', () =>
 // taken away from one taken away with focus, as record 48 writes it. The model lets that move
 // land, on the places of the parts that kept the control or the main content, and these hold
 // where it stops.
-describe('kept focus read through a closed root a watched part sits in', () => {
+// Record 48 writes two limits of a closed root: a watch attached outside the root reads focus
+// inside it as the root's host, and a move inside the root reaches no watch where no watched part
+// sits in it. These hold each limit, and beside each the case next to it that still lands.
+describe('kept focus with focus inside a closed root it cannot read', () => {
     it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
-        'lands on the place of the part in the root once its control goes, after a watch outside the root was attached with focus in it, under the $name profile',
+        'moves nothing once a control in the root goes, after a watch outside the root was attached with focus on it, the written limit, under the $name profile',
         (profile) =>
             runSteps(profile, [
                 stopWatch('inner', 'abort'),
@@ -1271,15 +1308,41 @@ describe('kept focus read through a closed root a watched part sits in', () => {
                 attach('inner'),
                 removeOne('shadow-control'),
                 settle,
+                focusedOn(),
+            ])
+    );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        "lands on the place of the part in the root once its control goes, after that part's own watch was attached with focus on it, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                stopWatch('shadow-part', 'abort'),
+                focusOn('shadow-control', 'key'),
+                attach('shadow-part'),
+                removeOne('shadow-control'),
+                settle,
                 focusedOn('shadow-place'),
             ])
     );
 
     it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
-        "lands on the outer part's place once the root's host goes, after focus moved inside the root where its part was stopped and then taken away, under the $name profile",
+        "moves nothing once the root's host goes, after focus moved inside the root with its part's watch stopped and the control it left was taken away, the written limit, under the $name profile",
         (profile) =>
             runSteps(profile, [
                 stopWatch('shadow-part', 'abort'),
+                focusOn('shadow-place', 'key'),
+                focusOn('closed-control', 'key'),
+                removeOne('shadow-part'),
+                removeOne('closed-host'),
+                settle,
+                focusedOn(),
+            ])
+    );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        "lands on the outer part's place once the root's host goes, after focus moved inside the root with its part watched and the control it left was taken away, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
                 focusOn('shadow-place', 'key'),
                 focusOn('closed-control', 'key'),
                 removeOne('shadow-part'),

@@ -330,29 +330,6 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
 };
 
 /**
- * Whether a node a part saw focused, which can no longer hold focus, had lost focus before the
- * change: still on the page, with focus elsewhere now and no `focusout` heard since the record was
- * read, while the document has focus or focus is on something else. Chromium blurs a control made
- * hidden, inert or disabled as the attribute is set, with a `focusout` while the window has focus
- * and none while it is away, so while the window is away focus on the body trusts the record, as a
- * script's move then is not heard either.
- */
-const stale = (doc: Document, one: Held, node: Element, now: Element | null) =>
-    node.isConnected &&
-    !one.out &&
-    (!!now || !!(doc as Partial<Document>).hasFocus?.()) &&
-    !lineOf(now)[0].includes(node);
-
-/**
- * The control focus is on inside the closed root a node seen focused hosts, where a watched part
- * sits or has sat in that root, else the node itself.
- */
-const inside = (doc: Document, node: Element | null) => {
-    const root = node && roots.get(node);
-    return root ? (seenNow(doc, root) ?? node) : node;
-};
-
-/**
  * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
  * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost
  * part whose node it sees focused can no longer hold focus. Where none is, or that node is on the
@@ -365,7 +342,7 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
     const { control, context } = one;
     if (!control || !context) return;
     const on = control.isConnected;
-    const now = on ? seenNow(doc, control) : inside(doc, seenNow(doc));
+    const now = on ? seenNow(doc, control) : null;
     // Children added or taken away with the control still on the page leave it held without a
     // read of its style, since that read would work out the page's new style a frame early. A
     // child change that stops it being drawn without taking it away goes unseen until focus moves.
@@ -374,7 +351,19 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
             ? -1
             : context.chain.findIndex(([, , node]) => !holdsFocus(node));
     const node = context.chain[at]?.[2];
-    if (!node || stale(doc, one, node, now)) {
+    // A node still on the page had lost focus before the change where focus is elsewhere now and
+    // no `focusout` was heard since the record was read, while the document has focus or focus is
+    // on something else. Chromium blurs a control made hidden, inert or disabled as the attribute
+    // is set, with a `focusout` while the window has focus and none while it is away, so while the
+    // window is away focus on the body trusts the record, as a script's move then is not heard
+    // either.
+    if (
+        !node ||
+        (node.isConnected &&
+            !one.out &&
+            (now || (doc as Partial<Document>).hasFocus?.()) &&
+            !lineOf(now)[0].includes(node))
+    ) {
         check(doc, now, FRESH);
         return;
     }
@@ -448,7 +437,8 @@ export const keepFocus = (
             if (heard.has(event)) return;
             heard.add(event);
             const control = event.composedPath()[0] as Element;
-            check(doc, inside(doc, control));
+            const root = roots.get(control);
+            check(doc, root ? (seenNow(doc, root) ?? control) : control);
         },
         { signal }
     );
@@ -486,7 +476,7 @@ export const keepFocus = (
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is, and a control kept inside it already reads the new
     // chain, whose line is the same.
-    check(doc, inside(doc, seenNow(doc, part)), FRESH);
+    check(doc, seenNow(doc, part), FRESH);
     return handle;
 };
 

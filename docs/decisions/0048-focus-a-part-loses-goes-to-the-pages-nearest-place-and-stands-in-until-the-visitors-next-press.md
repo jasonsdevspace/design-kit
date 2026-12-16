@@ -344,6 +344,12 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   its host. Focus inside a closed root nested in the part where no watched part sits or has sat
   reads as its host, which stands for the control, so a removal inside it, or one of the three
   attributes set inside it, is not seen. An open one is on the control's line, so it is watched.
+- Two cases in such a root are support limits, on the owner's call of 2026-12-15. A watch attached
+  outside the root while focus is inside it reads focus as the root's host, so a removal inside the
+  root moves nothing until focus moves again, and the page sees focus drop to the body. A focus move
+  inside the root reaches no listener outside it, so where no running watch's part sits in the root
+  the record keeps the control focus left, and once the page takes that control away the watch lets
+  go, so a later removal of the root's host moves nothing and the page sees focus drop to the body.
 - A focused part moved into a shadow root by `moveBefore` is untested. Chromium 159 and Chrome 158
   crash the page on that move, with or without the kit on it, which looks like a browser bug, so
   the kit leaves the case untested until Chromium fixes it.
