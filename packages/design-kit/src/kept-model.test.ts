@@ -210,6 +210,12 @@ type Due = {
     readonly owed?: { readonly parts: ReadonlySet<Part>; readonly main: boolean };
     /** Whether the driver has changed the page or focus since, so the owed move is not checked. */
     disturbed: boolean;
+    /**
+     * Whether a watch was attached in the task of the loss, which the records do not say lands for
+     * it, so neither the owed move nor its order is checked, and the replay against main alone
+     * holds it.
+     */
+    readonly attached?: true;
 };
 
 /** What one step did on one page: where focus was before it, and where the kit's move landed. */
@@ -252,6 +258,12 @@ type Real = {
     lostToBody: boolean;
     /** When the last such loss was. */
     lostAt: number;
+    /**
+     * Whether this run let time pass that the run against main did not, giving an owed landing
+     * its time before a step of the driver, so its clock runs ahead of main's and the two are not
+     * compared again.
+     */
+    skewed: boolean;
     /** The written limits behind every such loss since the last move, empty where one was owed. */
     lossLimits: ReadonlySet<Limit>;
     /**
@@ -408,7 +420,10 @@ const counted = (to: Add, from: Remove, fixed?: EventTarget): [Add, Remove] => [
     },
 ];
 
-beforeAll(() => {
+beforeAll(async () => {
+    // Main's copy loads before the count of listeners starts, since its modules add a listener of
+    // their own as they load, which stays for the page's life and is no watch's.
+    mainKit = await loadMain();
     // The browser refuses focus to an element inside an inert one, which jsdom does not.
     HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
         if (canHold(this)) focus.call(this, options);
@@ -485,6 +500,7 @@ const pageFor = (profile: Profile, kit: typeof keepFocus, main?: readonly Played
         landing: null,
         lostToBody: false,
         lostAt: 0,
+        skewed: false,
         lossLimits: new Set(),
         pending: null,
         element,
@@ -739,6 +755,18 @@ const lossBy = (
         ? new Set(kept.flatMap(({ parts }) => [...parts]))
         : new Set([...holders, ...attached]);
 
+/** Records a loss the model owes a move for, from the chains of the keepers still running. */
+const pushDue = (real: Real, by: Set<Part>, kept: readonly Chain[], attached: boolean) => {
+    const owed = owedFrom(kept);
+    real.dues.push({
+        at: performance.now(),
+        by,
+        ...(owed ? { owed } : {}),
+        disturbed: attached,
+        ...(attached ? { attached } : {}),
+    });
+};
+
 /**
  * Notes a loss to the body with the written limits behind it, which stay only while every loss
  * since the last move has one.
@@ -775,15 +803,7 @@ const change = async (real: Real, act: () => void, attached = false) => {
     const kept = chains.filter(({ keeper }) => running(real, keeper));
     const after = aroundIt.filter((part) => running(real, part));
     const by = lossBy(holders, chains, kept, attached ? after : []);
-    if (control && by.size && !canHold(control)) {
-        const owed = owedFrom(kept);
-        real.dues.push({
-            at: performance.now(),
-            by,
-            ...(owed ? { owed } : {}),
-            disturbed: attached,
-        });
-    }
+    if (control && by.size && !canHold(control)) pushDue(real, by, kept, attached);
     if (control && before && after.length && !canHold(control)) noteLoss(real, control, before);
     await fixup(real);
     followFocus(real, control);
@@ -859,9 +879,10 @@ const checkMove = (real: Real, to: Element) => {
     );
     const answered = real.dues.filter(({ by }) => [...by].some((part) => running(real, part)));
     expect(answered.length > 0, `focus moved to ${to.id} with no loss of a control that had focus`);
-    const firsts = answered.map((due) => orderFor(real, due).find((place) => canHold(place)));
+    const ranked = answered.filter(({ attached }) => !attached);
+    const firsts = ranked.map((due) => orderFor(real, due).find((place) => canHold(place)));
     expect(
-        !answered.length || firsts.includes(to),
+        !ranked.length || firsts.includes(to),
         `focus landed on ${to.id}, though ${firsts.map((one) => one?.id).join(' or ')} came first and takes focus`
     );
     real.dues = [];
@@ -928,15 +949,22 @@ const elsewhere = (to: string, place: string, at: string) =>
  * landing's time has passed since its own loss. A landing owed that way is carried over the time
  * steps after it, so a move a frame later than main's passes, and given the rest of its time
  * before the next step of the driver, which changes the page. Once the two runs end a step with
- * focus in different places, the pages differ, so the steps after it are not compared.
+ * focus in different places, the pages differ, so the steps after it are not compared, until a
+ * late landing on main's place puts them together again, where this run let no time pass that
+ * main did not.
  */
 const holdToMain = (real: Real, played: Played, label: string) => {
     const step = real.steps.length;
     const { pending } = real;
+    // A late landing on main's place puts the two pages together again, where their clocks agree,
+    // and this step is the late landing, not one of its own.
     if (pending && played.to) {
         real.pending = null;
         expect(played.to === pending.place, elsewhere(played.to, pending.place, pending.at));
-    } else if (pending) expect(performance.now() < pending.by, pending.what);
+        real.together = !real.skewed;
+        return;
+    }
+    if (pending) expect(performance.now() < pending.by, pending.what);
     const main = real.main?.[step - 1];
     if (!main || !real.together) return;
     real.together = main.from === played.from && main.to === played.to;
@@ -1454,10 +1482,6 @@ const loadMain = async (): Promise<typeof keepFocus> => {
     return kept.keepFocus;
 };
 
-beforeAll(async () => {
-    mainKit = await loadMain();
-});
-
 afterAll(() => {
     if (mainFolder) rmSync(mainFolder, { recursive: true, force: true });
 });
@@ -1504,8 +1528,10 @@ const runOutPending = async (real: Real) => {
     real.pending = null;
     real.landing = null;
     let failure: { readonly error: unknown } | undefined;
+    const rest = Math.max(0, pending.by - performance.now());
+    if (rest) real.skewed = true;
     try {
-        await pass(real, Math.max(0, pending.by - performance.now()));
+        await pass(real, rest);
     } catch (error) {
         failure = { error };
     }
@@ -1734,6 +1760,45 @@ const outerKit: typeof keepFocus = (part, target, options) =>
     mainKit!(part, part.id === 'inner' ? PLACE.outer : target, options);
 
 /**
+ * A kit that watches the inner part alone and lands a frame after main would, on the inner part's
+ * place the first time and on the middle part's the next, so the replay has to hold its second
+ * landing after its first came late.
+ */
+const lateKit: typeof keepFocus = (part, target, options) => {
+    if (part.id !== 'inner' || options?.signal?.aborted) return () => {};
+    let kept: Element | null = null;
+    let frame = 0;
+    const onFocus = (event: Event) => {
+        kept = event.target as Element;
+    };
+    const land = (left: number) => {
+        frame = 0;
+        if (left > 1) frame = requestAnimationFrame(() => land(left - 1));
+        else
+            (
+                part.ownerDocument.getElementById(
+                    lateKitLandings++ ? 'middle-place' : (target as string)
+                ) as HTMLElement
+            ).focus();
+    };
+    const observer = new MutationObserver(() => {
+        if (!kept || kept.isConnected || frame) return;
+        kept = null;
+        frame = requestAnimationFrame(() => land(4));
+    });
+    part.addEventListener('focusin', onFocus);
+    observer.observe(part, { childList: true, subtree: true });
+    return () => {
+        part.removeEventListener('focusin', onFocus);
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+    };
+};
+
+/** How many landings the late kit has made in its run. */
+let lateKitLandings = 0;
+
+/**
  * The words a run of the steps given fails with, under the profile and kit given, else nothing,
  * held to main where asked and else to the model alone.
  */
@@ -1770,6 +1835,27 @@ describe('the replay against main', () => {
         );
     });
 
+    it('holds a second landing after a first that came a frame late, and fails it where it lands elsewhere', async () => {
+        lateKitLandings = 0;
+        const lose = [
+            focusOn('inner-a', 'key'),
+            loseFocused('remove', 0),
+            frame,
+            frame,
+            frame,
+            frame,
+        ];
+        const words = await failureOf(
+            CHROMIUM,
+            [...lose, focusOn('inner-b', 'key'), ...lose.slice(1)],
+            lateKit
+        );
+        expect(
+            words.includes('this kit landed on middle-place where main landed on inner-place'),
+            `the run failed with: ${words}`
+        );
+    });
+
     it('passes a run where the only loss is inert outside the root', async () => {
         const words = await failureOf(
             CHROMIUM,
@@ -1781,6 +1867,14 @@ describe('the replay against main', () => {
 });
 
 describe('kept focus in the order record 48 writes', () => {
+    it('leaves out of the order a loss whose part was watched again in the task of the loss', () =>
+        runSteps(CHROMIUM, [
+            stopWatch('inner', 'abort'),
+            focusOn('inner-a', 'key'),
+            sameTask(removal('inner-a'), besideAttach('inner'), true),
+            settle,
+        ]));
+
     it("fails a run where an outer part's place wins while the inner part's could take focus", async () => {
         const words = await failureOf(
             CHROMIUM,
