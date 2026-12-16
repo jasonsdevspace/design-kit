@@ -2,8 +2,8 @@ import { recordedTable } from '../../../scripts/record.mjs';
 import { table } from '../../../scripts/summary.mjs';
 
 /**
- * The kept focus record, written from its raw results alone, so a run writes it and a test can
- * write it again from `docs/benchmarks/kept-focus.json` without running the benchmark.
+ * The kept focus record, written from its raw results alone, so a test can write one without
+ * running the benchmark.
  */
 
 /** The keys pressed in each run, and the keys pressed before them that are not counted. */
@@ -40,16 +40,10 @@ type Summary = {
     readonly interval: readonly [number, number];
 };
 
-/**
- * A scene as the record keeps it: the commit it ran at, the commit of `origin/main` it ran
- * against, and the pull request its branch had, none where the branch had none yet.
- */
+/** A scene as the record keeps it. */
 export type SceneRecord = Summary & {
     readonly scene: string;
     readonly name: string;
-    readonly commit: string;
-    readonly against?: string;
-    readonly pullRequest?: number | null;
     readonly raw: Summary;
     readonly unforced: Summary;
     readonly verdict: string;
@@ -60,9 +54,8 @@ export type SceneRecord = Summary & {
 };
 
 /**
- * The raw results. A record that keeps scenes from the records before it holds a paragraph,
- * written by hand, that says which run each scene comes from and the commit of `origin/main` each
- * ran against.
+ * The raw results: when and where the run was, the commit of `origin/main` it ran against, and
+ * the pull request its branch is squashed into.
  */
 export type KeptRecord = {
     readonly recorded: {
@@ -73,7 +66,7 @@ export type KeptRecord = {
     };
     readonly chromium: string;
     readonly against: string;
-    readonly combined?: string;
+    readonly pullRequest: number;
     readonly scenes: readonly SceneRecord[];
 };
 
@@ -100,35 +93,46 @@ export const range = ([low, high]: readonly [number, number]) =>
     `${signed(low)} to ${signed(high)}`;
 
 /**
- * A pull request linked by its number, none yet where `gh` found the branch had none, and empty
- * where the record does not say.
+ * The number of the pull request `gh pr view --json number --jq .number` gives for the branch,
+ * from its output or the error it failed with. A run records only on a branch with a pull
+ * request, since the squash takes the branch's commit off main and the record names both.
  */
-const pullRequestCell = (number: number | null | undefined) =>
-    number === undefined
-        ? ''
-        : number === null
-          ? 'None yet'
-          : `[#${String(number)}](${PULLS}${String(number)})`;
+export const pullRequestFrom = ({
+    output,
+    error,
+}: {
+    readonly output?: string;
+    readonly error?: unknown;
+}): number => {
+    const number = error === undefined ? Number((output ?? '').trim()) : NaN;
+    if (Number.isInteger(number) && number > 0) return number;
+    const said =
+        error === undefined
+            ? `gh gave ${JSON.stringify(output ?? '')}`
+            : ((error as { stderr?: string | Buffer }).stderr?.toString().trim() ??
+              (error instanceof Error ? error.message : 'gh failed'));
+    throw new Error(
+        `no pull request for this branch (${said}), so open the draft pull request first and rerun \`npm run bench:kept\``
+    );
+};
 
 /** The record's page, from its raw results. */
 export const keptFocusMarkdown = (record: KeptRecord): string => `# Kept focus
 
 Run \`npm run bench:kept\` on a change's branch to compare that branch with \`origin/main\`. The raw results are in [kept-focus.json](kept-focus.json).
 
-What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at \`origin/main\` and on the commit each scene names, main and the change running side by side in the same run for each scene.
+What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at \`origin/main\` and at the commit recorded, main and the change running side by side in the same run for each scene.
 
 Chromium runs headless with its processor slowed ${String(THROTTLE)} times, as Lighthouse slows a phone. The page is bundled with the kit's code in a script of its own. Each run presses ${String(KEYS)} keys, each waited to its next frame, after ${String(WARM)} keys that are not counted, in a fresh browser context, under a Chromium performance trace of the \`devtools.timeline\` category. A run's cost per key is the time of every call the trace records from the browser into the kit's script or into the page's counter that calls each observer callback, the kit's listeners and its observer deliveries, with a call inside another counted once, divided by the keys. React calling the kit from its own code is no such call, so React's redraw and the browser's own work after it drop out. The style and layout a kit call forces inside it, as a read of a computed style does, count as the kit's, and are also given apart, since a frame would work them out anyway. The page's counter also gives the deliveries to the kit's observers per key.
 
-Each scene runs ${String(RUNS)} pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from ${RESAMPLES.toLocaleString('en-US')} resamples of the pairs drawn with seed ${String(SEED)}. The bar is ${String(BAR)} ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.${record.combined ? `\n\n${record.combined}` : ''}
+Each scene runs ${String(RUNS)} pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from ${RESAMPLES.toLocaleString('en-US')} resamples of the pairs drawn with seed ${String(SEED)}. The bar is ${String(BAR)} ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.
 
 ${recordedTable(record.recorded)}
-Measured in Chromium ${record.chromium}${record.combined ? '' : `, against \`origin/main\` at \`${record.against}\``}.
+Measured in Chromium ${record.chromium} at \`${record.recorded.commit}\` in [#${String(record.pullRequest)}](${PULLS}${String(record.pullRequest)}), against \`origin/main\` at \`${record.against}\`.
 
 ${table(
     [
         'Scene',
-        'Commit',
-        'Pull request',
         'Deliveries per key, main',
         'Deliveries per key, change',
         'Cost per key',
@@ -140,8 +144,6 @@ ${table(
     ],
     record.scenes.map((one) => [
         one.name,
-        `\`${one.commit}\``,
-        pullRequestCell(one.pullRequest),
         one.deliveries.main,
         one.deliveries.change,
         signed(one.median),

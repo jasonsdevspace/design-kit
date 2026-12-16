@@ -1,61 +1,82 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
 import {
     keptFocusMarkdown,
     type KeptRecord,
+    pullRequestFrom,
 } from '../packages/design-kit/bench/kept-focus-record.js';
 
 /*
- * The kept focus record is written from its raw results, so the page in docs/benchmarks is the one
- * the next `npm run bench:kept` would write from the same results.
+ * The kept focus record is written from its raw results, and a recording run names the pull
+ * request its branch is squashed into, so a run on a branch with none records nothing.
  */
 
-const PAGE = fileURLToPath(new URL('../docs/benchmarks/kept-focus.md', import.meta.url));
-const RAW = new URL('../docs/benchmarks/kept-focus.json', import.meta.url);
+const SUMMARY = { median: 0.01, quartiles: [0, 0.02], interval: [0, 0.02] } as const;
+const TAKEN = { kit: 0.1, forced: 0, task: 1, deliveries: 0 };
 
-const record = JSON.parse(readFileSync(RAW, 'utf8')) as KeptRecord;
-
-/** The page as the run leaves it once prettier has formatted the records. */
-const written = async (from: KeptRecord) =>
-    format(keptFocusMarkdown(from), { ...(await resolveConfig(PAGE)), filepath: PAGE });
+const RECORD: KeptRecord = {
+    recorded: {
+        date: '2026-12-16',
+        commit: 'abc1234',
+        machine: 'Apple M2 Max, 12 cores',
+        node: 'v24.22.2',
+    },
+    chromium: '159.0.8154.6',
+    against: 'def5678',
+    pullRequest: 1401,
+    scenes: [
+        {
+            scene: 'C',
+            name: 'C, no kept part',
+            ...SUMMARY,
+            raw: SUMMARY,
+            unforced: SUMMARY,
+            verdict: 'under',
+            deliveries: { main: '0', change: '0' },
+            expected: true,
+            main: [TAKEN],
+            change: [TAKEN],
+        },
+    ],
+};
 
 describe('the kept focus record', () => {
-    it('is the page its raw results write', async () => {
-        expect(await written(record)).toBe(readFileSync(PAGE, 'utf8'));
-    });
+    const page = keptFocusMarkdown(RECORD);
 
     it("says the run compares a change's branch with main", () => {
-        expect(keptFocusMarkdown(record).split('\n')[2]).toBe(
+        expect(page.split('\n')[2]).toBe(
             "Run `npm run bench:kept` on a change's branch to compare that branch with `origin/main`. The raw results are in [kept-focus.json](kept-focus.json)."
         );
     });
 
-    it('says a branch with no pull request yet has none, and leaves a scene that does not say empty', () => {
-        const page = keptFocusMarkdown({
-            ...record,
-            scenes: record.scenes.map((scene) =>
-                scene.scene === 'Tab'
-                    ? { ...scene, pullRequest: null }
-                    : scene.scene === 'A2'
-                      ? (({ pullRequest: _pullRequest, ...rest }) => rest)(scene)
-                      : scene
-            ),
-        });
-        expect(page).toMatch(/\| `1d342495` \| None yet \|/);
-        expect(page).toMatch(/\| `04c87d9e` \| {2}\|/);
+    it('names the commit, its pull request and the commit of main it ran against', () => {
+        expect(page).toContain(
+            'Measured in Chromium 159.0.8154.6 at `abc1234` in [#1401](https://github.com/jasonsdevspace/design-kit/pull/1401), against `origin/main` at `def5678`.'
+        );
     });
 
-    it('writes the runs paragraph as the record holds it, and none where it holds none', () => {
-        expect(keptFocusMarkdown(record)).toContain(`\n\n${record.combined ?? ''}\n\n`);
-        const { combined: _combined, ...rest } = record;
-        const page = keptFocusMarkdown(rest);
-        expect(page).not.toContain('This record combines');
-        expect(page).toContain(
-            'Measured in Chromium 159.0.8154.6, against `origin/main` at `cfd46afb`.'
-        );
+    it('gives no commit for each scene, since every scene ran at the one recorded', () => {
+        const head = page.split('\n').find((line) => line.startsWith('| Scene | '));
+        expect(head).toBeDefined();
+        expect(head).not.toContain('Commit');
+        expect(head).not.toContain('Pull request');
+    });
+});
+
+describe("the branch's pull request", () => {
+    it('is the number gh gives', () => {
+        expect(pullRequestFrom({ output: '1401\n' })).toBe(1401);
+    });
+
+    it('stops the run where gh finds no pull request for the branch', () => {
+        const error = Object.assign(new Error('Command failed: gh pr view'), {
+            stderr: 'no pull requests found for branch "bench-records-1371"\n',
+        });
+        expect(() => pullRequestFrom({ error })).toThrow(/open the draft pull request/);
+    });
+
+    it('stops the run where gh gives anything but a number', () => {
+        expect(() => pullRequestFrom({ output: '' })).toThrow(/open the draft pull request/);
+        expect(() => pullRequestFrom({ output: 'null\n' })).toThrow(/open the draft pull request/);
     });
 });

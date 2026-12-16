@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
 import { build } from 'vite';
 
-import { BENCHMARKS, recorded, requireCommitted, writeRecord } from '../../../scripts/record.mjs';
+import { recorded, requireCommitted, writeRecord } from '../../../scripts/record.mjs';
 import type { Bench } from './kept-focus-page.tsx';
 import {
     BAR,
@@ -16,6 +16,7 @@ import {
     KEYS,
     median,
     type PerKey,
+    pullRequestFrom,
     quantile,
     range,
     RESAMPLES,
@@ -44,7 +45,8 @@ import {
  * time less main's, and a scene's cost is that difference less the raw difference of the scene
  * with no kept part in the same round. The record gives the median and the interquartile range of
  * the costs, and a bootstrap 90 percent interval of the median over the pairs. It writes
- * `docs/benchmarks/kept-focus.md` and its raw results beside it, and refuses a working tree with
+ * `docs/benchmarks/kept-focus.md` and its raw results beside it, naming the pull request the
+ * branch is squashed into, so it stops on a branch with none, and refuses a working tree with
  * changes outside the records, since the commit the record names would not be the code it
  * measured.
  */
@@ -78,11 +80,9 @@ const SCENES: Record<
 const ORDER = Object.keys(SCENES) as Scene[];
 
 /**
- * The scenes this run measures, all of them unless `KEPT_SCENES` names some, as `A2,D2,Tab`. The
- * record keeps the other scenes as the record before it gave them, each with the commit it was
- * measured at and the pull request that commit went into. The paragraph that says which run each
- * scene comes from is written by hand, so a run that keeps scenes keeps that paragraph as the record
- * before it gave it and says to update it, and a run of every scene leaves it out.
+ * The scenes this run measures, all of them unless `KEPT_SCENES` names some, as `A2,D2,Tab`. A
+ * run of the scenes it names prints what it measured and records nothing, so every record comes
+ * from one run of every scene at one commit.
  */
 const CHOSEN: readonly Scene[] = (() => {
     const named = process.env['KEPT_SCENES']?.split(',').map((name) => name.trim());
@@ -91,6 +91,7 @@ const CHOSEN: readonly Scene[] = (() => {
     if (unknown.length > 0) throw new Error(`no scene ${unknown.join(', ')}`);
     return ORDER.filter((scene) => named.includes(scene));
 })();
+const RECORDING = process.env['KEPT_SCENES'] === undefined;
 
 const BUILDS = ['main', 'change'] as const;
 type Build = (typeof BUILDS)[number];
@@ -352,23 +353,18 @@ const measure = async (
     return runs;
 };
 
-/**
- * The pull request of the branch this run is on, from `gh`, null where `gh` finds the branch has
- * none yet, and undefined where `gh` cannot say.
- */
-const pullRequestOf = (): number | null | undefined => {
+/** The pull request of the branch this run is on, from `gh`, or an error that stops the run. */
+const pullRequestOf = (): number => {
+    let output: string;
     try {
-        const number = Number(
-            execFileSync('gh', ['pr', 'view', '--json', 'number', '--jq', '.number'], {
-                encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'pipe'],
-            }).trim()
-        );
-        return Number.isInteger(number) && number > 0 ? number : undefined;
+        output = execFileSync('gh', ['pr', 'view', '--json', 'number', '--jq', '.number'], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
     } catch (error) {
-        const said = (error as { stderr?: string | Buffer }).stderr?.toString() ?? '';
-        return said.includes('no pull requests found') ? null : undefined;
+        return pullRequestFrom({ error });
     }
+    return pullRequestFrom({ output });
 };
 
 /** The deliveries per key a scene's runs took, one figure where every run took the same. */
@@ -384,13 +380,9 @@ const main = async () => {
     const against = execFileSync('git', ['rev-parse', '--short', 'origin/main'], {
         encoding: 'utf8',
     }).trim();
-    const pullRequest = pullRequestOf();
-    // The record before this one, whose scenes a run that measures only some of them keeps.
-    const before = new URL('kept-focus.json', BENCHMARKS);
-    const earlier =
-        CHOSEN.length < ORDER.length && existsSync(before)
-            ? (JSON.parse(readFileSync(before, 'utf8')) as KeptRecord)
-            : undefined;
+    // A record names the pull request its branch is squashed into, so a recording run stops
+    // before it builds anything on a branch with none.
+    const pullRequest = RECORDING ? pullRequestOf() : undefined;
     const folder = mkdtempSync(join(tmpdir(), 'design-kit-main-'));
     try {
         // The kit's sources as main has them, beside the working tree's.
@@ -409,12 +401,6 @@ const main = async () => {
         const browser = await chromium.launch();
         try {
             const chrome = browser.version();
-            // Every run a record combines ran in the same Chromium on the same machine, so a
-            // mismatch stops the run before it measures anything.
-            if (earlier && (earlier.chromium !== chrome || earlier.recorded.machine !== at.machine))
-                throw new Error(
-                    `the kept scenes ran in Chromium ${earlier.chromium} on ${earlier.recorded.machine}, so rerun every scene`
-                );
             const random = seeded(SEED);
             const runs = await measure(browser, scripts, random);
             const differences = (scene: Scene) =>
@@ -442,10 +428,6 @@ const main = async () => {
                 return {
                     scene,
                     name: SCENES[scene].name,
-                    commit: at.commit,
-                    against,
-                    // Left out where `gh` cannot say, so the record does not claim there is none.
-                    ...(pullRequest === undefined ? {} : { pullRequest }),
                     ...adjusted,
                     raw: summary(raw),
                     // The cost with the style and layout the kit's calls force taken out, which a
@@ -469,30 +451,21 @@ const main = async () => {
                     change: runs[scene].change,
                 };
             });
-            // The scenes this run left out, as the record before it gave them, each with the
-            // commit it ran at, the commit of main it ran against and its pull request.
-            const kept: KeptRecord['scenes'] = earlier
-                ? earlier.scenes
-                      .filter((one) => !CHOSEN.includes(one.scene as Scene))
-                      .map((one) => ({
-                          ...one,
-                          against: one.against ?? earlier.against,
-                      }))
-                : [];
-            const scenes = [...measured, ...kept].sort(
-                (a, b) => ORDER.indexOf(a.scene as Scene) - ORDER.indexOf(b.scene as Scene)
-            );
+            for (const one of measured)
+                console.log(
+                    `${one.scene}: ${signed(one.median)} [${range(one.interval)}] ${one.verdict}, raw ${signed(one.raw.median)} [${range(one.raw.interval)}], deliveries main ${one.deliveries.main} change ${one.deliveries.change}${one.expected ? '' : ', not as expected'}`
+                );
+            if (pullRequest === undefined) {
+                console.log('Nothing was recorded, since `KEPT_SCENES` named the scenes to run.');
+                return;
+            }
             const record: KeptRecord = {
                 recorded: at,
                 chromium: chrome,
                 against,
-                ...(kept.length > 0 && earlier?.combined ? { combined: earlier.combined } : {}),
-                scenes,
+                pullRequest,
+                scenes: measured,
             };
-            if (kept.length > 0)
-                console.warn(
-                    'The runs paragraph, `combined` in kept-focus.json, is kept as the record before this one gave it. Update it by hand to name this run.'
-                );
             const markdown = keptFocusMarkdown(record);
             const { scenes: all, ...about } = record;
             const json = `${JSON.stringify(
@@ -510,10 +483,6 @@ const main = async () => {
                 4
             )}\n`;
             writeRecord('kept-focus', { markdown, json });
-            for (const one of scenes)
-                console.log(
-                    `${one.scene}: ${signed(one.median)} [${range(one.interval)}] ${one.verdict}, raw ${signed(one.raw.median)} [${range(one.raw.interval)}], deliveries main ${one.deliveries.main} change ${one.deliveries.change}${one.expected ? '' : ', not as expected'}`
-                );
         } finally {
             await browser.close();
         }

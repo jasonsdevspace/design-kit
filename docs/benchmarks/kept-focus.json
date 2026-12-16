@@ -7,7 +7,6 @@
     },
     "chromium": "159.0.8154.6",
     "against": "cfd46afb",
-    "combined": "This record combines three runs. Each scene's row names the commit it ran at and the pull request that commit was squashed into, since the squash left the commit off main. Only Tab was rerun, at `1d342495` in [#1346](https://github.com/jasonsdevspace/design-kit/pull/1346), the commit in the table below, against `origin/main` at `cfd46afb`, since the change adds a read to the `focusout` microtask and only Tab moves focus per key. A2 and D2 are kept from the run at `04c87d9e`, and A, B, C and D1 from the run at `9597b2de`, as those runs' records gave them. Both runs were in [#1345](https://github.com/jasonsdevspace/design-kit/pull/1345) and measured against `origin/main` at `7e78b039`. All three ran in the same Chromium on the same machine. Scene C runs no kit code, so its drift is none by construction, and the cost of A2, D2 and Tab is their raw difference.",
     "throttle": 4,
     "keys": 200,
     "runs": 40,
@@ -18,9 +17,7 @@
         {
             "scene": "A",
             "name": "A, the field inside a kept part, the rows outside",
-            "commit": "9597b2de",
             "against": "7e78b039",
-            "pullRequest": 1345,
             "median": 0,
             "quartiles": [0, 0],
             "interval": [0, 0],
@@ -523,14 +520,14 @@
                     "task": 61.01473,
                     "deliveries": 0
                 }
-            ]
+            ],
+            "commit": "9597b2de"
         },
         {
             "scene": "A2",
             "name": "A2, the same, the rows in a wrapper keyed afresh in the main content",
-            "commit": "04c87d9e",
             "against": "7e78b039",
-            "pullRequest": 1345,
+            "commit": "04c87d9e",
             "median": 0.06715499999999999,
             "quartiles": [0.060635, 0.07503],
             "interval": [0.06428, 0.072745],
@@ -1038,9 +1035,7 @@
         {
             "scene": "B",
             "name": "B, the rows held by a kept part, the field outside",
-            "commit": "9597b2de",
             "against": "7e78b039",
-            "pullRequest": 1345,
             "median": -0.0070075,
             "quartiles": [-0.01217625, -0.0049625],
             "interval": [-0.0096375, -0.0061224999999999995],
@@ -1543,14 +1538,13 @@
                     "task": 61.216895,
                     "deliveries": 0
                 }
-            ]
+            ],
+            "commit": "9597b2de"
         },
         {
             "scene": "C",
             "name": "C, no kept part",
-            "commit": "9597b2de",
             "against": "7e78b039",
-            "pullRequest": 1345,
             "median": 0,
             "quartiles": [0, 0],
             "interval": [0, 0],
@@ -2053,14 +2047,13 @@
                     "task": 60.799344999999995,
                     "deliveries": 0
                 }
-            ]
+            ],
+            "commit": "9597b2de"
         },
         {
             "scene": "D1",
             "name": "D1, the rows in a list beside the field inside the part",
-            "commit": "9597b2de",
             "against": "7e78b039",
-            "pullRequest": 1345,
             "median": -2.607105,
             "quartiles": [-2.67507, -2.54792],
             "interval": [-2.6475725, -2.556085],
@@ -2563,14 +2556,14 @@
                     "task": 60.790214999999996,
                     "deliveries": 0
                 }
-            ]
+            ],
+            "commit": "9597b2de"
         },
         {
             "scene": "D2",
             "name": "D2, the rows as children of the part around the field",
-            "commit": "04c87d9e",
             "against": "7e78b039",
-            "pullRequest": 1345,
+            "commit": "04c87d9e",
             "median": -2.2562825,
             "quartiles": [-2.2815587500000003, -2.22326875],
             "interval": [-2.267015, -2.2422874999999998],
@@ -3078,9 +3071,8 @@
         {
             "scene": "Tab",
             "name": "Tab, through twenty fields nested deep in a kept part",
-            "commit": "1d342495",
             "against": "cfd46afb",
-            "pullRequest": 1346,
+            "commit": "1d342495",
             "median": -0.034745,
             "quartiles": [-0.04744625000000001, -0.02082875],
             "interval": [-0.03991, -0.028952500000000006],
