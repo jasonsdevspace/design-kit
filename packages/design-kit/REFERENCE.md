@@ -1130,15 +1130,16 @@ one width whatever word the switch's button names.
 
 ## Controls
 
-`components.css` styles the buttons, text fields and selects, choice fields, a checkbox field, a
-list of options, a stepper, a dialog, callouts, a toast, disclosures, pills, tabs, icons, eyebrows
-and a breadcrumb by the markup below, and [the controls page](https://design-kit.dev/controls/)
-shows most of them in every state. A control's state is drawn from an attribute, never a class of
-the kit's. It is the native or ARIA attribute a screen reader already reads, such as `aria-pressed`
-or `aria-invalid`, or, where none says it, a data attribute of the kit's, such as a busy button's
-`data-busy` or a toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight,
-so a state wins over the resting look by coming later in the sheet, and a page's own rule outside a
-layer wins over both, as [decision
+`components.css` styles each piece below by its markup: the buttons, fields, stepper and dialog a
+page asks with, the callouts and toast it answers with, and the pills, tabs, icons, eyebrows and
+breadcrumb that sit around them. The base sheet draws the disclosures, from `details` and `summary`
+alone. [The controls page](https://design-kit.dev/controls/) shows most of them in every state. A
+control's state is drawn from an attribute, never a class of the kit's. It is the native or ARIA
+attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, or a data
+attribute of the kit's where no such attribute says it, such as a busy button's `data-busy` or a
+toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight, so a state wins
+over the resting look by coming later in the sheet, and a page's own rule outside a layer wins over
+both, as [decision
 0006](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0006-a-control-state-is-an-attribute.md)
 explains.
 
