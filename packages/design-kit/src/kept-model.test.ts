@@ -1393,6 +1393,18 @@ describe('kept focus after a watch around the kept part was stopped', () => {
                 focusedOn(),
             ])
     );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        "moves nothing once the closed root's host goes after the outer watch was stopped, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                focusOn('shadow-control', 'key'),
+                stopWatch('outer', 'function'),
+                removeOne('closed-host'),
+                settle,
+                focusedOn(),
+            ])
+    );
 });
 
 describe('kept focus on a change while the window is away', () => {

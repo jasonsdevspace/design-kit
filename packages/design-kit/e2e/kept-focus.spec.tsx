@@ -2485,3 +2485,31 @@ test.describe('a part that keeps focus inside a watched part the page stops', ()
                     expect(await focusedId(page)).toBe(later ? 'filters-heading' : 'body');
                 });
 });
+
+test.describe('a part that keeps focus inside a closed root, with a watch between stopped', () => {
+    for (const stopped of [false, true])
+        test(`lands on the outermost part's target once the closed root's host is made inert${stopped ? ', after the watch between was stopped' : ''}`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((stop) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                $('#filters').insertAdjacentHTML(
+                    'beforeend',
+                    '<div id="between-part"><div id="nested-host"></div></div>'
+                );
+                const root = $('#nested-host').attachShadow({ mode: 'closed' });
+                root.innerHTML =
+                    '<div id="nested-part"><button type="button" id="nested">Nested</button></div>';
+                keepFocus($('#filters'), 'filters-heading');
+                const between = keepFocus($('#between-part'), 'missing');
+                keepFocus(root.querySelector('#nested-part') as Element, 'missing');
+                root.querySelector<HTMLElement>('#nested')?.focus();
+                if (stop) between();
+            }, stopped);
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#nested-host').inert = true;
+            });
+            await expect(page.locator('#filters-heading')).toBeFocused();
+        });
+});

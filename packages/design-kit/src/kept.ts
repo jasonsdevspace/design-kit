@@ -258,6 +258,9 @@ const gateOf =
     (asked) =>
         part.isConnected ? live(asked) && freeFor(asked) : live(asked) && !seenNow(doc) && [];
 
+/** Whether a watch in a chain still runs, since a chain read before a stop still names it. */
+const running = (entry: Entry) => entries.get(entry.part) === entry;
+
 /**
  * Lands focus a task after the second frame, where the gate finds focus free, on the first place
  * that takes it: each part's target and fallbacks in the chain, the innermost first, each id looked
@@ -294,7 +297,7 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                 // stopped after the context was read sends nothing to its places. A hook's landing
                 // counts every part it read, as outer hooks let go before it lands.
                 for (const [entry, at] of chain) {
-                    if (by && entries.get(entry.part) !== entry) continue;
+                    if (by && !running(entry)) continue;
                     const { target, options: { fallbacks = [], preventScroll } = {} } =
                         entry.read();
                     // The innermost part's own choice, so every place after its target counts as
@@ -344,7 +347,10 @@ const landOut = (doc: Document, from: Context, start: number) => {
             // The root of the innermost part that sees each lost node, so an outer part that sees
             // only the same node as the part inside it adds no homes of its own.
             roots: chain
-                .filter(([, , lost], index) => lost !== chain[index - 1]?.[2] && !holdsFocus(lost))
+                .filter(
+                    ([entry, , lost], index) =>
+                        running(entry) && lost !== chain[index - 1]?.[2] && !holdsFocus(lost)
+                )
                 .map(([, root]) => root),
         },
         askedNow(doc.body),
@@ -373,7 +379,7 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
     const at =
         on && records.every(({ type }) => type === 'childList')
             ? -1
-            : context.chain.findIndex(([, , node]) => !holdsFocus(node));
+            : context.chain.findIndex(([entry, , node]) => running(entry) && !holdsFocus(node));
     const node = context.chain[at]?.[2];
     // A node still on the page had lost focus before the change where focus is elsewhere now and
     // no `focusout` was heard since the record was read, while the document has focus or focus is
