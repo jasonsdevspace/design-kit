@@ -855,14 +855,14 @@ rose to the step after, 54.75 KiB, with 348 to spare. It rose in a pull request 
 the batch, so no pull request of the batch fails on size whatever order they merge in, and each
 gives its own size before and after.
 
-In 0.9.16, on Jason's call of 2026-12-15, three limits rose to the first step that holds each, for
-one kept-focus record per document ([#1350]), measured on its build against main's. That change
-takes `keepFocus` alone from 3,570 bytes to 3,849, past 3.75 KiB with the fix for a crash the long
-model runs found, so its limit rose to 4 KiB, with 247 to spare, `useKeptFocus` alone from 4,038 to
-4,267, past 4 KiB, so its limit rose to 4.25 KiB, with 85 to spare, and the status hooks with the
-focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,219, past 8 KiB, so that limit rose
-to 8.25 KiB, with 229 to spare. The three limits rose in a pull request of their own ahead of the
-change, so each pull request gives its own size before and after.
+In 0.9.16, on Jason's calls of 2026-12-15 and 2026-12-16, three limits rose to the first step that
+holds each, for one kept-focus record per document ([#1350]), measured on its build against main's.
+That change takes `keepFocus` alone from 3,570 bytes to 3,849, past 3.75 KiB with the fix for a
+crash the long model runs found, so its limit rose to 4 KiB, with 247 to spare, `useKeptFocus` alone
+from 4,038 to 4,267, past 4 KiB, so its limit rose to 4.25 KiB, with 85 to spare, and the status
+hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,219, past 8 KiB, so
+that limit rose to 8.25 KiB, with 229 to spare. The three limits rose in a pull request of their own
+ahead of the change, so each pull request gives its own size before and after.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
