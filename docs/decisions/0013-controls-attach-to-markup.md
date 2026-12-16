@@ -363,11 +363,11 @@ function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under
 `attachTable` alone at 2,602 under 3 KB and `attachForm` alone at 7,951 under 8.5 KB.
 
 The sheets' budget changed measure. The three sheets together, without their comments, held to
-13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment counted
-until 0.9.17, when the build came to take every comment out. Each limit is the next quarter of a
-kilobyte above the sheet's size, with `components.css` one step higher so an edit has room:
-`tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at 3,143 under 3.25 KB with 185
-and `components.css` at 38,901 under 38.25 KB with 267.
+13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment counted, until
+the build took every comment out in 0.9.17. Each limit is the next quarter of a kilobyte above the
+sheet's size, with `components.css` one step higher so an edit has room: `tokens.css` at 7,069 bytes
+under 7 KB with 99 to spare, `base.css` at 3,143 under 3.25 KB with 185 and `components.css` at
+38,901 under 38.25 KB with 267.
 
 Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
 in it, and dropped the walk into frames of another origin, which took every function from 18,064
@@ -858,14 +858,14 @@ with `moveFocus` 2,769 with 303, `focusOnArrival` alone 3,959 with 393, `useArri
 hooks alone 2,249 with 55 and `base.css` 3,810 with 30, as 0.9.15 released them.
 
 In 0.9.17 the build takes the comments out of the three sheets as it writes them into the package
-and changes nothing else, so a sheet is measured as it ships, without its comments ([#1406]). A page
-that links the sheets had downloaded every comment, which no browser reads, and a comment that
-explains a fix could take a sheet past its limit. Measured by size-limit over a build before and
-after, `components.css` comes from 55,904 bytes to 17,535, `tokens.css` from 8,768 to 2,919 and
-`base.css` from 3,810 to 1,284. The limits are set again by the rule of 0.9.6, the next quarter of
-a kilobyte above each size with `components.css` one step higher: `components.css` from 54.75 KiB
-to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB with 153, and `base.css` from
-3.75 KiB to 1.5 KiB with 252.
+and changes nothing else, so a sheet is measured as it ships, without its comments ([#1406]). Until
+then a page that linked the sheets downloaded every comment, which no browser reads, and a comment
+that explains a fix could take a sheet past its limit. Measured by size-limit over a build at the
+`design-kit-v0.9.16` tag and over this change, `components.css` falls from 55,904 bytes to 17,535,
+`tokens.css` from 8,768 to 2,919 and `base.css` from 3,810 to 1,284. The limits are set again by the
+rule of 0.9.6, the next quarter of a kilobyte above each size with `components.css` one step higher:
+`components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
+with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
@@ -936,10 +936,10 @@ to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB with 153, and
 
 When the sheets' budget was raised to 11.5 KB, other systems' stylesheets were measured beside them
 on 2026-11-18, to judge whether the kit's weight still fits what it covers. Each file in the table
-was fetched from jsDelivr at the path named, minified by Lightning CSS 1.33.0 and gzipped at level
-9 by Node's zlib, with Web Awesome's sheet first bundled with the sheets it imports. The kit's three
+was fetched from jsDelivr at the path named, minified by Lightning CSS 1.33.0 and gzipped at level 9
+by Node's zlib, with Web Awesome's sheet first bundled with the sheets it imports. The kit's three
 sheets were joined in the order a page loads them, as a bundler sends them, and measured the same
-way. The budget then measured them another way, stripping only comments and blank lines and
+way. The budget at the time measured them another way, stripping only comments and blank lines and
 gzipping at the default level, so the 9,579 bytes here and the 11,394 bytes of the 0.8.6 row are the
 same sheets measured two ways. Sent as three files and each measured alone, the kit's sheets come to
 10,201 bytes. The figures are a snapshot of the versions named, kept so the next raise starts from
@@ -1001,8 +1001,9 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
-  and each sheet to their budgets, on the built package. `smoke/sheets.test.ts` holds each sheet
-  the build writes to its source with only its comments and the blank lines they leave taken out.
+  and each sheet to their budgets, on the built package. `smoke/sheets.test.ts` finds each sheet
+  the build writes equal to its source with only its comments and the blank lines they leave taken
+  out.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.

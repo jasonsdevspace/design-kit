@@ -29,7 +29,7 @@ describe('a record', () => {
         );
     });
 
-    it('records the sheets a page loads, without comments too, then the modules a build imports, then the rest', () => {
+    it('records the sheets a page loads, then the modules a build imports, then the rest', () => {
         const { markdown, json } = packageRecord(
             {
                 name: '@jasonsdevspace/design-kit',
@@ -39,7 +39,7 @@ describe('a record', () => {
                 files: [
                     { path: 'CHANGELOG.md', size: 9000, gzip: 3000 },
                     { path: 'dist/react.js', size: 10240, gzip: 3072 },
-                    { path: 'dist/tokens.css', size: 6144, gzip: 2048, stripped: 1024 },
+                    { path: 'dist/tokens.css', size: 6144, gzip: 2048 },
                     { path: 'dist/vite.js', size: 3072, gzip: 1024 },
                 ],
             },
@@ -49,11 +49,10 @@ describe('a record', () => {
         expect(markdown).toContain('[package-size.json](package-size.json)');
         expect(markdown).toContain('`@jasonsdevspace/design-kit@0.1.0-next.6`');
         expect(markdown).toContain('40.0 KB');
-        // A sheet's row ends with its size without comments.
-        expect(markdown).toContain('| File | Raw | Gzipped | Without comments |');
-        expect(markdown).toContain('| dist/tokens.css | 6.0 KB | 2.0 KB | 1.0 KB |');
+        expect(markdown).toContain('| dist/tokens.css | 6.0 KB | 2.0 KB |\n');
+        expect(markdown).not.toContain('Without comments');
         expect(markdown).toContain('| dist/react.js | 10.0 KB | 3.0 KB |\n');
-        expect(markdown).toContain('without its comments and blank lines');
+        expect(markdown).toContain('The sheets a page loads come to 1.0 KB gzipped together.');
         const at = (text: string) => markdown.indexOf(text);
         expect(at('The sheets a page loads')).toBeLessThan(at('dist/tokens.css'));
         expect(at('dist/tokens.css')).toBeLessThan(at('The modules a page'));
@@ -105,7 +104,7 @@ describe('a record that follows another', () => {
                 version: '0.6.0',
                 size: 54272,
                 sheets: 9216,
-                files: [{ path: 'dist/components.css', size: 6144, gzip: 2048, stripped: 9999 }],
+                files: [{ path: 'dist/components.css', size: 6144, gzip: 2048 }],
                 since: {
                     date: '2026-11-12',
                     commit: '7048d11',
@@ -117,7 +116,7 @@ describe('a record that follows another', () => {
             RECORDED
         );
         expect(packaged.markdown).toContain(
-            'packed. The sheets a page loads come to 9.0 KB gzipped together without their comments. Since the record of version 0.5.0 on 2026-11-12 at `7048d11`, it packs 53.0 KB where it packed 51.6 KB, and the sheets together came to 7.8 KB.'
+            'packed. The sheets a page loads come to 9.0 KB gzipped together. Since the record of version 0.5.0 on 2026-11-12 at `7048d11`, it packs 53.0 KB where it packed 51.6 KB, and the sheets together came to 7.8 KB.'
         );
         expect(JSON.parse(packaged.json)).toHaveProperty('since.version', '0.5.0');
         const paged = pagesRecord(

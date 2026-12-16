@@ -8,11 +8,13 @@
  * `@import` as it reads a sheet, and the sheets hold neither, as `smoke/sheets.test.ts` shows by
  * holding each shipped sheet to its source. Run as a script, it writes into the folder it is given.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { preprocessCSS, resolveConfig } from 'vite';
+
+import { isRunDirectly } from '../../../scripts/repository.mjs';
 
 /** The sheets in the order a page loads them. */
 export const SHEETS = ['tokens.css', 'base.css', 'components.css'];
@@ -25,6 +27,10 @@ const sources = fileURLToPath(new URL('../src', import.meta.url));
  * @param {string} into
  */
 export const writeSheets = async (into) => {
+    // A sheet added to the source and not named here would ship nowhere, so the build stops.
+    const held = readdirSync(sources).filter((name) => name.endsWith('.css'));
+    const missing = held.filter((name) => !SHEETS.includes(name));
+    if (missing.length > 0) throw new Error(`Name ${missing.join(', ')} in SHEETS to ship it.`);
     const config = await resolveConfig(
         {
             configFile: false,
@@ -39,8 +45,9 @@ export const writeSheets = async (into) => {
                                 root.walkComments((comment) => {
                                     // A comment on lines of its own hands the space before it to
                                     // what follows, so the blank line that set it apart stays and
-                                    // the lines it took go. One after code on its line goes with
-                                    // the space before it.
+                                    // the lines it took go, and one that opens the sheet hands on
+                                    // its empty space, so the sheet opens on its first rule. One
+                                    // after code on its line goes with the space before it.
                                     const before = comment.raws.before ?? '';
                                     const next = comment.next();
                                     const opensSheet = comment.parent === root && !comment.prev();
@@ -64,7 +71,7 @@ export const writeSheets = async (into) => {
     }
 };
 
-if (import.meta.main) {
+if (isRunDirectly(import.meta.url)) {
     const [into] = process.argv.slice(2);
     if (into === undefined) throw new Error('Name the folder the sheets are written into.');
     await writeSheets(into);

@@ -100,11 +100,11 @@ export const lighthouseSummary = (pages, gates) => {
 export const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 
 /**
- * @typedef {{ path: string, size: number, gzip: number, stripped?: number }} PackedFile a file of
- *     the package, raw and gzipped, and a sheet gzipped without its comments too
+ * @typedef {{ path: string, size: number, gzip: number }} PackedFile a file of the package, raw and
+ *     gzipped
  * @typedef {{ name: string, version: string, size: number, files: PackedFile[], sheets?: number }}
- *     Packed the package, its files, and the sheets a page loads gzipped together without their
- *     comments, which a tarball with no sheets leaves out
+ *     Packed the package, its files, and the sheets a page loads gzipped together, which a tarball
+ *     with no sheets leaves out
  */
 
 /** Whether a file of the package is a sheet, which a page loads. */
@@ -112,16 +112,6 @@ export const isSheet = (/** @type {string} */ path) => path.endsWith('.css');
 
 /** The sheets in the order a page loads them. */
 export const SHEET_ORDER = ['tokens.css', 'base.css', 'components.css'];
-
-/**
- * A sheet without its comments and blank lines, which is most of what a page's minifier takes out
- * and all of what the kit writes for a reader, so the record measures close to what a visitor
- * downloads rather than what a reader of the source reads.
- *
- * @param {string} sheet
- */
-export const withoutComments = (sheet) =>
-    sheet.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\n/gm, '');
 
 /** Whether a file of the package is a module, which a page's build imports. */
 export const isModule = (/** @type {string} */ path) => /\.(js|mjs)$/.test(path);
@@ -191,17 +181,13 @@ export const packedOf = (tarball) => {
     if (!manifest) throw new Error(`${tarball} holds no package.json`);
     /** @type {{ name: string, version: string }} */
     const { name, version } = JSON.parse(manifest.bytes.toString('utf8'));
-    // Each sheet without its comments, stripped once for its own figure and for the sheets together.
-    const stripped = new Map(
-        files
-            .filter((file) => isSheet(file.path))
-            .map((file) => [file.path, withoutComments(file.bytes.toString('utf8'))])
+    const sheets = new Map(
+        files.filter((file) => isSheet(file.path)).map((file) => [file.path, file.bytes])
     );
-    // The sheets a page loads, joined in the order it loads them and gzipped together without their
-    // comments, which is less than the sum of each gzipped on its own, since gzip sends what the
-    // sheets repeat once. A package with some of the sheets and not others is a broken build,
+    // The sheets a page loads, joined in the order it loads them and gzipped together, which is
+    // less than the sum of each gzipped on its own, since gzip sends what the sheets repeat once. A package with some of the sheets and not others is a broken build,
     // which is said rather than measured.
-    const ordered = SHEET_ORDER.map((sheet) => stripped.get(`dist/${sheet}`));
+    const ordered = SHEET_ORDER.map((sheet) => sheets.get(`dist/${sheet}`));
     const found = ordered.filter((text) => text !== undefined);
     if (found.length > 0 && found.length < SHEET_ORDER.length)
         throw new Error(`${tarball} holds some of ${SHEET_ORDER.join(', ')} and not the rest`);
@@ -209,13 +195,14 @@ export const packedOf = (tarball) => {
         name,
         version,
         size: statSync(tarball).size,
-        ...(found.length > 0 ? { sheets: gzipSync(found.join('\n')).length } : {}),
+        ...(found.length > 0
+            ? { sheets: gzipSync(found.map((bytes) => bytes.toString('utf8')).join('\n')).length }
+            : {}),
         files: files
             .map(({ path, bytes }) => ({
                 path,
                 size: bytes.length,
                 gzip: gzipSync(bytes).length,
-                ...(isSheet(path) ? { stripped: gzipSync(stripped.get(path) ?? '').length } : {}),
             }))
             .sort((a, b) => a.path.localeCompare(b.path)),
     };

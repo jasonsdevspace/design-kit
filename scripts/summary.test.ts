@@ -12,7 +12,6 @@ import {
     packedOf,
     SHEET_ORDER,
     table,
-    withoutComments,
     writeSummary,
 } from './summary.mjs';
 
@@ -105,56 +104,40 @@ describe('the package summary', () => {
     });
 });
 
-describe('a sheet without its comments', () => {
-    it('loses every comment and blank line, and nothing else', () => {
-        const sheet =
-            '/*\n * The tokens.\n */\n\n@layer dk.tokens {\n    :where(:root) {\n' +
-            '        /* Space. */\n        --dk-space-1: 0.25rem; /* a step */\n    }\n}\n';
-        expect(withoutComments(sheet)).toBe(
-            '@layer dk.tokens {\n    :where(:root) {\n        --dk-space-1: 0.25rem; \n    }\n}\n'
-        );
-    });
-
-    it('is measured for each sheet of a packed tarball, and for no other file', () => {
+describe('the sheets of a packed tarball', () => {
+    it('are all measured or none, since some without the rest is a broken build', () => {
         const dir = mkdtempSync(join(tmpdir(), 'packed-'));
         made.push(dir);
         mkdirSync(join(dir, 'package', 'dist'), { recursive: true });
         writeFileSync(join(dir, 'package', 'package.json'), '{"name":"@o/kit","version":"1.0.0"}');
-        writeFileSync(
-            join(dir, 'package', 'dist', 'tokens.css'),
-            '/* A long comment, which a minifier drops. */\n'.repeat(40) + ':root { --a: 1; }\n'
-        );
+        writeFileSync(join(dir, 'package', 'dist', 'tokens.css'), ':root { --a: 1; }\n');
         writeFileSync(join(dir, 'package', 'dist', 'theme.js'), 'export const a = 1;\n');
         const tarball = join(dir, 'kit.tgz');
-        // A package with some of the sheets and not the rest is a broken build, said rather than
-        // measured.
         execFileSync('tar', ['-czf', tarball, '-C', dir, 'package']);
         expect(() => packedOf(tarball)).toThrow(/holds some of/);
         for (const name of ['base.css', 'components.css'])
             writeFileSync(join(dir, 'package', 'dist', name), ':root { --b: 1; }\n');
         execFileSync('tar', ['-czf', tarball, '-C', dir, 'package']);
-        const { files } = packedOf(tarball);
-        const sheet = files.find((file) => file.path === 'dist/tokens.css');
-        expect(sheet?.stripped).toBeLessThan(sheet?.gzip ?? 0);
-        expect(files.find((file) => file.path === 'dist/theme.js')).not.toHaveProperty('stripped');
+        expect(packedOf(tarball).sheets).toBeGreaterThan(0);
     });
 
-    it('measures the sheets joined in the order a page loads them, as their budget does', () => {
+    it('are measured joined in the order a page loads them, as a page receives them', () => {
         const dir = mkdtempSync(join(tmpdir(), 'packed-'));
         made.push(dir);
         mkdirSync(join(dir, 'package', 'dist'), { recursive: true });
         writeFileSync(join(dir, 'package', 'package.json'), '{"name":"@o/kit","version":"1.0.0"}');
-        const sheet = (name: string) =>
-            `/* The ${name}. */\n` + `:where(.dk-${name}) { color: var(--dk-fg); }\n`.repeat(20);
+        const sheet = (name: string) => `:where(.dk-${name}) { color: var(--dk-fg); }\n`.repeat(20);
         for (const name of SHEET_ORDER)
             writeFileSync(join(dir, 'package', 'dist', name), sheet(name.replace('.css', '')));
         const tarball = join(dir, 'kit.tgz');
         execFileSync('tar', ['-czf', tarball, '-C', dir, 'package']);
         const { files, sheets } = packedOf(tarball);
-        const joined = SHEET_ORDER.map((name) => withoutComments(sheet(name.replace('.css', ''))));
+        const joined = SHEET_ORDER.map((name) => sheet(name.replace('.css', '')));
         expect(sheets).toBe(gzipSync(joined.join('\n')).length);
         // Gzipped together they share what repeats, so they come to less than each on its own.
-        const summed = files.reduce((sum, file) => sum + (file.stripped ?? 0), 0);
+        const summed = files
+            .filter((file) => file.path.endsWith('.css'))
+            .reduce((sum, file) => sum + file.gzip, 0);
         expect(sheets ?? summed).toBeLessThan(summed);
     });
 });

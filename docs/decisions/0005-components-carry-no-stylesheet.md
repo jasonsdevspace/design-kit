@@ -75,8 +75,9 @@ The paths are in `packages/design-kit`.
   busy button's `::after`, and its custom properties to none.
 - `.size-limit.json`, at the repository's root, holds each sheet as the package ships it, without
   the comments the build takes out, to a limit gzipped, as the controls are held to theirs, so the
-  components sheet cannot grow unseen as pieces are added. `smoke/sheets.test.ts` holds each sheet
-  the build writes to its source with only its comments and the blank lines they leave taken out.
+  components sheet cannot grow unseen as pieces are added. `smoke/sheets.test.ts` finds each sheet
+  the build writes equal to its source with only its comments and the blank lines they leave taken
+  out.
 - The oldest Node job in CI installs the packed package into an empty project with React beside
   it, where `smoke/consumer.mjs` finds `components.css` where its export resolves and draws the
   strip from `./react` in plain Node, and `smoke/types.ts` type-checks the strip's props as Node
