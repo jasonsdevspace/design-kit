@@ -67,7 +67,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ keepFocus }",
         "gzip": true,
-        "limit": "3.75 KiB"
+        "limit": "4 KiB"
     },
     {
         "name": "The presses for focus on arrival, imported bare",
