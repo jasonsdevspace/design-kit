@@ -1,6 +1,6 @@
 # 41. The room around a picture is the page's
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

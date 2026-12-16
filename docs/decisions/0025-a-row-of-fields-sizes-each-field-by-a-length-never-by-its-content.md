@@ -1,6 +1,6 @@
 # 25. A row of fields sizes each field by a length, never by its content
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 

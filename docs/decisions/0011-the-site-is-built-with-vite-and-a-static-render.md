@@ -1,7 +1,6 @@
 # 11. The site is built with Vite and React's static render, with no script of React's
 
-**Status:** accepted, amended with the site on 0.9.15 for the Releases pages, read from the kit's
-changelog
+**Status:** accepted, amended in 0.9.15
 
 ## Context
 
@@ -145,3 +144,7 @@ The paths are in `packages/site`.
   at ninety or more, the largest paint within two and a half seconds and a layout shift of no more
   than a tenth. It holds each page's script and its sheets, gzipped, to the byte budgets in
   `src/budgets.ts` too.
+
+## Amendments
+
+- 0.9.15: for the Releases pages, read from the kit's changelog, with the site on 0.9.15.

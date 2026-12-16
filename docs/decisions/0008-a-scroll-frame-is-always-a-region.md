@@ -1,7 +1,6 @@
 # 8. A frame that scrolls is always a named region
 
-**Status:** accepted, amended in 0.6.0 to say a frame shows whole on paper, its code and figures
-wrapping, and on 2026-12-06 to say a table still wider than the paper loses its last columns
+**Status:** accepted, amended in 0.9.10
 
 ## Context
 
@@ -73,3 +72,8 @@ The paths are in `packages/design-kit`.
   `translate="no"`, and finds no axe findings in either theme, wide and on a phone.
 - `e2e/print.spec.tsx` prints a code block and a scrolling table whole rather than cut at the frame,
   and a code block's edge in the line color.
+
+## Amendments
+
+- 0.6.0: to say a frame shows whole on paper, its code and figures wrapping.
+- 0.9.10: on 2026-12-06, to say a table still wider than the paper loses its last columns.

@@ -1,26 +1,6 @@
 # 19. A closing panel hands focus to its button only where the visitor's place was in it
 
-**Status:** accepted, amended in 0.9.0 for `moveFocus`, which falls back by the same walk, in 0.9.3
-for a button let go while its panel is open, and by record 23 in 0.9.3, under which the toast and a
-dialog taken down by its signal hand focus back by this rule, in 0.9.4 for a search of the page made
-only once every button refuses focus, by record 29 in 0.9.4, under which F8 moves focus to a shown
-toast's action and back, and in 0.9.4 for a dialog, a panel, a stepper, a form and a group of cells
-the page attaches inside a frame, a focus request asked with focus inside one, the presses and keys
-inside one that a focus request hears, a press cleared as focus enters a frame nothing can hear, and
-an id a focus request looks for in each root outward from where focus was, and in 0.9.5 for the
-presses and keys inside a closed shadow root the kit has read focus in, heard on the root with the
-control pressed, so a view a press there draws for the first time reads where focus was through that
-control, and for a submit inside an open shadow root, heard on the root once focus has entered it,
-as the kit loads where focus already sits in it on the page, once a key or a click has passed
-through it, or once the kit reads focus through a node in it, an open root inside a closed one the
-kit hears among them, since a submit never leaves the root its form is in, and in 0.9.6 for a frame
-of the page's origin heard only while a piece is attached in it, with focus in such a frame inside a
-frame of another origin read as that outer frame, as the page reads it, and in 0.9.9 for the
-presses heard only once a page loads what asks for focus on arrival, for a focus request a page
-asks to land without scrolling, for a scroll to the place focus goes that WebKit no longer drops,
-and for a view that loads after a press, which compares focus with where it was at the press, with
-Back and Forward, a file chosen and files dropped heard as presses, and a press handed on to the
-place focus landed
+**Status:** accepted, amended in 0.9.9
 
 ## Context
 
@@ -789,3 +769,28 @@ The path is in `packages/design-kit`.
   `e2e/dialog.spec.ts`, in the same engines, finds a dialog opened far down the page scrolling its
   opener into view as it closes, where the page styles its scrollbar so WebKit draws it beside the
   content.
+
+## Amendments
+
+- 0.9.0: for `moveFocus`, which falls back by the same walk.
+- 0.9.3: for a button let go while its panel is open, and by record 23, under which the toast and a
+  dialog taken down by its signal hand focus back by this rule.
+- 0.9.4: for a search of the page made only once every button refuses focus, by record 29, under
+  which F8 moves focus to a shown toast's action and back, and for a dialog, a panel, a stepper, a
+  form and a group of cells the page attaches inside a frame, a focus request asked with focus
+  inside one, the presses and keys inside one that a focus request hears, a press cleared as focus
+  enters a frame nothing can hear, and an id a focus request looks for in each root outward from
+  where focus was.
+- 0.9.5: for the presses and keys inside a closed shadow root the kit has read focus in, heard on
+  the root with the control pressed, so a view a press there draws for the first time reads where
+  focus was through that control, and for a submit inside an open shadow root, heard on the root
+  once focus has entered it, as the kit loads where focus already sits in it on the page, once a key
+  or a click has passed through it, or once the kit reads focus through a node in it, an open root
+  inside a closed one the kit hears among them, since a submit never leaves the root its form is in.
+- 0.9.6: for a frame of the page's origin heard only while a piece is attached in it, with focus in
+  such a frame inside a frame of another origin read as that outer frame, as the page reads it.
+- 0.9.9: for the presses heard only once a page loads what asks for focus on arrival, for a focus
+  request a page asks to land without scrolling, for a scroll to the place focus goes that WebKit no
+  longer drops, and for a view that loads after a press, which compares focus with where it was at
+  the press, with Back and Forward, a file chosen and files dropped heard as presses, and a press
+  handed on to the place focus landed.

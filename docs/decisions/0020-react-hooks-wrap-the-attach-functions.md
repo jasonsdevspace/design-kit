@@ -1,19 +1,6 @@
 # 20. The kit's React hooks wrap its attach functions
 
-**Status:** accepted, amended in 0.9.0 for hooks over a function that acts once and one that acts on
-a view's arrival, in 0.9.1 for the hooks whose request reads what the page draws, in 0.9.3 for refs
-that return their cleanup and the focus requests around an unmount, by record 23 in 0.9.3, under
-which the hooks take their part down at once and the kit keeps the control, and in 0.9.4 for a form
-React still draws, which refuses only through `useFormRefusal`, while an attached stepper in it
-keeps its own error and the observer that puts it back, the one exception to one owner for each node
-and attribute of a field, in 0.9.5 for hooks and components in modules a bundler can leave out, and
-in 0.9.9 by record 15's section on two parts on one line, under which each component's `useStatus`
-function is a part of its own and held words are kept for each part, and for `Callout`, drawn
-through a client component of its own that holds a live callout's words back as it mounts, since
-when React draws is a React matter, as it is for the focus hooks, and in 0.9.11 for `useSaid`,
-which acts on a value a page gives it rather than return a function, and in 0.9.12 by record 48
-for `useKeptFocus`, which reads its target and options as the control goes, and in 0.9.14 by record
-48 for `useKeptFocus`, which lands focus as its part unmounts or React hides it
+**Status:** accepted, amended in 0.9.14
 
 ## Context
 
@@ -326,3 +313,22 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   a site of two pages together and finds no form, group of cells, stepper, toast, checkbox field or
   plain field on a page that keeps only a status line, a skip link and the theme switch, and finds a
   page alone that keeps a status line or a busy button free of the other pieces.
+
+## Amendments
+
+- 0.9.0: for hooks over a function that acts once and one that acts on a view's arrival.
+- 0.9.1: for the hooks whose request reads what the page draws.
+- 0.9.3: for refs that return their cleanup and the focus requests around an unmount, and by record
+  23, under which the hooks take their part down at once and the kit keeps the control.
+- 0.9.4: for a form React still draws, which refuses only through `useFormRefusal`, while an
+  attached stepper in it keeps its own error and the observer that puts it back, the one exception
+  to one owner for each node and attribute of a field.
+- 0.9.5: for hooks and components in modules a bundler can leave out.
+- 0.9.9: by record 15's section on two parts on one line, under which each component's `useStatus`
+  function is a part of its own and held words are kept for each part, and for `Callout`, drawn
+  through a client component of its own that holds a live callout's words back as it mounts, since
+  when React draws is a React matter, as it is for the focus hooks.
+- 0.9.11: for `useSaid`, which acts on a value a page gives it rather than return a function.
+- 0.9.12: by record 48, for `useKeptFocus`, which reads its target and options as the control goes.
+- 0.9.14: by record 48, for `useKeptFocus`, which lands focus as its part unmounts or React hides
+  it.

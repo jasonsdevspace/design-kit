@@ -1,44 +1,6 @@
 # 13. The kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended by record 15 in 0.5.0, for the toast and the dialog, whose attach
-functions return what shows or opens them, by record 20 in 0.9.0, for React pages, which attach some
-controls through a kit hook, in 0.9.0 for the listener the module adds to the document as it loads,
-by record 22 in 0.9.3, under which every attach takes a signal that takes its piece down, by record
-23 in 0.9.3, under which each signal that attaches an element holds its control, by record 27 in
-0.9.4, under which the room an app's frame keeps under a toast is told by a mark the toast's attach
-function writes on the frame, by record 19 in 0.9.4, under which the module's listeners for presses
-and keys sit on the document of each frame of the page's own origin it reaches too, in 0.9.4 for the
-listener the module adds for the page going out of sight or coming back, in 0.9.4 for markup missing
-a part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for the
-controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
-0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3, 0.9.4, 0.9.5 and 0.9.6, as its tables give, and in 0.9.4 for the
-budgets of three entries of the controls, every budget of the controls measured, from the package as
-npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of the
-controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
-held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
-listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
-the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.css` and
-`components.css`, and in 0.9.9 for the presses heard only once a page loads what asks for focus on
-arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
-entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
-limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
-sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a size
-entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
-limits of every function of the controls and of the status hooks with the focus pair and
-`useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
-alone, with the switch's markup checking System by record 39, for the limits of `components.css` and
-`tokens.css`, and for the size entries of `keepFocus` alone and `useKeptFocus` alone, with
-`useKeptFocus` joining the set a store page uses, and in 0.9.13 for the limits of every function of
-the controls, of the status hooks with the focus pair, with and without `useArrivalFocus` and
-`useKeptFocus`, of `tokens.css` and of `components.css`, for the size entries of `keepFocus` alone
-and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` and of
-`focusOnArrival` alone, in 0.9.14 for the limits of `useKeptFocus` alone and `Callout` alone, by
-record 51 in 0.9.14, under which a stepper's press asks its page before the value changes, by an
-event of the kit's own name, and in 0.9.15 for the limits of `keepFocus` alone, of `useKeptFocus`
-alone, of `components.css` and of the status hooks with the focus pair, `useArrivalFocus` and
-`useKeptFocus`, and in 0.9.16 for the limits of `components.css`, of `keepFocus` alone, of
-`useKeptFocus` alone and of the status hooks with the focus pair, `useArrivalFocus` and
-`useKeptFocus`, and the size entry of `pageWindow` alone.
+**Status:** accepted, amended in 0.9.16
 
 ## Context
 
@@ -1051,3 +1013,55 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   none cuts a word off under the wider text spacing a visitor may set, on a phone, and that the
   switch collapses to its name and one button in a demo's strip on a screen narrower than 20rem
   and keeps its row everywhere else.
+
+## Amendments
+
+- 0.5.0: by record 15, for the toast and the dialog, whose attach functions return what shows or
+  opens them.
+- 0.7.0: its budgets set again, as its tables give.
+- 0.8.0: its budgets set again, as its tables give.
+- 0.8.2: its budgets set again, as its tables give.
+- 0.8.4: its budgets set again, as its tables give.
+- 0.8.6: its budgets set again, as its tables give.
+- 0.9.0: its budgets set again, as its tables give, for the listener the module adds to the document
+  as it loads, and by record 20, for React pages, which attach some controls through a kit hook.
+- 0.9.3: its budgets set again, as its tables give, by record 22, under which every attach takes a
+  signal that takes its piece down, and by record 23, under which each signal that attaches an
+  element holds its control.
+- 0.9.4: its budgets set again, as its tables give, for the budgets of three entries of the
+  controls, every budget of the controls measured, from the package as npm ships it, with one
+  median, and a rule that lowers a budget, for the listener the module adds for the page going out
+  of sight or coming back, for markup missing a part, which throws at the first attach even under a
+  signal already aborted, for the controls shipped in parts a page's bundler can split, by record
+  27, under which the room an app's frame keeps under a toast is told by a mark the toast's attach
+  function writes on the frame, and by record 19, under which the module's listeners for presses and
+  keys sit on the document of each frame of the page's own origin it reaches too.
+- 0.9.5: its budgets set again, as its tables give.
+- 0.9.6: its budgets set again, as its tables give, for every budget of the controls measured
+  minified, as a site's production build sends them, for every budget held by size-limit and set
+  with a fixed margin, and by record 19, under which the module's listeners for presses sit on a
+  frame's document only while a piece is attached in it.
+- 0.9.7: for the limit of `components.css`.
+- 0.9.8: for the limits of `tokens.css`, `base.css` and `components.css`.
+- 0.9.9: for the presses heard only once a page loads what asks for focus on arrival, the entry that
+  only gathers the parts, the hooks that import the modules they use, the size entries of the status
+  line, the focus hooks, the set a store page uses and `Callout` alone, the limits of `tokens.css`,
+  `useArrivalFocus` alone and `components.css`, and a limit a batch's design sets once.
+- 0.9.11: for the presses started alone by the `./arrival-presses` entry, with a size entry of its
+  own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the limits of every
+  function of the controls and of the status hooks with the focus pair and `useArrivalFocus`.
+- 0.9.12: for a control an inert picture draws as attached, by the sheet alone, with the switch's
+  markup checking System by record 39, for the limits of `components.css` and `tokens.css`, and for
+  the size entries of `keepFocus` alone and `useKeptFocus` alone, with `useKeptFocus` joining the
+  set a store page uses.
+- 0.9.13: for the limits of every function of the controls, of the status hooks with the focus pair,
+  with and without `useArrivalFocus` and `useKeptFocus`, of `tokens.css` and of `components.css`,
+  for the size entries of `keepFocus` alone and `useKeptFocus` alone, and for those of
+  `useFocusAfterDraw` with `moveFocus` and of `focusOnArrival` alone.
+- 0.9.14: for the limits of `useKeptFocus` alone and `Callout` alone, and by record 51, under which
+  a stepper's press asks its page before the value changes, by an event of the kit's own name.
+- 0.9.15: for the limits of `keepFocus` alone, of `useKeptFocus` alone, of `components.css` and of
+  the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`.
+- 0.9.16: for the limits of `components.css`, of `keepFocus` alone, of `useKeptFocus` alone and of
+  the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`, and the size entry of
+  `pageWindow` alone.

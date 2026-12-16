@@ -1,6 +1,6 @@
 # 46. A page's contents take no React hook
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

@@ -1,7 +1,6 @@
 # 31. A box out of sight has no width, so it scrolls nothing
 
-**Status:** accepted, amended in 0.9.12 to quote an error's hidden "Error:" without the space after
-it, which sits outside the hidden span
+**Status:** accepted, amended in 0.9.12
 
 ## Context
 
@@ -164,3 +163,8 @@ The paths are in `packages/design-kit`.
 - MDN, [browser compatibility data for
   `:where()`](https://github.com/mdn/browser-compat-data/blob/main/css/selectors/where.json), read
   2026-12-02.
+
+## Amendments
+
+- 0.9.12: to quote an error's hidden "Error:" without the space after it, which sits outside the
+  hidden span.

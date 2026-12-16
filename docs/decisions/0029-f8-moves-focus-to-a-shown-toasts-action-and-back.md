@@ -1,6 +1,6 @@
 # 29. F8 moves focus to a shown toast's action and back
 
-**Status:** accepted in 0.9.4
+**Status:** accepted
 
 ## Context
 

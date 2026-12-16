@@ -1,6 +1,6 @@
 # 45. A page's contents mark top-level sections only
 
-**Status:** accepted in 0.9.12
+**Status:** accepted
 
 ## Context
 

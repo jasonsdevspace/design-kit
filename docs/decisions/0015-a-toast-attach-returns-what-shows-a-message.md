@@ -1,14 +1,6 @@
 # 15. A toast's attach function returns what shows a message
 
-**Status:** accepted, amended in 0.8.0 for the status line's attach, `attachStatus`, in 0.8.4 for
-the panel's, `attachPanel`, in 0.8.5 for the tabindex on a toast's buttons, in 0.9.0 for words that
-settle and polite words, in 0.9.2 for a line let go of as `StatusProvider` unmounts, in 0.9.3 for a
-`signal` on `attachStatus` and `attachToast`, by record 23 in 0.9.3, under which the line and the
-toast are taken down once every signal that holds them has aborted, by record 27 in 0.9.4, for the
-mark a shown toast writes on its app's frame, by record 13 in 0.9.4, under which the toast's
-behavior is a part of its own behind the controls entry, and by record 29 in 0.9.4, for the listener
-for F8 a toast keeps on its document while a message with an action shows, and in 0.9.9 for two
-parts on one line
+**Status:** accepted, amended in 0.9.9
 
 ## Context
 
@@ -198,3 +190,17 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   shown, and `e2e/leaks.spec.tsx` finds the timers, observers and listeners a line and a toast set
   going all gone after an abort, a line with a part's words still settling and another part's words
   on it among them.
+
+## Amendments
+
+- 0.8.0: for the status line's attach, `attachStatus`.
+- 0.8.4: for the panel's attach, `attachPanel`.
+- 0.8.5: for the tabindex on a toast's buttons.
+- 0.9.0: for words that settle and polite words.
+- 0.9.2: for a line let go of as `StatusProvider` unmounts.
+- 0.9.3: for a `signal` on `attachStatus` and `attachToast`, and by record 23, under which the line
+  and the toast are taken down once every signal that holds them has aborted.
+- 0.9.4: by record 27, for the mark a shown toast writes on its app's frame, by record 13, under
+  which the toast's behavior is a part of its own behind the controls entry, and by record 29, for
+  the listener for F8 a toast keeps on its document while a message with an action shows.
+- 0.9.9: for two parts on one line.

@@ -1,7 +1,6 @@
 # 36. A piece's words that may hold a long word are a label of their own
 
-**Status:** accepted, for a button, a link drawn as a button, a pill, a tab and a dock's main
-action, taking over from record 33 what a word too long for them costs
+**Status:** accepted
 
 ## Context
 
@@ -148,3 +147,8 @@ The paths are in `packages/design-kit`.
   items](https://www.w3.org/TR/css-flexbox-1/#min-size-auto), read 2026-12-08.
 - W3C, [CSS Box Sizing Module Level 3, percentage contributions to intrinsic
   sizes](https://www.w3.org/TR/css-sizing-3/#percentage-sizing), read 2026-12-08.
+
+## Amendments
+
+- 0.9.11: accepted, for a button, a link drawn as a button, a pill, a tab and a dock's main action,
+  taking over from record 33 what a word too long for them costs.

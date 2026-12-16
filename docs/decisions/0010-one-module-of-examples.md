@@ -1,10 +1,6 @@
 # 10. The markup each piece draws lives in one module of examples
 
-**Status:** accepted, amended in 0.9.0 for a block of TSX written from a file in the examples
-module, marked `<!-- source: name -->`, so a React part the reference prints is the one the type
-check and the browser tests run, and in 0.9.12 for the hidden "Error:", whose space sits after its
-span, and for a kept space at the start or end of a line, which is dropped since the break beside it
-reads as one
+**Status:** accepted, amended in 0.9.12
 
 ## Context
 
@@ -120,3 +116,10 @@ The paths are in `packages/design-kit`.
   themes.
 - The oldest Node job in CI installs the packed package, where `smoke/consumer.mjs` finds no file
   under `examples` in it.
+
+## Amendments
+
+- 0.9.0: for a block of TSX written from a file in the examples module, marked `<!-- source: name
+-->`, so a React part the reference prints is the one the type check and the browser tests run.
+- 0.9.12: for the hidden "Error:", whose space sits after its span, and for a kept space at the
+  start or end of a line, which is dropped since the break beside it reads as one.

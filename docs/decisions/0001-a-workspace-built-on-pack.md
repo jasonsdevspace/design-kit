@@ -1,7 +1,6 @@
 # 1. The kit is a workspace, built on pack and installed from npm
 
-**Status:** accepted, amended in 0.9.5, when the repository's installs moved to npm's own
-settings, so the kit is built by name before it is packed
+**Status:** accepted, amended in 0.9.5
 
 ## Context
 
@@ -77,3 +76,8 @@ skips a `prepack` with them.
   `--allow-remote=none`, or `--offline`, on its own line. An install inside the checkout is left to
   the root `.npmrc`.
 - `scripts/install-and-gate.test.ts` holds the kit's manifest to no install script.
+
+## Amendments
+
+- 0.9.5: when the repository's installs moved to npm's own settings, so the kit is built by name
+  before it is packed.

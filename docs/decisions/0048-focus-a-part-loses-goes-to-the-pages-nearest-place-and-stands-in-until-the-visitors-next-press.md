@@ -1,14 +1,6 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13 on
-a walk of the live ShelfLens store in VoiceOver on macOS 26.6.2 with Safari 27.0, with the late move
-untested in VoiceOver on iOS, in TalkBack and in NVDA, and changed in 0.9.14, when a part a hook
-holds lands focus as its component unmounts or React hides it with focus inside, nested parts walk
-out through each other's places, and one watch keeps a control focused before an inner part is
-watched, and changed again in 0.9.15 for [#1332], when a part a page takes away, hides or makes
-inert with focus inside, or an element around it, lands from places read while it was on the page,
-and for [#1336], when a window losing focus keeps the control and its observer, and focus is read
-again as the window comes back, the owner's call of 2026-12-15
+**Status:** accepted, amended in 0.9.15
 
 ## Context
 
@@ -518,6 +510,19 @@ walks above heard and what follows:
   read `Results, 14 found` and had focus when the window came back, and Shift-Tab went to Under $20.
   With none, focus stayed on Ceramic, and pressing Enter landed it on the heading.
 - NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
+
+## Amendments
+
+- 0.9.12: accepted, for `keepFocus` and `useKeptFocus`.
+- 0.9.14: its late landing kept on 2026-12-13 on a walk of the live ShelfLens store in VoiceOver on
+  macOS 26.6.2 with Safari 27.0, with the late move untested in VoiceOver on iOS, in TalkBack and in
+  NVDA, and changed when a part a hook holds lands focus as its component unmounts or React hides it
+  with focus inside, nested parts walk out through each other's places, and one watch keeps a
+  control focused before an inner part is watched.
+- 0.9.15: changed again for [#1332], when a part a page takes away, hides or makes inert with focus
+  inside, or an element around it, lands from places read while it was on the page, and for [#1336],
+  when a window losing focus keeps the control and its observer, and focus is read again as the
+  window comes back, the owner's call of 2026-12-15.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302

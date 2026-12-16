@@ -1,10 +1,6 @@
 # 14. A piece with no state of its own ships as classes alone
 
-**Status:** accepted, amended by record 20, for hooks that may run a piece's keys or move its focus
-while the state a page owns stays the page's, and in 0.9.0 for `attachRoving`, which runs a tab
-row's keys and a grid's in place of the page while the page still chooses the tab, so Option A stays
-turned down for the chosen tab alone, and in 0.9.16 for `pageWindow`, which gives the numbers a row
-of page numbers shows while the row stays classes on markup the page writes
+**Status:** accepted, amended in 0.9.16
 
 ## Context
 
@@ -32,7 +28,7 @@ reads for it, as record 6 has it for a control: `aria-selected="true"` on a tab,
 link among pages, or `aria-pressed="true"` on a toggle, each drawn alike. A page that writes a row
 with `role="tablist"` runs the tabs pattern's keys itself, as the site does. Since 0.9.0
 `attachRoving` from `./controls`, or `useRoving` in React, runs those keys in the page's place, as
-this record's status and record 20 set out, and the chosen tab stays the page's. The reference
+this record's 0.9.0 amendment and record 20 set out, and the chosen tab stays the page's. The reference
 shows the markup for each, generated from the examples module as every other block is, so the
 reference and the browser tests cannot drift from each other.
 
@@ -72,3 +68,12 @@ The paths are in `packages/design-kit`.
   on a phone at twice the text size up to 9,999 pages, with each gap read by its own words.
 - `e2e/roving.spec.tsx` moves along a row of tabs and a grid by the arrow keys, Home and End, as
   one stop for Tab, and finds the chosen tab the page's to set.
+
+## Amendments
+
+- 0.9.0: for `attachRoving`, which runs a tab row's keys and a grid's in place of the page while the
+  page still chooses the tab, so Option A stays turned down for the chosen tab alone, and by record
+  20, for hooks that may run a piece's keys or move its focus while the state a page owns stays the
+  page's.
+- 0.9.16: for `pageWindow`, which gives the numbers a row of page numbers shows while the row stays
+  classes on markup the page writes.
