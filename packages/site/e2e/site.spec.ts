@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Response, test } from '@playwright/test';
+import { pageWindow } from 'design-kit-release/controls';
 import { parse } from 'yaml';
 
 import { hear } from '../../design-kit/e2e/hear.js';
@@ -2974,9 +2975,11 @@ test.describe('the controls page', () => {
         await expect(state).toHaveClass(/\bsite-state-pictured\b/);
         await expect(state.locator('.site-copy')).toHaveCount(2);
         await expect(state.locator('.site-copy:not([inert])')).toHaveCount(0);
-        await expect(state.locator('.site-copy nav[aria-label="Article pages"]')).toHaveCount(2);
+        await expect(
+            state.locator('.site-copy nav.dk-page-numbers[aria-label="Article pages"]')
+        ).toHaveCount(2);
         await expect(state.locator('.site-state-says')).toHaveText(
-            'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 2 and Page 3. Page 2 is marked as the current page.'
+            'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 6, Page 7, Page 8 and Page 20, with “Pages 2 to 5 skipped” after Page 1 and “Pages 9 to 19 skipped” after Page 8. Page 7 is marked as the current page.'
         );
         // The note leads to a page whose row of page numbers is live navigation, its own number
         // marked as the current page.
@@ -4431,7 +4434,7 @@ test.describe('the pages of releases', () => {
     });
 
     for (const release of RELEASE_PAGES) {
-        test(`${release.path} lists its versions, each with its sentence and its notes, and a row of every page`, async ({
+        test(`${release.path} lists its versions, each with its sentence and its notes, and a row of page numbers`, async ({
             page,
         }) => {
             await page.goto(release.path);
@@ -4467,18 +4470,32 @@ test.describe('the pages of releases', () => {
                 'aria-label',
                 'Release pages'
             );
+            await expect(row).toHaveClass('dk-page-numbers');
+            // The row shows the numbers the kit's window gives, and a gap with its words for each
+            // run of pages it leaves out.
+            const shown = pageWindow(release.number, release.total);
+            const shownNumbers = shown.filter((each) => typeof each === 'number');
             const numbers = row.getByRole('link');
-            await expect(numbers).toHaveCount(release.total);
-            for (const each of RELEASE_PAGES) {
-                const link = numbers.nth(each.number - 1);
-                await expect(link).toHaveAccessibleName(`Page ${String(each.number)}`);
-                await expect(link).toHaveText(String(each.number));
-                await expect(link).toHaveAttribute('href', each.path);
+            await expect(numbers).toHaveCount(shownNumbers.length);
+            for (const [index, number] of shownNumbers.entries()) {
+                const link = numbers.nth(index);
+                await expect(link).toHaveAccessibleName(`Page ${String(number)}`);
+                await expect(link).toHaveText(String(number));
+                await expect(link).toHaveAttribute('href', RELEASE_PAGES[number - 1]?.path ?? '');
                 await expect(link).toHaveClass('dk-button');
-                if (each.number === release.number)
+                if (number === release.number)
                     await expect(link).toHaveAttribute('aria-current', 'page');
                 else await expect(link).not.toHaveAttribute('aria-current');
             }
+            await expect(row.locator('.dk-page-gap')).toHaveText(
+                shown
+                    .filter((each) => typeof each !== 'number')
+                    .map(([from, to]) =>
+                        from === to
+                            ? `Page ${String(from)} skipped`
+                            : `Pages ${String(from)} to ${String(to)} skipped`
+                    )
+            );
         });
     }
 

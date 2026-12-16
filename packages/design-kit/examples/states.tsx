@@ -270,35 +270,59 @@ export const CONTROLS: readonly Control[] = [
             },
             {
                 name: 'Page numbers, one the current page',
-                attribute: 'aria-current="page"',
+                attribute: 'class="dk-page-numbers"',
                 pictured: true,
-                says: 'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 2 and Page 3. Page 2 is marked as the current page.',
-                react: `<nav className="dk-actions" aria-label="Article pages">
+                says: 'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 6, Page 7, Page 8 and Page 20, with “Pages 2 to 5 skipped” after Page 1 and “Pages 9 to 19 skipped” after Page 8. Page 7 is marked as the current page.',
+                react: `<nav className="dk-page-numbers" aria-label="Article pages">
     <a className="dk-button" href="/articles/" aria-label="Page 1">
         1
     </a>
-    <a className="dk-button" href="/articles/2/" aria-label="Page 2" aria-current="page">
-        2
+    <span className="dk-page-gap">
+        <span className="dk-visually-hidden">Pages 2 to 5 skipped</span>
+    </span>
+    <a className="dk-button" href="/articles/6/" aria-label="Page 6">
+        6
     </a>
-    <a className="dk-button" href="/articles/3/" aria-label="Page 3">
-        3
+    <a className="dk-button" href="/articles/7/" aria-label="Page 7" aria-current="page">
+        7
+    </a>
+    <a className="dk-button" href="/articles/8/" aria-label="Page 8">
+        8
+    </a>
+    <span className="dk-page-gap">
+        <span className="dk-visually-hidden">Pages 9 to 19 skipped</span>
+    </span>
+    <a className="dk-button" href="/articles/20/" aria-label="Page 20">
+        20
     </a>
 </nav>`,
                 draw: () => (
-                    <nav className="dk-actions" aria-label="Article pages">
+                    <nav className="dk-page-numbers" aria-label="Article pages">
                         <a className="dk-button" href="/articles/" aria-label="Page 1">
                             1
                         </a>
+                        <span className="dk-page-gap">
+                            <span className="dk-visually-hidden">Pages 2 to 5 skipped</span>
+                        </span>
+                        <a className="dk-button" href="/articles/6/" aria-label="Page 6">
+                            6
+                        </a>
                         <a
                             className="dk-button"
-                            href="/articles/2/"
-                            aria-label="Page 2"
+                            href="/articles/7/"
+                            aria-label="Page 7"
                             aria-current="page"
                         >
-                            2
+                            7
                         </a>
-                        <a className="dk-button" href="/articles/3/" aria-label="Page 3">
-                            3
+                        <a className="dk-button" href="/articles/8/" aria-label="Page 8">
+                            8
+                        </a>
+                        <span className="dk-page-gap">
+                            <span className="dk-visually-hidden">Pages 9 to 19 skipped</span>
+                        </span>
+                        <a className="dk-button" href="/articles/20/" aria-label="Page 20">
+                            20
                         </a>
                     </nav>
                 ),

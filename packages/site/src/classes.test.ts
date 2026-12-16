@@ -43,6 +43,16 @@ describe('the classes a section owns', () => {
         expect(listedIn(owns('callouts'), 'dk-field-error')).toBe(false);
     });
 
+    it('go to the one section that draws a class no section names, before a section that names its start', () => {
+        // Content page names dk-page, and only the page numbers among the buttons draw its gap.
+        expect(listedIn(owns('buttons'), 'dk-page-gap')).toBe(true);
+        expect(listedIn(owns('content-page'), 'dk-page-gap')).toBe(false);
+        expect(listedIn(owns('fields'), 'dk-choice-hint')).toBe(true);
+        expect(listedIn(owns('checkbox-field'), 'dk-choice-hint')).toBe(false);
+        expect(listedIn(owns('checkbox-field'), 'dk-field-intro')).toBe(true);
+        expect(listedIn(owns('fields'), 'dk-field-intro')).toBe(false);
+    });
+
     it("include the own palette page's pieces", () => {
         expect(listedIn(owns('its-palette'), 'dk-button-accent')).toBe(true);
     });

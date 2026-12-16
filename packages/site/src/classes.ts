@@ -1,3 +1,6 @@
+import * as kit from 'design-kit-release/react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
 import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
 import { type Control, CONTROLS } from '../../design-kit/examples/states.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -5,8 +8,10 @@ import { OWN_PIECES } from './own-palette.js';
 /*
  * The kit's classes a state's card lists after the class or attribute that makes it, so find in
  * page lands on the card by any class of its own section, and only those, so the list stays short.
- * A section owns each class its states' attributes name. A class no section names belongs to the
- * sections that name its longest start followed by a hyphen, so the button grid owns
+ * A section owns each class its states' attributes name. A class no section names that only one
+ * section's states draw belongs to that section, so Buttons owns `dk-page-gap`, which its page
+ * numbers draw, though Content page names `dk-page`. Any other class no section names belongs to
+ * the sections that name its longest start followed by a hyphen, so the button grid owns
  * `dk-button-grid-tall` and Buttons owns `dk-button-quiet`. A class a section names is shared with
  * the sections of its longest other start only where a section that names it names that start
  * too, as Stepper names `dk-field` and `dk-field-error`, so Fields owns `dk-field-error` as well.
@@ -29,13 +34,42 @@ const classesNamedBy = (attribute: string) =>
 export const piecesOf = (control: Pick<Control, 'states'>): ReadonlySet<string> =>
     new Set(control.states.flatMap(({ attribute }) => classesNamedBy(attribute)));
 
-/** Each section on a page of states, by its heading's id, and the classes it names. */
-export const SECTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+/** Each section on a page of states, by its heading's id, with its control. */
+const CONTROLS_BY_ID: readonly (readonly [string, Pick<Control, 'states'>])[] = [
     ...[CONTROLS, APP, CHROME, EXPLAINER, LAYOUTS]
         .flat()
-        .map((control) => [idOf(control.name), piecesOf(control)] as const),
-    ['its-palette', piecesOf(OWN_PIECES)],
-]);
+        .map((control) => [idOf(control.name), control] as const),
+    ['its-palette', OWN_PIECES],
+];
+
+/** Each section on a page of states, by its heading's id, and the classes it names. */
+export const SECTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+    CONTROLS_BY_ID.map(([id, control]) => [id, piecesOf(control)] as const)
+);
+
+/** The kit's classes in a piece of markup, as its class attributes write them. */
+const classesIn = (markup: string) =>
+    [...markup.matchAll(/(?<=^|\s)class=(["'])(.*?)\1/g)]
+        .flatMap(([, , value = '']) => value.split(/\s+/))
+        .filter((name) => name.startsWith('dk-'));
+
+/**
+ * The sections whose states draw each class, drawn from the release the site pins as the build
+ * draws them, a state's picture included where it differs.
+ */
+const DRAWN_BY: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+    const drawn = new Map<string, Set<string>>();
+    for (const [id, control] of CONTROLS_BY_ID) {
+        const markup = control.states.flatMap((state) =>
+            [state.draw(kit, (name) => name), state.picture?.(kit, (name) => name)].map(
+                (element) => (element === undefined ? '' : renderToStaticMarkup(element))
+            )
+        );
+        for (const name of classesIn(markup.join('\n')))
+            drawn.set(name, (drawn.get(name) ?? new Set()).add(id));
+    }
+    return drawn;
+})();
 
 /** Every class a section names. */
 const NAMED = new Set([...SECTIONS.values()].flatMap((pieces) => [...pieces]));
@@ -52,6 +86,11 @@ const startOf = (name: string) =>
 /** Whether a section that names the classes given owns a class, by the rule above. */
 const ownedBy = (pieces: ReadonlySet<string>, name: string) => {
     if (pieces.has(name)) return true;
+    const drawers = NAMED.has(name) ? [] : [...(DRAWN_BY.get(name) ?? [])];
+    if (drawers.length === 1) {
+        const drawer = SECTIONS.get(drawers[0] ?? '') ?? new Set();
+        return drawer.size === pieces.size && [...drawer].every((each) => pieces.has(each));
+    }
     const start = startOf(name);
     if (start === undefined || !pieces.has(start)) return false;
     const namers = [...SECTIONS.values()].filter((each) => each.has(name));
@@ -75,10 +114,7 @@ export const listedIn = (own: ReadonlySet<string>, name: string) =>
  */
 export const kitClassesIn = (markup: string, attribute: string, own: ReadonlySet<string>) => {
     const named = new Set(classesNamedBy(attribute));
-    const used = [...markup.matchAll(/(?<=^|\s)class=(["'])(.*?)\1/g)].flatMap(([, , value = '']) =>
-        value.split(/\s+/)
-    );
-    return [...new Set(used)].filter(
-        (name) => name.startsWith('dk-') && !named.has(name) && listedIn(own, name)
+    return [...new Set(classesIn(markup))].filter(
+        (name) => !named.has(name) && listedIn(own, name)
     );
 };
