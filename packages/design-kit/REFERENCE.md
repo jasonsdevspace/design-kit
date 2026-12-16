@@ -4308,9 +4308,9 @@ The rest are rarer:
   kept until the window comes back, when the watch reads focus again and lets it go. So a removal
   while the window is away, or `hidden`, `inert` or `disabled` set then, lands only where focus is
   free for it.
-- A landing that waits on focus a script put elsewhere while the window lacks focus in Chromium goes
-  ahead where the page's next blur or removal leaves the body focused before the landing's time
-  passes, so the page sees focus land on the part's places or the main content.
+- Focus is free for such a landing where a later blur or removal leaves the body focused before it
+  runs, a task after the second frame, so the page sees focus land on the part's places or the main
+  content though a script had moved focus off the control first.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without the kit on it.
 

@@ -506,10 +506,11 @@ const unheardLoss = (real: Real, lost: readonly (readonly [Part, Element, Set<Pa
 };
 
 /**
- * While the window is away, a landing that waits on focus a script put elsewhere lands once an
- * unheard blur or a removal leaves focus on the body before its time passes, as record 48 writes
- * as a limit: "A landing held while the window is away by focus a script put elsewhere goes ahead
- * where a later blur or removal the page makes then leaves the body focused."
+ * While the window is away, a loss the kit sees with focus a script put on another element lands
+ * once an unheard blur or a removal leaves focus on the body before its time passes, as record 48
+ * writes as a limit: "In Chromium, a loss the kit sees while the window is away, with focus a
+ * script put on another element, lands where a later blur or removal leaves the body focused
+ * before the landing runs, a task after the second frame."
  */
 const freeWaiting = (real: Real) => {
     if (!real.waiting || !real.away || real.deep()) return;

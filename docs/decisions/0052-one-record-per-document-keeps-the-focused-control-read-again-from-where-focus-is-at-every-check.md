@@ -95,8 +95,11 @@ Option D, in `src/kept.ts`.
   is now, with focus on another element or the document holding focus, and no `focusout` was heard
   since the record was read, focus had left it before the change, so nothing moves and the record
   follows focus. Otherwise the record lets go, and a landing starts from that part outward, with the
-  homes of each root whose part sees its own node lost. A removed control cannot be asked where
-  focus was, so the record is trusted there, which is why every other check keeps it current.
+  homes of each root whose part sees its own node lost. The chain is read again from the innermost
+  part where it is still on the page, and the part that lost focus is found in it by its watch, so a
+  watch stopped since the record was read sends nothing, and where that was the part that lost
+  focus, nothing moves. A removed control cannot be asked where focus was, so the record is trusted
+  there, which is why every other check keeps it current.
 - **Each `focusin` is read once,** by the first watch to hear it, which is the innermost. The event
   is kept in a `WeakSet`, which holds no subtree the page removes, and the outer listeners on the
   same event return.
@@ -189,13 +192,18 @@ The paths are in `packages/design-kit`.
   and the page then removed or hid lands in Chromium, the same steps move nothing where that blur is
   heard, and a script's focus on a control outside before the removal moves nothing. In the profiles
   silent while away, a narrow rule lets a loss with nothing truly focused after it land, only on the
-  places of the parts that kept the control or the main content.
-- `src/kept-model.test.ts` writes the two closed-root limits of record 48 as rules of its own, each
-  held by a guard: a watch attached outside the root with focus on a control in it, and then that
-  control removed, moves nothing, where the part in the root, attached the same way, lands on its
-  place, and after focus moved inside the root with that part's watch stopped, the control it left
-  and then the root's host removed move nothing, where with the part watched the host's removal
-  lands on the outer part's place.
+  places of the parts that kept the control or the main content. With the outer watch stopped and
+  focus on a control in a closed root inside the part, that root's host made inert moves nothing
+  under the Chromium profile and the Firefox and WebKit one.
+- `src/kept-model.test.ts` writes record 48's two closed-root limits as rules of its own, each held
+  by a guard: a watch attached outside the root with focus on a control in it, and then that control
+  removed, moves nothing, where the part in the root, attached the same way, lands on its place, and
+  after focus moved inside the root with that part's watch stopped, the control it left and then the
+  root's host removed move nothing, where with the part watched the host's removal lands on the
+  outer part's place. It writes record 48's limit on a landing a later blur or removal frees while
+  the window is away as a rule too: under the Chromium profile, with focus a script put on another
+  element, the page's removal of that element or a script's blur before the landing runs lands on
+  the outer part's place, and a blur after it has run moves nothing.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another
   lands on the page's main content as the outer part goes, a control beside it in the root removed
   and then the outer part moves nothing, the root's host made inert with focus beside the part lands

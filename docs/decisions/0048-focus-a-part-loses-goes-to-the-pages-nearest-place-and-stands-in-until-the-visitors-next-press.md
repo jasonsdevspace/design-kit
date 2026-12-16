@@ -391,11 +391,13 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   focus on another element first, the control is let go and nothing moves. Firefox and WebKit fire
   `focusout` for the script's blur, so there nothing moves, which the model test holds, since tests
   cannot blur a window in those engines.
-- A landing held while the window is away by focus a script put elsewhere goes ahead where a later
-  blur or removal the page makes then leaves the body focused. It is a limit on the owner's call of
-  2026-12-15. Chromium hears neither, so the kit cannot tell that body from one a loss left, and the
-  page sees focus land on the lost part's places or the main content though the control it kept had
-  lost focus first. Once the landing's time has passed, a later blur or removal moves nothing.
+- In Chromium, a loss the kit sees while the window is away, with focus a script put on another
+  element, lands where a later blur or removal leaves the body focused before the landing runs, a
+  task after the second frame. It is a limit on the owner's call of 2026-12-15. With no `focusout`
+  for the script's move, the kit still keeps the control, and the gate reads only where focus is as
+  the landing runs, so it cannot tell that body from one the loss left. The page sees focus land on
+  the lost part's places or the main content though the control had lost focus first. Once the
+  landing has run, a later blur or removal moves nothing.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
