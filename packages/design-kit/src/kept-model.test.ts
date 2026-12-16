@@ -12,11 +12,11 @@ import { keepFocus } from './kept.js';
  * away and coming back. The engines differ in two ways the kit reads, so each profile sets them as
  * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
  * alone fires `focusout` as a focused control is removed and blurs a control as an attribute stops
- * it holding focus, where the others keep focus on it until the next frame. Each run is one command list from its
- * own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets how many
- * runs each profile makes. A failure is shrunk and printed as the values of `KEPT_MODEL_SEED`,
- * `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it again, with its
- * commands and its error.
+ * it holding focus, where the others keep focus on it until the next frame. Each run is one command
+ * list from its own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS`
+ * sets how many runs each profile makes. A failure is shrunk and printed as the values of
+ * `KEPT_MODEL_SEED`, `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it
+ * again, with its commands and its error.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -524,12 +524,16 @@ const change = async (real: Real, act: () => void) => {
     const chains = chainsOf(real);
     // While the window is away in an engine that hears nothing then, the kit keeps the control it
     // last heard focused. A removal of it then, or one of the three attributes set on it, with
-    // nothing focused before or after, is one the kit cannot tell from the same change to a
-    // focused control, as record 48 writes it: "A removal while it is away lands only where its
-    // gate finds focus free, a blank body for a part that has gone, so focus the script put
-    // elsewhere stays."
+    // nothing focused after, is one the kit cannot tell from the same change to a focused control,
+    // whatever a script focused before it unheard, as record 48 writes it: "A removal while it is
+    // away lands only where its gate finds focus free, a blank body for a part that has gone, so
+    // focus the script put elsewhere stays."
     const unheard =
-        real.profile.silentAway && real.away && !real.heard && !control ? [...real.keepers] : [];
+        real.profile.silentAway && real.away && !real.heard
+            ? [...real.keepers].map(
+                  ([part, node]) => [part, node, holding(real, real.part(part))] as const
+              )
+            : [];
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
@@ -538,8 +542,7 @@ const change = async (real: Real, act: () => void) => {
         real.dues.push({ at: performance.now(), by, ...(owed ? { owed } : {}), disturbed: false });
     }
     if (!real.deep())
-        for (const [part, node] of unheard) {
-            const holders = holding(real, real.part(part));
+        for (const [, node, holders] of unheard) {
             if (lostForKit(node) && holders.size)
                 real.dues.push({
                     at: performance.now(),
@@ -852,7 +855,8 @@ const attach = (part: Part) =>
             driverStep(real);
             watch(real, part);
             await settled();
-            if (real.heard) real.keepers = keepersOf(real, real.deep());
+            // An attach reads where focus is, heard or not, as the window's return would.
+            real.keepers = keepersOf(real, real.deep());
         },
         (real) => !running(real, part)
     );
@@ -866,9 +870,18 @@ const stopWatch = (part: Part, how: 'abort' | 'function') =>
             real.stops.delete(part);
             if (how === 'abort') abort.abort();
             else stop();
-            real.keepers.delete(part);
+            const kept = real.keepers.get(part);
             for (const due of real.dues) due.disturbed = true;
             await settled();
+            // A microtask after the stop, a watch that kept the control reads it again, and the
+            // watch around it keeps the control where it still has focus, as record 52 writes.
+            const now = real.deep();
+            if (!kept) real.keepers.delete(part);
+            else
+                real.keepers =
+                    now && (real.heard || seenBy(real, now, part) === kept)
+                        ? keepersOf(real, now)
+                        : new Map<Part, Element>();
             const element = real.part(part);
             expect(
                 ![...listening].some(({ target }) => target === element),
@@ -1248,6 +1261,35 @@ describe('kept focus with a watched part in a closed root inside another', () =>
 // taken away from one taken away with focus, as record 48 writes it. The model lets that move
 // land, on the places of the parts that kept the control or the main content, and these hold
 // where it stops.
+describe('kept focus read through a closed root a watched part sits in', () => {
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        'lands on the place of the part in the root once its control goes, after a watch outside the root was attached with focus in it, under the $name profile',
+        (profile) =>
+            runSteps(profile, [
+                stopWatch('inner', 'abort'),
+                focusOn('shadow-control', 'key'),
+                attach('inner'),
+                removeOne('shadow-control'),
+                settle,
+                focusedOn('shadow-place'),
+            ])
+    );
+
+    it.each([CHROMIUM, FIREFOX_AND_WEBKIT])(
+        "lands on the outer part's place once the root's host goes, after focus moved inside the root where its part was stopped and then taken away, under the $name profile",
+        (profile) =>
+            runSteps(profile, [
+                stopWatch('shadow-part', 'abort'),
+                focusOn('shadow-place', 'key'),
+                focusOn('closed-control', 'key'),
+                removeOne('shadow-part'),
+                removeOne('closed-host'),
+                settle,
+                focusedOn('outer-place'),
+            ])
+    );
+});
+
 describe('kept focus on a change while the window is away', () => {
     it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
         runSteps(CHROMIUM, [
@@ -1275,6 +1317,16 @@ describe('kept focus on a change while the window is away', () => {
             windowAway,
             scriptBlur,
             attribute('outer-control', 'hidden', true),
+            waitStandIn,
+            focusedOn(),
+        ]));
+
+    it('moves nothing where a script focused another control while the window was away and the page then hid both, where focus stays on a hidden control until the next frame', () =>
+        runSteps(PROFILES[2]!, [
+            focusOn('middle-control', 'key'),
+            windowAway,
+            focusOn('outer-place', 'script'),
+            attribute('outer', 'hidden', true),
             waitStandIn,
             focusedOn(),
         ]));

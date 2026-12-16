@@ -8,7 +8,11 @@ out through each other's places, and one watch keeps a control focused before an
 watched, and changed again in 0.9.15 for [#1332], when a part a page takes away, hides or makes
 inert with focus inside, or an element around it, lands from places read while it was on the page,
 and for [#1336], when a window losing focus keeps the control and its observer, and focus is read
-again as the window comes back, the owner's call of 2026-12-15
+again as the window comes back, the owner's call of 2026-12-15, and amended by record 52 in 0.9.16
+for [#1350], when one record per document keeps the control, read again from where focus is at
+every check, closed shadow roots are read where a watched part sits or has sat, a stopped inner
+watch's control passes to the watch around it, and a watch attached while the window is away reads
+focus again as it comes back, the owner's calls of 2026-12-15
 
 ## Context
 
@@ -110,12 +114,9 @@ down:
   chain read before the removal with homes and a gate read after the page put the part somewhere.
 - **Keeping the inner part as the one that asked where a hook takes a landing over.** A stop of the
   inner watch would then drop the hook's own due move.
-- **One keeper for the page read through closed shadow roots,** in place of the check on the
-  landing on its way. The outer part cannot see a control inside a closed root, so it cannot tell it
-  is not the innermost.
 - **A second observer beside the part's own,** or one built anew on each `focusin`. One observer per
-  watch, connected only while a control is kept, covers both and runs nothing while focus is
-  outside.
+  watch, the innermost keeper's alone connected and only while a control is kept, covers both and
+  runs nothing while focus is outside.
 - **Reading a record's removed nodes** to tell what went. It is a read of a tree that has left the
   page, and whether the part is on the page answers the same question.
 
@@ -177,11 +178,13 @@ export const useKeptFocus: <Part extends HTMLElement>(
   time it lands.
 - **It goes to the nearest place first.** The target, then each fallback, then the target and
   fallbacks of each watched part around it, outward, then the homes `moveFocus` would try, the app
-  frame's body and the main content, but only those in the part's own root, so a widget never sends
-  focus out to its host page. Where none takes focus, focus stays on the body. An
-  id is found from the part outward. The reference tells a page to name the nearest container or
-  control that outlives the change and fall back to the page's heading, since a sighted keyboard
-  visitor's next Tab from the body continues near where the control was.
+  frame's body and the main content, but only those in the part's own root and in the root of each
+  watched part around it that sees its own node lost, as an outer part does when the host of a
+  closed root inside it goes, so a widget never sends focus out to its host page for a loss the page
+  did not see. Where none takes focus, focus stays on the body. An id is found from the part
+  outward. The reference tells a page to name the nearest container or control that outlives the
+  change and fall back to the page's heading, since a sighted keyboard visitor's next Tab from the
+  body continues near where the control was.
 - **The focus it lands stands in for a short time.** Until the visitor's next `keydown` or
   `pointerdown`, or for one second, whichever comes first, a kit request still takes the place it
   landed on, so an arrival whose effect came later still reaches its heading. It is written to the
@@ -189,73 +192,90 @@ export const useKeptFocus: <Part extends HTMLElement>(
   the part's document set that time back to zero at the next press and come off, as a timer takes
   them off too. This changes how every kit request judges free focus, which is why it has a record
   of its own.
-- **The innermost watched part keeps the control.** An outer part's `focusin` finds another watched
-  part on the event's composed path before itself and lets the control go.
+- **The innermost watched part keeps the control.** Since 0.9.16 one record per document keeps it,
+  as record 52 has it, read again from where focus is at every check, and the innermost running
+  watched part on the control's line to the page is the one that keeps it. Each `focusin` is read
+  once, by the first watch to hear it, which is the innermost, and the outer ones return.
 - **A control focused before the watch counts.** A part watched while a control inside it already
   has focus, by autofocus, a script or React focusing a child before the part's ref attaches, keeps
-  that control, where the part is the innermost watched one around it. The watch then takes the
-  control from every watched part around it, so one watch holds it.
+  that control, where the part is the innermost watched one around it. The attach reads the record
+  afresh, so one watch holds it.
+- **A stopped inner watch's control passes to the watch around it,** on the owner's call of
+  2026-12-15, in open and closed roots alike. A microtask after the stop the record is read again,
+  and the watched part around the control keeps it where it is still on the page, can hold focus
+  and has it, so a later loss lands on that part's places.
 - **It asks in the part's own document,** so a part inside a frame of the page's own origin finds
   focus free on that frame's body, and where the part has left the page, it lands only on a blank
   body, from places read while the part was on the page. A landing started as a hook's part goes
   reads its chain at the ref cleanup, and its homes as they are when it lands where the part is
   still on the page, as an `Activity` keeps it, and else as the ref cleanup read them, with the
   root's main content read as it lands.
-- **A control focus left while it stayed on the page counts for nothing.** `focusout` reads the
-  control from the event's composed path in the listener, so it matches a control in an open shadow
-  root, and a microtask later lets it go where it is still on the page and focus has left it, read
-  through `isFocused`, so a control hidden by a class or a style lets the watch go too. A window
-  losing focus fires `focusout` but leaves the document's focused element on the control, so the
-  watch keeps it and its observer, and a part taken away while the visitor is in another window
-  still lands. An attribute change delivers to the observer before any `focusout` it causes, in all
-  three engines, so a control made hidden, inert or disabled still lands.
-- **Focus is read again as the window comes back.** Where the `focusout` microtask keeps the
-  control, it adds a listener for the window's next `focus`, once, under the watch's signal, which
-  lets the control go where focus is no longer on it. So a script that moved focus off the control
-  while the window was away, which fires no `focusout` in Chromium, leaves nothing kept once the
-  window is back. It reads focus once per return of the window and nothing per key or per Tab, and
-  a listener left waiting after the control went reads that and does nothing.
+- **A control focus left while it stayed on the page counts for nothing.** A microtask after
+  `focusout` the record reads where focus is, from the kept control while it is on the page, through
+  every shadow root the kit holds, and follows it, so a control hidden by a class or a style lets
+  the watch go too, and so does a move inside a shadow root that reaches no listener outside it. A
+  window losing focus fires `focusout` but leaves the document's focused element on the control, so
+  the record keeps it and its observer, and a part taken away while the visitor is in another window
+  still lands. An attribute change delivers to the observer before the microtask any `focusout` it
+  causes queues, in all three engines, and the observer reads focus before any style, so a control
+  made hidden, inert or disabled still lands. Where the node a part saw focused is still on the page
+  and focus is elsewhere, it had lost focus before the change and nothing moves, but this is read
+  only while the document has focus and no `focusout` was heard since the record was read. So
+  Chromium's blur of a control as one of the attributes is set on a focused window, which fires
+  `focusout`, is still a loss, and while the window is away the record is trusted, on the owner's
+  call of 2026-12-15.
+- **Focus is read again as the window comes back.** Wherever a check keeps a control while the
+  document lacks focus, after the `focusout` a window blur gives, at an attach or as `moveBefore`
+  brings a focused control into a part, the record adds its one listener for the window's next
+  `focus`, which lets the control go where focus is no longer on it. So a script that moved focus
+  off the control while the window was away, which fires no `focusout` in Chromium, leaves nothing
+  kept once the window is back. It reads focus once per return of the window and nothing per key or
+  per Tab, and the next check that keeps nothing, or a keeper's teardown, takes the listener off.
 - **Four rules keep it from deciding anything from a tree that has left the page.** The context,
   which is the chain and a list of the homes, is read only while the part is on the page: as the
   watch keeps a control, on `focusin`, at an attach, at each look of the observer that finds the
   control still focused inside the part, and at the look that finds it lost while the part is still
-  on the page. The observer's callback reads the kept control, live focus on it, whether the part is
-  on the page and whether it is the innermost watched part around the control, and never a record's
-  nodes, a path or the part's position. A part moved with focus inside moves nothing: a move that
-  drops focus lets the control go, and one that keeps it, as `moveBefore` does, keeps the control
-  and the next look reads the part where it is now. A watch the page stops moves nothing, whether
-  the part was still on the page or gone, while a landing a hook starts or takes over as its part
-  goes outlives the watch's teardown.
+  on the page. The observer's callback reads live focus first, then the kept control, the node each
+  part in the chain sees focused and whether it can hold focus, and whether the innermost part is on
+  the page, and never a record's nodes, a path or the part's position. A part moved with focus
+  inside moves nothing: a move that drops focus lets the control go, and one that keeps it, as
+  `moveBefore` does, keeps the control and the next look reads the part where it is now. A watch the
+  page stops moves nothing, whether the part was still on the page or gone, while a landing a hook
+  starts or takes over as its part goes outlives the watch's teardown.
 - **The watch's one observer runs only while focus is inside, on the kept control's line to the
   page.** It observes the control for the `hidden`, `inert` and `disabled` attributes, and each node
   from it out to its document, through open and closed hosts, for its children and the same
   attributes, with no subtree. Every loss the part's own subtree observer saw is a child taken from
   one of those nodes or one of the attributes set on one, so it sees the part's removal and an
   element around it removed, hidden or made inert, and a page that draws rows off that line delivers
-  nothing to it. It replaces the part's own subtree observer, connects as the watch keeps a control
-  and disconnects as it lets one go. A delivery of child changes alone, with the control still on
-  the page, leaves the control held without the read of its style, which would work out the page's
-  new style a frame early, 2.5 ms per key in Chromium slowed four times as React drew a thousand
-  rows, as the kept focus benchmark records, on every change of a child near the control.
+  nothing to it. It replaces the part's own subtree observer. Each watch makes one, and the record
+  connects only the innermost keeper's, as it keeps a control, and disconnects it as it lets one go
+  or the keeper changes, so a page has one connected at most. A delivery of child changes alone,
+  with the control still on the page, leaves the control held without the read of its style, which
+  would work out the page's new style a frame early, 2.5 ms per key in Chromium slowed four times as
+  React drew a thousand rows, as the kept focus benchmark records, on every change of a child near
+  the control.
 - **A home off the line is read as the landing runs.** A landing from a part that has gone walks
   the homes read at the last look, then the main content of the part's root, read from that root as
   it lands. Every other home is on the line or a child of a node on it, so a change to one brings a
   look that reads the list again.
-- **A look leaves a landing on its way whose chain already holds its part,** where that landing was
-  put on its way after the watch last kept its control, told by a count of turns rather than by the
-  clock, whose moments two steps can share. So a watched part in a closed shadow root inside another
-  moves focus once, and a later loss in the outer part still lands on the outer part's places.
+- **One look starts one landing.** Only the innermost keeper's observer is connected, so a change is
+  delivered once, and the look starts a landing from the innermost part whose node it sees lost,
+  outward. So a watched part in a closed shadow root inside another moves focus once, and a later
+  loss in the outer part still lands on the outer part's places. Before 0.9.16 each watch looked,
+  and a count of turns told a landing on its way that already held the part.
 - **The hook's options are read as the control goes,** the same object the page gave, so
   fallbacks and `preventScroll` a later render changes apply.
 - **It is taken down as every attach is.** By `signal`, as record 22 has it, or by the function it
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observer,
-  removes the listeners, and stops the landing and ends the stand-in its own part asked. A hook's
-  ref cleanup reads where the landing would walk and writes nothing, and a microtask later starts a
-  landing only where the hook has not attached the element again and the part is off the page or no
-  longer drawn. So `StrictMode`, a ref made afresh, a merged inline ref and a hook let go while the
-  element stays start nothing, and a page holding the same element does not keep the hook's landing
-  from starting.
+  removes the listeners, and stops the landing and ends the stand-in its own part's loss asked, so a
+  later request no longer finds the place it stood in on free, and where the watch kept the control,
+  reads the record again a microtask later, as record 22 has it. A hook's ref cleanup reads where
+  the landing would walk and writes nothing, and a microtask later starts a landing only where the
+  hook has not attached the element again and the part is off the page or no longer drawn. So
+  `StrictMode`, a ref made afresh, a merged inline ref and a hook let go while the element stays
+  start nothing, and a page holding the same element does not keep the hook's landing from starting.
 - **The hook reads its latest committed target and options as focus lands,** through a ref, so a
   function written inline on every render is never attached again. Record 20 says so beside the
   other hooks.
@@ -300,10 +320,10 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
 
 - A page names where focus goes when a later change takes the focused control away, in plain script
   or in React, and the app's own hook and its unwritten reliance on effect order go.
-- One observer per watched part, connected only while a control inside it has focus, watching the
-  control and each node out from it to its document, with no subtree, and two capture listeners on
-  the document only while a stand-in stands. A page that keeps no focus adds nothing but the bytes
-  of every function of the controls.
+- One observer per watched part, of which only the innermost keeper's is connected, and only while a
+  control inside it has focus, watching the control and each node out from it to its document, with
+  no subtree, and two capture listeners on the document only while a stand-in stands. A page that
+  keeps no focus adds nothing but the bytes of every function of the controls.
 - A control, or an element around the part, hidden by a class or a style is not seen, since only
   three attributes are watched. Chromium, Firefox and WebKit each drop focus to the body and fire
   `focusout` as a class hides the control or an element around it, so the watch lets the control go
@@ -317,9 +337,13 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
 - A control a click leaves unfocused, as Safari and Firefox on macOS leave a button, was never kept,
   so nothing moves for it, and a pointer visitor never sees the page scroll to a heading they did
   not ask for.
-- Focus inside a closed shadow root nested in the part, not itself watched, reads as its host, so a
-  removal inside it, or one of the three attributes set inside it, is not seen. An open one is on
-  the control's line, so it is watched.
+- Closed shadow roots are supported where a watched part sits or has sat, on the owner's call of
+  2026-12-15. Before 0.9.16 two watches each kept a control across a closed root, the inner one the
+  control and the outer one the root's host, and record 52's one record per document ends that.
+  Focus is read into such a root, one root deep, and the kit keeps reading it there for the life of
+  its host. Focus inside a closed root nested in the part where no watched part sits or has sat
+  reads as its host, which stands for the control, so a removal inside it, or one of the three
+  attributes set inside it, is not seen. An open one is on the control's line, so it is watched.
 - A focused part moved into a shadow root by `moveBefore` is untested. Chromium 159 and Chrome 158
   crash the page on that move, with or without the kit on it, which looks like a browser bug, so
   the kit leaves the case untested until Chromium fixes it.
@@ -332,8 +356,10 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   where the page took it away just before. So a page whose lifecycle stops the watch as the part
   goes, a custom element's `disconnectedCallback`, a framework's unmount or a React effect's
   cleanup, moves nothing, and the reference shows such a page asking `moveFocus` first. The same
-  holds for an inner watch stopped as its part goes, whether the watched part around it stays or
-  goes with it.
+  holds for an inner watch stopped as its part goes, or as the page hides it, in the same task,
+  whether the watched part around it stays or goes with it. An inner watch stopped while its part
+  stays with focus inside passes the control to the watch around it, so a later loss lands on that
+  part's places.
 - Changes made in one task are seen together, so a part moved and removed at once lands from where
   it was before the move, and a part put back before its landing lands from what was read before
   the removal, wherever the page put it.
@@ -348,12 +374,14 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   Chromium, as a probe under the real window blur showed, so the control stays kept while the window
   is away and is let go as it comes back. A removal while it is away lands only where its gate finds
   focus free, a blank body for a part that has gone, so focus the script put elsewhere stays.
-- A watch attached around a control that already has focus while the window lacks focus, or one
-  given a focused control that `moveBefore` moved into its part while the window lacks focus, keeps
-  that control with no `focusout`, so it does not read focus again as the window comes back. A
-  script that moves focus off that control while the window is away fires no `focusout` in
-  Chromium, so the control stays kept once the window is back, and a later removal lands where its
-  gate finds focus free.
+- In Chromium, a control a script blurred while the window lacks focus and that the page then hides,
+  disables or makes inert is taken for one changed with focus, and lands, as such a control removed
+  then does. Chromium blurs a control as one of the three attributes is set, firing `focusout` only
+  while the window has focus, so with the window away the kit cannot tell a control a script blurred
+  first from a focused one, and it trusts the record then so that a focused control hidden while
+  the visitor is in another window still lands. Firefox and WebKit fire `focusout` for the script's
+  blur, so there nothing moves, which the model test holds, since tests cannot blur a window in
+  those engines.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
@@ -394,17 +422,26 @@ The paths are in `packages/design-kit`.
   control, or an element around it, hidden by a class moves nothing on a later change. An inner part
   whose outer watch stopped before the page removed an element around it passes over the outer
   part's target. A watched part in a closed shadow root inside another lands once on the inner
-  part's places, in either order of attach. Guards hold that a move that drops focus, a keyed
-  reorder, a stopped watch in each order, a page's own `moveFocus`, focus moved off the part, focus
-  moved out of a nested open root and a custom element that stops its inner watch move nothing more,
-  that an `inert` set outside the shadow root the control is in, and a frame the page removes with
-  focus in a part inside it, move nothing, that a part in a shadow root with no main content of its
-  own never lands on the page's, that a child change that stops drawing the control without taking
-  it away moves nothing, that a control focused after another inside the part lands on the target,
-  and that a control lost in the outer part after an inner landing was asked lands on the outer
-  part's target. In Chromium, where `moveBefore` is, a part moved with focus kept lands from where
-  it went, a control moved within the part lands on the target, a control moved out of the part
-  moves nothing, and one moved into another watched part lands on that part's target.
+  part's places, in either order of attach. Since 0.9.16, an outer part that goes with a watched
+  part in a closed root inside it lands on the page's main content, the root's host made inert with
+  focus beside that part lands on the outer part's target, also after the part was watched again,
+  and a visitor's key on the place a stopped watch's landing stood in on keeps focus there. An inner
+  watch stopped by its function or by its signal with focus inside passes the control to the outer
+  part's watch, so a control removed or hidden a task after the stop lands on the outer part's
+  target, and one removed or hidden in the same task moves nothing. Guards hold that a control
+  beside the part in the closed root, removed, and then the outer part removed move nothing, that a
+  page's `focusin` handler between two parts that moves focus on, with the first control removed in
+  the same task, moves nothing, and that a move that drops focus, a keyed reorder, a stopped watch
+  in each order, a page's own `moveFocus`, focus moved off the part, focus moved out of a nested
+  open root and a custom element that stops its inner watch move nothing more, that an `inert` set
+  outside the shadow root the control is in, and a frame the page removes with focus in a part
+  inside it, move nothing, that a part in a shadow root with no main content of its own never lands
+  on the page's, that a child change that stops drawing the control without taking it away moves
+  nothing, that a control focused after another inside the part lands on the target, and that a
+  control lost in the outer part after an inner landing was asked lands on the outer part's target.
+  In Chromium, where `moveBefore` is, a part moved with focus kept lands from where it went, a
+  control moved within the part lands on the target, a control moved out of the part moves nothing,
+  and one moved into another watched part lands on that part's target.
 - `e2e/kept-focus.spec.tsx`, for a window that loses focus, in all three engines: after the
   `focusout` a window blur gives, dispatched on the focused control with focus left on it, the part
   removed lands on its fallback with one move, the control removed lands on the target, and a
@@ -420,8 +457,14 @@ The paths are in `packages/design-kit`.
   control, while the window is away leaves the part's removal after the window comes back and a
   click on a blank area moving nothing. There too, a guard holds that a control a script focuses
   inside the part while the window is away, removed after the window comes back, lands on the
-  target. A guard holds that a part in a frame of the page's own origin moves nothing where focus
-  moves to a field in the host page and the part is removed later.
+  target. Since 0.9.16, a watch attached there around a focused control while the window is away, or
+  given it by `moveBefore` then, lands on the target once the window is back and the control is
+  removed, and moves nothing where a script moved focus, the window came back and a blank area was
+  clicked first. A control hidden while the window is away lands on the target whether it had focus
+  or a script blurred it first, and so does one a script blurred and the page removed then, each
+  case of a script's blur titled as the limit, while one removed after a script focused a control
+  outside moves nothing. A guard holds that a part in a frame of the page's own origin moves nothing
+  where focus moves to a field in the host page and the part is removed later.
 - `e2e/kept-focus.spec.tsx` with React: a part a hook holds lands on its fallback as its component
   unmounts with focus inside, in production and under `StrictMode`, and as an ancestor unmounts, and
   leaves focus on the body where no place outside is named. Nested parts that unmount together land
@@ -476,6 +519,9 @@ The paths are in `packages/design-kit`.
   kept part with the rows React draws again outside it, with a wrapper keyed afresh in the main
   content, in a list beside the field and as children of the part, in a field outside a kept part
   that holds the rows, and as a visitor presses Tab through fields nested deep in a kept part.
+- `src/kept-model.test.ts` holds the watch in jsdom to a model of where focus truly is, under random
+  runs of focus changes in four engine profiles, with every case it found kept as a plain test, as
+  record 52 lists them.
 - `src/kept.test.ts` holds in Node that a landing whose frames never come, with its part let go by
   its hook and taken from the page, ends within ten seconds and leaves no frame or timer.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page

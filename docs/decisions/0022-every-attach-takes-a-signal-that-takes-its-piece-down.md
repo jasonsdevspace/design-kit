@@ -5,8 +5,9 @@ element holds its control, taken down a microtask after the last of them aborts 
 is attached again by then, and the control runs on its newest holder's options, by record 27 in
 0.9.4, for the mark a toast's takedown takes off its app's frame, in 0.9.4 for markup missing a
 part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
-`focusOnArrival`, which reads the signal its options name, and in 0.9.14 for a kept part's landing
-started as its hook lets go, which the teardown leaves running
+`focusOnArrival`, which reads the signal its options name, in 0.9.14 for a kept part's landing
+started as its hook lets go, which the teardown leaves running, and by record 52 in 0.9.16 for a
+kept watch's teardown, which reads the kept record again a microtask after every stop
 
 ## Context
 
@@ -108,6 +109,13 @@ Option E.
   request made after unmount. A kept part's landing started as its hook lets go is such a request.
   The watch's teardown leaves it running. It waits at most ten seconds, the limit every request has,
   and its stand-in's two document listeners and its timer then clear themselves within a second.
+- **A kept watch's teardown reads the kept record again,** as record 52 has it. Its undo
+  disconnects the watch's observer at once, stops the landing its own part's loss asked and ends
+  that landing's stand-in in full, so a later request no longer finds the place it stood in on free.
+  Where the watch kept the control, the record is read again one microtask after every stop, by the
+  function or by the signal, and keeps the control only where a running watched part is around it
+  and the control is still on the page, can hold focus and has it. So a stop and a removal in one
+  task still move nothing, and a stopped inner watch's control passes to the watch around it.
 - **`Symbol.dispose` waits for a stable Safari** and for the kit's floor to reach it, and then
   only on the attaches that return a detach.
 - **Return shapes stay as they are,** so the signal is added beside what each attach takes now and
@@ -194,6 +202,10 @@ The paths are in `packages/design-kit`.
   elements, such as the one it keeps on each field it drew. The leak spec makes every count of what
   a piece leaves running after an attach, and the teardown spec reads the listeners and the toast's
   observer it counts from the same script.
+- `e2e/kept-focus.spec.tsx` holds a kept watch's teardown to record 52's re-read, in Chromium,
+  WebKit and Firefox. An inner watch stopped by its function or by its signal, with focus inside and
+  the watch around it running, leaves a control removed or hidden a task later landing on the outer
+  part's target, and one removed or hidden in the same task as the stop moving nothing.
 - `scripts/controls.test.ts` holds the controls, the helper with them, to the budget record 13 sets.
 
 ## Sources

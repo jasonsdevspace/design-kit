@@ -273,3 +273,9 @@ costs, and the test behind it.
     name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
     cancelable `dk-step` a press fires on its field, the buttons alone, its types, and why a
     synthetic `beforeinput` and a function option were turned down.
+52. [One record per document keeps the focused control, read again from where focus is at every
+    check](0052-one-record-per-document-keeps-the-focused-control-read-again-from-where-focus-is-at-every-check.md):
+    kept focus held in one record for each document with no hand-over between watches, closed
+    shadow roots read where a watched part sits or has sat, a stopped inner watch's control passed
+    to the watch around it, the window-away limits in Chromium, and why a record in each watch, a
+    record written from the last event and one listener on the document were turned down.

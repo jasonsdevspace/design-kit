@@ -2455,3 +2455,33 @@ test.describe('a part that keeps focus in one record for its page, while the win
             });
         });
 });
+
+test.describe('a part that keeps focus inside a watched part the page stops', () => {
+    for (const how of ['function', 'signal'] as const)
+        for (const later of [true, false])
+            for (const lost of ['removed', 'hidden'] as const)
+                test(`${later ? "lands on the outer part's target" : 'moves nothing'} for a control ${lost} ${later ? 'a task after' : 'in the same task as'} the inner watch was stopped by its ${how}`, async ({
+                    page,
+                }) => {
+                    await open(page);
+                    await page.evaluate(
+                        async ({ by, after, loss }) => {
+                            const { keepFocus, $ } = window as unknown as Kept;
+                            keepFocus($('#filters'), 'filters-heading');
+                            const watch = new AbortController();
+                            const stop = keepFocus($('#inner'), 'results-heading', {
+                                signal: watch.signal,
+                            });
+                            $('#blue').focus();
+                            if (by === 'function') stop();
+                            else watch.abort();
+                            if (after) await new Promise((done) => setTimeout(done, 0));
+                            if (loss === 'removed') $('#blue').remove();
+                            else $('#blue').hidden = true;
+                        },
+                        { by: how, after: later, loss: lost }
+                    );
+                    await pastLanding(page);
+                    expect(await focusedId(page)).toBe(later ? 'filters-heading' : 'body');
+                });
+});
