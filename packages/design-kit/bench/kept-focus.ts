@@ -353,11 +353,11 @@ const measure = async (
     return runs;
 };
 
-/** The pull request of the branch this run is on, from `gh`, or an error that stops the run. */
+/** The open pull request of the branch this run is on, from `gh`, or an error that stops the run. */
 const pullRequestOf = (): number => {
     let output: string;
     try {
-        output = execFileSync('gh', ['pr', 'view', '--json', 'number', '--jq', '.number'], {
+        output = execFileSync('gh', ['pr', 'view', '--json', 'number,state'], {
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe'],
         });

@@ -64,8 +64,19 @@ describe('the kept focus record', () => {
 });
 
 describe("the branch's pull request", () => {
-    it('is the number gh gives', () => {
-        expect(pullRequestFrom({ output: '1401\n' })).toBe(1401);
+    it('is the number gh gives for an open pull request', () => {
+        expect(pullRequestFrom({ output: '{"number":1401,"state":"OPEN"}\n' })).toBe(1401);
+    });
+
+    it('stops the run where the pull request gh finds is merged or closed', () => {
+        // With no open pull request, gh gives the branch's latest merged or closed one, which
+        // may not hold the commit measured.
+        for (const state of ['MERGED', 'CLOSED'])
+            expect(() =>
+                pullRequestFrom({ output: `{"number":1345,"state":"${state}"}\n` })
+            ).toThrow(
+                new RegExp(`#1345 is ${state}, not open, so open the draft pull request first`)
+            );
     });
 
     it('stops the run where gh finds no pull request for the branch', () => {
@@ -76,7 +87,7 @@ describe("the branch's pull request", () => {
     });
 
     it('stops the run where gh gives anything but a number', () => {
-        expect(() => pullRequestFrom({ output: '' })).toThrow(/open the draft pull request/);
-        expect(() => pullRequestFrom({ output: 'null\n' })).toThrow(/open the draft pull request/);
+        for (const output of ['', 'null\n', '{"number":null,"state":"OPEN"}\n'])
+            expect(() => pullRequestFrom({ output })).toThrow(/open the draft pull request/);
     });
 });

@@ -92,10 +92,24 @@ export const signed = (value: number): string => `${value >= 0 ? '+' : ''}${valu
 export const range = ([low, high]: readonly [number, number]) =>
     `${signed(low)} to ${signed(high)}`;
 
+/** gh's JSON, or nothing where the output is not JSON. */
+const parsed = (output: string): { readonly number?: unknown; readonly state?: unknown } => {
+    try {
+        return (JSON.parse(output) ?? {}) as {
+            readonly number?: unknown;
+            readonly state?: unknown;
+        };
+    } catch {
+        return {};
+    }
+};
+
 /**
- * The number of the pull request `gh pr view --json number --jq .number` gives for the branch,
- * from its output or the error it failed with. A run records only on a branch with a pull
- * request, since the squash takes the branch's commit off main and the record names both.
+ * The number of the open pull request `gh pr view --json number,state` gives for the branch, from
+ * its output or the error it failed with. A run records only on a branch with an open pull
+ * request, since the squash takes the branch's commit off main and the record names both. With
+ * no open one, gh gives the branch's latest merged or closed pull request, which may not hold the
+ * commit measured, so that stops the run too.
  */
 export const pullRequestFrom = ({
     output,
@@ -104,16 +118,23 @@ export const pullRequestFrom = ({
     readonly output?: string;
     readonly error?: unknown;
 }): number => {
-    const number = error === undefined ? Number((output ?? '').trim()) : NaN;
-    if (Number.isInteger(number) && number > 0) return number;
-    const said =
-        error === undefined
-            ? `gh gave ${JSON.stringify(output ?? '')}`
-            : ((error as { stderr?: string | Buffer }).stderr?.toString().trim() ??
-              (error instanceof Error ? error.message : 'gh failed'));
-    throw new Error(
-        `no pull request for this branch (${said}), so open the draft pull request first and rerun \`npm run bench:kept\``
-    );
+    const stop = (found: string) =>
+        new Error(
+            `${found}, so open the draft pull request first and rerun \`npm run bench:kept\``
+        );
+    if (error !== undefined)
+        throw stop(
+            `no pull request for this branch (${
+                (error as { stderr?: string | Buffer }).stderr?.toString().trim() ??
+                (error instanceof Error ? error.message : 'gh failed')
+            })`
+        );
+    const { number, state } = parsed(output ?? '');
+    if (typeof number !== 'number' || !Number.isInteger(number) || number <= 0)
+        throw stop(`no pull request for this branch (gh gave ${JSON.stringify(output ?? '')})`);
+    if (state !== 'OPEN')
+        throw stop(`pull request #${String(number)} is ${String(state)}, not open`);
+    return number;
 };
 
 /** The record's page, from its raw results. */
