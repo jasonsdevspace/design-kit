@@ -71,7 +71,7 @@
         "access": "public"
     },
     "scripts": {
-        "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css src/tokens.resolver.json dist/"
+        "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/tokens.resolver.json dist/ && node scripts/sheets.mjs dist"
     },
     "peerDependencies": {
         "react": "^19.3.0",

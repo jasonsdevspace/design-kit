@@ -319,8 +319,7 @@ script to 1 KB by `scripts/controls.test.ts`. [Record
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes holds the sheets and modules a page
 loads, and the README, the types and the tokens in the design tokens format, which a page never
-loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped, and each
-sheet without its comments.
+loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
