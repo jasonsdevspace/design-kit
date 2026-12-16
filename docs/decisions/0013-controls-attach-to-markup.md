@@ -829,13 +829,15 @@ spare. It takes every function of the controls from 21,888 bytes to 22,028, with
 | `pageWindow` alone | none   | 229 bytes | 0.25 KiB |
 
 In 0.9.16, on Jason's calls of 2026-12-15 and 2026-12-16, three limits rose to the first step that
-holds each, for one kept-focus record per document ([#1350]), measured on its build against main's.
-That change takes `keepFocus` alone from 3,570 bytes to 3,858, past 3.75 KiB with the fix for a
-crash the long model runs found, so its limit rose to 4 KiB, with 238 to spare, `useKeptFocus` alone
-from 4,038 to 4,277, past 4 KiB, so its limit rose to 4.25 KiB, with 75 to spare, and the status
-hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,232, past 8 KiB, so
-that limit rose to 8.25 KiB, with 216 to spare. The three limits rose in a pull request of their own
-ahead of the change, so each pull request gives its own size before and after.
+holds each, ahead of one kept-focus record per document ([#1350]), which is held for the next batch
+and is not in 0.9.16. Measured on its build against main's, that change would take `keepFocus` alone
+from 3,570 bytes to 3,858, past 3.75 KiB with the fix for a crash the long model runs found, so its
+limit rose to 4 KiB, with 238 to spare, `useKeptFocus` alone from 4,038 to 4,277, past 4 KiB, so its
+limit rose to 4.25 KiB, with 75 to spare, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,232, past 8 KiB, so that limit rose to 8.25
+KiB, with 216 to spare. The three limits rose in a pull request of their own ahead of the change, so
+each pull request gives its own size before and after, and 0.9.16 ships them with the sizes 0.9.15
+gives, as the paragraph below has it.
 
 As released in 0.9.16, measured by size-limit over its build and over a build at the
 `design-kit-v0.9.15` tag, a popover passed over as a piece out of sight ([#1359]) and `pageWindow`
