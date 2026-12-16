@@ -45,7 +45,3 @@ reads again in em on its own container, as the app whose widget led to record 49
 
 No test holds it, since a rem inside a shadow root is the browser's own, read from the page's root
 as it is everywhere else. The reference names it among a widget's support limits.
-
-## Amendments
-
-- 0.9.12: accepted.

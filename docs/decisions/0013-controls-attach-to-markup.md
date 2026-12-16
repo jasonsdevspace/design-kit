@@ -1023,20 +1023,19 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.8.2: its budgets set again, as its tables give.
 - 0.8.4: its budgets set again, as its tables give.
 - 0.8.6: its budgets set again, as its tables give.
-- 0.9.0: by record 20, for React pages, which attach some controls through a kit hook, for the
-  listener the module adds to the document as it loads, and its budgets set again, as its tables
-  give.
-- 0.9.3: by record 22, under which every attach takes a signal that takes its piece down, by record
-  23, under which each signal that attaches an element holds its control, and its budgets set again,
-  as its tables give.
-- 0.9.4: by record 27, under which the room an app's frame keeps under a toast is told by a mark the
-  toast's attach function writes on the frame, by record 19, under which the module's listeners for
-  presses and keys sit on the document of each frame of the page's own origin it reaches too, for
-  the listener the module adds for the page going out of sight or coming back, for markup missing a
-  part, which throws at the first attach even under a signal already aborted, for the controls
-  shipped in parts a page's bundler can split, its budgets set again, as its tables give, and for
-  the budgets of three entries of the controls, every budget of the controls measured, from the
-  package as npm ships it, with one median, and a rule that lowers a budget.
+- 0.9.0: its budgets set again, as its tables give, for the listener the module adds to the document
+  as it loads, and by record 20, for React pages, which attach some controls through a kit hook.
+- 0.9.3: its budgets set again, as its tables give, by record 22, under which every attach takes a
+  signal that takes its piece down, and by record 23, under which each signal that attaches an
+  element holds its control.
+- 0.9.4: its budgets set again, as its tables give, for the budgets of three entries of the
+  controls, every budget of the controls measured, from the package as npm ships it, with one
+  median, and a rule that lowers a budget, for the listener the module adds for the page going out
+  of sight or coming back, for markup missing a part, which throws at the first attach even under a
+  signal already aborted, for the controls shipped in parts a page's bundler can split, by record
+  27, under which the room an app's frame keeps under a toast is told by a mark the toast's attach
+  function writes on the frame, and by record 19, under which the module's listeners for presses and
+  keys sit on the document of each frame of the page's own origin it reaches too.
 - 0.9.5: its budgets set again, as its tables give.
 - 0.9.6: its budgets set again, as its tables give, for every budget of the controls measured
   minified, as a site's production build sends them, for every budget held by size-limit and set

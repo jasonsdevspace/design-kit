@@ -147,4 +147,4 @@ The paths are in `packages/site`.
 
 ## Amendments
 
-- 0.9.15: with the site on 0.9.15, for the Releases pages, read from the kit's changelog.
+- 0.9.15: for the Releases pages, read from the kit's changelog, with the site on 0.9.15.

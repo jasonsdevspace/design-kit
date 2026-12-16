@@ -32,7 +32,3 @@ so the keyboard goes on from the list.
 
 `contents.spec.ts` holds the link in sight and the target tall at 375, out of sight at 1280 until it
 has focus, and gone in print emulation.
-
-## Amendments
-
-- 0.9.12: accepted.

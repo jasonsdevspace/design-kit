@@ -31,7 +31,3 @@ than the page's root, as every media query in rem does.
 ## How it is tested
 
 `contents.spec.ts` holds the gutter at 1280 wide, where the line in rem has passed.
-
-## Amendments
-
-- 0.9.12: accepted.

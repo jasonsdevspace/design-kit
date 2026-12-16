@@ -139,7 +139,3 @@ The paths are in `packages/design-kit`.
   and [text input](https://design-system.service.gov.uk/components/text-input/), read 2026-11-23.
 - Carbon Design System, [forms pattern](https://www.carbondesignsystem.com/building-blocks/core/patterns/forms),
   read 2026-11-23.
-
-## Amendments
-
-- 0.9.4: accepted.

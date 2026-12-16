@@ -28,7 +28,3 @@ Option B. `attachContents` reads only the list's top-level links, each to an ele
 
 `contents.spec.ts` holds only the section's link marked as each section crosses the line, and
 `contents.test.ts` holds that only top-level links to a section inside the page are watched.
-
-## Amendments
-
-- 0.9.12: accepted.

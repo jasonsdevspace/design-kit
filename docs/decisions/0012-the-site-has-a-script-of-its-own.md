@@ -180,5 +180,5 @@ The paths are in `packages/site`.
 
 - 0.3.1: by record 13, from which the switch and the copy buttons come.
 - 0.9.4: for the kit's controls in parts, which keep the code only the examples use on their page.
-- 0.9.11: when the site moved to design-kit.dev, where the switch sat in the site's own footer, and
+- 0.9.11: for the switch in the site's own footer when the site moved to design-kit.dev, and then
   for the switch in the tools section of the site's header.

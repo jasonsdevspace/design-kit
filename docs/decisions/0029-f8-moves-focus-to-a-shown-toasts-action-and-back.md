@@ -177,7 +177,3 @@ The paths are in `packages/design-kit`.
 - Firefox Source Docs, [Keyboard
   shortcuts](https://firefox-source-docs.mozilla.org/devtools-user/keyboard_shortcuts/index.html),
   read 2026-11-24.
-
-## Amendments
-
-- 0.9.4: accepted.

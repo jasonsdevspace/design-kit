@@ -51,7 +51,7 @@ costs, and the test behind it.
     function that builds the toast for each message.
 16. [A page changes how a piece draws only through the properties it
     names](0016-a-page-changes-how-a-piece-draws-only-through-the-properties-it-names.md): a
-    property the kit names, reads with a fallback and leaves unset, over a page's own class over a
+    property the kit names, reads with a fallback and leaves unset, over a page's own class on a
     kit piece and a token for each choice.
 17. [A content page is a container of its own](0017-a-content-page-is-a-container.md): `dk-page`, a
     container of its own that spaces a content page by the flow and holds it to the measure, over a
@@ -126,9 +126,10 @@ costs, and the test behind it.
     label held in a list of choices, over caps on each part, a `fit-content()` column and a checkbox
     field laid out as a flex column.
 35. [A side a logical property cannot follow comes from
-    `dir`](0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md): each side found by the
-    table's `dir` with physical properties, over logical rules with physical ones for turned cells,
-    taking the table out of the outer cells' rules and forcing the table's direction on its cells.
+    `dir`](0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md): each side a logical
+    property cannot follow found by the `dir` of the frame, the dialog or the table that decides it,
+    with physical properties, over logical rules with physical ones for turned cells, taking the
+    table out of the outer cells' rules and forcing the table's direction on its cells.
 36. [A piece's words that may hold a long word are a label of their
     own](0036-a-pieces-words-that-may-hold-a-long-word-are-a-label-of-their-own.md): a label that
     breaks a word too long for its piece, with a cap on a piece that holds one, over a cap on each

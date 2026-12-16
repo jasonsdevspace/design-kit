@@ -197,6 +197,6 @@ The paths are in `packages/design-kit`.
 
 ## Amendments
 
-- 0.9.4: accepted. It amends record 13, whose room under a toast in a frame is told by a mark as an
+- 0.9.4: accepted, amending record 13, whose room under a toast in a frame is told by a mark as an
   empty callout is, record 15, for what `attachToast` writes, and record 22, for what its takedown
   takes away.

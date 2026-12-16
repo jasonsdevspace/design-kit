@@ -221,7 +221,7 @@ The paths are in `packages/design-kit`.
 - 0.9.3: by record 23, under which every signal that attaches an element holds its control, taken
   down a microtask after the last of them aborts unless the element is attached again by then, and
   the control runs on its newest holder's options.
-- 0.9.4: by record 27, for the mark a toast's takedown takes off its app's frame, for markup missing
-  a part, which throws at the first attach even under a signal already aborted, and for
-  `focusOnArrival`, which reads the signal its options name.
+- 0.9.4: for markup missing a part, which throws at the first attach even under a signal already
+  aborted, for `focusOnArrival`, which reads the signal its options name, and by record 27, for the
+  mark a toast's takedown takes off its app's frame.
 - 0.9.14: for a kept part's landing started as its hook lets go, which the teardown leaves running.
