@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { queryObjects } from 'node:v8';
 
 import fc from 'fast-check';
 import { afterAll, afterEach, beforeAll, describe, it, vi } from 'vitest';
@@ -1491,6 +1492,27 @@ afterAll(() => {
  */
 let previous: Promise<void> = Promise.resolve();
 
+/** How many runs have started in this worker, which sets when the next collection comes. */
+let started = 0;
+
+/** How many runs go between collections. */
+const COLLECT_EVERY = 50;
+
+/**
+ * Ends the task and collects. jsdom makes a Range at each focus, moves it onto the body as the
+ * page goes, and reads every one at each change to the body, which keeps them all alive through
+ * the task. Unfreed, they make each run cost more than the one before it.
+ */
+const collect = async () => {
+    const gc = (globalThis as { gc?: () => void }).gc;
+    if (!gc)
+        throw new Error(
+            'The model test collects between its runs and needs node --expose-gc, which vitest.config.ts gives its workers.'
+        );
+    await new Promise((resolve) => setImmediate(resolve));
+    gc();
+};
+
 /** What one run played: its trace, what its steps took, and the error it ended on, if any. */
 type Played = {
     readonly trace: Trace;
@@ -1521,6 +1543,7 @@ const playBoth = async (
     });
     await before;
     try {
+        if (started++ % COLLECT_EVERY === 0) await collect();
         // The copy keeps main's run off the steps' own marks of what ran, which a failure prints.
         const main = replay ? await play(profile, fc.cloneIfNeeded(steps), mainKit!, true) : null;
         const played = await play(profile, steps, kit, false);
@@ -1642,11 +1665,11 @@ const SHRINK_LIMIT = 10_000;
 const SHRUNK_AT_MOST = 3;
 
 /**
- * How long a profile's runs may take, so a slow run times out red: sixty milliseconds a run, twice
- * what a run and its replay against main cost in the slowest profile on CI's runner, the shrinking
- * it may ask, and ten seconds to spare.
+ * How long a profile's runs may take, so a slow run times out red: fifteen milliseconds a run,
+ * twice what a run and its replay against main cost on CI's runner, the same in every profile now
+ * that runs collect between them, the shrinking it may ask, and ten seconds to spare.
  */
-const RUNS_TIMEOUT = 10_000 + RUNS * 60 + SHRUNK_AT_MOST * SHRINK_LIMIT;
+const RUNS_TIMEOUT = 10_000 + RUNS * 15 + SHRUNK_AT_MOST * SHRINK_LIMIT;
 
 /**
  * Runs one generated command list under the profile, from the seed given, with the path and
@@ -2180,5 +2203,23 @@ describe('kept focus on the cases the model found', () => {
                     settle,
                 ])
             )
+    );
+});
+
+describe('the cost of a run', () => {
+    // Runs enough that the Ranges they leave outnumber them where no collection frees them, and
+    // counts them in the task of a change to the body, which keeps alive every one jsdom holds.
+    const runs = 400;
+    it(
+        'leaves fewer Ranges alive than it made runs, so a run costs no more for the runs before it',
+        { timeout: 10_000 + runs * 15 },
+        async () => {
+            for (let index = 0; index < runs; index += 1)
+                await runOnce(CHROMIUM, seedOf(index), false);
+            document.body.append(document.createElement('div'));
+            document.body.lastElementChild!.remove();
+            const alive = queryObjects(Range, { format: 'count' });
+            expect(alive < runs, `${alive} Ranges alive after ${runs} runs`);
+        }
     );
 });
