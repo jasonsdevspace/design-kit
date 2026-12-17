@@ -2208,19 +2208,24 @@ describe('kept focus on the cases the model found', () => {
 });
 
 describe('the cost of a run', () => {
-    // Runs enough that the Ranges they leave outnumber them where no collection frees them, and
-    // counts them in the task of a change to the body, which keeps alive every one jsdom holds.
-    const runs = 400;
+    // Plays at least enough runs that the Ranges they leave outnumber them where nothing frees
+    // them, then on until the run just played is the first after a collection, so the count holds
+    // one run's Ranges wherever the worker's runs stood. It counts them in the task of a change to
+    // the body, which keeps alive every one jsdom holds.
+    const runs = 200;
     it(
         'leaves fewer Ranges alive than it made runs, so a run costs no more for the runs before it',
-        { timeout: 10_000 + runs * 15 },
+        { timeout: 10_000 + (runs + COLLECT_EVERY) * 15 },
         async () => {
-            for (let index = 0; index < runs; index += 1)
-                await runOnce(CHROMIUM, seedOf(index), false);
+            let played = 0;
+            while (played < runs || started % COLLECT_EVERY !== 1) {
+                await runOnce(CHROMIUM, seedOf(played), false);
+                played += 1;
+            }
             document.body.append(document.createElement('div'));
             document.body.lastElementChild!.remove();
             const alive = queryObjects(Range, { format: 'count' });
-            expect(alive < runs, `${alive} Ranges alive after ${runs} runs`);
+            expect(alive < runs, `${alive} Ranges alive after ${played} runs`);
         }
     );
 });
