@@ -226,8 +226,8 @@ Option D, in `src/kept.ts`.
   past 4 KiB, so their limits rose to 4 KiB and 4.25 KiB on the owner's calls of 2026-12-15 and
   2026-12-16, with record 13 giving the figures. The two fixes the daily job's first run called for,
   the main content of a stopped watch's root left out and a landing ended once focus moves onto a
-  control it may not take, take `useKeptFocus` alone from 4,331 bytes to 4,356, past 4.25 KiB, so
-  its limit rose to 4.5 KiB on the owner's call of 2026-12-17, with 252 bytes to spare.
+  control it may not take, take `useKeptFocus` alone from 4,331 bytes to 4,363, past 4.25 KiB, so
+  its limit rose to 4.5 KiB on the owner's call of 2026-12-17, with 245 bytes to spare.
 
 ## How it is tested
 
