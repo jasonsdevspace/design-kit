@@ -221,9 +221,12 @@ The paths are in `packages/design-kit`.
   and checks every invariant after each step. Its list of known causes is gone, so any failure fails
   the run. Each run is played first against `kept.ts` as `origin/main` has it, or the ref
   `KEPT_MODEL_MAIN` names, and where main lands and the kit does not, the run fails, unless a limit
-  record 48 writes, or the first step of this record's landing rule, names the loss main answered.
-  So where main still lands after a stop before focus lands, the run passes, as that step says it
-  moves nothing. Each case it found on main is a plain test: under the two profiles where the
+  record 48 writes, or the first or second step of this record's landing rule, names the loss main
+  answered. So where main still lands after a stop before focus lands, the run passes, as the first
+  step says it moves nothing, and so does a landing of main's that skips a part watched again before
+  focus lands, which the second step counts. A plain test holds each, with one for a control the kit
+  kept while the window was away in Chromium, then removed with the outer watch stopped in the same
+  task, which may land. Each case it found on main is a plain test: under the two profiles where the
   window's absence changes nothing the kit hears, an outer part that loses its closed root's host
   lands on the page's main content, a control in that root removed and then the outer part moves
   nothing, the host made inert after the part in the root was watched again lands on the outer
@@ -281,8 +284,10 @@ The paths are in `packages/design-kit`.
   the hook's part, is skipped, so with no other place focus stays on the body. A control in a closed
   root no part watches, removed with the root's host hidden in one task, lands on the part's target.
   A control a script focused in the task that removed the inner part's control, then removed, with
-  the middle part's watch stopped before focus lands, moves nothing. Each fails without the landing
-  rule, and `src/kept-model.test.ts` replays the last two under the model.
+  the middle part's watch stopped before focus lands, moves nothing. An outer part whose watch the
+  page stopped and started again after a loss and before focus lands takes the landing on its
+  target. Each fails without the landing rule, and `src/kept-model.test.ts` replays the last two
+  under the model.
 - Every test of kept focus before 0.9.17 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
   `src/teardown.test.ts` holds the record unchanged.
 

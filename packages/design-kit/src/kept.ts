@@ -293,6 +293,12 @@ const gateOf =
  */
 const letting = new WeakSet<Entry>();
 
+/**
+ * The watch a landing walks for a part a chain names: the one on the part as focus lands, or the
+ * hook's that let it go with the change, else none.
+ */
+const watchOf = (was: Entry) => entries.get(was.part) ?? (letting.has(was) ? was : null);
+
 /** Whether a watch in a chain still runs, since a chain read before a stop still names it. */
 const running = (entry: Entry) => entries.get(entry.part) === entry;
 
@@ -328,11 +334,12 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                 if (!restored) return;
                 const places: (Element | null)[] = [];
                 let still = Infinity;
-                // Every landing walks only the watches still running and the hooks that let go
-                // with the change, so a watch stopped before focus lands sends nothing to its
-                // places.
-                for (const [entry, at] of chain) {
-                    if (!running(entry) && !letting.has(entry)) continue;
+                // Every landing walks each part by the watch on it as focus lands, or by the hook
+                // that let it go with the change, so a part whose watch stopped before focus lands
+                // sends nothing to its places, and one watched again sends its new watch's.
+                for (const [was, at] of chain) {
+                    const entry = watchOf(was);
+                    if (!entry) continue;
                     const { target, options: { fallbacks = [], preventScroll } = {} } =
                         entry.read();
                     // The innermost part's own choice, so every place after its target counts as

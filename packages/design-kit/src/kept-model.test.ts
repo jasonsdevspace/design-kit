@@ -89,6 +89,10 @@ const LIMITS = {
         record: RECORD_52,
         says: 'A stop in that task, or before focus lands, moves nothing.',
     },
+    'watched again before focus lands': {
+        record: RECORD_52,
+        says: 'then the target and fallbacks of each watched part around it outward, counting those still running as focus lands',
+    },
     'unheard while the window is away': {
         record: RECORD_48,
         says: 'A script that moves focus off the control while the window lacks focus fires no `focusout` in Chromium, as a probe under the real window blur showed, so the control stays kept while the window is away and is let go as it comes back.',
@@ -125,6 +129,15 @@ type LossFacts = {
      * from the watches the driver stopped, and false until a landing answers the loss.
      */
     readonly keeperStoppedBeforeLanding: boolean;
+    /** The parts around the control whose watches ran before the change. */
+    readonly around: readonly Part[];
+    /** The change's place in the order of the driver's watch starts and changes. */
+    readonly order: number;
+    /**
+     * Whether a part around the control had its watch stopped and started again between the change
+     * and the landing that answered the loss, and false until a landing answers it.
+     */
+    readonly watchedAgain: boolean;
     /** Whether only an `inert` outside the control's own root keeps it from focus. */
     readonly inertOutsideOnly: boolean;
 };
@@ -164,6 +177,7 @@ const limitsOf = (facts: LossFacts): Limit[] =>
             [facts.closedRootUnwatched, 'closed root read as its host'],
             [facts.keeperStopped, 'stopped in the same task'],
             [facts.keeperStoppedBeforeLanding, 'stopped before focus lands'],
+            [facts.watchedAgain, 'watched again before focus lands'],
             [facts.inertOutsideOnly, 'inert outside the root'],
         ] as const
     )
@@ -361,7 +375,11 @@ type Real = {
         string,
         { readonly parent: Node; readonly after: readonly string[] }
     >;
-    readonly stops: Map<Part, { readonly abort: AbortController; readonly stop: () => void }>;
+    /** Each running watch, with its place in the order of the driver's starts and changes. */
+    readonly stops: Map<
+        Part,
+        { readonly abort: AbortController; readonly stop: () => void; readonly order: number }
+    >;
     /** Where focus truly is, read from the page down into every shadow root, else null. */
     readonly deep: () => Element | null;
     away: boolean;
@@ -632,6 +650,9 @@ const driverListeners = (real: Real): (() => void) => {
                             ...facts,
                             keeperStoppedBeforeLanding:
                                 !!facts.keeper && !running(real, facts.keeper),
+                            watchedAgain: facts.around.some(
+                                (part) => (real.stops.get(part)?.order ?? 0) > facts.order
+                            ),
                         })),
                     });
                     real.losses = [];
@@ -795,6 +816,10 @@ type Ahead = {
     readonly watchedIn: boolean;
     /** The innermost part around the control whose watch runs, through every shadow root. */
     readonly keeper: Part | undefined;
+    /** The parts around the control whose watches run. */
+    readonly around: readonly Part[];
+    /** The change's place in the order of the driver's watch starts and changes. */
+    readonly order: number;
 };
 
 /** Reads what a loss's facts need before a change. */
@@ -813,6 +838,8 @@ const aheadOf = (real: Real, control: Element): Ahead => {
                     around(real.part(part), control)
             ),
         keeper: innermost(real, control),
+        around: [...holding(real, control)],
+        order: (order += 1),
     };
 };
 
@@ -824,6 +851,9 @@ const factsOf = (real: Real, control: Element, ahead: Ahead): LossFacts => ({
     keeperStopped: !!ahead.keeper && !running(real, ahead.keeper),
     keeper: ahead.keeper,
     keeperStoppedBeforeLanding: false,
+    around: ahead.around,
+    order: ahead.order,
+    watchedAgain: false,
     inertOutsideOnly: inertOutside(control),
 });
 
@@ -870,9 +900,11 @@ const change = async (real: Real, act: () => void, attached = false) => {
     const chains = chainsOf(real);
     const ahead = control && aheadOf(real, control);
     const aroundIt = control ? PARTS.filter((part) => around(real.part(part), control)) : [];
+    const unheard = unheardKept(real);
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
+    unheardLoss(real, unheard);
     const kept = chains.filter(({ keeper }) => running(real, keeper));
     const after = aroundIt.filter((part) => running(real, part));
     const by = lossBy(holders, chains, kept, attached ? after : []);
@@ -883,6 +915,29 @@ const change = async (real: Real, act: () => void, attached = false) => {
         real.losses.push(factsOf(real, control, ahead));
     await fixup(real);
     followFocus(real, control);
+};
+
+/**
+ * The controls the kit still keeps from the last focus it heard, while the window is away in an
+ * engine that fires nothing for a script's move then, each with the running watches around its
+ * part, read before a change.
+ */
+const unheardKept = (real: Real) =>
+    real.profile.silentAway && real.away && !real.heard
+        ? [...real.keepers].map(([part, node]) => ({ node, by: holding(real, real.part(part)) }))
+        : [];
+
+/**
+ * Lets the kit land for a control it still keeps from the last focus it heard, once a change takes
+ * that control away with nothing focused after it, since the kit cannot tell it from the same change
+ * to a focused control, as record 48 writes. Where a script's focus on another element went
+ * unheard, the kit sees the control had lost focus first, so nothing moves.
+ */
+const unheardLoss = (real: Real, kept: ReturnType<typeof unheardKept>) => {
+    if (real.deep()) return;
+    const lost = kept.filter(({ node, by }) => lostForKit(node) && by.size);
+    const by = new Set(lost.flatMap((one) => [...one.by]));
+    if (by.size) real.dues.push({ at: performance.now(), by, disturbed: false });
 };
 
 /**
@@ -1254,10 +1309,13 @@ const loseFocused = (how: 'remove' | Attribute, out: number) =>
     changeStep(loseFocusedChange(how, out));
 
 /** Watches a part with its own place as the target, as a page attaches it. */
+/** A count of the driver's watch starts and changes, which the model's clock does not tell apart. */
+let order = 0;
+
 const watch = (real: Real, part: Part) => {
     const abort = new AbortController();
     const stop = real.kit(real.part(part), PLACE[part], { signal: abort.signal });
-    real.stops.set(part, { abort, stop });
+    real.stops.set(part, { abort, stop, order: (order += 1) });
 };
 
 /** Stops a part's watch, by its signal or its function, and forgets what it kept. */
@@ -1757,7 +1815,7 @@ describe('kept focus against a model of random focus changes', () => {
     // Each run is checked on its own, so a run that fails for a cause #1350 fixes never keeps the
     // runs after it from finding another.
     it.for(PROFILES)(
-        'holds every invariant and every landing of main under the $name profile, but for the causes #1350 fixes',
+        'holds every invariant and every landing of main under the $name profile',
         { timeout: RUNS_TIMEOUT },
         async (profile, { signal }) => {
             const known = new Map<string, number>(KNOWN.map((cause) => [cause, 0]));
@@ -1876,6 +1934,9 @@ const lossOf = (limits: Partial<LossFacts> = {}): LossFacts => ({
     keeperStopped: false,
     keeper: undefined,
     keeperStoppedBeforeLanding: false,
+    around: [],
+    order: 0,
+    watchedAgain: false,
     inertOutsideOnly: false,
     ...limits,
 });
@@ -2015,6 +2076,27 @@ describe('the comparison of a run with main', () => {
 });
 
 describe('the landing rule of record 52', () => {
+    it("lands on the outer part's place where its watch was stopped and started again before focus lands", async () => {
+        const { trace } = await playBoth(CHROMIUM, [
+            focusOn('inner-place', 'key'),
+            loseFocused('remove', 2),
+            stopWatch('outer', 'abort'),
+            attach('outer'),
+            settle,
+        ]);
+        const places = trace.flatMap(({ landings }) => landings.map(({ place }) => place));
+        expect(places.join() === 'outer-place', `the kit landed on ${places.join() || 'nothing'}`);
+    });
+
+    it('may land for a control the kit kept while the window was away once a script moved focus unheard and the page removed the part around both with the outer watch stopped in one task', () =>
+        runSteps(CHROMIUM, [
+            focusOn('unwatched-control', 'key'),
+            windowAway,
+            focusOn('outer-place', 'script'),
+            sameTask(loseFocusedChange('remove', 1), besideStop('outer', 'abort'), false),
+            settle,
+        ]));
+
     it("lands on the part's place for a control in a closed root no part watches, removed with the root's host hidden in one task", async () => {
         const { trace } = await playBoth(FIREFOX_AND_WEBKIT, [
             focusOn('unwatched-control', 'key'),

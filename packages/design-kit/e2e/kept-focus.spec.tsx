@@ -2552,6 +2552,36 @@ test.describe('a part that keeps focus in one record for its page', () => {
         await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
+    test("lands on an outer part's target where the page stopped its watch and watched it again before focus lands", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#filters').insertAdjacentHTML(
+                'beforeend',
+                '<div id="o"><button type="button" id="o-place">O</button>' +
+                    '<div id="m"><div id="i"><button type="button" id="i-control">I</button>' +
+                    '</div></div></div>'
+            );
+            const outer = new AbortController();
+            keepFocus($('#o'), 'o-place', { signal: outer.signal });
+            keepFocus($('#m'), 'missing');
+            keepFocus($('#i'), 'missing');
+            $('#i-control').focus();
+            Object.assign(window, { stopOuter: () => outer.abort() });
+        });
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#m').remove();
+            await new Promise((resolve) => setTimeout(resolve));
+            (window as unknown as { stopOuter: () => void }).stopOuter();
+            await Promise.resolve();
+            keepFocus($('#o'), 'o-place');
+        });
+        await expect(page.locator('#o-place')).toBeFocused();
+    });
+
     test('moves nothing where the control that had focus last is lost in a part whose watch the page stops before focus lands, after a script moved focus there from a control removed in the same task', async ({
         page,
     }) => {
