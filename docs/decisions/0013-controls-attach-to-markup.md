@@ -870,14 +870,14 @@ with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 In 0.9.17, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
 kept-focus record per document ([#1350]), with the two fixes the daily model job's first run called
 for. Measured by size-limit over its build and over main's, it takes `useKeptFocus` alone from 4,038
-bytes to 4,363, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 245 to spare.
-It takes `keepFocus` alone from 3,570 to 3,967, with 129, and the status hooks with the focus pair,
-`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,323, with 125, within the limits raised for
+bytes to 4,380, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 228 to spare.
+It takes `keepFocus` alone from 3,570 to 3,976, with 120, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,329, with 119, within the limits raised for
 this change in 0.9.16.
 
 | Entry                | Before      | Sent        | Limit   |
 | -------------------- | ----------- | ----------- | ------- |
-| `useKeptFocus` alone | 4,038 bytes | 4,363 bytes | 4.5 KiB |
+| `useKeptFocus` alone | 4,038 bytes | 4,380 bytes | 4.5 KiB |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116

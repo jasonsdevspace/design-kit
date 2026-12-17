@@ -123,8 +123,19 @@ type Held = {
     back?: AbortController;
 };
 
-/** Each document's record, made as the first part in it is watched. */
+/** Each document's record, made as the first part in it is read. */
 const held = new WeakMap<Document, Held>();
+
+/**
+ * The record of the document given, made where it has none. A part keeps no document of its own,
+ * and every read takes the part's document as it is then, so a part watched while it sits in a
+ * template's content or a parsed document and then put on the page moves to the page's record.
+ */
+const recordOf = (doc: Document) => {
+    let one = held.get(doc);
+    if (!one) held.set(doc, (one = { line: [] }));
+    return one;
+};
 
 /** The next node out from one, through the host of a shadow root. */
 const outOf = (at: Node): Node | null => parentOf(at) ?? hostOf(at);
@@ -229,7 +240,7 @@ const through = (doc: Document, node: Element | null | undefined) => {
  * document lacks focus, the record reads focus again as the window comes back.
  */
 const check = (doc: Document, given: Element | null | undefined, how?: number) => {
-    const one = held.get(doc)!;
+    const one = recordOf(doc);
     flush(doc, one);
     const control = through(doc, given);
     let [line, chain] = lineOf(control);
@@ -277,7 +288,7 @@ const readBack = (doc: Document, one: Held, keeps: boolean) => {
 
 /** Reads where focus is now, from the kept control while it is on the page. */
 const reread = (doc: Document) => {
-    const control = held.get(doc)!.control;
+    const control = recordOf(doc).control;
     if (control?.isConnected) check(doc, seenNow(doc, control));
 };
 
@@ -425,7 +436,7 @@ const landOut = (doc: Document, from: Context, start: number) => {
  * node lost.
  */
 const look = (doc: Document, records: readonly MutationRecord[]) => {
-    const one = held.get(doc)!;
+    const one = recordOf(doc);
     const { control, context } = one;
     if (!control || !context) return;
     const on = control.isConnected;
@@ -495,11 +506,8 @@ export const keepFocus = (
         if (next.target !== undefined) now = next;
     };
     const { signal } = down;
-    const doc = part.ownerDocument;
-    if (!held.has(doc)) held.set(doc, { line: [] });
-    const one = held.get(doc)!;
     const observer = new MutationObserver((records) => {
-        look(doc, records);
+        look(part.ownerDocument, records);
     });
     entries.set(part, { part, read: () => now.options?.read?.() ?? now, observer });
     letting.delete(part);
@@ -516,7 +524,7 @@ export const keepFocus = (
             // landing, so the loss of the control that had focus last decides, as record 52's
             // rule has it.
             if (slot && !freeFor(slot.asked)) slot.stop();
-            check(doc, event.composedPath()[0] as Element);
+            check(part.ownerDocument, event.composedPath()[0] as Element);
         },
         { signal }
     );
@@ -528,7 +536,7 @@ export const keepFocus = (
         'focusout',
         () => {
             queueMicrotask(() => {
-                reread(doc);
+                reread(part.ownerDocument);
             });
         },
         { signal }
@@ -540,6 +548,8 @@ export const keepFocus = (
         // outlives the watch.
         if (slot?.by === part) slot.stop();
         if (standing?.by === part) standing.end.abort();
+        const doc = part.ownerDocument;
+        const one = recordOf(doc);
         if (one.observer !== observer) return;
         one.back?.abort();
         // A microtask after every stop, however it came, the control goes to the watched part
@@ -553,7 +563,7 @@ export const keepFocus = (
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is, and a control kept inside it already reads the new
     // chain, whose line is the same.
-    check(doc, seenNow(doc, part), FRESH);
+    check(part.ownerDocument, seenNow(part.ownerDocument, part), FRESH);
     return handle;
 };
 

@@ -28,14 +28,14 @@ import { type Asked, askedNow, freeFor } from './request.js';
  * Each run first plays its command list against main's `kept.ts`, read from git at
  * `KEPT_MODEL_MAIN`, `origin/main` unless set, with the model's checks noting each rule it breaks
  * and throwing nothing, then against the kit under test, held to every rule main kept in the same
- * step, each on a fresh page and on the same clock, and each notes a trace: where focus was before
- * and after every step, and every landing in it with the losses it answered. The two traces are
- * compared step by step while both steps began with focus in the same place. Where main's landing
- * in a step answered a loss no written limit on the list below names, the kit under test has to
- * land on the same place in the same step. Where main moved nothing, the kit may land only where
- * the model's order takes it or a written limit names every loss it answered. Run
- * `git fetch origin main` first on a machine of your own, since a stale `origin/main` is a stale
- * baseline.
+ * step and, once the two runs split, to every rule, each on a fresh page and on the same clock, and
+ * each notes a trace: where focus was before and after every step, and every landing in it with the
+ * losses it answered. The two traces are compared step by step while both steps began with focus in
+ * the same place. Where main's landing in a step answered a loss no written limit on the list below
+ * names, the kit under test has to land on the same place in the same step. Where main moved
+ * nothing, the kit may land only where the model's order takes it or a written limit names every
+ * loss it answered. Run `git fetch origin main` first on a machine of your own, since a stale
+ * `origin/main` is a stale baseline.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -175,6 +175,19 @@ type TraceStep = {
 };
 
 type Trace = readonly TraceStep[];
+
+/** What main's run of the same steps gives the run under test: its trace and the rules it broke. */
+type Against = { readonly trace: Trace; readonly broke: readonly string[] };
+
+/**
+ * Whether main broke the rule given in the same step of its run while every step of the run under
+ * test so far, the current one included, began with focus where main's did, which is as far as
+ * `compare` walks. Once the two runs split, the run under test is held to the model alone.
+ */
+const excuses = (main: Against | null, kit: Trace, from: string | null, broke: string): boolean =>
+    !!main?.broke.includes(broke) &&
+    main.trace[kit.length]?.from === from &&
+    kit.every((step, index) => main.trace[index]?.from === step.from);
 
 /** Where the run under test first parts from a landing of main's it owes. */
 type Mismatch = { readonly step: number; readonly label: string; readonly words: string };
@@ -388,8 +401,13 @@ type Real = {
     readonly replay: boolean;
     /** The rules the run broke, each by the step it broke in and the words of its check. */
     readonly broke: string[];
-    /** The rules main broke in the same run, which the run under test is not held to. */
-    readonly excused: ReadonlySet<string>;
+    /**
+     * Main's run of the same steps, whose rule breaks the run under test is not held to while the
+     * two runs still begin each step with focus in the same place.
+     */
+    readonly main: Against | null;
+    /** Where focus was as the current step began. */
+    from: string | null;
     /** The steps played so far, with where focus was and every landing in each. */
     readonly trace: TraceStep[];
     /** The landings in the current step. */
@@ -604,7 +622,7 @@ const pageFor = (
     profile: Profile,
     kit: typeof keepFocus,
     replay: boolean,
-    excused: ReadonlySet<string>
+    main: Against | null
 ): Real => {
     document.body.innerHTML = PAGE;
     const openRoot = document.getElementById('open-host')!.attachShadow({ mode: 'open' });
@@ -639,7 +657,8 @@ const pageFor = (
         kit,
         replay,
         broke: [],
-        excused,
+        main,
+        from: null,
         trace: [],
         landings: [],
         losses: [],
@@ -786,13 +805,15 @@ let current: Real | undefined;
  * Throws where the model and the page disagree, so the run shrinks to the steps that show it, with
  * what each step that picks its element as it runs took. The run against main throws nothing and
  * notes each rule it breaks, by its step and its words, and the kit under test is held to no rule
- * main breaks in the same step, as no worse than main has it.
+ * main breaks in the same step while every step so far began with focus where main's did, as no
+ * worse than main has it.
  */
 const expect = (held: boolean, what: string) => {
     if (held) return;
     const broke = current && `${current.trace.length}: ${what}`;
     if (current?.replay) current.broke.push(broke!);
-    if (current?.replay || current?.excused.has(broke!)) return;
+    if (current?.replay || (current && excuses(current.main, current.trace, current.from, broke!)))
+        return;
     const trail = current?.trail.length ? ` (took ${current.trail.join(', ')})` : '';
     throw new Error(`${what}${trail}`);
 };
@@ -1243,6 +1264,7 @@ class Command implements Step {
     }
     async run(_model: Model, real: Real) {
         const from = idOf(real.deep());
+        real.from = from;
         const startAt = performance.now();
         real.landings = [];
         // A step that throws is noted too, so the replay against main reads it.
@@ -1799,7 +1821,7 @@ const playBoth = async (
         if (started++ % COLLECT_EVERY === 0) await collect();
         // The copy keeps main's run off the steps' own marks of what ran, which a failure prints.
         const main = replay ? await play(profile, fc.cloneIfNeeded(steps), mainKit!, true) : null;
-        const played = await play(profile, steps, kit, false, new Set(main?.broke));
+        const played = await play(profile, steps, kit, false, main);
         const mismatch = main && compare(main.trace, played.trace, main.broke);
         if (mismatch)
             throw new Error(
@@ -1838,7 +1860,7 @@ const play = async (
     steps: Iterable<Step>,
     kit: typeof keepFocus,
     replay: boolean,
-    excused: ReadonlySet<string> = new Set()
+    main: Against | null = null
 ): Promise<Played> => {
     // Only what the kit asks of the clock, since jsdom's focus sets immediates of its own that a
     // count of the kit's timers would take for a leak.
@@ -1852,7 +1874,7 @@ const play = async (
             'Date',
         ],
     });
-    const real = pageFor(profile, kit, replay, excused);
+    const real = pageFor(profile, kit, replay, main);
     current = real;
     const off = driverListeners(real);
     // Every part starts watched, so a run spends its steps on focus and the page.
@@ -2239,6 +2261,39 @@ describe('the comparison of a run with main', () => {
             '2: focus landed on home, though inner-place came first',
         ]);
         expect(mismatch === null, `the comparison gave ${JSON.stringify(mismatch)}`);
+    });
+
+    it("excuses a rule main broke only while every step so far began with focus where main's did", () => {
+        const rule = 'focus landed on home, though inner-place came first';
+        const main = {
+            trace: [
+                stepOf('focus inner-control by key', null, 'inner-control'),
+                stepOf('remove inner-control', 'inner-control', 'home'),
+            ],
+            broke: [`1: ${rule}`],
+        };
+        const together = [stepOf('focus inner-control by key', null, 'inner-control')];
+        const split = [stepOf('focus inner-control by key', 'outer-control', 'inner-control')];
+        expect(
+            excuses(main, together, 'inner-control', `1: ${rule}`),
+            'a break main made in the same step of a run that had not split was held against the kit'
+        );
+        expect(
+            !excuses(main, together, 'outer-control', `1: ${rule}`),
+            'a break main made in a step the kit began elsewhere was excused'
+        );
+        // The kit's run split from main's in its first step, and breaks the same-worded rule main
+        // broke in its second, which fails the run.
+        current = { replay: false, main, trace: split, from: 'inner-control', trail: [] } as never;
+        let thrown = false;
+        try {
+            expect(false, rule);
+        } catch {
+            thrown = true;
+        } finally {
+            current = undefined;
+        }
+        expect(thrown, 'a break main made after the runs split was excused');
     });
 
     it('excuses with a limit only the loss it names', () => {

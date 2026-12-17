@@ -89,13 +89,17 @@ Option D, in `src/kept.ts`.
   where main moved nothing. Such a landing passes only where the model's order takes it, the first
   place that takes focus for a loss the model recorded, even one a later step disturbed, or where a
   limit record 48 writes, or the first or second step of the landing rule, names every loss it
-  answered. A rule main breaks too is a limit in record 48.
+  answered. A rule main broke excuses the kit only while every step so far, the current one
+  included, began with focus where main's did, and once the two runs split the kit is held to the
+  model alone. A rule main breaks too is a limit in record 48.
 - **One record for each document,** kept in a `WeakMap` by document and made as the first part in it
-  is watched. It holds the control focus is on inside a watched part, the context a landing from it
-  walks, the nodes observed, the one observer connected and the window listener that reads focus
-  again as the window comes back. A watch keeps only its part, what reads its newest target and
-  options, and its observer. Two fields name the part that keeps the control, the observer connected
-  and the chain's first link, and nothing else does, so no owner is written or copied.
+  is read. Every read takes the part's document as it is then, so a part watched in a template's
+  content or a parsed document and then put on the page moves to the page's record. It holds the
+  control focus is on inside a watched part, the context a landing from it walks, the nodes
+  observed, the one observer connected and the window listener that reads focus again as the window
+  comes back. A watch keeps only its part, what reads its newest target and options, and its
+  observer. Two fields name the part that keeps the control, the observer connected and the chain's
+  first link, and nothing else does, so no owner is written or copied.
 - **One read decides who keeps what.** Given where focus is, it walks from that node out to its
   document through open and closed hosts, collects the running watched parts on the way, the
   innermost first, each with the node it sees focused, which is the host of each closed root it is
@@ -226,8 +230,8 @@ Option D, in `src/kept.ts`.
   past 4 KiB, so their limits rose to 4 KiB and 4.25 KiB on the owner's calls of 2026-12-15 and
   2026-12-16, with record 13 giving the figures. The two fixes the daily job's first run called for,
   the main content of a stopped watch's root left out and a landing ended once focus moves onto a
-  control it may not take, take `useKeptFocus` alone from 4,331 bytes to 4,363, past 4.25 KiB, so
-  its limit rose to 4.5 KiB on the owner's call of 2026-12-17, with 245 bytes to spare.
+  control it may not take, take `useKeptFocus` alone from 4,331 bytes to 4,380, past 4.25 KiB, so
+  its limit rose to 4.5 KiB on the owner's call of 2026-12-17, with 228 bytes to spare.
 
 ## How it is tested
 
@@ -237,43 +241,43 @@ The paths are in `packages/design-kit`.
   and checks every invariant after each step. Its list of known causes is empty, and each run is
   played first against `kept.ts` as `origin/main` has it, or the ref `KEPT_MODEL_MAIN` names, under
   the same model, which notes each rule main breaks. A rule the kit breaks fails the run unless main
-  broke it in the same step, and a step where main broke a rule is held to the model alone. Where
-  main moved nothing and the kit lands, the run fails unless the model's order takes the landing, or
-  a limit record 48 writes, or the first or second step of this record's landing rule, names every
-  loss it answered. Where main lands and the kit does not, the run fails, unless one of those limits
-  names the loss main answered. So where main still lands after a stop before focus lands, the run
-  passes, as the first step says it moves nothing, and so does a landing of main's that skips a part
-  watched again before focus lands, which the second step counts. A plain test holds each, with one
-  for a control the kit kept while the window was away in Chromium, then removed with the outer
-  watch stopped in the same task, which may land, one where the second of two losses before one
-  lands decides, and one where a hand-back to the place a stand-in holds stays free for a request
-  asked before it once the stand-in ends. Each case it found on main is a plain test: under the
-  Firefox and WebKit profile and the one heard while away with a `focusout` on a removal, where the
-  window's absence changes nothing the kit hears, an outer part that loses its closed root's host
-  lands on the page's main content, a control in that root removed and then the outer part moves
-  nothing, the host made inert after the part in the root was watched again lands on the outer
-  part's place, and a visitor's key on the place a stopped watch's stand-in held keeps focus there.
-  Under the Chromium profile, a control a script blurred while the window was away, removed once the
-  window is back and a blank area clicked, moves nothing, and so does one a watch was attached
-  around while the window was away. Under the Firefox and WebKit profile, a part in a closed root
-  inside another, in either order of attach, has one observer connected and lands once the outer
-  part goes. While the window is away, a control a script blurred and the page then removed or hid
-  lands in Chromium, the same steps move nothing under the Firefox and WebKit profile, where that
-  blur is heard, and a script's focus on a control outside before the removal moves nothing in
-  Chromium. In the profiles silent while away, a narrow rule lets a loss with nothing truly focused
-  after it land, only on the places of the parts that kept the control or the main content. With the
-  outer watch stopped and focus on a control in a closed root inside the part, that root's host made
-  inert moves nothing under the Chromium profile and the Firefox and WebKit one. From the daily
-  job's first run, under those two profiles, the keeper's watch stopped in the task of the change
-  moves nothing though an outer part still running sees its own node lost, the outer watch stopped
-  in the task its closed root's host goes leaves focus on the body, and a first loss moves nothing
-  once focus moved onto a control in a closed root no part watches and that control is removed.
-  Record 48's limit for a script's move while the window is away, over two removals, lands on the
-  middle part's place under the Chromium profile, and lets the first loss land for an outer part
-  that lost its closed root's host or was handed the first control by a stopped inner watch. The
-  comparison has tests of its own: a landing of the kit's alone fails unless the order takes it or a
-  limit names it, a step where main broke a rule is held to the model alone, and main played against
-  itself passes where it breaks a rule.
+  broke it in the same step while every step so far began with focus where main's did, and a step
+  where main broke a rule is held to the model alone. Where main moved nothing and the kit lands,
+  the run fails unless the model's order takes the landing, or a limit record 48 writes, or the
+  first or second step of this record's landing rule, names every loss it answered. Where main lands
+  and the kit does not, the run fails, unless one of those limits names the loss main answered. So
+  where main still lands after a stop before focus lands, the run passes, as the first step says it
+  moves nothing, and so does a landing of main's that skips a part watched again before focus lands,
+  which the second step counts. A plain test holds each, with one for a control the kit kept while
+  the window was away in Chromium, then removed with the outer watch stopped in the same task, which
+  may land, one where the second of two losses before one lands decides, and one where a hand-back
+  to the place a stand-in holds stays free for a request asked before it once the stand-in ends.
+  Each case it found on main is a plain test: under the Firefox and WebKit profile and the one heard
+  while away with a `focusout` on a removal, where the window's absence changes nothing the kit
+  hears, an outer part that loses its closed root's host lands on the page's main content, a control
+  in that root removed and then the outer part moves nothing, the host made inert after the part in
+  the root was watched again lands on the outer part's place, and a visitor's key on the place a
+  stopped watch's stand-in held keeps focus there. Under the Chromium profile, a control a script
+  blurred while the window was away, removed once the window is back and a blank area clicked, moves
+  nothing, and so does one a watch was attached around while the window was away. Under the Firefox
+  and WebKit profile, a part in a closed root inside another, in either order of attach, has one
+  observer connected and lands once the outer part goes. While the window is away, a control a
+  script blurred and the page then removed or hid lands in Chromium, the same steps move nothing
+  under the Firefox and WebKit profile, where that blur is heard, and a script's focus on a control
+  outside before the removal moves nothing in Chromium. In the profiles silent while away, a narrow
+  rule lets a loss with nothing truly focused after it land, only on the places of the parts that
+  kept the control or the main content. With the outer watch stopped and focus on a control in a
+  closed root inside the part, that root's host made inert moves nothing under the Chromium profile
+  and the Firefox and WebKit one. From the daily job's first run, under those two profiles, the
+  keeper's watch stopped in the task of the change moves nothing though an outer part still running
+  sees its own node lost, the outer watch stopped in the task its closed root's host goes leaves
+  focus on the body, and a first loss moves nothing once focus moved onto a control in a closed root
+  no part watches and that control is removed. Record 48's limit for a script's move while the
+  window is away, over two removals, lands on the middle part's place under the Chromium profile,
+  and lets the first loss land for an outer part that lost its closed root's host or was handed the
+  first control by a stopped inner watch. The comparison has tests of its own: a landing of the
+  kit's alone fails unless the order takes it or a limit names it, a step where main broke a rule is
+  held to the model alone, and main played against itself passes where it breaks a rule.
 - `src/kept-model.test.ts` writes record 48's closed-root limit as a rule of its own, held by a
   guard: after focus moved inside the root with the watch of the part in it stopped and the control
   it left was taken away, the root's host removed lands on the outer part's place, as it does with

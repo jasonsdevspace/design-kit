@@ -583,6 +583,28 @@ test.describe('a part that keeps focus', () => {
         ).toBe('body');
     });
 
+    test("a part watched while it sits in a template's content, then put on the page, keeps a control focused inside it and lands on its target once that control is removed", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const template = document.createElement('template');
+            template.innerHTML =
+                '<section id="adopted"><h2 id="adopted-heading" tabindex="-1">Adopted</h2>' +
+                '<button type="button" id="adopted-control">Go</button></section>';
+            const part = template.content.firstElementChild as Element;
+            keepFocus(part, 'adopted-heading');
+            $('#ceramic').after(part);
+            $('#adopted-control').focus();
+        });
+        await expect(page.locator('#adopted-control')).toBeFocused();
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#adopted-control').remove();
+        });
+        await expect(page.locator('#adopted-heading')).toBeFocused();
+    });
+
     test("a part in a frame watched while focus is in a page part around the frame leaves that part's observer to the page, so a control removed after a script moved focus into the frame's part and back in one task lands on the page part's target", async ({
         page,
     }) => {
