@@ -1666,8 +1666,9 @@ const SHRUNK_AT_MOST = 3;
 
 /**
  * How long a profile's runs may take, so a slow run times out red: fifteen milliseconds a run,
- * twice what a run and its replay against main cost on CI's runner, the same in every profile now
- * that runs collect between them, the shrinking it may ask, and ten seconds to spare.
+ * over three times the four that a run and its replay against main cost on CI's runner in every
+ * profile, shrinking included, so a busier runner stays within it, the shrinking it may ask, and
+ * ten seconds to spare.
  */
 const RUNS_TIMEOUT = 10_000 + RUNS * 15 + SHRUNK_AT_MOST * SHRINK_LIMIT;
 
