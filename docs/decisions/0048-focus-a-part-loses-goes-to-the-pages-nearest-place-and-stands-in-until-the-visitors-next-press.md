@@ -161,26 +161,27 @@ export const useKeptFocus: <Part extends HTMLElement>(
   asked from the effect of a transition's render among them. It lands only where focus is still
   free, so a visitor who moved on keeps their place. Since 0.9.17 every landing, a hook's and a
   part's own alike, makes the one check record 52 writes, on the owner's call of 2026-12-16: focus
-  on the blank body, or, while the part is still on the page, on the place the kit last landed or
-  handed focus back to, or where a closing dialog put focus back. So once the part has gone, a
-  stand-in or a dialog's handback is not free for it.
+  on the blank body, or, while the part is still on the page, on the place the kit's last landing
+  still stands in on, on the place the kit handed focus back to since the loss, or where a closing
+  dialog put focus back. So once the part has gone, a stand-in or a dialog's handback is not free
+  for it.
 - **It goes to the nearest place first.** The target, then each fallback, then the target and
   fallbacks of each watched part around it, outward, counting those whose watch still runs as focus
-  lands and an outer hook that let go in the same commit, then the homes `moveFocus` would try, the
-  app frame's body and the main content, but only those in the part's own root and in the root of
-  each watched part around it that sees its own node lost, as an outer part does when the host of a
-  closed root inside it goes, so a widget never sends focus out to its host page for a loss the page
-  did not see. Where none takes focus, focus stays on the body. An id is found from the part
-  outward. The reference tells a page to name the nearest container or control that outlives the
-  change and fall back to the page's heading, since a sighted keyboard visitor's next Tab from the
-  body continues near where the control was.
+  lands and an outer hook that let go in the same commit, once its part has left the page or is no
+  longer drawn, then the homes `moveFocus` would try, the app frame's body and the main content, but
+  only those in the part's own root and in the root of each watched part around it that sees its own
+  node lost, as an outer part does when the host of a closed root inside it goes, so a widget never
+  sends focus out to its host page for a loss the page did not see. Where none takes focus, focus
+  stays on the body. An id is found from the part outward. The reference tells a page to name the
+  nearest container or control that outlives the change and fall back to the page's heading, since a
+  sighted keyboard visitor's next Tab from the body continues near where the control was.
 - **The focus it lands stands in for a short time.** Until the visitor's next `keydown` or
   `pointerdown`, or for one second, whichever comes first, a kit request still takes the place it
   landed on, so an arrival whose effect came later still reaches its heading. It is written to the
   shared record of focus the kit handed back, with a time one second ahead, and capture listeners on
-  the part's document set that time back to zero at the next press and come off, as a timer takes
-  them off too. This changes how every kit request judges free focus, which is why it has a record
-  of its own.
+  the part's document set that time back to zero at the next press, where the kit has handed focus
+  nowhere since, and come off, as a timer takes them off too. This changes how every kit request
+  judges free focus, which is why it has a record of its own.
 - **The innermost watched part keeps the control.** Since 0.9.17 one record per document keeps it,
   as record 52 has it, read again from where focus is at every check, and the innermost running
   watched part on the control's line to the page is the one that keeps it. Each `focusin` is read

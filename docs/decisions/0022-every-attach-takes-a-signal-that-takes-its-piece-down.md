@@ -102,13 +102,13 @@ Option E.
   request made after unmount. A kept part's landing started as its hook lets go is such a request.
   The watch's teardown leaves it running. It waits at most ten seconds, the limit every request has,
   and its stand-in's two document listeners and its timer then clear themselves within a second.
-- **A kept watch's teardown reads the kept record again,** as record 52 has it. Its undo
-  disconnects the watch's observer at once, stops the landing its own part's loss asked and ends
-  that landing's stand-in in full, so a later request no longer finds the place it stood in on free.
-  Where the watch kept the control, the record is read again one microtask after every stop, by the
-  function or by the signal, and keeps the control only where a running watched part is around it
-  and the control is still on the page, can hold focus and has it. So a stop and a removal in one
-  task still move nothing, and a stopped inner watch's control passes to the watch around it.
+- **A kept watch's teardown reads the kept record again,** as record 52 has it. Its undo disconnects
+  the watch's observer at once, stops the landing its own part's loss asked and ends that landing's
+  stand-in, so a later request no longer finds the place it stood in on free. Where the watch kept
+  the control, the record is read again one microtask after every stop, by the function or by the
+  signal, and keeps the control only where a running watched part is around it and the control is
+  still on the page, can hold focus and has it. So a stop and a removal in one task still move
+  nothing, and a stopped inner watch's control passes to the watch around it.
 - **`Symbol.dispose` waits for a stable Safari** and for the kit's floor to reach it, and then
   only on the attaches that return a detach.
 - **Return shapes stay as they are,** so the signal is added beside what each attach takes now and

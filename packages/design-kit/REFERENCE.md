@@ -5060,14 +5060,14 @@ same answer says something on the status line, let the target's name carry what 
 heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
 target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
 
-It lands a task after the second frame that follows the change, and only where focus is still on the
-page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
-lands first, an arrival asked from the effect of a transition's render among them. A visitor who
-moved focus keeps it where they put it, whether they left the part before the change or moved
-during the wait. The focus it lands stands in for a later request until the visitor's next key or
-pointer press, or for one second. A kit request asked by then still takes it, so an arrival whose
-effect comes later still reaches its heading, and a reader who reads on without moving focus, in
-browse mode or by swiping, is never pulled back by a request that comes long after.
+It lands a task after the second frame that follows the change, and only where focus is still free
+for it, as record 52's one check has it, so a `moveFocus`, a `useFocusAfterDraw` request or a view's
+arrival for the same change lands first, an arrival asked from the effect of a transition's render
+among them. A visitor who moved focus keeps it where they put it, whether they left the part before
+the change or moved during the wait. The focus it lands stands in for a later request until the
+visitor's next key or pointer press, or for one second. A kit request asked by then still takes it,
+so an arrival whose effect comes later still reaches its heading, and a reader who reads on without
+moving focus, in browse mode or by swiping, is never pulled back by a request that comes long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its

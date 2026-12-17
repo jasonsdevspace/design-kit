@@ -278,9 +278,9 @@ const reread = (doc: Document) => {
 
 /**
  * The one check every landing makes as it lands, a hook's and a part's own alike: focus on a blank
- * body, or, while the part is still on the page, on the place the kit last landed or handed focus
- * back to, or where a closing dialog put focus back, so a landing never takes focus the page or an
- * open dialog put down since.
+ * body, or, while the part is still on the page, on the place the kit's last landing still stands
+ * in on, on a place the kit handed focus back to since the loss, or where a closing dialog put
+ * focus back, so a landing never takes focus the page or an open dialog put down since.
  */
 const gateOf =
     (part: Element, doc: Document): Gate =>
@@ -459,14 +459,14 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
  * watched part around it, then the app frame's body or the main content around the part, by the
  * walk `moveFocus` takes, from places read as the loss is seen where the part is still on the page,
  * and else from those read the last time focus was inside it there. It lands a task after the
- * second frame, and only where focus is still on the page's body, so a request a page or a view's
- * arrival made for the same change lands first. Focus it lands stands in until the visitor's next
- * key or pointer press, or for a second: a request asked by then still takes it. A control focus
- * left while it stayed on the page counts for nothing. One record per document keeps the control,
- * read again from where focus is at every focus event, as the window comes back, at each attach
- * and teardown and at each change the observer sees, and the innermost running watched part around
- * the control keeps it. Returns what takes the watch down, as its `signal` does, and a part watched
- * again joins its watch, as record 23 has it.
+ * second frame, and only where focus is still free for it, as record 52's one check has it, so a
+ * request a page or a view's arrival made for the same change lands first. Focus it lands stands in
+ * until the visitor's next key or pointer press, or for a second: a request asked by then still
+ * takes it. A control focus left while it stayed on the page counts for nothing. One record per
+ * document keeps the control, read again from where focus is at every focus event, as the window
+ * comes back, at each attach and teardown and at each change the observer sees, and the innermost
+ * running watched part around the control keeps it. Returns what takes the watch down, as its
+ * `signal` does, and a part watched again joins its watch, as record 23 has it.
  */
 export const keepFocus = (
     part: Element,
