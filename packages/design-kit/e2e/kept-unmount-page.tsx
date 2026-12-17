@@ -1181,6 +1181,46 @@ const StoppedAround = () => {
     );
 };
 
+/** Watches the plain part inside a hook's, whose target names nothing on the page. */
+const watchPlainInside = (element: HTMLDivElement | null) => {
+    if (element) keepFocus(element, 'missing');
+};
+
+/**
+ * A hook's part around a plain part with a control, where the page takes the hook's ref off its
+ * element and leaves the element drawn, so the hook stops its watch with the part still there.
+ */
+const RefOff = () => {
+    const [held, setHeld] = useState(true);
+    const [control, setControl] = useState(true);
+    const part = useKeptFocus<HTMLDivElement>('hook-target');
+    acts({
+        remove: () => {
+            setControl(false);
+        },
+        refOff: () => {
+            setHeld(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <div id="hook-part" ref={held ? part : undefined}>
+                <h2 id="hook-target" tabIndex={-1}>
+                    Hook
+                </h2>
+                <div id="plain" ref={watchPlainInside}>
+                    {control ? (
+                        <button type="button" id="inside">
+                            Blue
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1207,6 +1247,7 @@ const SCENES: Record<string, () => ReactNode> = {
     pendingBeside: PendingBeside,
     handedHidden: HandedHidden,
     stoppedAround: StoppedAround,
+    refOff: RefOff,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

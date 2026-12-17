@@ -288,16 +288,18 @@ const gateOf =
         part.isConnected ? live(asked) && freeFor(asked) : live(asked) && !seenNow(doc) && [];
 
 /**
- * The watches a hook has let go of, which a landing still counts once they no longer run, since
- * they went with the change and the page did not stop them.
+ * The watch a hook let go of, by its part, once the part has left the page or is no longer drawn,
+ * which a landing still counts, since it went with the change and the page did not stop it. A part
+ * watched again drops it.
  */
-const letting = new WeakSet<Entry>();
+const letting = new WeakMap<Element, Entry>();
 
 /**
  * The watch a landing walks for a part a chain names: the one on the part as focus lands, or the
  * hook's that let it go with the change, else none.
  */
-const watchOf = (was: Entry) => entries.get(was.part) ?? (letting.has(was) ? was : null);
+const watchOf = (was: Entry) =>
+    entries.get(was.part) ?? (letting.get(was.part) === was ? was : null);
 
 /** Whether a watch in a chain still runs, since a chain read before a stop still names it. */
 const running = (entry: Entry) => entries.get(entry.part) === entry;
@@ -353,8 +355,9 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                 for (const [dialog] of restored) restoring.delete(dialog);
                 const place = seenNow(doc, root);
                 standing?.end.abort();
+                const until = performance.now() + STAND_IN;
                 handed.to = place;
-                handed.at = performance.now() + STAND_IN;
+                handed.at = until;
                 const end = new AbortController();
                 standing = { end, by };
                 const off = () => end.abort();
@@ -364,7 +367,9 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                 end.signal.addEventListener(
                     'abort',
                     () => {
-                        if (handed.to === place) handed.at = 0;
+                        // Only while the kit's own hand-over is still the last, so a piece that
+                        // handed focus back there since keeps its own.
+                        if (handed.to === place && handed.at === until) handed.at = 0;
                         window.clearTimeout(ends);
                     },
                     { once: true }
@@ -485,6 +490,7 @@ export const keepFocus = (
         look(doc, records);
     });
     entries.set(part, { part, read: () => now.options?.read?.() ?? now, observer });
+    letting.delete(part);
     for (let root = part.getRootNode(), host; (host = hostOf(root)); root = host.getRootNode())
         roots.set(host, root as ShadowRoot);
     part.addEventListener(
@@ -556,12 +562,12 @@ export const letGo = (part: Element, again: () => boolean): void => {
     if (!chain?.some(([entry]) => entry === own)) return;
     const context = control ? contextOf(chain) : slot!.context;
     const asked = control ? askedNow(doc.body) : slot!.asked;
-    if (own) letting.add(own);
     queueMicrotask(() => {
         // A part whose own display is `contents` draws no box, so it is read through what draws it.
         const drawn =
             viewOf(doc)?.getComputedStyle(part).display === 'contents' ? outFrom(part) : part;
         if (again() || (drawn && isDrawn(drawn))) return;
+        if (own) letting.set(part, own);
         // The record reads focus through the closed roots the kit holds, where this hook's read
         // stops at a closed root's host, so the record is matched by this part and not by its
         // innermost one. Else a part in a closed root inside this one keeps its control, and its

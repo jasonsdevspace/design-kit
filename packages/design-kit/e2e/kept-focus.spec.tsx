@@ -1822,6 +1822,21 @@ test.describe('a part React takes away with focus inside', () => {
         await expect(page.locator('#other-heading')).toBeFocused();
     });
 
+    test("skips a hook's part whose ref the page took off it, still drawn, after an inner part's loss and before focus lands", async ({
+        page,
+    }) => {
+        await openScene(page, 'refOff');
+        await page.locator('#inside').focus();
+        await forget(page);
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['remove']?.();
+            requestAnimationFrame(() => act['refOff']?.());
+        });
+        await pastLanding(page);
+        expect(await focusedList(page)).not.toContain('hook-target');
+    });
+
     test("skips in a hook's landing a plain part around it whose watch the page stopped before focus lands", async ({
         page,
     }) => {
@@ -2779,6 +2794,27 @@ test.describe('a part that keeps focus inside a watched part the page stops', ()
                     await pastLanding(page);
                     expect(await focusedId(page)).toBe(later ? 'filters-heading' : 'body');
                 });
+});
+
+test.describe('a part that keeps focus inside a watched part the page removes it from and stops', () => {
+    for (const how of ['function', 'signal'] as const)
+        test(`moves nothing for a control removed just before the inner watch is stopped by its ${how} in the same task`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((by) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                keepFocus($('#filters'), 'filters-heading');
+                const watch = new AbortController();
+                const stop = keepFocus($('#inner'), 'results-heading', { signal: watch.signal });
+                $('#blue').focus();
+                $('#blue').remove();
+                if (by === 'function') stop();
+                else watch.abort();
+            }, how);
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
+        });
 });
 
 test.describe('a part that keeps focus inside a closed root, with a watch between stopped', () => {

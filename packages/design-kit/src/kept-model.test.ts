@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import { afterAll, afterEach, beforeAll, describe, it, vi } from 'vitest';
 
+import { handBack } from './focus.js';
 import { keepFocus } from './kept.js';
+import { type Asked, askedNow, freeFor } from './request.js';
 
 /*
  * Kept focus against a small model of where focus truly is, driven by random runs of focus changes
@@ -895,6 +897,7 @@ const pushDue = (real: Real, by: Set<Part>, kept: readonly Chain[], attached: bo
  * landing that answers it.
  */
 const change = async (real: Real, act: () => void, attached = false) => {
+    const earlier = new Set(real.dues);
     const control = real.deep();
     const holders = control ? holding(real, control) : new Set<Part>();
     const chains = chainsOf(real);
@@ -910,7 +913,12 @@ const change = async (real: Real, act: () => void, attached = false) => {
     const by = lossBy(holders, chains, kept, attached ? after : []);
     hostLost(real, control);
     keepHost(real, control, ahead, holders);
-    if (control && by.size && !canHold(control)) pushDue(real, by, kept, attached);
+    if (control && by.size && !canHold(control)) {
+        // Of two losses before one lands, the loss of the control that had focus last decides, as
+        // record 52's rule has it, so a due from an earlier change no longer ranks.
+        real.dues = real.dues.filter((due) => !earlier.has(due));
+        pushDue(real, by, kept, attached);
+    }
     if (control && ahead && after.length && !canHold(control))
         real.losses.push(factsOf(real, control, ahead));
     await fixup(real);
@@ -2075,7 +2083,62 @@ describe('the comparison of a run with main', () => {
     });
 });
 
+describe('the stand-in a landing puts down', () => {
+    it('leaves focus a piece handed back to the same place free for a request asked before, once the stand-in ends', async () => {
+        let asked: Asked | undefined;
+        let handed = false;
+        let free: unknown = null;
+        await playBoth(
+            CHROMIUM,
+            [
+                focusOn('inner-a', 'key'),
+                loseFocused('remove', 0),
+                settle,
+                new Command('ask a request off the place, then hand focus back to it', (real) => {
+                    driverStep(real);
+                    asked = askedNow(real.element('outside'));
+                    handed = handBack(real.element('inner-place'));
+                    return Promise.resolve();
+                }),
+                new Command('let the stand-in end', (real) => pass(real, 1000), undefined, true),
+                new Command('read the request', () => {
+                    free = asked && freeFor(asked);
+                    return Promise.resolve();
+                }),
+            ],
+            keepFocus,
+            false
+        );
+        expect(handed, 'the hand-back focused nothing');
+        expect(free !== null, 'focus the piece handed back was not free for the request');
+    });
+});
+
 describe('the landing rule of record 52', () => {
+    it("lands on the outer part's place where the inner part's places are gone and the outer watch, stopped in the task of the loss, runs again as focus lands", async () => {
+        const { trace } = await playBoth(CHROMIUM, [
+            focusOn('middle-control', 'key'),
+            sameTask(loseFocusedChange('remove', 0), besideStop('outer', 'abort'), false),
+            attach('outer'),
+            removeOne('middle-place'),
+            settle,
+        ]);
+        const places = trace.flatMap(({ landings }) => landings.map(({ place }) => place));
+        expect(places.join() === 'outer-place', `the kit landed on ${places.join() || 'nothing'}`);
+    });
+
+    it('lands for the loss of the control that had focus last, of two before one lands', async () => {
+        const { trace } = await playBoth(CHROMIUM, [
+            focusOn('shadow-control', 'key'),
+            sameTask(loseFocusedChange('remove', 0), besideStop('outer', 'abort'), false),
+            focusOn('inner-a', 'key'),
+            sameTask(loseFocusedChange('remove', 0), besideAttach('outer'), false),
+            settle,
+        ]);
+        const places = trace.flatMap(({ landings }) => landings.map(({ place }) => place));
+        expect(places.join() === 'inner-place', `the kit landed on ${places.join() || 'nothing'}`);
+    });
+
     it("lands on the outer part's place where its watch was stopped and started again before focus lands", async () => {
         const { trace } = await playBoth(CHROMIUM, [
             focusOn('inner-place', 'key'),
