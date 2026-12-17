@@ -99,22 +99,24 @@ Option D, in `src/kept.ts`.
 - **One read decides who keeps what.** Given where focus is, it walks from that node out to its
   document through open and closed hosts, collects the running watched parts on the way, the
   innermost first, each with the node it sees focused, which is the host of each closed root it is
-  outside, and keeps the control where one is around it, and else nothing. It connects the innermost
-  part's observer to that line, leaves the observer alone where the line and the observer are as
-  they were, and puts the window listener on where it keeps a control while the document lacks
-  focus. Every check calls it with focus as that check reads it. Before it changes anything, it
-  hands the look the changes the connected observer has queued and not yet delivered, so a check in
-  the same task as a loss, such as an attach after a removal, never throws that loss away by
-  disconnecting or replacing the observer. The look's own check finds nothing left queued. A
-  `focusin` gives the event's first path node. The microtask after a `focusout` and the window's
-  `focus` give where focus is now, read from the kept control while it is on the page. An attach
-  gives where focus is as its part sees it, with the host of each closed root the part is outside,
-  and reads the context afresh, so a watch started around a part that holds focus joins the chain
-  though the line is the same. The look gives focus as it read it, where nothing was lost. A
-  keeper's teardown gives the kept control a microtask after the stop, kept only where it is on the
-  page, can hold focus and has it. `letGo` gives nothing, where the record's chain holds the hook's
-  part, which it does for a control in a closed root inside the part too, though the hook reads
-  focus there as the root's host.
+  outside, and keeps the control where one is around it, and else nothing. Focus in a document
+  around the record's own, or in a frame beside it, reads as an element of that outer document, and
+  the record keeps nothing there, so a frame's record never takes over the observer of a part in the
+  page around it. It connects the innermost part's observer to that line, leaves the observer alone
+  where the line and the observer are as they were, and puts the window listener on where it keeps a
+  control while the document lacks focus. Every check calls it with focus as that check reads it.
+  Before it changes anything, it hands the look the changes the connected observer has queued and
+  not yet delivered, so a check in the same task as a loss, such as an attach after a removal, never
+  throws that loss away by disconnecting or replacing the observer. The look's own check finds
+  nothing left queued. A `focusin` gives the event's first path node. The microtask after a
+  `focusout` and the window's `focus` give where focus is now, read from the kept control while it
+  is on the page. An attach gives where focus is as its part sees it, with the host of each closed
+  root the part is outside, and reads the context afresh, so a watch started around a part that
+  holds focus joins the chain though the line is the same. The look gives focus as it read it, where
+  nothing was lost. A keeper's teardown gives the kept control a microtask after the stop, kept only
+  where it is on the page, can hold focus and has it. `letGo` gives nothing, where the record's
+  chain holds the hook's part, which it does for a control in a closed root inside the part too,
+  though the hook reads focus there as the root's host.
 - **The look reads focus before any style,** so no engine has yet moved focus off a control made
   hidden, inert or disabled, as Firefox and WebKit do at the next frame. Before it looks for the
   loss, it drops from the chain each watch stopped since the record was read, so no loss is read in

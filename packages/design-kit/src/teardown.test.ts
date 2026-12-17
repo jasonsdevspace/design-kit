@@ -650,7 +650,10 @@ describe('a part that keeps focus', () => {
         ]);
         for (const [, options] of observer?.observed ?? [])
             expect(options).not.toHaveProperty('subtree');
-        const inner = Object.assign(new EventTarget(), { parentNode: part }) as unknown as Element;
+        const inner = Object.assign(new EventTarget(), {
+            parentNode: part,
+            ownerDocument: doc,
+        }) as unknown as Element;
         const other = controlIn(inner);
         send(part, 'focusin', other, [inner, part]);
         expect(nodesOf(observer)).toEqual([other, inner, part, doc]);
@@ -772,7 +775,10 @@ describe('a part that keeps focus', () => {
         expect(disconnect).not.toHaveBeenCalled();
         expect(nodesOf(observer)).toEqual([control, part, part.ownerDocument]);
         // A control moved to another line is observed afresh.
-        const inner = Object.assign(new EventTarget(), { parentNode: part }) as unknown as Element;
+        const inner = Object.assign(new EventTarget(), {
+            parentNode: part,
+            ownerDocument: part.ownerDocument,
+        }) as unknown as Element;
         control.parentNode = inner;
         observer?.changed([{ type: 'childList' }]);
         expect(nodesOf(observer)).toEqual([control, inner, part, part.ownerDocument]);

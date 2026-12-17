@@ -206,12 +206,17 @@ const flush = (doc: Document, one: Held) => {
     if (queued?.length) look(doc, queued);
 };
 
-/** The node given, read on into each closed shadow root the kit holds where it is the host. */
+/**
+ * The node given, read on into each closed shadow root the kit holds where it is the host, and none
+ * where it is not in this document. Focus in a document around this one, or in a frame beside it,
+ * reads as an element of that outer document, whose parts its own record watches. This record keeps
+ * nothing there, so it never takes over their observer and then disconnects it.
+ */
 const through = (doc: Document, node: Element | null | undefined) => {
     let at = node;
     for (let root, inner; (root = at && roots.get(at)); at = inner)
         if ((inner = seenNow(doc, root)) === at || !inner) break;
-    return at;
+    return at?.ownerDocument === doc ? at : null;
 };
 
 /**
