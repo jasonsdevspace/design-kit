@@ -5131,12 +5131,14 @@ body as it stops being drawn, and the watch lets it go, so nothing moves then or
 A page that hides one that way moves focus itself, with `moveFocus` as below.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
-before in the same task, or in an earlier task while focus has yet to land. A watched part around it
-keeps the control from the next task on, so a later loss lands on that part's places. So a page
-whose components stop their watches as they go, in a custom element's `disconnectedCallback` or a
-framework's unmount, asks `moveFocus` just before the removal, while focus is still inside. It tries
-its place and fallbacks, then the homes around that place, and does not walk the watched parts
-around. A React page uses `useKeptFocus`.
+before in the same task, or in an earlier task while focus has yet to land. Where the page stops the
+watch of the innermost part around the focused control in the task that takes the control away,
+focus stays on the body, even where a watched part around it, still running, sees its own element
+taken away. A watched part around it keeps the control from the next task on, so a later loss lands
+on that part's places. So a page whose components stop their watches as they go, in a custom
+element's `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the
+removal, while focus is still inside. It tries its place and fallbacks, then the homes around that
+place, and does not walk the watched parts around. A React page uses `useKeptFocus`.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
@@ -5176,7 +5178,9 @@ The rest are rarer:
 - While the window lacks focus in Chromium, a script that moves focus off the control leaves it kept
   until the window comes back, when the watch reads focus again and lets it go. A removal while the
   window is away, or `hidden`, `inert` or `disabled` set then, reads where focus is, so with focus
-  on another element nothing moves, and with focus on the body it lands.
+  on another element nothing moves, and with focus on the body it lands. So where the page removes
+  the focused control, and before focus lands a script focuses another while the window is away and
+  the page removes that one too, focus lands for the first control, on the places around it.
 - In an engine that fires no focus event while the window lacks focus and keeps focus on a control
   made hidden, inert or disabled until the next frame, a control a script focused while the window
   is away stays kept once an attribute set around it and the kept control stops it holding focus,

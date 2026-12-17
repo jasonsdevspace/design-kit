@@ -350,7 +350,14 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                         still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
                     for (const place of [target, ...fallbacks]) places.push(placeOf(place, at));
                 }
-                const named = () => homes(roots).filter((home) => roots.includes(rootOf(home)));
+                // The homes of a root whose part's watch still runs as focus lands, as with the
+                // places, so a part whose watch stopped after the loss names none.
+                const named = () =>
+                    homes(roots).filter((home) =>
+                        chain.some(
+                            ([was, at]) => at === rootOf(home) && roots.includes(at) && watchOf(was)
+                        )
+                    );
                 if (!focusWalk([...places, named], still)) return;
                 for (const [dialog] of restored) restoring.delete(dialog);
                 const place = seenNow(doc, root);
@@ -500,6 +507,10 @@ export const keepFocus = (
             // holds a shadow root another part sits in hears its host, so focus is read in it.
             if (heard.has(event)) return;
             heard.add(event);
+            // Focus moved onto a control that a landing on its way may not take ends that
+            // landing, so the loss of the control that had focus last decides, as record 52's
+            // rule has it.
+            if (slot && !freeFor(slot.asked)) slot.stop();
             check(doc, event.composedPath()[0] as Element);
         },
         { signal }

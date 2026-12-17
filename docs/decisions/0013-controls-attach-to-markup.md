@@ -867,6 +867,18 @@ rule of 0.9.6, the next quarter of a kilobyte above each size with `components.c
 `components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
 with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
+In 0.9.17, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
+kept-focus record per document ([#1350]), with the two fixes the daily model job's first run called
+for. Measured by size-limit over its build and over main's, it takes `useKeptFocus` alone from 4,038
+bytes to 4,356, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 252 to spare.
+It takes `keepFocus` alone from 3,570 to 3,960, with 136, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,314, with 134, within the limits raised for
+this change in 0.9.16.
+
+| Entry                | Before      | Sent        | Limit   |
+| -------------------- | ----------- | ----------- | ------- |
+| `useKeptFocus` alone | 4,038 bytes | 4,356 bytes | 4.5 KiB |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
@@ -1101,4 +1113,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   for a change held for the next batch and kept until the size audit after 0.9.16, and the size
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
-  it ships, without its comments, for [#1406].
+  it ships, without its comments, for [#1406], and for the limit of `useKeptFocus` alone, for
+  [#1350].

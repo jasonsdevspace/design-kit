@@ -1235,6 +1235,53 @@ test.describe('a part that keeps focus', () => {
             await movedOnce(page, { to: 'outside', after: 'removed' });
         });
 
+    test("leaves focus on the body where the page takes a closed root's host away with focus on a watched part's control inside and stops the outer watch in the same task, as no main content of a stopped watch's root counts", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const controller = new AbortController();
+            (window as unknown as { outer: AbortController }).outer = controller;
+            kept.keepFocus(kept.$('#filters'), 'results-heading', { signal: controller.signal });
+            kept.$('#ceramic').insertAdjacentHTML('afterend', '<div id="closed-host"></div>');
+            const root = kept.$('#closed-host').attachShadow({ mode: 'closed' });
+            root.innerHTML =
+                '<div id="widget-part"><button type="button" id="deep">Deep</button></div>';
+            kept.root = root;
+            kept.keepFocus(root.querySelector('#widget-part') as Element, 'missing');
+            root.querySelector<HTMLElement>('#deep')?.focus();
+        });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#closed-host').remove();
+            (window as unknown as { outer: AbortController }).outer.abort();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('moves nothing for a removed control once focus moved onto a control in a closed root no part watches before the landing and that control is removed too, as the loss of the control that had focus last decides', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const kept = window as unknown as Kept;
+            kept.keepFocus(kept.$('#filters'), 'missing');
+            kept.$('#ceramic').insertAdjacentHTML('beforebegin', '<div id="lone-host"></div>');
+            const root = kept.$('#lone-host').attachShadow({ mode: 'closed' });
+            root.innerHTML = '<button type="button" id="lone">Lone</button>';
+            const lone = root.querySelector<HTMLElement>('#lone')!;
+            kept.$('#ceramic').focus();
+            kept.$('#ceramic').remove();
+            // A microtask later, so the removal is seen and its landing asked.
+            await Promise.resolve();
+            lone.focus();
+            lone.remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
     test('moves nothing where a custom element stops its inner watch as the page removes the part around it, a guard', async ({
         page,
     }) => {

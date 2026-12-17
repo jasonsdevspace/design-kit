@@ -380,7 +380,11 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   is away and is let go as it comes back. A removal while it is away reads where focus is, so with
   focus the script put on another element nothing moves and the record follows focus to that
   element. Where it sits outside every watched part, the control is let go, so a later blur or
-  removal of it moves nothing.
+  removal of it moves nothing. The same holds over two losses, on the owner's call of 2026-12-17.
+  Where the page removes the focused control, and before focus lands a script focuses another
+  control while the window is away and the page removes that one too, the kit lands for the first
+  loss, on the places of the part that kept the first control, since it never heard focus reach the
+  second, where record 52 has the loss of the control that had focus last decide.
 - In Chromium, a control a script blurred while the window lacks focus and that the page then hides,
   disables or makes inert is taken for one changed with focus, and lands, as such a control removed
   then does. Chromium blurs a control as one of the three attributes is set, firing `focusout` only
@@ -400,6 +404,10 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   around it. Chromium blurs a control as one of the three attributes is set, and Firefox and WebKit
   fire focus events while the window is away, so none of the three behaves this way, and the model
   test holds the case.
+- Where the page stops the watch of the innermost part around the focused control in the task that
+  takes the control away, nothing moves and focus stays on the body, as on main, even where a part
+  around it whose watch still runs sees its own node lost, on the owner's call of 2026-12-17.
+  Landing on that part's places is left to the hand-over of a stopped inner watch's move ([#1337]).
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
@@ -606,12 +614,13 @@ walks above heard and what follows:
   where focus is at every check, closed shadow roots are read where a watched part sits or has sat,
   a stopped inner watch's control passes to the watch around it, a watch attached while the window
   is away reads focus again as it comes back, and every landing follows record 52's one landing
-  rule, the owner's calls of 2026-12-15 and 2026-12-16.
+  rule, the owner's calls of 2026-12-15, 2026-12-16 and 2026-12-17.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302
 [#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 [#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
+[#1337]: https://github.com/jasonsdevspace/design-kit/issues/1337
 [#1350]: https://github.com/jasonsdevspace/design-kit/issues/1350
 [#1351]: https://github.com/jasonsdevspace/design-kit/issues/1351
