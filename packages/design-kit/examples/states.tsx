@@ -780,7 +780,7 @@ export const Values = () => {
                 react: `<>
     <p className="dk-field-intro">
         <a href="${TERMS}">
-            Read the kit’s license
+            Read the design-kit license
         </a>
         , the terms it is offered under.
     </p>
@@ -796,7 +796,7 @@ export const Values = () => {
                 draw: ({ CheckboxField }, id) => (
                     <>
                         <p className="dk-field-intro">
-                            <a href={TERMS}>Read the kit’s license</a>, the terms it is offered
+                            <a href={TERMS}>Read the design-kit license</a>, the terms it is offered
                             under.
                         </p>
                         <CheckboxField

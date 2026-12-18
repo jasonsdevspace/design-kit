@@ -3273,7 +3273,7 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAccessibleDescription('Error: Select if you agree to the terms.');
         // The terms are linked from a line before the field, in neither the label nor the hint.
         await expect(
-            refused.getByRole('link', { name: 'Read the kit’s license', exact: true })
+            refused.getByRole('link', { name: 'Read the design-kit license', exact: true })
         ).toHaveAttribute('href', `${SOURCE}/blob/main/LICENSE`);
         await expect(refused.locator('.dk-field').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');
