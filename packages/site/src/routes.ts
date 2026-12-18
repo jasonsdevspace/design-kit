@@ -27,8 +27,8 @@ export const RELEASES = `${BASE}releases/`;
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
 
 /**
- * The kit's license at the commit the site was built at, which the footer links, as the README and
- * the decision records the explainer links are at that commit.
+ * The design-kit license at the commit the site was built at, which the footer links, as the README
+ * and the decision records the explainer links are at that commit.
  */
 export const licenseAt = (commit: string) => `${SOURCE}/blob/${commit}/LICENSE`;
 
@@ -39,7 +39,7 @@ export const ROUTES = [
     {
         file: 'index.html',
         path: BASE,
-        title: 'The design kit',
+        title: 'design-kit',
         nav: null,
         description:
             'Colors, type, buttons, fields and page layouts for a web page or a small app, with React or without it, in light and dark themes. ShelfLens and Game Table Tally are built on it.',
@@ -47,96 +47,96 @@ export const ROUTES = [
     {
         file: 'tokens/index.html',
         path: `${BASE}tokens/`,
-        title: 'Tokens and theme · The design kit',
+        title: 'Tokens and theme · design-kit',
         nav: 'Tokens',
         card: 'Colors, contrast, type, sizes, waits and the theme.',
         description:
-            'The design kit’s color roles in both themes, the contrast of every pairing they are meant for, its type drawn at each size, its radius, motion, waits and sizes, and how the theme is chosen.',
+            'The color roles of design-kit in both themes, the contrast of every pairing they are meant for, its type drawn at each size, its radius, motion, waits and sizes, and how the theme is chosen.',
     },
     {
         file: 'controls/index.html',
         path: `${BASE}controls/`,
-        title: 'Controls · The design kit',
+        title: 'Controls · design-kit',
         nav: 'Controls',
         card: 'Buttons, fields, checkboxes, steppers, dialogs, callouts, toasts, loading, progress, the theme switch, copy button, pills, tabs and eyebrows.',
         description:
-            'The design kit’s buttons, fields, checkbox fields, steppers, dialogs, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, tabs and eyebrows in every state, with the code behind each.',
+            'The design-kit buttons, fields, checkbox fields, steppers, dialogs, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, tabs and eyebrows in every state, with the code behind each.',
     },
     {
         file: 'app-pieces/index.html',
         path: `${BASE}app-pieces/`,
-        title: 'App pieces · The design kit',
+        title: 'App pieces · design-kit',
         nav: 'App pieces',
         card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like a phone app.',
         description:
-            'The design kit’s pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
+            'The design-kit pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
     },
     {
         file: 'layouts/index.html',
         path: `${BASE}layouts/`,
-        title: 'Layouts · The design kit',
+        title: 'Layouts · design-kit',
         nav: 'Layouts',
         card: 'Pages of words, landing pages in bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
         description:
-            'How the design kit lays out a page of words, a landing page in bands with a hero, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
+            'How design-kit lays out a page of words, a landing page in bands with a hero, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
     },
     {
         file: 'page-chrome/index.html',
         path: `${BASE}page-chrome/`,
-        title: 'Page chrome · The design kit',
+        title: 'Page chrome · design-kit',
         nav: 'Page chrome',
         card: 'The skip link, top strip, site header and footer around a demo.',
         description:
-            'The skip link, strip, site header and footer the design kit puts around a demo and its site, with the code behind each and the strip, header and footer in both themes.',
+            'The skip link, strip, site header and footer that design-kit puts around a demo and its site, with the code behind each and the strip, header and footer in both themes.',
     },
     {
         file: 'explainer-pieces/index.html',
         path: `${BASE}explainer-pieces/`,
-        title: 'Explainer pieces · The design kit',
+        title: 'Explainer pieces · design-kit',
         nav: 'Explainer pieces',
         card: 'The layout, steps, panels, tables and code blocks of a “How it works” page.',
         description:
-            'The layout, steps, panels, tables and code blocks the design kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
+            'The layout, steps, panels, tables and code blocks that design-kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
     },
     {
         file: 'behavior/index.html',
         path: `${BASE}behavior/`,
-        title: 'Behavior · The design kit',
+        title: 'Behavior · design-kit',
         nav: null,
         row: 'A refused form, a busy button, a grid of keys, focus and a load, each working.',
         description:
-            'The design kit’s refused form, busy button, arrow keys through a grid, focus moved after a change and a part of the page that loads, each working, with what it says on its status line and the code behind it.',
+            'What design-kit does as a visitor uses a page: a refused form, a busy button, arrow keys through a grid, focus moved after a change and a part of the page that loads, each working, with what it says on its status line and the code behind it.',
     },
     {
         file: 'together/index.html',
         path: `${BASE}together/`,
-        title: 'The pieces together · The design kit',
+        title: 'The pieces together · design-kit',
         nav: null,
         row: 'Tabs, a raised panel and tiles stacked as an app’s home page stacks them.',
         description:
-            'The design kit’s tabs, raised panel, tiles, icons and dialog stacked as an app’s home page stacks them, each set apart from what it sits on, in both themes.',
+            'The design-kit tabs, raised panel, tiles, icons and dialog stacked as an app’s home page stacks them, each set apart from what it sits on, in both themes.',
     },
     {
         file: 'own-palette/index.html',
         path: `${BASE}own-palette/`,
-        title: 'A page’s own palette · The design kit',
+        title: 'A page’s own palette · design-kit',
         nav: null,
         row: 'A page in its own colors and column, with the contrast of each pairing.',
         description:
-            'A page drawn by the design kit in its own colors and its own column, its rules in a layer after the kit’s, with the contrast of each pairing in its palette and the properties a page sets.',
+            'A page drawn by design-kit in its own colors and its own column, its rules in a layer after the design-kit one, with the contrast of each pairing in its palette and the properties a page sets.',
     },
     {
         file: 'how-it-works/index.html',
         path: ABOUT,
-        title: 'How it works · The design kit',
+        title: 'How it works · design-kit',
         nav: null,
         description:
-            'How to set up the design kit, what happens as a page that uses it loads, the mistakes shared styles often make and how it avoids them, and who made it.',
+            'How to set up design-kit, what happens as a page that uses it loads, the mistakes shared styles often make and how it avoids them, and who made it.',
     },
     {
         file: 'privacy/index.html',
         path: PRIVACY,
-        title: 'Privacy · The design kit',
+        title: 'Privacy · design-kit',
         nav: null,
         description:
             'What design-kit.dev counts when you visit, using Plausible without a cookie. It never counts a browser that sends Global Privacy Control.',
@@ -144,10 +144,10 @@ export const ROUTES = [
     {
         file: 'releases/index.html',
         path: RELEASES,
-        title: 'Releases · The design kit',
+        title: 'Releases · design-kit',
         nav: null,
         description:
-            'The first sentence of what changed in each version of the design kit, with a link to its full notes on GitHub, newest first.',
+            'The first sentence of what changed in each version of design-kit, with a link to its full notes on GitHub, newest first.',
     },
 ] as const;
 

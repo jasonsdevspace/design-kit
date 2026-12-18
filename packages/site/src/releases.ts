@@ -156,9 +156,9 @@ export const releasePages = (
             path: pathOf(first, number),
             file: fileOf(number),
             heading,
-            title: `${heading} · The design kit`,
-            lead: `The first sentence of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${range}, newest first.`,
-            description: `The first sentence of what changed in each version of the design kit, with a link to its full notes on GitHub. ${range}, newest first.`,
+            title: `${heading} · design-kit`,
+            lead: `The first sentence of what changed in each version of design-kit, from its changelog, with a link to its full notes on GitHub. ${range}, newest first.`,
+            description: `The first sentence of what changed in each version of design-kit, with a link to its full notes on GitHub. ${range}, newest first.`,
             releases,
         };
     });

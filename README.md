@@ -1,6 +1,6 @@
 <p><a href="https://design-kit.dev/"><picture>
 <source media="(prefers-color-scheme: dark)" srcset=".github/readme/mark-dark.svg">
-<img src=".github/readme/mark-light.svg" alt="The design kit's site" width="48" height="48">
+<img src=".github/readme/mark-light.svg" alt="The design-kit site" width="48" height="48">
 </picture></a></p>
 
 # design-kit
@@ -11,10 +11,10 @@ It draws the portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), and 
 Table Tally are built on it. You get colors and type, a light and dark theme that follows the
 visitor's choice, and ready-made pieces such as buttons, form fields, callouts, dialogs, a tab bar
 and page layouts. It also carries behavior a page attaches with a plain function or a React hook,
-such as checking a form before it sends and showing the kit's errors, a status line several parts
-share, focus moved after a change or kept when the focused control is removed, and arrow keys
-through a grid. Each piece is built to work by keyboard and screen reader, and in forced colors. It
-ships on npm as `@jasonsdevspace/design-kit`.
+such as checking a form before it sends and showing what is wrong in each field, a status line
+several parts share, focus moved after a change or kept when the focused control is removed, and
+arrow keys through a grid. Each piece is built to work by keyboard and screen reader, and in forced
+colors. It ships on npm as `@jasonsdevspace/design-kit`.
 
 **[See every piece live](https://design-kit.dev/)** ·
 [Read how it works](https://design-kit.dev/how-it-works/) ·
@@ -22,7 +22,7 @@ ships on npm as `@jasonsdevspace/design-kit`.
 [Read the reference](packages/design-kit/REFERENCE.md) ·
 [Read the accessibility statement](docs/ACCESSIBILITY.md)
 
-<a href="https://design-kit.dev/"><img src=".github/readme/both-themes.png" alt="The design kit's site, showing its buttons, an email field and a callout in the light and dark themes side by side" width="543"></a>
+<a href="https://design-kit.dev/"><img src=".github/readme/both-themes.png" alt="The design-kit site, showing its buttons, an email field and a callout in the light and dark themes side by side" width="543"></a>
 
 ## Why I built it
 
@@ -32,12 +32,13 @@ way. A change to how a theme is chosen had to be made in every repository, and e
 have copied it again.
 
 I wanted one package a demo could load beside its own styles, with neither side overruling the
-other. ShelfLens now draws from the published package, pinned to one version. The kit makes these
-promises, and since a style that quietly loses to another one shows no error, a test holds each.
+other. ShelfLens now draws from the published package, pinned to one version. The package makes
+these promises, and since a style that quietly loses to another one shows no error, a test holds
+each.
 
-- **A page's own styles win.** The kit never fights the page it sits in, so a demo can load it
-  beside the styles it already has. The one rule it holds over a page is reduced motion, for a
-  visitor who asks for less.
+- **A page's own styles win.** The design-kit styles never fight the page they sit in, so a demo
+  can load them beside the ones it already has. The one rule that holds over a page is reduced
+  motion, for a visitor who asks for less.
 - **The theme never flashes.** A visitor's light or dark choice on the portfolio is set before a
   demo draws anything.
 - **The colors are measured.** The default colors are measured for contrast in both themes, and
@@ -45,7 +46,7 @@ promises, and since a style that quietly loses to another one shows no error, a 
 
 ## A path through the site
 
-Start at [the home page](https://design-kit.dev/). The theme switch at the foot of each page saves
+Start at [the home page](https://design-kit.dev/). The theme switch at the top of each page saves
 your choice for every page of the site. The site's [privacy page](https://design-kit.dev/privacy/)
 says what it counts of a visit, and how a browser turns the count off.
 
@@ -62,14 +63,14 @@ says what it counts of a visit, and how a browser turns the count off.
 - **[Explainer pieces](https://design-kit.dev/explainer-pieces/)** shows the layout,
   steps, panels, tables and code blocks of a page that explains how a demo works.
 - **[How it works](https://design-kit.dev/how-it-works/)** is that kind of page,
-  written about the kit itself.
+  written about design-kit itself.
 - **[The pieces together](https://design-kit.dev/together/)** stacks the newer pieces
   as an app's home page stacks them, each set apart from the one it sits on.
 - **[Behavior](https://design-kit.dev/behavior/)** shows a refused form, a busy
   button, the arrow keys through a grid, focus moved after a change and a part of the page that
   loads, each saying what happened on its status line.
 - **[A page's own palette](https://design-kit.dev/own-palette/)** shows a page drawn
-  in its own colors and column, with its rules in a layer after the kit's.
+  in its own colors and column, with its rules in a layer after the design-kit one.
 
 The rest of this page is for engineers.
 
@@ -87,7 +88,7 @@ npm install --save-exact @jasonsdevspace/design-kit
 
 A page loads the sheets, tokens first, through a bundler that resolves package exports, such as
 Vite. A Vite build takes the theme script from the plugin, which puts it inline where the page's
-head holds `<!-- theme-script -->`, and its browser target from the kit.
+head holds `<!-- theme-script -->`, and its browser target from `browserFloor()`.
 
 ```css
 @import '@jasonsdevspace/design-kit/tokens.css';
@@ -118,7 +119,7 @@ contract](packages/design-kit/REFERENCE.md#the-theme-contract).
 
 Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
 Safari 17.5. It covers the `light-dark()` the color roles are written with and `:has()`, and cascade
-layers and `:where()` are older than either. A build that takes the floor from the kit,
+layers and `:where()` are older than either. A build that takes the floor from design-kit,
 `browserFloor()` as Vite's target and `lightningcssFloor()` for Lightning CSS, which Vite would
 otherwise give lower targets, keeps each `light-dark()` as written, as [the package
 README](packages/design-kit/README.md#browser-support) shows. What falls short at the floor, and
@@ -126,30 +127,30 @@ what no test here covers, is under [known limitations](docs/ACCESSIBILITY.md#kno
 
 ## The gotchas, and the test behind each
 
-Each promise the kit makes is held by a test. These are the ones a page leans on most, and the rest
-follow by area. Each test links to its file, and a path that does not start with `packages/site/` is
-under `packages/design-kit/`.
+Each promise design-kit makes is held by a test. These are the ones a page leans on most, and the
+rest follow by area. Each test links to its file, and a path that does not start with
+`packages/site/` is under `packages/design-kit/`.
 
-| Gotcha                                                                                                    | Where it is tested                                                   |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| A page's own rule outside a layer wins, however little it weighs, and a kit piece marked `hidden` is gone | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)       |
-| Every measured pairing passes its WCAG ratio in both themes                                               | [`src/tokens.test.ts`](packages/design-kit/src/tokens.test.ts)       |
-| The theme is set before the body is parsed                                                                | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)         |
-| A button and a field stand level, at the field height wide and the target on a phone                      | [`e2e/controls.spec.tsx`](packages/design-kit/e2e/controls.spec.tsx) |
-| A build that takes the kit's floor keeps each `light-dark()` as written, with either CSS transformer      | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)           |
-| Every page of the site meets the Lighthouse gates ShelfLens is held to                                    | `packages/site/bench/lighthouse.ts`                                  |
+| Gotcha                                                                                                           | Where it is tested                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| A page's own rule outside a layer wins, however little it weighs, and a design-kit piece marked `hidden` is gone | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)       |
+| Every measured pairing passes its WCAG ratio in both themes                                                      | [`src/tokens.test.ts`](packages/design-kit/src/tokens.test.ts)       |
+| The theme is set before the body is parsed                                                                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)         |
+| A button and a field stand level, at the field height wide and the target on a phone                             | [`e2e/controls.spec.tsx`](packages/design-kit/e2e/controls.spec.tsx) |
+| A build that takes the design-kit floor keeps each `light-dark()` as written, with either CSS transformer        | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)           |
+| Every page of the site meets the Lighthouse gates ShelfLens is held to                                           | `packages/site/bench/lighthouse.ts`                                  |
 
 <details>
 <summary>Cascade layers, weight and contrast</summary>
 
 | Gotcha                                                                                                    | Where it is tested                                                               |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A page's layers placed before the kit's lose to it unless they name `dk` first                            | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
+| A page's layers placed before the `dk` layer lose to it unless they name `dk` first                       | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
 | Each rule is in its own dk layer, and only a class, a focus rule or an allowed pseudo-element adds weight | [`src/scope.test.ts`](packages/design-kit/src/scope.test.ts)                     |
 | Every rule past the page chrome sits in a `:where()`, the explainer's layout included                     | [`src/scope.test.ts`](packages/design-kit/src/scope.test.ts)                     |
 | A page's `::before` and `::after` take the border box                                                     | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
 | Reduced motion reaches `::before`, `::after`, `::backdrop` and a view transition                          | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
-| Reduced motion cuts a page's important transition, unlayered or layered after the kit                     | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
+| Reduced motion cuts a page's important transition, unlayered or layered after `dk`                        | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
 | A palette set on a container restyles only what is inside it                                              | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
 | The focus ring is drawn in the accent, and not on a section a skip link moves focus to                    | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
 | A label hidden from the eye is still read by a screen reader                                              | [`e2e/sheets.spec.ts`](packages/design-kit/e2e/sheets.spec.ts)                   |
@@ -163,19 +164,19 @@ under `packages/design-kit/`.
 <details>
 <summary>The theme script and the Vite plugin</summary>
 
-| Gotcha                                                                                                             | Where it is tested                                               |
-| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| Nothing saved, `system`, an unknown value and refused storage follow the system                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| The theme follows the system as it changes, while nothing is saved                                                 | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A choice saved in another tab, or storage cleared there, reaches the page                                          | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page restored by Back draws the theme saved while it was away                                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page in the dark theme prints the light values                                                                   | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
-| The key and themes are the portfolio's, and the tokens have a rule for each                                        | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| The script holds nothing that would end its element, and compiles                                                  | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| A page with no placeholder, or with two, fails the build                                                           | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The hash is of the script exactly as the plugin writes it                                                          | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The floor both READMEs, the accessibility statement and the site's explainer give is the one the kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| Gotcha                                                                                                                | Where it is tested                                               |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Nothing saved, `system`, an unknown value and refused storage follow the system                                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs                          | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| The theme follows the system as it changes, while nothing is saved                                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A choice saved in another tab, or storage cleared there, reaches the page                                             | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page restored by Back draws the theme saved while it was away                                                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page in the dark theme prints the light values                                                                      | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
+| The key and themes are the portfolio's, and the tokens have a rule for each                                           | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| The script holds nothing that would end its element, and compiles                                                     | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| A page with no placeholder, or with two, fails the build                                                              | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The hash is of the script exactly as the plugin writes it                                                             | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The floor both READMEs, the accessibility statement and the site's explainer give is the one design-kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
 
 </details>
 
@@ -188,7 +189,7 @@ under `packages/design-kit/`.
 | A button never submits unless a page says so, and an off one runs no click handler            | [`src/react.test.tsx`](packages/design-kit/src/react.test.tsx) |
 | A toggle has `aria-pressed` whether on or off, and an action has none                         | [`src/react.test.tsx`](packages/design-kit/src/react.test.tsx) |
 | A button hands its ref on to the `<button>` it draws                                          | [`src/react.test.tsx`](packages/design-kit/src/react.test.tsx) |
-| Focus moved through a button's ref lands on the kit's button                                  | [`e2e/ref.spec.ts`](packages/design-kit/e2e/ref.spec.ts)       |
+| Focus moved through a button's ref lands on the design-kit button                             | [`e2e/ref.spec.ts`](packages/design-kit/e2e/ref.spec.ts)       |
 | A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused | [`src/react.test.tsx`](packages/design-kit/src/react.test.tsx) |
 | Focus moved through a field's ref, after the field is drawn again, lands on its control       | [`e2e/ref.spec.ts`](packages/design-kit/e2e/ref.spec.ts)       |
 | A field lists only what it draws in `aria-describedby`, and is invalid only with an error     | [`src/react.test.tsx`](packages/design-kit/src/react.test.tsx) |
@@ -237,7 +238,7 @@ under `packages/design-kit/`.
 
 | Gotcha                                                                                                                                                              | Where it is tested                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| A form that fails its constraints is refused before the page's handler, with the kit's errors and no bubble                                                         | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
+| A form that fails its constraints is refused before the page's handler, with design-kit's errors and no bubble                                                      | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
 | Words a visitor must hear are not lost on a shared status line                                                                                                      | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
 | A view's heading takes focus only for a recent press, never for Tab or typing                                                                                       | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
 | A grid and a tab row are one Tab stop moved by the arrows                                                                                                           | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
@@ -288,30 +289,30 @@ under `packages/design-kit/`.
 <details>
 <summary>The showcase site</summary>
 
-| Gotcha                                                                                                            | Where it is tested                    |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Every page of the site has no axe findings in either theme, on a phone and a wide screen                          | `packages/site/e2e/site.spec.ts`      |
-| No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing | `packages/site/e2e/site.spec.ts`      |
-| The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                | `packages/site/e2e/site.spec.ts`      |
-| The site pins one exact release of the kit, and the kit modules it imports take only types from its sources       | `packages/site/src/published.test.ts` |
-| The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin   | `packages/site/src/policy.test.ts`    |
-| A copy of a state in the other theme draws in that theme                                                          | `packages/site/e2e/site.spec.ts`      |
-| Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme  | `packages/site/e2e/keyboard.spec.ts`  |
-| The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first          | `packages/site/e2e/site.spec.ts`      |
-| The page chrome page draws each state as a picture, around the kit's own live chrome                              | `packages/site/e2e/site.spec.ts`      |
-| The app pieces page draws the frame and the tab bar as pictures, and the grids, rows and table live               | `packages/site/e2e/site.spec.ts`      |
-| The explainer pieces page draws each piece live, and the explainer's layout as a picture                          | `packages/site/e2e/site.spec.ts`      |
-| The site's explainer marks itself the current page, and every other page's strip and footer lead to it            | `packages/site/e2e/site.spec.ts`      |
-| Every link within the site leads to one of its pages, and to the id it names, where it names one                  | `packages/site/e2e/site.spec.ts`      |
-| The theme switch shows and saves the portfolio's choice, follows another tab, and works without storage           | `packages/site/e2e/site.spec.ts`      |
-| Each live state's code shows the markup its copy draws, and copies or selects it with the status saying which     | `packages/site/e2e/site.spec.ts`      |
-| Each state's copies fill the column, both named, and its live toggle and panel change when pressed                | `packages/site/e2e/site.spec.ts`      |
+| Gotcha                                                                                                                                          | Where it is tested                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Every page of the site has no axe findings in either theme, on a phone and a wide screen                                                        | `packages/site/e2e/site.spec.ts`      |
+| No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing                               | `packages/site/e2e/site.spec.ts`      |
+| The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                                              | `packages/site/e2e/site.spec.ts`      |
+| The site pins one exact release of design-kit, and the modules it imports from `packages/design-kit` take only types from the package's sources | `packages/site/src/published.test.ts` |
+| The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin                                 | `packages/site/src/policy.test.ts`    |
+| A copy of a state in the other theme draws in that theme                                                                                        | `packages/site/e2e/site.spec.ts`      |
+| Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme                                | `packages/site/e2e/keyboard.spec.ts`  |
+| The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first                                        | `packages/site/e2e/site.spec.ts`      |
+| The page chrome page draws each state as a picture, around the live design-kit chrome                                                           | `packages/site/e2e/site.spec.ts`      |
+| The app pieces page draws the frame and the tab bar as pictures, and the grids, rows and table live                                             | `packages/site/e2e/site.spec.ts`      |
+| The explainer pieces page draws each piece live, and the explainer's layout as a picture                                                        | `packages/site/e2e/site.spec.ts`      |
+| The site's explainer marks itself the current page, and every other page's strip and footer lead to it                                          | `packages/site/e2e/site.spec.ts`      |
+| Every link within the site leads to one of its pages, and to the id it names, where it names one                                                | `packages/site/e2e/site.spec.ts`      |
+| The theme switch shows and saves the portfolio's choice, follows another tab, and works without storage                                         | `packages/site/e2e/site.spec.ts`      |
+| Each live state's code shows the markup its copy draws, and copies or selects it with the status saying which                                   | `packages/site/e2e/site.spec.ts`      |
+| Each state's copies fill the column, both named, and its live toggle and panel change when pressed                                              | `packages/site/e2e/site.spec.ts`      |
 
 </details>
 
 ## What was measured
 
-**What the kit costs a page.** Each sheet, the controls, the React hooks a page pays for and
+**What design-kit costs a page.** Each sheet, the controls, the React hooks a page pays for and
 `Callout` are held to a gzipped limit in [`.size-limit.json`](.size-limit.json), and the theme
 script to 1 KB by `scripts/controls.test.ts`. [Record
 13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets) sets each budget and says why.
@@ -330,16 +331,16 @@ script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [
 record](docs/benchmarks/site-pages.md) gives each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
-a part that keeps focus costs a page at most 0.250 ms of the kit's own time per key as React draws a
-thousand result rows afresh on each key, and 0.142 ms per Tab through twenty fields nested deep in a
-kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside the kit before the
-change.
+a part that keeps focus costs a page at most 0.250 ms of design-kit's own time per key as React
+draws a thousand result rows afresh on each key, and 0.142 ms per Tab through twenty fields nested
+deep in a kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside design-kit
+before the change.
 
 ## Decisions
 
 Each choice with a real alternative is a record in [docs/decisions](docs/decisions), with the
 options rejected, what the choice costs, and the test behind it. These five shape most pages that
-load the kit.
+load design-kit.
 
 - [The kit's rules sit in dk layers, with a prefix and no weight](docs/decisions/0002-rules-sit-in-dk-layers.md).
   A page's own rule wins however plain it is, at the cost of a load order a page with layers of
@@ -348,8 +349,8 @@ load the kit.
   A palette is set in one place for both themes, at the cost of a browser floor and of anything
   but a color varying by theme.
 - [One theme contract with the portfolio, set before the first paint](docs/decisions/0004-one-theme-contract.md).
-  The key, the themes and the script live in the kit, and a page that forgets the script fails its
-  build, at the cost of a contract that holds only on the portfolio's origin.
+  The key, the themes and the script live in design-kit, and a page that forgets the script fails
+  its build, at the cost of a contract that holds only on the portfolio's origin.
 - [A control's state is an attribute, and its rules weigh nothing](docs/decisions/0006-a-control-state-is-an-attribute.md).
   What a visitor sees and what a screen reader hears come from one attribute, and an off button
   keeps its focus, at the cost of a click handler a page without React has to write itself.
@@ -363,7 +364,7 @@ load the kit.
 
 ## Dev setup
 
-How to contribute is in [CONTRIBUTING.md](.github/CONTRIBUTING.md), and what the kit holds itself
+How to contribute is in [CONTRIBUTING.md](.github/CONTRIBUTING.md), and what design-kit holds itself
 to for accessibility, and how to report a barrier, is in [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 You need [Node.js 24](https://nodejs.org/) and Git. The version is in `.nvmrc`, so `nvm use`
@@ -390,8 +391,8 @@ npm run verify
   message. It runs by name, since the `.npmrc` turns npm's install scripts off and npm skips
   `prepare` with them.
 
-Nothing needs building first, since the kit's tests read the sources and the site's tests build and
-serve the site themselves.
+Nothing needs building first, since the package's tests read the sources and the site's tests build
+and serve the site themselves.
 
 ```bash
 npx playwright install chromium webkit firefox
@@ -409,10 +410,10 @@ now lives in [jasonsdevspace/tooling](https://github.com/jasonsdevspace/tooling)
 rules goes.
 
 The site in `packages/site` is built with `npm run site` and served at the root of design-kit.dev,
-as GitHub Pages serves it. It draws the kit as npm publishes it, at the version its `package.json`
-pins, so a change to the kit reaches the site once it is released and the pin moves. A build to be
-served from anywhere but design-kit.dev names that origin in `SITE_ORIGIN`, or its policy refuses
-the theme switch.
+as GitHub Pages serves it. It draws design-kit as npm publishes it, at the version
+`packages/site/package.json` pins, so a change to the package reaches the site once it is released
+and the pin moves. A build to be served from anywhere but design-kit.dev names that origin in
+`SITE_ORIGIN`, or its policy refuses the theme switch.
 
 <details>
 <summary>What CI checks on every pull request</summary>
@@ -423,12 +424,12 @@ files and every heading anchor in the Markdown, in one job. Another packs the pa
 manifest with publint, and installs it into an empty project on the lowest Node its engines field
 admits, with install scripts off and no Vite, where each sheet must resolve and each module load by
 the name a demo imports it by, then type-checks a page's use of it as Node and as a bundler resolve
-it. The kit's browser tests run in Chromium in jobs that split them, and the site's tests run over
-the pinned kit in a job of their own. The browser tests run in WebKit, on a Mac, and in Firefox in
-more jobs that split them, as many as each job's matrix lists. The site's tests run again over each
-commit's own packed kit in another job, so a change that would break the site fails before it is
-released. A gate named Browser tests, the check the ruleset requires, passes only where every
-engine's jobs and both runs of the site's tests all passed. [A flaky
+it. The package's browser tests run in Chromium in jobs that split them, and the site's tests run
+over the pinned release in a job of their own. The browser tests run in WebKit, on a Mac, and in
+Firefox in more jobs that split them, as many as each job's matrix lists. The site's tests run
+again, in another job, over the package packed from each commit, so a change that would break the
+site fails before it is released. A gate named Browser tests, the check the ruleset requires, passes
+only where every engine's jobs and both runs of the site's tests all passed. [A flaky
 test](.github/CONTRIBUTING.md#a-flaky-test) in CONTRIBUTING says how a flaky test is quarantined,
 and where it still runs. A VoiceOver workflow of its own hears two pages in VoiceOver on a Mac on
 each push to main, and reports without blocking. The Lighthouse audit runs in a job of its own. A
