@@ -2960,8 +2960,8 @@ body beside a wrapper that holds the frame, carries `dk-dialog-app` to take them
 <dialog class="dk-dialog dk-dialog-app" aria-labelledby="rename-title">...</dialog>
 ```
 
-An app built with design-kit takes an action at once and offers Undo in a toast rather than asking
-first, so it asks in a dialog only where nothing could undo the answer.
+In an app, take an action at once and offer Undo in a toast rather than asking first, so a dialog
+asks only where nothing could undo the answer.
 
 <details>
 <summary>How a dialog is drawn</summary>
@@ -6899,9 +6899,8 @@ tap on a phone, while [a list of options](#a-list-of-options) writes its rows wi
 row a visitor cannot use takes `disabled` and is drawn off, as a button is. A row with an action of
 its own, such as removing it, is a `div.dk-row` with the button at its end, named for what it does
 and to which row, with the row's name out of sight where the button's face says only the action. An
-action that removes a row acts at once with a toast that offers Undo, as an app built with
-design-kit does in place of asking first. A figure at the end is a `dk-row-figure`, and a tag a
-`dk-pill`. A detail whose figures line up down the rows, such as a seat, takes
+action that removes a row acts at once with a toast that offers Undo, in place of asking first. A
+figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down the rows, such as a seat, takes
 [`dk-figures`](#split-rows-notes-and-numerals) beside `dk-row-detail`.
 
 <details>
