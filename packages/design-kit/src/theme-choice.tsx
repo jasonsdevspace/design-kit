@@ -29,7 +29,7 @@ const CHOICE_WORDS: Readonly<Record<ThemeChoice, string>> = {
  * never undoes what the attach function sets. The button is drawn in every switch and shown by the
  * sheet alone, in a demo's strip on a screen narrower than 20rem and in a site's header, where it
  * opens the group under itself, so the markup is one whatever the width. The switch takes a ref and
- * a page's class after the kit's own, and nothing in its markup moves.
+ * a page's class after design-kit's own, and nothing in its markup moves.
  */
 export type ThemeSwitchProps = {
     /** What the name's and the note's ids start with, made with useId unless a page gives one. */
@@ -40,7 +40,7 @@ export type ThemeSwitchProps = {
     readonly note?: string | undefined;
     /** What a visitor without script reads where the switch would be. Empty draws no line. */
     readonly noscript?: ReactNode;
-    /** A page's class, after the kit's. */
+    /** A page's class, after design-kit's. */
     readonly className?: string | undefined;
     /** The switch drawn, for a page that attaches it through the element. */
     readonly ref?: Ref<HTMLDivElement> | undefined;

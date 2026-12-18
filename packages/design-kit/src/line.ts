@@ -289,9 +289,9 @@ export const unsay = (status: HTMLElement, part: Part) => {
 
 /**
  * Says a message on a status line for a part of the page, at once or once its words stop changing,
- * without attaching the line. The kit's own pieces speak through it, so none holds a page's line,
- * and a line a page attaches with a signal is taken down a microtask after that signal, and every
- * other that holds it, aborts.
+ * without attaching the line. The pieces in design-kit speak through it themselves, so none holds a
+ * page's line, and a line a page attaches with a signal is taken down a microtask after that
+ * signal, and every other that holds it, aborts.
  */
 export const sayOn = (
     line: HTMLElement,

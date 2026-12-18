@@ -17,7 +17,7 @@ import { filled, spaced } from './react-parts.js';
 export type CopyButtonProps = {
     /** What the button copies, read after Copy, such as "install command". */
     readonly name: string;
-    /** A page's class, after the kit's. */
+    /** A page's class, after design-kit's. */
     readonly className?: string | undefined;
     /** The button drawn, for a page that hands it to its attach function. */
     readonly ref?: Ref<HTMLButtonElement> | undefined;
@@ -52,7 +52,7 @@ export const CopyButton = ({ name, className, ref, waits }: CopyButtonProps) => 
  * unheard. `attachStatus` from `@jasonsdevspace/design-kit/controls` says messages on it.
  */
 export type StatusLineProps = {
-    /** A page's class, after the kit's. */
+    /** A page's class, after design-kit's. */
     readonly className?: string | undefined;
     /** The line drawn, for a page that hands it to `attachStatus` or a copy button's attach. */
     readonly ref?: Ref<HTMLDivElement> | undefined;
@@ -85,7 +85,7 @@ export type ProgressProps = {
     readonly max?: number | undefined;
     /** The bar's id, made with useId unless a page gives one, and what the words' id starts with. */
     readonly id?: string | undefined;
-    /** A page's class, after the kit's, on the field that holds the bar. */
+    /** A page's class, after design-kit's, on the field that holds the bar. */
     readonly className?: string | undefined;
     /** The bar drawn, for a page that hands it to `useProgress` or `attachProgress`. */
     readonly ref?: Ref<HTMLProgressElement> | undefined;

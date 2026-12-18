@@ -1,6 +1,6 @@
 {
-    "name": "Design kit tokens",
-    "description": "The design kit's tokens that tokens.css declares on the root and this format can hold, with each light-dark() color and shadow split into a light and a dark context.",
+    "name": "design-kit tokens",
+    "description": "The design-kit tokens that tokens.css declares on the root and this format can hold, with each light-dark() color and shadow split into a light and a dark context.",
     "version": "2025.10",
     "sets": {
         "base": {

@@ -17,7 +17,7 @@ export type Hearing = {
      * them go.
      */
     readonly hold: (doc: Document | null | undefined) => () => void;
-    /** Hears a shadow root the kit reads focus through. */
+    /** Hears a shadow root design-kit reads focus through. */
     readonly root: (root: ShadowRoot) => void;
 };
 
@@ -70,7 +70,7 @@ export const holdFrame = (node: object): (() => void) => {
     };
 };
 
-/** Holds a shadow root the kit reads focus through, heard as the presses have it. */
+/** Holds a shadow root design-kit reads focus through, heard as the presses have it. */
 export const holdRoot = (root: ShadowRoot): void => {
     if (hearing) hearing.root(root);
     else if (!rootsSeen.has(root)) {

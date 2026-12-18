@@ -32,14 +32,14 @@ export type FieldParts = {
     readonly id?: string | undefined;
     /**
      * Marks the field required or optional in words in its label, apart from the native `required`,
-     * which a page keeps since the kit's check on submit reads it and it tells a screen reader a
-     * field is required where a form marks its optional fields, while the kit's form refusal turns
-     * the browser's own check off. Required is said by the control's `aria-required`, so its words
-     * are hidden from a screen reader, which would say it twice, and optional is said in the
-     * label's name.
+     * which a page keeps since design-kit's check on submit reads it and it tells a screen reader a
+     * field is required where a form marks its optional fields, while its form refusal turns the
+     * browser's own check off. Required is said by the control's `aria-required`, so its words are
+     * hidden from a screen reader, which would say it twice, and optional is said in the label's
+     * name.
      */
     readonly mark?: 'required' | 'optional' | undefined;
-    /** The mark's words in place of the kit's, "(required)" or "(optional)", as in another language. */
+    /** The mark's words in place of "(required)" or "(optional)", as in another language. */
     readonly markWords?: string | undefined;
     /**
      * The field's named measure, on its frame: short for a few figures, such as a quantity, or full
@@ -436,10 +436,10 @@ export type ValueFieldProps = FieldParts &
 
 /**
  * A value of words a visitor reads but cannot change, with its label, hint and error: a read-only
- * textarea the kit sizes to its value, so words that run past its width wrap and show whole, where
- * a read-only input of one line cuts them off. It is read only for the page, and Enter in it does
- * not submit the form. Where a browser cannot size it, it is one field tall and a long value
- * scrolls inside it. The textarea takes every other prop given, its `ref` among them, which holds the
+ * textarea sized to its value, so words that run past its width wrap and show whole, where a
+ * read-only input of one line cuts them off. It is read only for the page, and Enter in it does not
+ * submit the form. Where a browser cannot size it, it is one field tall and a long value scrolls
+ * inside it. The textarea takes every other prop given, its `ref` among them, which holds the
  * textarea drawn for a page that moves focus to it, and its text is `defaultValue` or `value`.
  */
 export const ValueField = (props: ValueFieldProps) => {

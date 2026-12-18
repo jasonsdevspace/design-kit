@@ -19,7 +19,7 @@ const owners = new WeakMap<HTMLElement, HTMLElement>();
  * page scrolls into view lands clear of it whatever its shape. Where the header would cover more
  * than a third of the screen it is marked to scroll with the page. A page opened at a link to a
  * part of it, whose part lands under the header before this runs, has that part scrolled clear
- * once. Taking it down, by the function it returns or by its `signal`, leaves the kit's own
+ * once. Taking it down, by the function it returns or by its `signal`, leaves design-kit's own
  * estimate.
  */
 export const attachSiteHeader = (header: HTMLElement, options?: AttachOptions): (() => void) => {

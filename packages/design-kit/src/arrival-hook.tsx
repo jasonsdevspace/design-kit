@@ -34,8 +34,8 @@ export type ArrivalKey = string | number | boolean | null | undefined;
  * heading, or any element that cannot take focus by itself, takes a tabindex of -1 where it has
  * none, so it can take focus at all, and a button, a link or a field keeps its place in the Tab
  * order. The key changes on a visitor's press or submit, never as they choose in a list or a set of
- * radios, which would move them as they choose. Inside a closed shadow root the kit has read focus
- * in, a view a press there draws for the first time reads where focus was through the control
+ * radios, which would move them as they choose. Inside a closed shadow root design-kit has read
+ * focus in, a view a press there draws for the first time reads where focus was through the control
  * pressed.
  */
 export const useArrivalFocus = <Heading extends HTMLElement>(

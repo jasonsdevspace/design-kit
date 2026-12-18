@@ -169,8 +169,9 @@ export const limitWords = (control: Checked, name: 'min' | 'max'): string => {
 };
 
 /**
- * The kit's words for a failure, which say what to do, in the manner of GOV.UK's error messages.
- * A pattern cannot be put in words from the pattern, so a field with one gives words of its own.
+ * What design-kit says for each failure, written to say what to do, in the manner of GOV.UK's error
+ * messages. A pattern cannot be put in words from the pattern, so a field with one gives words of
+ * its own.
  */
 export const KIT_WORDS: Record<Failure, (control: Checked) => string> = {
     badInput: (control) =>
