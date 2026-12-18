@@ -1,6 +1,6 @@
 # Decision records
 
-The decisions in the kit that had a real alternative, with the options rejected, what the choice
+The decisions in design-kit that had a real alternative, with the options rejected, what the choice
 costs, and the test behind it.
 
 1. [The kit is a workspace, built on pack and installed from
@@ -12,7 +12,7 @@ costs, and the test behind it.
 3. [Each color holds both themes in one light-dark()](0003-one-light-dark-per-color.md): each color
    role one `light-dark()` of its two values, over a dark block that names each role twice.
 4. [One theme contract with the portfolio, set before the first paint](0004-one-theme-contract.md):
-   one contract in the kit, its theme script put inline before the body is parsed, over a copy in
+   one contract in design-kit, its theme script put inline before the body is parsed, over a copy in
    each demo and CSS alone.
 5. [The components carry no stylesheet of their own](0005-components-carry-no-stylesheet.md): one
    `components.css` a page loads itself and markup alone from the components, over a sheet each
@@ -51,8 +51,8 @@ costs, and the test behind it.
     function that builds the toast for each message.
 16. [A page changes how a piece draws only through the properties it
     names](0016-a-page-changes-how-a-piece-draws-only-through-the-properties-it-names.md): a
-    property the kit names, reads with a fallback and leaves unset, over a page's own class on a
-    kit piece and a token for each choice.
+    property design-kit names, reads with a fallback and leaves unset, over a page's own class on a
+    design-kit piece and a token for each choice.
 17. [A content page is a container of its own](0017-a-content-page-is-a-container.md): `dk-page`, a
     container of its own that spaces a content page by the flow and holds it to the measure, over a
     reset of every block's margins, the explainer, a content page per band and a width of a field's
@@ -71,7 +71,7 @@ costs, and the test behind it.
     behavior written in React with state of its own.
 21. [A refused form checks the browser's constraints
     itself](0021-a-refused-form-checks-the-browsers-constraints-itself.md): `noValidate` set from
-    script and the browser's constraints checked by the kit on submit, over leaving the browser's
+    script and the browser's constraints checked by design-kit on submit, over leaving the browser's
     check on, leaving the check to each page and canceling each `invalid` event.
 22. [Every attach takes a signal that takes its piece
     down](0022-every-attach-takes-a-signal-that-takes-its-piece-down.md): a `signal` option on every
@@ -82,7 +82,7 @@ costs, and the test behind it.
     attaches an element holding its control until a microtask after the last of them aborts, over
     deferring the takedown in the hooks and leaving it to pages.
 24. [A plain form spaces only the kit's blocks](0024-a-plain-form-spaces-only-the-kits-blocks.md):
-    only the kit's own blocks spaced, each only after another of them, over spacing every part by
+    only design-kit's own blocks spaced, each only after another of them, over spacing every part by
     tag names and a flex column with a gap.
 25. [A row of fields sizes each field by a length, never by its
     content](0025-a-row-of-fields-sizes-each-field-by-a-length-never-by-its-content.md): every field
@@ -99,8 +99,8 @@ costs, and the test behind it.
     body's own padding.
 28. [A read-only value of words is a textarea the kit sizes to its
     value](0028-a-read-only-value-of-words-is-a-textarea-the-kit-sizes-to-its-value.md):
-    `ValueField`, a read-only textarea of one row the kit sizes to its value, over a read-only input
-    and selectors keyed on `[readonly]` or `[rows='1']`.
+    `ValueField`, a read-only textarea of one row design-kit sizes to its value, over a read-only
+    input and selectors keyed on `[readonly]` or `[rows='1']`.
 29. [F8 moves focus to a shown toast's action and
     back](0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md): F8 with no modifier while a
     toast with an action is shown, over focus on the action as it shows, the toast next in the Tab
@@ -146,8 +146,9 @@ costs, and the test behind it.
     System radio checked in the markup, over a choice drawn by the sheet and the choice of the page
     that draws the picture.
 40. [A panel beside its button outside a flow is spaced by a
-    stack](0040-a-panel-beside-its-button-outside-a-flow-is-spaced-by-a-stack.md): no kit rule, with
-    a `dk-stack` around the pair, over a step on the pair everywhere and a step in a picture alone.
+    stack](0040-a-panel-beside-its-button-outside-a-flow-is-spaced-by-a-stack.md): no design-kit
+    rule, with a `dk-stack` around the pair, over a step on the pair everywhere and a step in a
+    picture alone.
 41. [The room around a picture is the page's](0041-the-room-around-a-picture-is-the-pages.md): the
     page setting its own frame's room, over a token that undoes the room of what holds a picture.
 42. [A page's contents mark the section in view only beside the
@@ -166,7 +167,7 @@ costs, and the test behind it.
     ref the reference shows, over a hook.
 47. [A page's contents measure in rem, as the host sets
     it](0047-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): rem as the host page sets it,
-    over the kit's twins on the root.
+    over design-kit's twins on the root.
 48. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
     press](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md):
     a watch on the part by a `MutationObserver` that lands late on the nearest place and stands in
