@@ -1,7 +1,7 @@
 # Contributing
 
-The design kit is a portfolio project, and it is held to the checks below whoever opens a pull
-request. Everyone taking part follows the [code of
+design-kit is a portfolio project, and it is held to the checks below whoever opens a pull request.
+Everyone taking part follows the [code of
 conduct](https://github.com/jasonsdevspace/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Setting up and running the checks
@@ -139,5 +139,5 @@ staging and runs only what failed.
 ## Security and accessibility
 
 Report a security issue privately, as the [security policy](SECURITY.md) says, not in a public
-issue. Report a barrier to using the kit or its site as the [accessibility
+issue. Report a barrier to using design-kit or its site as the [accessibility
 statement](../docs/ACCESSIBILITY.md) says.
