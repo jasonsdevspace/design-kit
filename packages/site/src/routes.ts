@@ -27,8 +27,8 @@ export const RELEASES = `${BASE}releases/`;
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
 
 /**
- * design-kit's license at the commit the site was built at, which the footer links, as the README and
- * the decision records the explainer links are at that commit.
+ * The design-kit license at the commit the site was built at, which the footer links, as the README
+ * and the decision records the explainer links are at that commit.
  */
 export const licenseAt = (commit: string) => `${SOURCE}/blob/${commit}/LICENSE`;
 
@@ -51,7 +51,7 @@ export const ROUTES = [
         nav: 'Tokens',
         card: 'Colors, contrast, type, sizes, waits and the theme.',
         description:
-            'The design-kit color roles in both themes, the contrast of every pairing they are meant for, its type drawn at each size, its radius, motion, waits and sizes, and how the theme is chosen.',
+            'The color roles of design-kit in both themes, the contrast of every pairing they are meant for, its type drawn at each size, its radius, motion, waits and sizes, and how the theme is chosen.',
     },
     {
         file: 'controls/index.html',
@@ -123,7 +123,7 @@ export const ROUTES = [
         nav: null,
         row: 'A page in its own colors and column, with the contrast of each pairing.',
         description:
-            'A page drawn by design-kit in its own colors and its own column, its rules in a layer after the dk layer, with the contrast of each pairing in its palette and the properties a page sets.',
+            'A page drawn by design-kit in its own colors and its own column, its rules in a layer after the design-kit one, with the contrast of each pairing in its palette and the properties a page sets.',
     },
     {
         file: 'how-it-works/index.html',

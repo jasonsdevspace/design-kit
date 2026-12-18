@@ -8279,7 +8279,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // all pictures.
             expect(words, path).toContain(
                 path === '/page-chrome/'
-                    ? 'come from design-kit, live in your theme, and its footer'
+                    ? 'are live design-kit pieces, drawn in your theme, and its footer'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(

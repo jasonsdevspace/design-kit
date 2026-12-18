@@ -1583,10 +1583,10 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
             <StatesIntro
                 opening={
                     <>
-                        The skip link and site header around this page come from design-kit, live in
-                        your theme, and its footer is this site&rsquo;s own, drawn in the footer
-                        style shown below. Each state of the strip, site header and footer is a
-                        picture in both themes, since a live copy would add a second set of the
+                        The skip link and site header around this page are live design-kit pieces,
+                        drawn in your theme, and its footer is this site&rsquo;s own, drawn in the
+                        style shown under Footer. Each state of the strip, site header and footer is
+                        a picture in both themes, since a live copy would add a second set of the
                         page&rsquo;s links.
                     </>
                 }
@@ -2022,7 +2022,7 @@ const BehaviorShown = ({
     );
 };
 
-/** What design-kit does as a visitor uses a page, each example with what it says and its code. */
+/** What design-kit does as a visitor uses a page, each example working, with its words and code. */
 export const BehaviorPage = ({ build }: { readonly build: Build }) => (
     <Page
         build={build}

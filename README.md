@@ -11,10 +11,10 @@ It draws the portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), and 
 Table Tally are built on it. You get colors and type, a light and dark theme that follows the
 visitor's choice, and ready-made pieces such as buttons, form fields, callouts, dialogs, a tab bar
 and page layouts. It also carries behavior a page attaches with a plain function or a React hook,
-such as checking a form before it sends and showing its errors, a status line several parts share,
-focus moved after a change or kept when the focused control is removed, and arrow keys through a
-grid. Each piece is built to work by keyboard and screen reader, and in forced colors. It ships on
-npm as `@jasonsdevspace/design-kit`.
+such as checking a form before it sends and showing what is wrong in each field, a status line
+several parts share, focus moved after a change or kept when the focused control is removed, and
+arrow keys through a grid. Each piece is built to work by keyboard and screen reader, and in forced
+colors. It ships on npm as `@jasonsdevspace/design-kit`.
 
 **[See every piece live](https://design-kit.dev/)** ·
 [Read how it works](https://design-kit.dev/how-it-works/) ·
@@ -238,7 +238,7 @@ rest follow by area. Each test links to its file, and a path that does not start
 
 | Gotcha                                                                                                                                                              | Where it is tested                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| A form that fails its constraints is refused before the page's handler, with the errors design-kit draws and no bubble                                              | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
+| A form that fails its constraints is refused before the page's handler, with design-kit's errors and no bubble                                                      | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
 | Words a visitor must hear are not lost on a shared status line                                                                                                      | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
 | A view's heading takes focus only for a recent press, never for Tab or typing                                                                                       | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
 | A grid and a tab row are one Tab stop moved by the arrows                                                                                                           | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
@@ -289,24 +289,24 @@ rest follow by area. Each test links to its file, and a path that does not start
 <details>
 <summary>The showcase site</summary>
 
-| Gotcha                                                                                                                                  | Where it is tested                    |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Every page of the site has no axe findings in either theme, on a phone and a wide screen                                                | `packages/site/e2e/site.spec.ts`      |
-| No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing                       | `packages/site/e2e/site.spec.ts`      |
-| The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                                      | `packages/site/e2e/site.spec.ts`      |
-| The site pins one exact release of design-kit, and the modules it imports from the workspace take only types from the package's sources | `packages/site/src/published.test.ts` |
-| The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin                         | `packages/site/src/policy.test.ts`    |
-| A copy of a state in the other theme draws in that theme                                                                                | `packages/site/e2e/site.spec.ts`      |
-| Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme                        | `packages/site/e2e/keyboard.spec.ts`  |
-| The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first                                | `packages/site/e2e/site.spec.ts`      |
-| The page chrome page draws each state as a picture, around the live design-kit chrome                                                   | `packages/site/e2e/site.spec.ts`      |
-| The app pieces page draws the frame and the tab bar as pictures, and the grids, rows and table live                                     | `packages/site/e2e/site.spec.ts`      |
-| The explainer pieces page draws each piece live, and the explainer's layout as a picture                                                | `packages/site/e2e/site.spec.ts`      |
-| The site's explainer marks itself the current page, and every other page's strip and footer lead to it                                  | `packages/site/e2e/site.spec.ts`      |
-| Every link within the site leads to one of its pages, and to the id it names, where it names one                                        | `packages/site/e2e/site.spec.ts`      |
-| The theme switch shows and saves the portfolio's choice, follows another tab, and works without storage                                 | `packages/site/e2e/site.spec.ts`      |
-| Each live state's code shows the markup its copy draws, and copies or selects it with the status saying which                           | `packages/site/e2e/site.spec.ts`      |
-| Each state's copies fill the column, both named, and its live toggle and panel change when pressed                                      | `packages/site/e2e/site.spec.ts`      |
+| Gotcha                                                                                                                                          | Where it is tested                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Every page of the site has no axe findings in either theme, on a phone and a wide screen                                                        | `packages/site/e2e/site.spec.ts`      |
+| No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing                               | `packages/site/e2e/site.spec.ts`      |
+| The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                                              | `packages/site/e2e/site.spec.ts`      |
+| The site pins one exact release of design-kit, and the modules it imports from `packages/design-kit` take only types from the package's sources | `packages/site/src/published.test.ts` |
+| The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin                                 | `packages/site/src/policy.test.ts`    |
+| A copy of a state in the other theme draws in that theme                                                                                        | `packages/site/e2e/site.spec.ts`      |
+| Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme                                | `packages/site/e2e/keyboard.spec.ts`  |
+| The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first                                        | `packages/site/e2e/site.spec.ts`      |
+| The page chrome page draws each state as a picture, around the live design-kit chrome                                                           | `packages/site/e2e/site.spec.ts`      |
+| The app pieces page draws the frame and the tab bar as pictures, and the grids, rows and table live                                             | `packages/site/e2e/site.spec.ts`      |
+| The explainer pieces page draws each piece live, and the explainer's layout as a picture                                                        | `packages/site/e2e/site.spec.ts`      |
+| The site's explainer marks itself the current page, and every other page's strip and footer lead to it                                          | `packages/site/e2e/site.spec.ts`      |
+| Every link within the site leads to one of its pages, and to the id it names, where it names one                                                | `packages/site/e2e/site.spec.ts`      |
+| The theme switch shows and saves the portfolio's choice, follows another tab, and works without storage                                         | `packages/site/e2e/site.spec.ts`      |
+| Each live state's code shows the markup its copy draws, and copies or selects it with the status saying which                                   | `packages/site/e2e/site.spec.ts`      |
+| Each state's copies fill the column, both named, and its live toggle and panel change when pressed                                              | `packages/site/e2e/site.spec.ts`      |
 
 </details>
 
@@ -410,10 +410,10 @@ now lives in [jasonsdevspace/tooling](https://github.com/jasonsdevspace/tooling)
 rules goes.
 
 The site in `packages/site` is built with `npm run site` and served at the root of design-kit.dev,
-as GitHub Pages serves it. It draws design-kit as npm publishes it, at the version its
-`package.json` pins, so a change to the package reaches the site once it is released and the pin
-moves. A build to be served from anywhere but design-kit.dev names that origin in `SITE_ORIGIN`, or
-its policy refuses the theme switch.
+as GitHub Pages serves it. It draws design-kit as npm publishes it, at the version
+`packages/site/package.json` pins, so a change to the package reaches the site once it is released
+and the pin moves. A build to be served from anywhere but design-kit.dev names that origin in
+`SITE_ORIGIN`, or its policy refuses the theme switch.
 
 <details>
 <summary>What CI checks on every pull request</summary>

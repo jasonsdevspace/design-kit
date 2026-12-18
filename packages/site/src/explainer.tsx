@@ -38,9 +38,9 @@ const Step = ({
 /**
  * How design-kit works, for a developer deciding whether to use it: what it is for, how to set it
  * up, what happens as a page loads, the mistakes it is built to avoid, with a link where the site
- * shows one, the stack, and who made it, in its own explainer layout. The README and the decision
- * records it links are at the commit the site was built at, and the reference at the version the
- * site pins.
+ * shows one, the stack, and who made it, in the design-kit explainer layout. The README and the
+ * decision records it links are at the commit the site was built at, and the reference at the
+ * version the site pins.
  */
 export const HowItWorks = ({
     commit,
