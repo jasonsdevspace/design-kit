@@ -182,3 +182,8 @@ costs, and the test behind it.
     name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
     cancelable `dk-step` event a press fires on its field, over a synthetic `beforeinput` and a
     function option.
+52. [One record per document keeps the focused control, read again from where focus is at every
+    check](0052-one-record-per-document-keeps-the-focused-control-read-again-from-where-focus-is-at-every-check.md):
+    one record per document, read again from where focus is at every check, with one landing rule
+    every landing follows, over a record and an observer in each watch, a record written from the
+    last event, and one `focusin` listener on the document.

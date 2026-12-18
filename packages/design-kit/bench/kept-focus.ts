@@ -69,11 +69,11 @@ const SCENES: Record<
     A2: {
         name: 'A2, the same, the rows in a wrapper keyed afresh in the main content',
         change: 1,
-        main: 0,
+        main: 1,
     },
-    B: { name: 'B, the rows held by a kept part, the field outside', change: 0, main: 1 },
+    B: { name: 'B, the rows held by a kept part, the field outside', change: 0, main: 0 },
     C: { name: 'C, no kept part', change: 0, main: 0 },
-    D1: { name: 'D1, the rows in a list beside the field inside the part', change: 0, main: 1 },
+    D1: { name: 'D1, the rows in a list beside the field inside the part', change: 0, main: 0 },
     D2: { name: 'D2, the rows as children of the part around the field', change: 1, main: 1 },
     Tab: { name: 'Tab, through twenty fields nested deep in a kept part', change: 0, main: 0 },
 };

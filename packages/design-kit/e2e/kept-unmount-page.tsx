@@ -1021,6 +1021,206 @@ const Scripted = () => {
     );
 };
 
+/** A hook part holding a closed root with a part `keepFocus` watches inside it. */
+const ClosedPart = () => {
+    const kept = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['after-heading'] });
+    return (
+        <div id="part" ref={kept}>
+            <div
+                id="closed-host"
+                ref={(element) => {
+                    if (!element || element.dataset['made']) return;
+                    element.dataset['made'] = 'yes';
+                    const root = element.attachShadow({ mode: 'closed' });
+                    root.innerHTML =
+                        '<div id="inner-part"><button type="button" id="inner">Inner</button></div>';
+                    keepFocus(root.querySelector('#inner-part') as Element, 'missing');
+                    page.act['focusInner'] = () => {
+                        root.querySelector<HTMLElement>('#inner')?.focus();
+                    };
+                }}
+            />
+        </div>
+    );
+};
+
+const ClosedPlain = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <h2 id="after-heading" tabIndex={-1}>
+                After
+            </h2>
+            {shown ? <ClosedPart /> : null}
+        </main>
+    );
+};
+
+/**
+ * A hook's part that unmounts with focus inside, starting its landing, and a plain part beside it
+ * whose control a script focuses, then leaves for a control outside every part in the task that
+ * hides the control.
+ */
+const PendingBeside = () => {
+    const [shown, setShown] = useState(true);
+    const kept = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['after-heading'] });
+    acts({
+        unmount: () => {
+            document.getElementById('inside')?.focus();
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <h2 id="after-heading" tabIndex={-1}>
+                After
+            </h2>
+            {shown ? (
+                <div id="part" ref={kept}>
+                    <button type="button" id="inside">
+                        Inside
+                    </button>
+                </div>
+            ) : null}
+            <div
+                id="plain"
+                ref={(element) => {
+                    if (element) keepFocus(element, 'plain-target');
+                }}
+            >
+                <h3 id="plain-target" tabIndex={-1}>
+                    Plain target
+                </h3>
+                <button type="button" id="kept">
+                    Kept
+                </button>
+            </div>
+            <button type="button" id="other">
+                Other
+            </button>
+        </main>
+    );
+};
+
+/** Watches the first part, whose target is the results heading outside every part. */
+const watchFirst = (element: HTMLDivElement | null) => {
+    if (element) keepFocus(element, 'results-heading');
+};
+
+/**
+ * A plain part whose loss lands on the results heading, and a hook's part React hides with
+ * `Activity`, so the hook's landing finds focus on the place the kit last landed.
+ */
+const HandedHidden = () => {
+    const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+    const [first, setFirst] = useState(true);
+    acts({
+        removeFirst: () => {
+            setFirst(false);
+        },
+        hide: () => {
+            setMode('hidden');
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <div id="first" ref={watchFirst}>
+                {first ? (
+                    <button type="button" id="first-control">
+                        First
+                    </button>
+                ) : null}
+            </div>
+            <Activity mode={mode}>
+                <section id="activity">
+                    <Part fallbacks={['other-heading']} />
+                </section>
+            </Activity>
+        </main>
+    );
+};
+
+const stoppedSignal = new AbortController();
+
+/** Watches the plain part around a hook's part, with a signal the scene stops. */
+const watchStopped = (element: HTMLDivElement | null) => {
+    if (element)
+        keepFocus(element, 'plain-target', {
+            fallbacks: ['results-heading'],
+            signal: stoppedSignal.signal,
+        });
+};
+
+/** A hook's part inside a plain part whose watch the page stops before the hook's landing. */
+const StoppedAround = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    page.act['stopAround'] = () => {
+        stoppedSignal.abort();
+    };
+    return (
+        <main>
+            <Headings />
+            <div id="plain" ref={watchStopped}>
+                <h2 id="plain-target" tabIndex={-1}>
+                    Plain
+                </h2>
+                {shown ? <Part fallbacks={['missing']} /> : null}
+            </div>
+        </main>
+    );
+};
+
+/** Watches the plain part inside a hook's, whose target names nothing on the page. */
+const watchPlainInside = (element: HTMLDivElement | null) => {
+    if (element) keepFocus(element, 'missing');
+};
+
+/**
+ * A hook's part around a plain part with a control, where the page takes the hook's ref off its
+ * element and leaves the element drawn, so the hook stops its watch with the part still there.
+ */
+const RefOff = () => {
+    const [held, setHeld] = useState(true);
+    const [control, setControl] = useState(true);
+    const part = useKeptFocus<HTMLDivElement>('hook-target');
+    acts({
+        remove: () => {
+            setControl(false);
+        },
+        refOff: () => {
+            setHeld(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <div id="hook-part" ref={held ? part : undefined}>
+                <h2 id="hook-target" tabIndex={-1}>
+                    Hook
+                </h2>
+                <div id="plain" ref={watchPlainInside}>
+                    {control ? (
+                        <button type="button" id="inside">
+                            Blue
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1043,6 +1243,11 @@ const SCENES: Record<string, () => ReactNode> = {
     ordered: Ordered,
     plainAround: PlainAround,
     scripted: Scripted,
+    closedPlain: ClosedPlain,
+    pendingBeside: PendingBeside,
+    handedHidden: HandedHidden,
+    stoppedAround: StoppedAround,
+    refOff: RefOff,
 };
 
 const Scene = SCENES[page.scene] ?? Single;
