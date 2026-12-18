@@ -245,14 +245,14 @@ test("draws a button's edge again from the components sheet in a layer after the
     page,
 }) => {
     const kit = "@import url('/tokens.css'); @import url('/base.css');";
-    // The reset's layer is named after the kit's, so it wins over every rule of the kit's.
+    // The reset's layer is named after `dk`, so it wins over every design-kit rule.
     expect(await edgeUnder(page, `${kit} @import url('/components.css'); ${RESET}`)).toBe('0px');
-    // The order the reference gives: the kit's layer, the reset's, then the components in a layer
-    // of their own after it, which keeps their rules in the kit's layer nested there.
+    // The order the reference gives: `dk`, the reset's layer, then the components in a layer of
+    // their own after it, which keeps their rules in the `dk` layer nested there.
     expect(
         await edgeUnder(
             page,
-            `@layer dk, reset, kit; ${kit} @import url('/components.css') layer(kit); ${RESET}`
+            `@layer dk, reset, design-kit; ${kit} @import url('/components.css') layer(design-kit); ${RESET}`
         )
     ).toBe('1px');
 });

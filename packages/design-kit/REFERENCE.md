@@ -472,10 +472,10 @@ button loses its edge. Such a page puts `dk` first in its own order, then its re
 the components, and imports the components sheet into that one:
 
 ```css
-@layer dk, reset, kit;
+@layer dk, reset, design-kit;
 @import '@jasonsdevspace/design-kit/tokens.css';
 @import '@jasonsdevspace/design-kit/base.css';
-@import '@jasonsdevspace/design-kit/components.css' layer(kit);
+@import '@jasonsdevspace/design-kit/components.css' layer(design-kit);
 ```
 
 The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the

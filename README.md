@@ -354,7 +354,7 @@ load design-kit.
 - [A control's state is an attribute, and its rules weigh nothing](docs/decisions/0006-a-control-state-is-an-attribute.md).
   What a visitor sees and what a screen reader hears come from one attribute, and an off button
   keeps its focus, at the cost of a click handler a page without React has to write itself.
-- [The kit's controls ship their behavior as a module a page attaches to their markup](docs/decisions/0013-controls-attach-to-markup.md).
+- [design-kit's controls ship their behavior as a module a page attaches to their markup](docs/decisions/0013-controls-attach-to-markup.md).
   The controls, from the theme switch to the table, and the behaviors added since, a refused form, a
   busy button, progress, moving focus and a group's keys, work the same on a page with React and one
   without, from one copy of their behavior, at the cost of a second script in the browser, held to a

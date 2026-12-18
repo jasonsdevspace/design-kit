@@ -1,4 +1,4 @@
-# 13. The kit's controls ship their behavior as a module a page attaches to their markup
+# 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
 **Status:** accepted, amended in 0.9.17
 

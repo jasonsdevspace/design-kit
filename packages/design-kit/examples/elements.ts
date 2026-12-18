@@ -18,7 +18,7 @@ interface Values {
  * page shows is held to draw what the state's own `draw` draws rather than trusted to. It reads
  * what the states write: string, number, boolean and element attributes, lists and objects of
  * those, text and elements as children, and fragments, and where the React is a module, the element
- * its exported component returns, a ref left out. The kit's tests build it with the sources'
+ * its exported component returns, a ref left out. The design-kit tests build it with the sources'
  * components, and the site's with the version it pins.
  */
 export const elementOf = (react: string, kit: object): React.ReactElement => {
@@ -85,7 +85,7 @@ export const elementOf = (react: string, kit: object): React.ReactElement => {
         const tag = opening.tagName.getText();
         const component = (kit as Record<string, unknown>)[tag];
         const type = /^[A-Z]/.test(tag) ? component : tag;
-        if (type === undefined) throw new Error(`the kit has no ${tag}`);
+        if (type === undefined) throw new Error(`design-kit has no ${tag}`);
         const props: Record<string, Value> = {};
         for (const attribute of opening.attributes.properties) {
             if (!ts.isJsxAttribute(attribute)) throw new Error('a spread cannot be read');
@@ -138,8 +138,8 @@ const returnedBy = (module: string): string => {
 };
 
 /**
- * The pieces the kit keeps hidden until they are attached, as the controls' own description names
- * them, with the toast, which draws nothing until it is, so a description reworded until the
+ * The pieces design-kit keeps hidden until they are attached, as the controls' own description
+ * names them, with the toast, which draws nothing until it is, so a description reworded until the
  * reading of the sources misses one fails rather than passes with fewer.
  */
 export const HIDDEN_UNTIL_ATTACHED: Readonly<Record<string, string>> = {
@@ -150,10 +150,10 @@ export const HIDDEN_UNTIL_ATTACHED: Readonly<Record<string, string>> = {
 };
 
 /**
- * Each component of the kit that draws its piece hidden until a function attaches it, by name, with
- * the name of that function, read from the kit's sources: a component whose markup writes `hidden`
- * and whose description says what is hidden, or that it draws nothing, until which attach function
- * shows it.
+ * Each design-kit component that draws its piece hidden until a function attaches it, by name, with
+ * the name of that function, read from design-kit's sources: a component whose markup writes
+ * `hidden` and whose description says what is hidden, or that it draws nothing, until which attach
+ * function shows it.
  */
 export const hiddenUntilAttached = (): ReadonlyMap<string, string> => {
     const described = (node: ts.Node) =>

@@ -38,7 +38,7 @@ costs, and the test behind it.
 12. [The site has a script of its own, from its own path, beside the kit's theme
     script](0012-the-site-has-a-script-of-its-own.md): a module of the site's own from its own path,
     over React in the browser, a second inline script named by its hash and no switch.
-13. [The kit's controls ship their behavior as a module a page attaches to their
+13. [design-kit's controls ship their behavior as a module a page attaches to their
     markup](0013-controls-attach-to-markup.md): markup from a component and a function a page
     attaches to it, over a React component with its own state and a script that builds each control
     with the DOM.
