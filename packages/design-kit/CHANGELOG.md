@@ -334,7 +334,7 @@ refusal as it hands a field focus, or a late `useFocusAfterDraw` request as it l
 
 ## 0.9.13-rc.0
 
-A page's unit tests under jsdom run the kit's focus code with no `checkVisibility` shim. A
+A page's unit tests under jsdom run design-kit's focus code with no `checkVisibility` shim. A
 breadcrumb or an eyebrow keeps its step above a title row that starts with the heading it names. A
 widget that writes the kit's tokens again in em keeps its buttons' padding and a small text
 button's least width whatever its host page's root size. A page's unit tests under jsdom attach
@@ -1257,12 +1257,12 @@ the budgets `0.9.10-rc.0` held, and every figure is the one it gives.
 ## 0.9.10-rc.0
 
 A dialog closed and opened again in one task moves into place again in every engine, and a page's
-unit test can press on a kit dialog whose element has no `getAnimations`, as in jsdom, without the
-dialog throwing. The reference says a table reads the way its frame does and where the frame of a
-table set the other way opens, that a table wider than the paper loses its last columns when
-printed, and names the step a page's own wrapper around a hidden-until-focus link keeps at the end
-of a section that starts a formatting context of its own. No public token is added or renamed. The
-theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.9
+unit test can press on a design-kit dialog whose element has no `getAnimations`, as in jsdom,
+without the dialog throwing. The reference says a table reads the way its frame does and where the
+frame of a table set the other way opens, that a table wider than the paper loses its last columns
+when printed, and names the step a page's own wrapper around a hidden-until-focus link keeps at the
+end of a section that starts a formatting context of its own. No public token is added or renamed.
+The theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.9
 held. Every function of the controls is within 18.25 KB, at 18,627 bytes, and `components.css`
 within 42.25 KB, at 42,850. Every other figure is the one 0.9.9 gives.
 
@@ -4468,7 +4468,7 @@ KB to 17.25 KB, set again by record 13's rule.
 
 ## 0.8.7
 
-The properties the kit works out for itself are named with `--_dk-`, so a page and the site's
+The properties design-kit works out for itself are named with `--_dk-`, so a page and the site's
 tokens page can tell them from tokens, and the site's tokens page reads the tokens as the root sets
 them, without the properties a page sets. No token is added or renamed and the theme script is
 unchanged, so `themeScriptHash` is the same, and nothing asks anything of a page.
@@ -4584,13 +4584,13 @@ unchanged, so `themeScriptHash` is the same.
 
 ## 0.8.4
 
-A landing page draws its bands, a column of pieces in a grid and a group of sections from the kit,
-a panel a button opens is attached by its button so its corner Close needs no script of the page's
-own, an icon-only button draws its icon large enough to read and a tab bar's icons are stroked no
-heavier than their labels, an app's frame keeps its sides at no more than 16px at any text size,
-and a row's detail wraps pretty. `--dk-app-side` and `--dk-icon-size` are added and no token is
-renamed, and the theme script is unchanged, so `themeScriptHash` is the same. The controls' budget
-rises from 6.25 KB to 7.5 KB, set again by the size audit's rule.
+A landing page draws its bands, a column of pieces in a grid and a group of sections from
+design-kit, a panel a button opens is attached by its button so its corner Close needs no script of
+the page's own, an icon-only button draws its icon large enough to read and a tab bar's icons are
+stroked no heavier than their labels, an app's frame keeps its sides at no more than 16px at any
+text size, and a row's detail wraps pretty. `--dk-app-side` and `--dk-icon-size` are added and no
+token is renamed, and the theme script is unchanged, so `themeScriptHash` is the same. The controls'
+budget rises from 6.25 KB to 7.5 KB, set again by the size audit's rule.
 
 - **Upgrading.** A page that lines its own content up with an app frame's sides, or with a toast's
   words, by `--dk-space-4` moves to `--dk-app-side`, which matches them at any text size. A page
@@ -4814,18 +4814,18 @@ and the class for a picture. No token is renamed and the theme script is unchang
 
 ## 0.8.0
 
-The kit's chrome keeps clear of a phone's edges on a page that reaches under them, a panel gains a
-raised form with a soft shadow for the one thing to pick up again above a list, a list of link rows
-gains a tile form that can flow into columns, a row can hold a picture at its start, an icon takes
-one class, a content page is spaced by one class, and a site draws its header with kit classes. A
-tab row can sit on its container's rule, a text button gains a quiet form for a Close, which draws
-the toast's close too, a React field can hold a button beside its control, and a page's own status
-line can speak. A panel and a tile share one inset, the paddings that stop growing at a size read
-one token each, and the tokens also ship in the Design Tokens Community Group's format, for a tool
-that reads it. In forced colors what is chosen shows its words again. The reference's examples run
-as written and ask a page for nothing a strict policy refuses. The theme script is unchanged, so
-`themeScriptHash` is the same. The sheets' budget rises from 9.25 KB to 10.25 KB, set again by the
-size audit's rule, and the controls' stays at 6.25 KB.
+design-kit's chrome keeps clear of a phone's edges on a page that reaches under them, a panel gains
+a raised form with a soft shadow for the one thing to pick up again above a list, a list of link
+rows gains a tile form that can flow into columns, a row can hold a picture at its start, an icon
+takes one class, a content page is spaced by one class, and a site draws its header with design-kit
+classes. A tab row can sit on its container's rule, a text button gains a quiet form for a Close,
+which draws the toast's close too, a React field can hold a button beside its control, and a page's
+own status line can speak. A panel and a tile share one inset, the paddings that stop growing at a
+size read one token each, and the tokens also ship in the Design Tokens Community Group's format,
+for a tool that reads it. In forced colors what is chosen shows its words again. The reference's
+examples run as written and ask a page for nothing a strict policy refuses. The theme script is
+unchanged, so `themeScriptHash` is the same. The sheets' budget rises from 9.25 KB to 10.25 KB, set
+again by the size audit's rule, and the controls' stays at 6.25 KB.
 
 - **Upgrading.** The strip, the footer, an explainer and its header, and the skip link start their
   content at `--dk-band-left` and `--dk-band-right`, worked out on the root from `--dk-column` and
@@ -4992,11 +4992,11 @@ audit's rule, and the controls' stays at 6.25 KB.
 
 ## 0.6.0
 
-Every piece the kit review found is fixed or finished as a drop-in, so a page places the kit's
-pieces and writes no CSS of its own to make them align, fit or work, at every width and text size
-and with a screen reader. The theme script is unchanged, so `themeScriptHash` is the same. The
-controls' budget rises from 5 KB to 6.25 KB, set from a size audit and measured as a bundler sends
-every function, with the theme script held to 1 KB of its own, and the sheets' stays at 9 KB.
+Every piece the design-kit review found is fixed or finished as a drop-in, so a page places
+design-kit's pieces and writes no CSS of its own to make them align, fit or work, at every width and
+text size and with a screen reader. The theme script is unchanged, so `themeScriptHash` is the same.
+The controls' budget rises from 5 KB to 6.25 KB, set from a size audit and measured as a bundler
+sends every function, with the theme script held to 1 KB of its own, and the sheets' stays at 9 KB.
 
 - **Upgrading.** A page can no longer show a kit piece it marks `hidden`, or anything marked hidden
   inside one, through CSS of its own, since one rule now hides it with `!important`, so a page that
@@ -5047,7 +5047,7 @@ every function, with the theme script held to 1 KB of its own, and the sheets' s
 
 ## 0.5.0
 
-The kit carries a phone app: a frame of a bar, a body that scrolls and a dock, clear of a phone's
+design-kit carries a phone app: a frame of a bar, a body that scrolls and a dock, clear of a phone's
 safe areas, with a tab bar, a toast that can carry Undo, a grid of buttons, a list of ruled rows, a
 table that pins its first column, a stepper for a small whole number, and a dialog with a sheet
 form. It adds a larger target, a numeral size, a medium duration, the safe areas and the order
@@ -5110,13 +5110,13 @@ sheets' budget rises to 9 KB and the controls' to 5 KB, to hold the app's pieces
 
 ## 0.4.0
 
-The kit adds tabs, a choice field, a textarea field, a large button and a text button, an eyebrow, a
-warning tone and two spacing steps, draws selected text on the accent, collapses the theme switch to
-one button in a demo's strip on a screen narrower than 20rem, and paints the browser's bar from the
-theme script. No token is renamed, though `--dk-field-inline` and `--dk-shadow-raised` changed their
-values. The theme script's text changed, so `themeScriptHash` changed too. This changelog no longer
-ships in the package: it lives on GitHub, linked from the package README, and each release carries
-its entry as the notes.
+design-kit adds tabs, a choice field, a textarea field, a large button and a text button, an
+eyebrow, a warning tone and two spacing steps, draws selected text on the accent, collapses the
+theme switch to one button in a demo's strip on a screen narrower than 20rem, and paints the
+browser's bar from the theme script. No token is renamed, though `--dk-field-inline` and
+`--dk-shadow-raised` changed their values. The theme script's text changed, so `themeScriptHash`
+changed too. This changelog no longer ships in the package: it lives on GitHub, linked from the
+package README, and each release carries its entry as the notes.
 
 - **Upgrading.** A page that copies `themeScriptHash` into its policy rather than reading it from
   the package takes the new hash. A page that wants the browser's bar to follow the theme names two
@@ -5202,7 +5202,7 @@ rather than scroll out of sight. No token is renamed and the theme script is unc
 
 ## 0.3.0
 
-The kit ships a theme switch, a copy button, a pill and a focus color of its own, and the theme
+design-kit ships a theme switch, a copy button, a pill and a focus color of its own, and the theme
 script draws the saved theme on a page restored by Back. No token is renamed. The theme script's
 text changed, so `themeScriptHash` changed too.
 
@@ -5286,8 +5286,8 @@ styles or the types changed.
 
 ## 0.1.0
 
-The kit's first stable version, with the code, styles and types of `0.1.0-next.6`, so a page on that
-prerelease changes nothing.
+design-kit's first stable version, with the code, styles and types of `0.1.0-next.6`, so a page on
+that prerelease changes nothing.
 
 - **Tokens.** The scale and the color roles, every name under the `--dk-` prefix, each color holding
   its light and its dark value in one `light-dark()`.
@@ -5304,7 +5304,7 @@ prerelease changes nothing.
 
 ## 0.1.0-next.6
 
-The kit's Vite entry hands its browser floor to a page's build.
+design-kit's Vite entry hands its browser floor to a page's build.
 
 - **Vite.** `@jasonsdevspace/design-kit/vite` exports `browserFloor()` for `build.target` and
   `lightningcssFloor()` for `css.lightningcss.targets`. Both give the kit's floor of Chrome and Edge
