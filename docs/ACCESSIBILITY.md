@@ -33,12 +33,12 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
   forced colors, since the accent stands too close to the text to mark a link by color alone. In the
   footer a link takes the footer's muted color, so there the underline is the only cue. A piece that
   is a link, such as a button, a pill, a tab, a row, a tab bar's link or a site's brand, draws none.
-- **Targets.** Buttons and fields are 36 pixels tall on a wide screen, and 44 on a phone and at
-  every width in an app, and tab bar links 56, as are an app's buttons, grid cells, rows and
-  steppers where a page asks for the tall size. A stepper's buttons are 44 wide whether it stands 36
-  tall or 44, and 56 wide where it is tall. A quiet Close is as wide as it is tall, 36 pixels on a
-  wide screen and 44 on a phone, and a site header's brand and each of its pages are 44 tall at
-  every width.
+- **Targets.** The buttons and fields in design-kit are 36 pixels tall on a wide screen, and 44 on a
+  phone and at every width in an app, and tab bar links 56, as are an app's buttons, grid cells,
+  rows and steppers where a page asks for the tall size. A stepper's buttons are 44 wide whether it
+  stands 36 tall or 44, and 56 wide where it is tall. A quiet Close is as wide as it is tall, 36
+  pixels on a wide screen and 44 on a phone, and a site header's brand and each of its pages are 44
+  tall at every width.
 - **Reflow and spacing.** No page of the site scrolls sideways at 320, 390, 768 or 1280 pixels wide,
   at the browser's text size or at twice it, and no text is cut off under the wider spacing WCAG
   asks a page to allow. A site header, a content page and its lead, rows with a picture and tiles in
@@ -108,10 +108,10 @@ README shows.
 - In Firefox before 139 and Safari before 26.2, every browser on iOS and iPadOS before 26.2 among
   them, `hidden="until-found"` is read as `hidden`, so finding in the page cannot open what it
   hides. A design-kit piece that sets its own display, such as a panel, a callout, a list of rows or
-  a button, is drawn there in full, as if the attribute were absent. An element design-kit gives no
-  display, such as a paragraph, is hidden, and design-kit still counts it in sight, so the piece
-  after it takes the step it would take after a drawn piece. A page that hides words this way also
-  gives a control that shows them.
+  a button, is drawn there in full, as if the attribute were absent. An element that design-kit
+  gives no display, such as a paragraph, is hidden, and design-kit still counts it in sight, so the
+  piece after it takes the step it would take after a drawn piece. A page that hides words this way
+  also gives a control that shows them.
 - Before Firefox 128, which reads no empty alternative for generated content, the name of a radio
   or a checkbox in a choice that marks its words, as design-kit's components do, starts with the
   space of no width the choice draws to hold its box beside the words' first line.
@@ -126,9 +126,9 @@ README shows.
   it with a select or a text field.
 - A read-only text field is one line, which cannot wrap, so at 320 pixels wide with twice the text
   size and the wider spacing even a short phrase can run past its edge and be cut off, by an amount
-  that depends on the typeface. A value of words is a `ValueField`, a read-only textarea design-kit
-  sizes to its value, so it wraps and shows whole. A screen reader may call it a text area or a
-  field of many lines where it calls a read-only text field a text field.
+  that depends on the typeface. A value of words is a `ValueField`, a read-only textarea that
+  design-kit sizes to its value, so it wraps and shows whole. A screen reader may call it a text
+  area or a field of many lines where it calls a read-only text field a text field.
 - In Firefox before 152 and Safari before 26.2, which cannot size a field to its content, a
   `ValueField` and a read-only select are one field tall, and a long value scrolls inside it, and
   on a desktop browser it can be dragged taller by its handle.
@@ -162,9 +162,9 @@ README shows.
 - design-kit hears the presses inside a closed shadow root only once it has read focus there, so the
   first press in a widget whose closed root it has not read brings no focus to the view it opens,
   and the next press does. A form a script submits inside an open shadow root that focus has not
-  entered, that no key or click has passed through and that holds no node design-kit reads focus
-  through counts as no press either, and so does one inside an open shadow root within a closed root
-  that design-kit has not read focus in, so the view it brings takes no focus.
+  entered, that no key or click has passed through and that holds no node that design-kit reads
+  focus through counts as no press either, and so does one inside an open shadow root within a
+  closed root that design-kit has not read focus in, so the view it brings takes no focus.
 - Back and Forward bring focus to a view only in browsers with the Navigation API, which are Chrome
   and Edge 102 and later, Firefox 147 and later, and Safari 26.2 and later on macOS, iOS and iPadOS.
   Every browser on iOS and iPadOS uses the system's Safari engine, so on a phone kept on iOS 18 none
