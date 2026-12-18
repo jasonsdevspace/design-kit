@@ -108,9 +108,9 @@ const groupOf = (name: string): Group => {
 };
 
 /**
- * A closed panel that names the files of the kit's tests for a group, each linked to its source at
- * the commit the page was built at. A screen reader hears the group's name with the summary, as
- * with a state's code.
+ * A closed panel that names the files of the design-kit tests for a group, each linked to its
+ * source at the commit the page was built at. A screen reader hears the group's name with the
+ * summary, as with a state's code.
  */
 const Tests = ({ group, commit }: { readonly group: Group; readonly commit: string }) => (
     <details className="site-held">
@@ -119,8 +119,8 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
             <span className="dk-visually-hidden">{`What the tests check for ${group}`}</span>
         </summary>
         <p>
-            The kit&rsquo;s own tests for this part, by file. Each file opens on GitHub as it was
-            when this page was built, which can be newer than the version in the footer.
+            The design-kit tests for this part, by file. Each file opens on GitHub as it was when
+            this page was built, which can be newer than the version in the footer.
         </p>
         <ul className="site-held-files">
             {HELD[group].map((file) => (
@@ -155,12 +155,13 @@ const BackToContents = () => (
 const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
 
 /**
- * The site's own footer, the kit's footer as a site of its own draws one rather than a demo's: a
- * line of links to how it works, its source, its license, its package on npm and its releases,
- * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
+ * The site's own footer, the footer piece as a site of its own draws one rather than a demo's: a
+ * line of links to how it works, its source, its license, its package on npm and its releases, with
+ * no portfolio, so the site reads as design-kit's own, then one line on what the site counts of a
  * visit, which leads to the privacy page that says it in full. The build line under them names the
- * version of the kit the page is drawn from, linked to its release on GitHub, which says what that
- * version changed. Releases is marked as the page on its first page alone, the page it leads to.
+ * version of design-kit the page is drawn from, linked to its release on GitHub, which says what
+ * that version changed. Releases is marked as the page on its first page alone, the page it leads
+ * to.
  */
 const SiteFooter = ({
     build,
@@ -192,7 +193,7 @@ const SiteFooter = ({
         }
         aside={
             <>
-                This site uses design kit{' '}
+                This site uses design-kit{' '}
                 <a href={`${SOURCE}/releases/tag/design-kit-v${build.version}`}>{build.version}</a>.
             </>
         }
@@ -200,20 +201,20 @@ const SiteFooter = ({
 );
 
 /**
- * The site's header at the top of each page, the kit's site header: its mark and name, leading to
- * the landing page, the kit's theme switch in its tools section, and its own pages as the kit's
- * link pills in the site's navigation, the current one marked as the page. It is the page's banner,
- * so a screen reader that moves to the banner finds the way around the site on every page, the
- * explainer included. The mark is the site's icon in the kit's slot, its tiles drawn in the text on
- * the accent and in the page's own theme, in the site's own markup, so the policy that refuses
- * outside styles holds. It is hidden from a screen reader, which hears the name. The tools section,
- * named Settings, is written before the nav, so it shares the brand's row where the two fit and a
+ * The site's header at the top of each page, the site header piece: its mark and name, leading to
+ * the landing page, the theme switch in its tools section, and its own pages as link pills in the
+ * site's navigation, the current one marked as the page. It is the page's banner, so a screen
+ * reader that moves to the banner finds the way around the site on every page, the explainer
+ * included. The mark is the site's icon in the header's slot, its tiles drawn in the text on the
+ * accent and in the page's own theme, in the site's own markup, so the policy that refuses outside
+ * styles holds. It is hidden from a screen reader, which hears the name. The tools section, named
+ * Settings, is written before the nav, so it shares the brand's row where the two fit and a
  * keyboard reaches the switch in the order it is drawn, near the top of a long page. The switch is
  * hidden until the site's script attaches it, and a room copy beside it, holding the choice word
  * that draws widest, keeps the section one width before the script and after it, so nothing in the
- * header moves as the switch comes. A visitor without script reads the kit's line in its place.
- * The nav starts with the kit's Pages button, which shows the pills as its popover in their place
- * on a phone with the text set larger, and the site's script closes them as focus leaves them.
+ * header moves as the switch comes. A visitor without script reads a line in its place. The nav
+ * starts with the Pages button, which shows the pills as its popover in their place on a phone with
+ * the text set larger, and the site's script closes them as focus leaves them.
  */
 const SiteNav = ({ current }: { readonly current: Route['file'] | undefined }) => (
     <header className="dk-site-header">
@@ -246,7 +247,7 @@ const SiteNav = ({ current }: { readonly current: Route['file'] | undefined }) =
                     )}
                 </svg>
             </span>
-            The design kit
+            design-kit
         </a>
         <section className="dk-site-header-tools" aria-label="Settings">
             <kit.ThemeSwitch id="site-theme" name="site-theme" note={THEME_NOTE} noscript="" />
@@ -612,7 +613,7 @@ const Install = ({ version }: { readonly version: string }) => (
 );
 
 /**
- * The landing page: what the kit is, how to install it, its controls working in both themes, a
+ * The landing page: what design-kit is, how to install it, its controls working in both themes, a
  * tile for each page, and what it is built to.
  */
 export const Landing = ({ build }: { readonly build: Build }) => (
@@ -624,8 +625,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 </p>
                 <h1>Colors, type and controls for a web page or a small app</h1>
                 <p className="dk-lead">
-                    The design kit is one package, for pages with React or without it. You keep your
-                    own pages and styles, and a fix to a button is made once for every site that
+                    design-kit is one package, for pages with React or without it. You keep your own
+                    pages and styles, and a fix to a button is made once for every site that
                     installs it. ShelfLens and Game Table Tally are built on it.
                 </p>
                 <p className="dk-actions">
@@ -633,7 +634,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                         See every control
                     </a>
                     <a className="dk-button" href={ABOUT}>
-                        How the design kit works
+                        How design-kit works
                     </a>
                 </p>
             </div>
@@ -643,8 +644,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                     <HeroPanel theme="dark" />
                 </div>
                 <figcaption>
-                    A picture of the design kit&rsquo;s buttons, a field and a callout, in the light
-                    and dark themes. Try them live under{' '}
+                    A picture of buttons, a field and a callout from design-kit, in the light and
+                    dark themes. Try them live under{' '}
                     <a className="dk-cover" href={CONTROLS_PAGE}>
                         Controls
                     </a>
@@ -654,7 +655,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
             <Install version={build.version} />
         </div>
         <section>
-            <h2 id="in-the-kit">What is in the design kit</h2>
+            <h2 id="in-the-kit">What is in design-kit</h2>
             <p>
                 The tiles lead to the tokens and the pieces in the light and dark themes, and the
                 rows under them to the pieces at work.
@@ -669,8 +670,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                     <RuleMark d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Zm-1.2 12.2-3-3 1.4-1.4 1.6 1.6 4-4 1.4 1.4-5.4 5.4Z" />
                     <h3>Works under a strict security policy</h3>
                     <p>
-                        The kit&rsquo;s styles are plain files, and its components write no styles
-                        into the page. So it works where a page refuses any style it did not serve
+                        The styles are plain files, and the components write no styles into the
+                        page. So design-kit works where a page refuses any style it did not serve
                         itself, as this site does. Its one inline script, the one that sets the
                         theme, comes with the fingerprint a strict page lists to allow it.
                     </p>
@@ -681,8 +682,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                     <p>
                         Text stands out from its background by at least the 4.5 to 1 contrast the
                         web&rsquo;s accessibility guidelines ask for, and the edge of a control by 3
-                        to 1, in the light and dark themes. The kit&rsquo;s own test checks each
-                        pairing before a version is released.
+                        to 1, in the light and dark themes. A test checks each pairing before a
+                        version is released.
                     </p>
                 </li>
                 <li>
@@ -1125,7 +1126,7 @@ const pictureNoteWords = (version: string): Readonly<Record<string, ReactNode>> 
                 A drop zone
             </a>
             . The errors here are written into this page, so they stay while you fix them. To see
-            the kit clear one, try{' '}
+            design-kit clear one, try{' '}
             <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
         </>
     ),
@@ -1154,13 +1155,13 @@ const TOAST = 'Toast';
 
 /**
  * A note after the lead of each control on the controls page whose errors are written into this
- * page, saying so and leading to the form the kit clears one in.
+ * page, saying so and leading to the form design-kit clears one in.
  */
 const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     'Checkbox field': (
         <>
             The error here is written into this page, so it stays while you check the box. To see
-            the kit clear one, try{' '}
+            design-kit clear one, try{' '}
             <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
         </>
     ),
@@ -1398,7 +1399,7 @@ export const Together = ({ build }: { readonly build: Build }) => (
         title="The pieces together"
         lead={
             <>
-                This page puts the kit&rsquo;s pieces together the way an app&rsquo;s home page
+                This page puts the design-kit pieces together the way an app&rsquo;s home page
                 would. Each piece stands apart from what it sits on by its edge or by its ground,
                 the background color it is drawn on.
             </>
@@ -1572,8 +1573,8 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
             <>
                 Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
                 the top that says whose demo it is, a header for a site&rsquo;s own pages and a
-                footer. Every demo built with the design kit puts the same links in the same places.
-                The strip links to Jason Poteet&rsquo;s portfolio, so it is meant for his demos. The
+                footer. Every demo built with design-kit puts the same links in the same places. The
+                strip links to Jason Poteet&rsquo;s portfolio, so it is meant for his demos. The
                 footer links a demo&rsquo;s own source and license, and the skip link and the site
                 header work on any site.
             </>
@@ -1582,11 +1583,11 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
             <StatesIntro
                 opening={
                     <>
-                        The skip link and site header around this page are the kit&rsquo;s own, live
-                        in your theme, and its footer is this site&rsquo;s own, drawn in the
-                        kit&rsquo;s footer style. Each state of the kit&rsquo;s strip, site header
-                        and footer is a picture in both themes, since a live copy would add a second
-                        set of the page&rsquo;s links.
+                        The skip link and site header around this page come from design-kit, live in
+                        your theme, and its footer is this site&rsquo;s own, drawn in the footer
+                        style shown below. Each state of the strip, site header and footer is a
+                        picture in both themes, since a live copy would add a second set of the
+                        page&rsquo;s links.
                     </>
                 }
             />
@@ -1662,7 +1663,7 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                               [control.name]: (
                                   <>
                                       This site&rsquo;s own How it works page,{' '}
-                                      <a href={ABOUT}>How the design kit works</a>, is a live one.
+                                      <a href={ABOUT}>How design-kit works</a>, is a live one.
                                   </>
                               ),
                           }
@@ -1718,15 +1719,15 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             title="Tokens and theme"
             lead={
                 <>
-                    Tokens are the named colors, sizes and waits that every piece of the design kit
-                    is drawn from. Your own styles can use them too and match the kit.
+                    Tokens are the named colors, sizes and waits that every design-kit piece is
+                    drawn from. Your own styles can use them too and match the pieces.
                 </>
             }
             intro={
                 <p>
                     Every name starts with <code>--dk-</code>, so it never clashes with your
                     page&rsquo;s own names. Use one as you would any custom property, such as{' '}
-                    <code>padding: var(--dk-space-4)</code>. The properties the kit leaves for a
+                    <code>padding: var(--dk-space-4)</code>. The properties design-kit leaves for a
                     page to set, such as <code>--dk-focus</code>, and the layer a page puts its own
                     rules in are on A page&rsquo;s own palette.
                 </p>
@@ -1756,10 +1757,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     meets that in both themes, so pair colors as they are paired here. In each
                     theme&rsquo;s grid the drawn color runs across the top and the ground it sits on
                     down the side, in one order for both themes with the least to spare first, and a
-                    dash marks a pairing the kit never makes. The page shows both themes&rsquo;
+                    dash marks a pairing design-kit never makes. The page shows both themes&rsquo;
                     grids whatever theme you are in. The figures come from this version&rsquo;s
-                    tokens and are rounded down, and the kit&rsquo;s tests check each one before a
-                    release.
+                    tokens and are rounded down, and tests check each one before a release.
                 </p>
                 <Contrast declared={declared} />
                 <Tests group="Contrast" commit={build.commit} />
@@ -1797,12 +1797,11 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <Scale declared={declared} group="radius" />
                 <ScaleHeading id="motion" />
                 <p>
-                    The durations set how long the kit&rsquo;s motion takes, such as a hover or a
-                    sheet arriving, and a reader who turns on reduced motion gets none.{' '}
-                    <code>--dk-wait</code> is a delay, not a motion. The kit waits that long before
-                    it shows something is busy, such as a busy button turning gray or a loading line
-                    appearing, so a fast answer shows nothing. Reduced motion and forced colors both
-                    keep it.
+                    The durations set how long motion takes, such as a hover or a sheet arriving,
+                    and a reader who turns on reduced motion gets none. <code>--dk-wait</code> is a
+                    delay, not a motion. A piece waits that long before it shows something is busy,
+                    such as a busy button turning gray or a loading line appearing, so a fast answer
+                    shows nothing. Reduced motion and forced colors both keep it.
                 </p>
                 <Scale declared={declared} group="motion" />
                 <ScaleHeading id="sizes" />
@@ -1832,12 +1831,12 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="theme" />
                 <p>
-                    The kit&rsquo;s theme script runs before anything is drawn, so a page never
-                    flashes the wrong theme. With scripts on, you choose Light, Dark or System from
-                    Theme at the top of the page. Your choice is saved for every page on
-                    design-kit.dev and reaches your other tabs. System, or no saved choice, follows
-                    your system&rsquo;s setting. With scripts off, the page follows your
-                    system&rsquo;s setting and does not use a saved choice.
+                    The theme script runs before anything is drawn, so a page never flashes the
+                    wrong theme. With scripts on, you choose Light, Dark or System from Theme at the
+                    top of the page. Your choice is saved for every page on design-kit.dev and
+                    reaches your other tabs. System, or no saved choice, follows your system&rsquo;s
+                    setting. With scripts off, the page follows your system&rsquo;s setting and does
+                    not use a saved choice.
                 </p>
                 <Tests group="How the theme is chosen" commit={build.commit} />
                 <BackToContents />
@@ -1865,11 +1864,11 @@ const BEHAVIOR_WORDS: Readonly<
     'A refused form': {
         about: (
             <p>
-                Press Save rule with the fields empty, or with an address that is not one. The kit
-                stops the submit, draws what is wrong in each field and moves focus to the first
-                field in error. It says that field&rsquo;s name and error on the status line, and
-                how many fields need attention where more are wrong. With both fields right, the
-                page saves and says so.
+                Press Save rule with the fields empty, or with an address that is not one, and
+                design-kit stops the submit, draws what is wrong in each field and moves focus to
+                the first field in error. It says that field&rsquo;s name and error on the status
+                line, and how many fields need attention where more are wrong. With both fields
+                right, the page saves and says so.
             </p>
         ),
     },
@@ -2023,7 +2022,7 @@ const BehaviorShown = ({
     );
 };
 
-/** The kit's behavior, each example working, with what it says and the code behind it. */
+/** What design-kit does as a visitor uses a page, each example with what it says and its code. */
 export const BehaviorPage = ({ build }: { readonly build: Build }) => (
     <Page
         build={build}
@@ -2031,9 +2030,9 @@ export const BehaviorPage = ({ build }: { readonly build: Build }) => (
         title="Behavior"
         lead={
             <>
-                What the design kit does as a visitor uses a page: a refused form, a busy button,
-                the arrow keys through a grid, focus moved after a change and a part of the page
-                that loads, each working.
+                What design-kit does as a visitor uses a page: a refused form, a busy button, the
+                arrow keys through a grid, focus moved after a change and a part of the page that
+                loads, each working.
             </>
         }
         intro={
@@ -2105,7 +2104,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-eyebrow-font':
         'The face of an eyebrow, a list that ends in a generic family, the face around it unless set',
     '--dk-eyebrow-color':
-        'The color of an eyebrow, a kit text role that holds 4.5 to 1 on the kit’s own grounds, the muted text unless set',
+        'The color of an eyebrow, a text role that holds 4.5 to 1 on the design-kit grounds, the muted text unless set',
     '--dk-breadcrumb-font':
         'The face of a breadcrumb, a list that ends in a generic family, the face around it unless set',
 };
@@ -2132,9 +2131,9 @@ const OwnHeading = ({ id }: { readonly id: (typeof OWN_SECTIONS)[number]['id'] }
 );
 
 /**
- * A page drawn in its own palette and column, with its rules in a layer after the kit's: the sheet
- * it sets them in, the kit's pieces in that palette with the contrast of each pairing in it, and
- * every property a page sets.
+ * A page drawn in its own palette and column, with its rules in a layer after the dk layer: the
+ * sheet it sets them in, the design-kit pieces in that palette with the contrast of each pairing in
+ * it, and every property a page sets.
  */
 export const OwnPalette = ({ build }: { readonly build: Build }) => {
     const own = declaredIn(build.ownPalette);
@@ -2147,17 +2146,17 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             lead={
                 <>
                     This page brings its own colors and a narrower column, and puts its rules in a
-                    layer after the design kit&rsquo;s, as a demo with a look of its own does. The
+                    layer after the design-kit one, as a demo with a look of its own does. The
                     colors and sizes it starts from are on{' '}
                     <a href={TOKENS_PAGE}>Tokens and theme</a>.
                 </>
             }
             intro={
                 <p>
-                    The sheet this page adds, under What this page sets, writes no rule over a kit
-                    class. Everything it changes, the header and the footer too, it changes through
-                    the properties the kit reads. The colors and the column of this site&rsquo;s
-                    other pages are the kit&rsquo;s own. {THEME_CHOICE}
+                    The sheet this page adds, under What this page sets, writes no rule over a{' '}
+                    <code>dk-</code> class. Everything it changes, the header and the footer too, it
+                    changes through the properties design-kit reads. The colors and the column of
+                    this site&rsquo;s other pages are the defaults. {THEME_CHOICE}
                 </p>
             }
             sections={OWN_SECTIONS}
@@ -2165,8 +2164,8 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="what-this-page-sets" />
                 <p>
-                    This sheet is everything the page adds. It loads after the kit and after the
-                    site&rsquo;s own sheet, which every page of this site loads.
+                    This sheet is everything the page adds. It loads after the design-kit sheets and
+                    after the site&rsquo;s own sheet, which every page of this site loads.
                 </p>
                 <div className="site-code site-sheet">
                     <CodeBlock id="own-palette-sheet" title="CSS" code={build.ownPalette.trim()} />
@@ -2196,9 +2195,9 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                 </ul>
                 <p>
                     A page that sets its own palette answers for its own contrast. These are the
-                    pairings the kit is meant for, measured in this page&rsquo;s palette. In each
-                    theme&rsquo;s grid the drawn color runs across the top and the ground it sits on
-                    down the side, and a dash marks a pairing the kit never makes.
+                    pairings the color roles are meant for, measured in this page&rsquo;s palette.
+                    In each theme&rsquo;s grid the drawn color runs across the top and the ground it
+                    sits on down the side, and a dash marks a pairing design-kit never makes.
                 </p>
                 <Contrast
                     declared={declared}
@@ -2211,9 +2210,9 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="its-column" />
                 <p>
-                    The kit lines the header, the page and the footer up on one column,{' '}
+                    The header, the page and the footer line up on one column,{' '}
                     <code>--dk-column</code>, 72rem wide unless a page sets it. This page sets it to{' '}
-                    {own.get('--dk-column')} on its root, where the kit reads it, so on a wide
+                    {own.get('--dk-column')} on its root, where design-kit reads it, so on a wide
                     screen everything here stands in further from the sides than on the other pages.
                     A phone is narrower than either column, so it shows no change.
                 </p>
@@ -2222,10 +2221,10 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="its-layers" />
                 <p>
-                    The kit&rsquo;s rules sit in a layer named <code>dk</code>. The page names its
+                    The design-kit rules sit in a layer named <code>dk</code>. The page names its
                     own layer after it, with <code>@layer dk, page;</code> before any rule of its
-                    own, so whatever it sets in <code>page</code> wins over the kit, however little
-                    its selector weighs. A rule outside any layer wins over both, as the
+                    own, so whatever it sets in <code>page</code> wins over <code>dk</code>, however
+                    little its selector weighs. A rule outside any layer wins over both, as the
                     site&rsquo;s own sheet does.
                 </p>
                 <BackToContents />
@@ -2233,8 +2232,8 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="properties" />
                 <p>
-                    Beyond the color roles, these are the properties the kit reads and leaves to a
-                    page, each unset until a page sets it, on its root or on a piece by a class of
+                    Beyond the color roles, these are the properties design-kit reads and leaves to
+                    a page, each unset until a page sets it, on its root or on a piece by a class of
                     its own. This page sets <code>--dk-focus</code>, <code>--dk-button-shadow</code>{' '}
                     and <code>--dk-button-press</code>, so its buttons sit on a shadow and move as
                     they are pressed.

@@ -406,7 +406,7 @@ for (const path of PAGES) {
         );
         // The build line names the version alone, linked to its release, and no commit.
         const build = footer.locator('> p.dk-footer-aside');
-        await expect(build).toHaveText(`This site uses design kit ${PINNED}.`);
+        await expect(build).toHaveText(`This site uses design-kit ${PINNED}.`);
         await expect(build.getByRole('link')).toHaveCount(1);
         await expect(build.getByRole('link', { name: PINNED, exact: true })).toHaveAttribute(
             'href',
@@ -581,7 +581,7 @@ test.describe('the landing page', () => {
         expect(fills).toEqual(fills.map(() => canvasText));
     });
 
-    test('opens with a heading, a lead, and links to the controls and to how the kit works', async ({
+    test('opens with a heading, a lead, and links to the controls and to how design-kit works', async ({
         page,
     }) => {
         await page.goto(BASE);
@@ -592,7 +592,7 @@ test.describe('the landing page', () => {
             'href',
             `${BASE}controls/`
         );
-        await expect(main.getByRole('link', { name: 'How the design kit works' })).toHaveAttribute(
+        await expect(main.getByRole('link', { name: 'How design-kit works' })).toHaveAttribute(
             'href',
             ABOUT
         );
@@ -935,10 +935,7 @@ test.describe('the landing page', () => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto(BASE);
         const demo = page.getByRole('figure', { name: /in the light and dark themes/ });
-        await page
-            .getByRole('main')
-            .getByRole('link', { name: 'How the design kit works' })
-            .focus();
+        await page.getByRole('main').getByRole('link', { name: 'How design-kit works' }).focus();
         await page.keyboard.press('Tab');
         await expect(demo.getByRole('link')).toBeFocused();
         const ring = await demo.getByRole('link').evaluate((link) => {
@@ -4230,7 +4227,7 @@ test.describe('the explainer pieces page', () => {
     test('links to How it works, which names it and links back', async ({ page }) => {
         await page.goto('/explainer-pieces/');
         await expect(
-            page.getByRole('main').getByRole('link', { name: 'How the design kit works' })
+            page.getByRole('main').getByRole('link', { name: 'How design-kit works' })
         ).toHaveAttribute('href', ABOUT);
         await page.goto(ABOUT);
         await expect(
@@ -4446,7 +4443,7 @@ test.describe('the pages of releases', () => {
             const first = release.releases[0]?.version ?? '';
             const last = release.releases.at(-1)?.version ?? '';
             await expect(page.locator('main > .dk-lead')).toHaveText(
-                `The first sentence of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
+                `The first sentence of what changed in each version of design-kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
             );
             const sections = page.locator('main > section');
             await expect(sections).toHaveCount(release.releases.length);
@@ -4684,7 +4681,7 @@ test.describe('the explainer', () => {
         );
     });
 
-    test("says who made the kit, with links to the maker's GitHub profile and the portfolio's page on the kit", async ({
+    test("says who made design-kit, with links to the maker's GitHub profile and the portfolio's page on it", async ({
         page,
     }) => {
         await page.goto(ABOUT);
@@ -4695,7 +4692,7 @@ test.describe('the explainer', () => {
             'https://github.com/jasonsdevspace'
         );
         await expect(
-            section.getByRole('link', { name: 'his portfolio’s page on the kit' })
+            section.getByRole('link', { name: 'his portfolio’s page on design-kit' })
         ).toHaveAttribute('href', 'https://jasonsdevspace.com/projects/design-kit/');
     });
 });
@@ -4706,7 +4703,7 @@ test.describe("the site's header", () => {
     }) => {
         for (const { path } of ROUTES) {
             await page.goto(path);
-            const brand = page.getByRole('link', { name: 'The design kit', exact: true });
+            const brand = page.getByRole('link', { name: 'design-kit', exact: true });
             await expect(brand, path).toHaveAttribute('href', BASE);
             await expect(brand.locator('.site-mark'), path).toHaveAttribute('aria-hidden', 'true');
             await expect(brand.locator('.site-mark'), path).toBeVisible();
@@ -4732,7 +4729,7 @@ test.describe("the site's header", () => {
         expect(name).not.toBe('');
         expect(brand).not.toContain(name);
         expect(name).not.toContain(brand);
-        expect(name).not.toContain('design kit');
+        expect(name).not.toMatch(/design[- ]kit/);
     });
 
     test('draws the pages as tabs, the current one filled and marked as the page, and none on a page the menu leaves out', async ({
@@ -8282,7 +8279,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // all pictures.
             expect(words, path).toContain(
                 path === '/page-chrome/'
-                    ? 'are the kit\u2019s own, live in your theme, and its footer'
+                    ? 'come from design-kit, live in your theme, and its footer'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(

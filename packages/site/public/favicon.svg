@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <title>The design kit</title>
+    <title>design-kit</title>
     <!--
-        The kit's mark: three square tiles and a round one, the parts a page is built from, on the
-        accent. It follows the system's scheme, as a browser draws a tab's icon whatever the page's
-        own theme, in the accent and the text on it of each theme.
+        The design-kit mark: three square tiles and a round one, the parts a page is built from, on
+        the accent. It follows the system's scheme, as a browser draws a tab's icon whatever the
+        page's own theme, in the accent and the text on it of each theme.
     -->
     <style>
         .ground { fill: #1f4fd8; }

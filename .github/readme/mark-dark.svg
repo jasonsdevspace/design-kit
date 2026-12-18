@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <title>The design kit</title>
+    <title>design-kit</title>
     <!--
-        The kit's mark in the dark theme, for the README, which shows it by the viewer's GitHub theme
-        rather than the system's, so each theme has a file of its own.
+        The design-kit mark in the dark theme, for the README, which shows it by the viewer's GitHub
+        theme rather than the system's, so each theme has a file of its own.
     -->
     <style>
         .ground { fill: #8fb0ff; }

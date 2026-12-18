@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <title>The design kit</title>
+    <title>design-kit</title>
     <!--
-        The kit's mark in the light theme's colors, for the package README on npm, which shows only
-        light. Every published README links this address and npm freezes each one at its release,
-        so the file keeps this name and place.
+        The design-kit mark in the light theme's colors, for the package README on npm, which shows
+        only light. Every published README links this address and npm freezes each one at its
+        release, so the file keeps this name and place.
     -->
     <style>
         .ground { fill: #1f4fd8; }
