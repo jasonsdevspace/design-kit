@@ -612,13 +612,13 @@ export const bands: ReactElement = (
 );
 
 /**
- * A hero with a third part after its picture, the command that installs the kit with its copy
+ * A hero with a third part after its picture, the command that installs design-kit with its copy
  * button, which stands after the picture on a phone and under the words beside it from 48rem.
  */
 export const heroThird: ReactElement = (
     <div className="dk-band-hero">
         <div className="dk-stack">
-            <h1>Design kit</h1>
+            <h1>design-kit</h1>
             <p className="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
             <p>
                 <a className="dk-button dk-button-accent" href="/start/">
@@ -630,7 +630,7 @@ export const heroThird: ReactElement = (
             src="controls.png"
             width="880"
             height="660"
-            alt="Buttons, fields and switches of the kit in the light theme"
+            alt="Buttons, fields and switches from design-kit in the light theme"
         />
         <div className="dk-command">
             <span id="hero-install-name" hidden>
@@ -1684,7 +1684,7 @@ export const codeHead: ReactElement = (
     <>
         <div className="dk-code-head">
             <p className="dk-code-title" id="install-title">
-                Install the kit
+                Install design-kit
             </p>
             <CopyButton name="install command" waits />
         </div>

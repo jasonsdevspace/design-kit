@@ -14,12 +14,12 @@ export type Held = { readonly signal: AbortSignal; readonly down: () => void };
  * The ref of a hook that attaches to each element it lands on, and the elements attached now, the
  * oldest first, each with the signal its attach was given. `attach` attaches one element with the
  * signal of a controller the ref makes for it, and may return more to undo. The cleanup the ref
- * returns aborts that controller, drops the element and runs that undo at once, and the kit keeps
- * the control a microtask after the last signal holding it aborts, as record 23 has it, so a ref
- * made afresh on every render, which React calls with the same element right after the old ref's
- * cleanup, keeps the control. React 19 never calls with null where the ref returned a cleanup, but
- * a helper written to merge refs before it does calls with null, dropping the cleanup, so a null
- * call lets every element go, since it does not say which left.
+ * returns aborts that controller, drops the element and runs that undo at once, and design-kit
+ * keeps the control a microtask after the last signal holding it aborts, as record 23 has it, so a
+ * ref made afresh on every render, which React calls with the same element right after the old
+ * ref's cleanup, keeps the control. React 19 never calls with null where the ref returned a
+ * cleanup, but a helper written to merge refs before it does calls with null, dropping the cleanup,
+ * so a null call lets every element go, since it does not say which left.
  */
 export const useLiveRef = <Attached extends Element>(
     attach: (element: Attached, signal: AbortSignal) => (() => void) | undefined

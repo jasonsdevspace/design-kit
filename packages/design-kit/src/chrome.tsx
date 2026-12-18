@@ -63,9 +63,9 @@ export type PortfolioStripProps = {
     /** The link that is the page the strip sits on, marked as the current page. */
     readonly current?: ChromePage | undefined;
     /**
-     * The switches are on their way, so the strip keeps the room of one row of the kit's controls,
-     * or of `toolsRoom`, in their section, unnamed, so no landmark, until `tools` holds them and the
-     * section takes its name.
+     * The switches are on their way, so the strip keeps the room of one row of design-kit's
+     * controls, or of `toolsRoom`, in their section, unnamed, so no landmark, until `tools` holds
+     * them and the section takes its name.
      */
     readonly toolsWaiting?: boolean | undefined;
     /**
@@ -182,7 +182,7 @@ export type DemoFooterProps = {
           readonly privacy: string;
           /** What the demo counts of a visit, before the link to its notice. */
           readonly notice?: ReactNode;
-          /** The kit's link that is the page the footer sits on, marked as the current page. */
+          /** The page the footer sits on, How it works or Privacy, its link marked as current. */
           readonly current?: FooterPage | undefined;
       }
     | {

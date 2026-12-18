@@ -37,7 +37,7 @@ export type FormOptions = AttachOptions & {
      */
     readonly summary?: (() => Element | null) | undefined;
     /**
-     * The words for each way a field can fail the browser's constraints, in place of the kit's,
+     * The words for each way a field can fail the browser's constraints, in place of design-kit's,
      * as a page in another language gives them, each words or a function of the field.
      */
     readonly errorWords?: FailureWords | undefined;
@@ -47,8 +47,8 @@ export type FormOptions = AttachOptions & {
      * stepper whose own error shows is left out, whatever its failure, a blank or letters among
      * them, since the stepper owns that error, so the list is empty where only such steppers fail.
      * Called second with every failure in the form's order and the words its field shows, such a
-     * stepper's own error's words among them, for an error summary. Without it, the kit draws each
-     * error in the field and refuses.
+     * stepper's own error's words among them, for an error summary. Without it, design-kit draws
+     * each error in the field and refuses.
      */
     readonly invalid?:
         ((failures: readonly FieldFailure[], shown: readonly FieldFailure[]) => void) | undefined;
@@ -392,22 +392,22 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
 
 /**
  * Makes a form refuse a submit, and returns what refuses it. The form takes `noValidate` from
- * script, or the form around an attached part of one, and the kit checks the browser's constraints
- * on submit, before the page's own handler, which runs only where every field passes, so a page
- * without script keeps the browser's check, as record 21 has it. Where a field fails, the submit is
- * stopped, a stepper that fails takes back its own words not yet said and shows its own error, and
- * the kit draws each other error as its field draws one and refuses, or hands the other failures to
- * `invalid` for a page that draws them itself and refuses. It draws its errors into the markup it
- * finds, so it suits only markup nothing draws again, a page written by hand or the React
- * components rendered to static HTML and attached from plain script. A form React still draws
- * refuses through `useFormRefusal`, which hands the failures to the page, since React writes a
- * field's error and marks again from its props, as record 20 has it. An attached stepper owns its
+ * script, or the form around an attached part of one, and design-kit checks the browser's
+ * constraints on submit, before the page's own handler, which runs only where every field passes,
+ * so a page without script keeps the browser's check, as record 21 has it. Where a field fails, the
+ * submit is stopped, a stepper that fails takes back its own words not yet said and shows its own
+ * error, and design-kit draws each other error as its field draws one and refuses, or hands the
+ * other failures to `invalid` for a page that draws them itself and refuses. It draws its errors
+ * into the markup it finds, so it suits only markup nothing draws again, a page written by hand or
+ * the React components rendered to static HTML and attached from plain script. A form React still
+ * draws refuses through `useFormRefusal`, which hands the failures to the page, since React writes
+ * a field's error and marks again from its props, as record 20 has it. An attached stepper owns its
  * error for every failure it holds, so the form never draws on it nor marks it, and its error is
  * the one error either way. `invalid` is handed every failure with the words its field shows as a
  * second list, for an error summary. Each failure's words are the field's own, else the page's
- * `errorWords`, else the kit's, and a stepper's own error takes its `rangeError` alone. A button
- * marked formnovalidate submits unchecked, and errors the kit drew go once their fields pass or the
- * form is reset.
+ * `errorWords`, else design-kit's, and a stepper's own error takes its `rangeError` alone. A button
+ * marked formnovalidate submits unchecked, and errors design-kit drew go once their fields pass or
+ * the form is reset.
  *
  * A refusal waits a frame, so the errors are drawn, then moves focus to an error summary where the
  * page names one that can take focus, else the first field in error that can take focus, or in a
@@ -418,10 +418,10 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
  * since VoiceOver on iOS reads a field's error only as a hint and focus moved by script may not
  * land. A set counts once however many of its choices are marked. The field's error stays not live.
  * A second refusal calls off one not yet landed, and each refusal returns what calls it off. A
- * reset that goes through takes away the errors the kit drew and, where the form has refused since
- * its last reset or passing submit, whoever drew the errors, says the form is cleared. Attached
- * again, a form returns what it returned first and runs on the options of its newest holder, its
- * errors and its check kept.
+ * reset that goes through takes away the errors design-kit drew and, where the form has refused
+ * since its last reset or passing submit, whoever drew the errors, says the form is cleared.
+ * Attached again, a form returns what it returned first and runs on the options of its newest
+ * holder, its errors and its check kept.
  *
  * Taken down by its `signal`, it takes its listeners off, calls off a refusal and a reset's timer
  * still due, and takes away the errors it drew, so nothing is said after, and what it returned does

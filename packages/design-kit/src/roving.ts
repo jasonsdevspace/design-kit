@@ -139,13 +139,13 @@ const inPlaceOf = (
  * details, under hidden or display none, or in a dialog not yet open, has its stop once it shows. A
  * group under inert, or hidden in a way that keeps its size, is placed again only as its cells
  * change. A cell marked off keeps its place, as it does in the tab order, and is never handed to
- * `onMove`. The kit moves focus and the page chooses: a page that chooses a tab as focus reaches it
- * does so in `onMove`. A grid of buttons with the group's role, or none, takes the toolbar's, so a
- * screen reader says the arrows move within it. Where the cell that had focus is taken out, focus
- * goes to the next cell still there, or the one before. Taken down, by what it returns or by its
- * `signal`, each cell takes back its own tabindex and the grid its own role. Attached again, a
- * group returns what it returned first and runs on the options of its newest holder, its observers
- * kept.
+ * `onMove`. This function moves focus and the page chooses: a page that chooses a tab as focus
+ * reaches it does so in `onMove`. A grid of buttons with the group's role, or none, takes the
+ * toolbar's, so a screen reader says the arrows move within it. Where the cell that had focus is
+ * taken out, focus goes to the next cell still there, or the one before. Taken down, by what it
+ * returns or by its `signal`, each cell takes back its own tabindex and the grid its own role.
+ * Attached again, a group returns what it returned first and runs on the options of its newest
+ * holder, its observers kept.
  */
 export const attachRoving = (group: HTMLElement, options?: RovingOptions): (() => void) => {
     // A signal already aborted does nothing, so even new options for a group already attached are

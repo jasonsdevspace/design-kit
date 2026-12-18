@@ -137,10 +137,10 @@ export const freeFor = (
 };
 
 /**
- * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
- * handed it back since the request was asked, and the request is live, and returns whether it did.
- * Each place from the one at `still` on, where given, is focused without scrolling the page, so 0
- * spares the target and every fallback, and 1 the fallbacks alone.
+ * Focuses a request's target or a fallback, where focus is still where it was, or where design-kit
+ * has handed it back since the request was asked, and the request is live, and returns whether it
+ * did. Each place from the one at `still` on, where given, is focused without scrolling the page,
+ * so 0 spares the target and every fallback, and 1 the fallbacks alone.
  */
 export const land = (
     target: FocusTarget,
@@ -177,13 +177,14 @@ export const land = (
  * page. Focus a visitor has moved since the request is left where they put it: focus is free only
  * while it is where it was when asked, inside a frame of the page's own origin too, on the page's
  * body, on the page's body around a frame the page hides while a request asked inside it waits, or
- * where the kit has handed it back since, as a toast, a dialog or a panel does as it closes and a stepper as it is taken down, or on
- * what the browser hands it to as a dialog closes, until the dialog's close is handled. A request
- * made while the page is out of sight, or before it goes, is dropped, so focus does not jump when
- * the visitor comes back, and so is one whose frame comes more than ten seconds late, while one a
- * long render holds on a page in sight for less still lands. Each request is new, so a control
- * asked for twice is focused twice. Focus scrolls into view where it lands, unless `preventScroll`
- * asks it not to, for the target and every fallback, or for the fallbacks alone.
+ * where design-kit has handed it back since, as a toast, a dialog or a panel does as it closes and
+ * a stepper as it is taken down, or on what the browser hands it to as a dialog closes, until the
+ * dialog's close is handled. A request made while the page is out of sight, or before it goes, is
+ * dropped, so focus does not jump when the visitor comes back, and so is one whose frame comes more
+ * than ten seconds late, while one a long render holds on a page in sight for less still lands.
+ * Each request is new, so a control asked for twice is focused twice. Focus scrolls into view where
+ * it lands, unless `preventScroll` asks it not to, for the target and every fallback, or for the
+ * fallbacks alone.
  */
 export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) => {
     // Aborting calls off a request that has not landed, as the function it returns does, and one

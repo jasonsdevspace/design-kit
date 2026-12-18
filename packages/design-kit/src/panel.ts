@@ -511,7 +511,7 @@ const listen = (target: Scope, on: boolean): void => {
  * Its `signal` takes the button down as `detach` does, and a signal already aborted attaches
  * nothing, though a button with no aria-controls throws under it as under any other. A button taken
  * down is marked collapsed. A button taken from the page without being taken down stays held, and
- * keeps the document's listeners, until it is. An open panel stays the kit's while an attached
+ * keeps the document's listeners, until it is. An open panel stays design-kit's while an attached
  * button names it, so once the button that opened it is taken down, Escape and its Close both still
  * close it, and focus goes back to the first attached button that names it. A button attached to it
  * while it is open takes it where no attached button names it. Once none does, neither closes it,

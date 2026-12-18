@@ -96,7 +96,7 @@ const presses = (event: Event): Element | null => {
  * control that is off or in a row of tabs is only an input, since an off control only says why it
  * is off and a tab keeps focus as its panel changes, and Enter or Space on a control a page makes a
  * button or a link by its role is a press, since no click follows them. The control and where focus
- * was are read inside a closed shadow root the kit hears too, so a view the press brings reads
+ * was are read inside a closed shadow root design-kit hears too, so a view the press brings reads
  * where focus was through it.
  */
 export const press: {
@@ -294,11 +294,11 @@ const letGo = () => {
  * to the page, while the piece is held, as React Aria hears a window only once a component asks
  * from it, and returns what lets go of them. A frame holding no piece is not heard, so a press in
  * it counts for nothing on the page, and focus entering it clears a standing press. Nor is a
- * document whose frames do not reach the page, as one inside a frame of another origin, which the
- * kit neither reads nor hears. The DOM ignores a listener added again, so a document written anew
- * with `open()`, which loses its listeners, is heard again as the next piece is attached in it, and
- * a document whose frame left the page without a takedown is let go as the next piece is attached
- * or focus is next followed, so it keeps nothing of the kit's.
+ * document whose frames do not reach the page, as one inside a frame of another origin, which
+ * design-kit neither reads nor hears. The DOM ignores a listener added again, so a document written
+ * anew with `open()`, which loses its listeners, is heard again as the next piece is attached in
+ * it, and a document whose frame left the page without a takedown is let go as the next piece is
+ * attached or focus is next followed, so it keeps nothing of design-kit's.
  */
 export const hearIn = (node: unknown): (() => void) =>
     hearFrom((node as Partial<Node> | null | undefined)?.ownerDocument);

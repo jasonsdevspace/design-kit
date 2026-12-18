@@ -16,7 +16,7 @@ import { spaced } from './react-parts.js';
  * unheard. One is enough for a page, or for an app's frame, in the frame's place for it.
  */
 export type ToastProps = {
-    /** A page's class, after the kit's. */
+    /** A page's class, after design-kit's. */
     readonly className?: string | undefined;
     /** The toast drawn, for a page that hands it to its attach function. */
     readonly ref?: Ref<HTMLDivElement> | undefined;

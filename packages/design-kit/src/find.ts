@@ -102,8 +102,8 @@ const CHECKBOX_FIELD = '.dk-field:not(fieldset, .dk-choice-field)';
  * The field a control stands for: a set's fieldset where the control is one of its choices, so a
  * set counts once, else the control itself, a box that stands alone in a section among them. A
  * checkbox field, a field holding its one box's label in a list of choices, or the label itself as
- * the kit wrote it before, that is no set, is its own field wherever it stands, so a page's section
- * of settings never takes its boxes for one set.
+ * design-kit wrote it before, that is no set, is its own field wherever it stands, so a page's
+ * section of settings never takes its boxes for one set.
  */
 export const fieldOf = (marked: Element): Element => {
     if (!marked.matches(CHOICE)) return marked;

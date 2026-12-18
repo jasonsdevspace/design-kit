@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of `@jasonsdevspace/design-kit`, newest first. The kit follows semantic
+What changed in each version of `@jasonsdevspace/design-kit`, newest first. Releases follow semantic
 versioning. Until 1.0.0, a minor version can rename a token or change what the theme script reads,
 and a patch changes neither. A change to the theme script changes `themeScriptHash`, so a page reads
 the hash from the installed package rather than keeping a copy. An entry that asks something of a

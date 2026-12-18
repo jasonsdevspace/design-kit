@@ -153,16 +153,16 @@ const stepperParts = (
  * reset that goes through settles it on its reset value once its form's errors are gone. A stepper
  * in which the page shows an error of its own leaves its failure to the form. Only the error's own
  * id and the invalid state it set are added and taken away, the state put back to "false" in a form
- * the kit checks, as the form marks every field not in error, and taken away with the stepper once
- * the field has left the page, as its form lets go of the field then, while a field still in the
- * page keeps it until its form is let go. A hint or an error the page draws keeps its place, and a
- * shown error is put back whenever a page that draws the field again, as React does, rewrites its
- * description or its invalid mark. The field is described by its range in words, after the page's
- * own description, and while the error is shown by the error alone, which names the range itself. A
- * press that lands on a limit says so with the value, and a page's words, given as an option, are
- * said after it in the same message, on the page's status line when one is given. Taken down while
- * one of its buttons has focus, it hands focus to its value where the value is read only and
- * enabled, and otherwise, or where the value refuses focus, to the stepper itself, since an
+ * design-kit checks, as the form marks every field not in error, and taken away with the stepper
+ * once the field has left the page, as its form lets go of the field then, while a field still in
+ * the page keeps it until its form is let go. A hint or an error the page draws keeps its place,
+ * and a shown error is put back whenever a page that draws the field again, as React does, rewrites
+ * its description or its invalid mark. The field is described by its range in words, after the
+ * page's own description, and while the error is shown by the error alone, which names the range
+ * itself. A press that lands on a limit says so with the value, and a page's words, given as an
+ * option, are said after it in the same message, on the page's status line when one is given. Taken
+ * down while one of its buttons has focus, it hands focus to its value where the value is read only
+ * and enabled, and otherwise, or where the value refuses focus, to the stepper itself, since an
  * editable value would open a phone's keyboard. The stepper, which the markup draws as a group
  * named by its field's label, then holds focus and draws the focus ring where the browser shows
  * focus. A stepper with no tabindex is given one of -1 then, which stays. Where the stepper refuses
