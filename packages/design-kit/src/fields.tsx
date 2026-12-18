@@ -33,7 +33,7 @@ export type FieldParts = {
     /**
      * Marks the field required or optional in words in its label, apart from the native `required`,
      * which a page keeps since design-kit's check on submit reads it and it tells a screen reader a
-     * field is required where a form marks its optional fields, while its form refusal turns the
+     * field is required where a form marks its optional fields, while the form's refusal turns the
      * browser's own check off. Required is said by the control's `aria-required`, so its words are
      * hidden from a screen reader, which would say it twice, and optional is said in the label's
      * name.

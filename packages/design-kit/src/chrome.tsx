@@ -182,7 +182,7 @@ export type DemoFooterProps = {
           readonly privacy: string;
           /** What the demo counts of a visit, before the link to its notice. */
           readonly notice?: ReactNode;
-          /** Which design-kit link is the page the footer sits on, marked as the current page. */
+          /** The page the footer sits on, How it works or Privacy, its link marked as current. */
           readonly current?: FooterPage | undefined;
       }
     | {

@@ -192,10 +192,10 @@ hides by `display: none !important`, so a display the page gives the piece, in i
 style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
 an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
 after those takes the flow's step rather than the shorter one. Write it after the first piece of
-its container, or inside an element of its own. The sheets already leave off paper the theme switch,
-the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so none of
-those needs the class. A page that keeps its own print rule, such as Tailwind's `print:hidden`,
-spaces as it did, with the end room on the hidden piece.
+its container, or inside an element of its own. `components.css` already leaves off paper the theme
+switch, the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so
+none of those needs the class. A page that keeps its own print rule, such as Tailwind's
+`print:hidden`, spaces as it did, with the end room on the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -1070,10 +1070,10 @@ screen with the browser's bars put away, so it does not flip as a phone's addres
 hides. A page opened at a link to a part the header covers before the function runs has that part
 scrolled clear once, where the browser's jump left it rather than where the visitor or a restored
 scroll moved it. Until the function runs, and on a page that never calls it, design-kit keeps the
-room of the header shown here, two rows under 48rem and one from there, which a header with more
-pages, a longer brand or text spacing can pass, so a page with a pinned header calls it. The
-function returns the function that takes it down, after which design-kit's own room applies again. A
-React page attaches it once the header is drawn, as it attaches the theme switch.
+room of the header under [Site header](#site-header), two rows under 48rem and one from there, which
+a header with more pages, a longer brand or text spacing can pass, so a page with a pinned header
+calls it. The function returns the function that takes it down, after which design-kit's own room
+applies again. A React page attaches it once the header is drawn, as it attaches the theme switch.
 
 ```tsx
 const header = useRef<HTMLElement>(null);
@@ -1396,9 +1396,9 @@ the wait, and the button is drawn off at once, though its dots still wait.
 The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
 They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
 `height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
-page whose own rule draws something in a button's `::after` resets those it does not set itself. A
-busy button is `position: relative`, as its dots are placed against it, so an element a page places
-absolutely inside it sits against the button while it is busy.
+page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
+itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
+page places absolutely inside it sits against the button while it is busy.
 
 Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
 place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
@@ -2012,8 +2012,8 @@ that, as focus left it, has been heard, and the refusal follows it. Where every 
 page's handler runs as ever, for the checks the constraints cannot express, such as two fields that
 must match or a name already taken, and it draws those errors and refuses itself, clearing its own
 errors as it checks again. A button marked `formnovalidate` submits unchecked and clears the errors
-design-kit drew. Errors it drew go once their fields pass on a later checked submit, or the form is
-reset, unless the page calls the reset off, which leaves a stepper's own error too. A reset that
+design-kit drew. Those errors also go once their fields pass on a later checked submit, or the form
+is reset, unless the page calls the reset off, which leaves a stepper's own error too. A reset that
 goes through after a refusal, with no passing submit or reset since, says "Form cleared." on the
 status line, whoever drew the errors, since focus stays on the button and the errors go out of
 hearing, and a reset with no refusal standing says nothing. Errors a page drew are its own to clear
@@ -2061,22 +2061,22 @@ field's own words for a failure come first, as `data-error-value-missing="Enter 
 control or on its set's fieldset, then the words a page gives the form as `errorWords`, as a page in
 another language gives them, then design-kit's. Each attribute is the failure's `validity` name in
 kebab case after `data-error-`, such as `data-error-pattern-mismatch` or `data-error-too-short`. A
-field with a `pattern` gives words of its own, since no words can be made from a pattern, and
-without them it asks for the format its hint shows. In React, `useFormRefusal` asks for `invalid`,
-since the markup is the page's: the failures go to it, the page sets its errors from them, keyed by
-each failure's `field`, which is a set's fieldset for a set, and the refusal follows once they are
-drawn. An attached stepper whose own error shows is left out of the failures, whatever its failure,
-since the stepper owns that error, as in a form design-kit draws, so `invalid` can be handed an
-empty list, where only such steppers fail, and the refusal still counts the stepper and names it. A
-page does not take an empty list for a pass, nor read the first failure as present. An error summary
-is built from the second list `invalid` is handed, `invalid(failures, shown)`, which holds every
-failure in the form's order, each with its `field`, its `control` and the words its field shows: the
-form's words for a failure in the first list, and a stepper's own error's words, without the
-"Error:" a screen reader alone is given, for one left out of it. A summary built from the first list
-would leave such a stepper out, with nothing said for it, since the summary takes focus and reads
-its own words. A page that takes one argument reads the first list alone, and `attachForm` given
-`invalid` hands both lists the same way. `invalid` is called only for a submit that fails, so the
-page's own submit handler clears the errors it set.
+field with a `pattern` gives words of its own, since a pattern cannot be put in words, and without
+words of its own it asks for the format its hint shows. In React, `useFormRefusal` asks for
+`invalid`, since the markup is the page's: the failures go to it, the page sets its errors from
+them, keyed by each failure's `field`, which is a set's fieldset for a set, and the refusal follows
+once they are drawn. An attached stepper whose own error shows is left out of the failures, whatever
+its failure, since the stepper owns that error, as in a form design-kit draws, so `invalid` can be
+handed an empty list, where only such steppers fail, and the refusal still counts the stepper and
+names it. A page does not take an empty list for a pass, nor read the first failure as present. An
+error summary is built from the second list `invalid` is handed, `invalid(failures, shown)`, which
+holds every failure in the form's order, each with its `field`, its `control` and the words its
+field shows: the form's words for a failure in the first list, and a stepper's own error's words,
+without the "Error:" a screen reader alone is given, for one left out of it. A summary built from
+the first list would leave such a stepper out, with nothing said for it, since the summary takes
+focus and reads its own words. A page that takes one argument reads the first list alone, and
+`attachForm` given `invalid` hands both lists the same way. `invalid` is called only for a submit
+that fails, so the page's own submit handler clears the errors it set.
 
 ```js
 import { attachForm } from '@jasonsdevspace/design-kit/controls';
@@ -3075,8 +3075,8 @@ line](#status-line) sets out, so a quick run of choices is heard once. What is s
 closes, such as the count once Show results is pressed, goes on the page's own line, since the
 panel's line leaves with it.
 
-Nothing in design-kit writes `aria-expanded` on the button that opens the panel, since that button
-is on the inert page behind the panel for as long as it is open.
+`attachDialog` writes no `aria-expanded` on the button that opens a side panel, since that button is
+on the inert page behind the panel for as long as it is open.
 
 <details>
 <summary>How a side panel is drawn</summary>
@@ -6900,8 +6900,9 @@ row a visitor cannot use takes `disabled` and is drawn off, as a button is. A ro
 its own, such as removing it, is a `div.dk-row` with the button at its end, named for what it does
 and to which row, with the row's name out of sight where the button's face says only the action. An
 action that removes a row acts at once with a toast that offers Undo, in place of asking first. A
-figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down the rows, such as a seat, takes
-[`dk-figures`](#split-rows-notes-and-numerals) beside `dk-row-detail`.
+figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down
+the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
+`dk-row-detail`.
 
 <details>
 <summary>How the rows are drawn</summary>

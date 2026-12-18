@@ -81,7 +81,7 @@ export type Checker = {
     readonly cleared: () => void;
 };
 
-/** A form design-kit checks, its attaches and the marks they set on fields not in error. */
+/** A form design-kit checks, with its attaches and the marks they set on fields not in error. */
 export type CheckedForm = {
     readonly checkers: Checker[];
     readonly marks: Set<Element>;
