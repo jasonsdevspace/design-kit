@@ -75,14 +75,22 @@ const paddingOf = (document: Document): number =>
     Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
 
 /**
+ * How long a page stays still, in milliseconds, before the scroll a press caused is taken as over.
+ * A smooth scroll moves the page every few frames, so it is not over until it stops.
+ */
+const STILL = 100;
+
+/**
  * Marks the link to the section in view with `aria-current="location"`, while the list sticks
  * beside the column, which the sheet decides from 64rem, so on a phone nothing is marked. The
  * section in view is the last whose top has passed a line a third of the way down what the window
  * shows under the root's scroll padding, so under a pinned header the line is in what the visitor
  * sees, and it follows that padding as a pinned header grows or lets go. The mark stays between two
- * sections, clears above the first, and moves to the last link once what follows the page is
- * wholly in sight, so a last section shorter than the line still takes it. Only the list's own
- * links to a `section` inside the page count, so a link to anywhere else is never marked, and a
+ * sections, clears above the first, and moves to the last link once what follows the page is wholly
+ * in sight, so a last section shorter than the line still takes it. A link pressed is marked at
+ * once and stays marked until the visitor next scrolls, since a page too short under its section
+ * cannot bring that section to the line, and a press in a group marks its section. Only the list's
+ * own links to a `section` inside the page count, so a link to anywhere else is never marked, and a
  * mark the page set itself is left alone. The marked link is brought into the list's own scroll,
  * never by moving the window. It takes the contents' nav or anything in it, attaches each list
  * once, and returns what takes it down again, as its `signal` does.
@@ -105,6 +113,11 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     let atEnd = false;
     // The link this function marked, so only its own mark is ever taken off.
     let ours: HTMLAnchorElement | undefined;
+    // The section whose link was pressed, with that link, until the visitor scrolls, and where its
+    // top came to rest, read once the scroll the press caused is over.
+    let pressed: (typeof sections)[number] | undefined;
+    let rest = 0;
+    let settling = 0;
     const unmark = () => {
         if (ours?.getAttribute('aria-current') === 'location') ours.removeAttribute('aria-current');
         ours = undefined;
@@ -113,7 +126,7 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         if (down.signal.aborted) return;
         // Read at each mark, so the one breakpoint lives in the sheet.
         const sticks = scroller && getComputedStyle(scroller).position === 'sticky';
-        const shown = sticks ? (atEnd ? last : here) : undefined;
+        const shown = sticks ? (pressed?.[1] ?? (atEnd ? last : here)) : undefined;
         if (shown !== ours) {
             unmark();
             if (shown && !shown.hasAttribute('aria-current')) {
@@ -166,6 +179,50 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         { rootMargin: '0px 0px 1px', threshold: 1 }
     );
     if (end) foot?.observe(end);
+    const top = () => pressed?.[0].getBoundingClientRect().top ?? 0;
+    const settled = () => {
+        window.clearTimeout(settling);
+        settling = 0;
+        rest = top();
+    };
+    const settle = () => {
+        window.clearTimeout(settling);
+        settling = window.setTimeout(settled, STILL);
+    };
+    list.addEventListener(
+        'click',
+        ({ target, metaKey, ctrlKey, shiftKey, altKey }) => {
+            // A press that opens the link somewhere else leaves this page where it is.
+            if (metaKey || ctrlKey || shiftKey || altKey) return;
+            const link = (target as Element).closest('a');
+            const at = sections.find(([, own]) => parentElementOf(own)?.contains(link));
+            if (!at) return;
+            pressed = at;
+            settle();
+            mark();
+        },
+        { signal: down.signal }
+    );
+    // Heard from any scroller, and told by the section moving, so the list's own scroll and a
+    // browser holding the section in place as a picture above it arrives leave the mark.
+    document.addEventListener(
+        'scroll',
+        () => {
+            if (settling) settle();
+            else if (pressed && Math.abs(top() - rest) > 1) {
+                pressed = undefined;
+                mark();
+            }
+        },
+        { capture: true, signal: down.signal }
+    );
+    // A visitor who scrolls before the press's own scroll is over has taken the page from it.
+    for (const type of ['wheel', 'touchmove', 'keydown'])
+        document.addEventListener(type, () => settling && settled(), {
+            capture: true,
+            passive: true,
+            signal: down.signal,
+        });
     // Marked again as the layout turns, as the list starts or stops sticking.
     const sized = sizeWatch(mark);
     sized?.observe(list);
@@ -174,6 +231,7 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         foot?.disconnect();
         sized?.disconnect();
         changed.disconnect();
+        window.clearTimeout(settling);
         unmark();
     });
     return keep(attachedLists, list, down, down.stop);

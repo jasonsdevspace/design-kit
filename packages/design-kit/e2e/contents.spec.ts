@@ -9,9 +9,10 @@ import { box, frames, lengthOf, servePage, style, tabKey } from './page.js';
  * title, staying in sight as the page scrolls and scrolling within itself on a short window with a
  * focused link's ring clear of its edges. The function marks the section in view as the page
  * scrolls, the last at the page's end, nothing above the first, on a phone or once taken down, and
- * with scripts off the list draws with nothing marked. Mirrored right to left, under a pinned
- * header's room, with a script and a fixed region after the page, on paper without its back links,
- * and with no audit findings.
+ * a link pressed until the visitor scrolls, however short its section, and with scripts off the
+ * list draws with nothing marked. Mirrored right to left, under a pinned header's room, with a
+ * script and a fixed region after the page, on paper without its back links, and with no audit
+ * findings.
  */
 
 const NAMES = ['One', 'Two', 'Three', 'Four'];
@@ -519,4 +520,170 @@ test('keeps a link back written in the page itself after the list out of sight u
     expect((await box(back, 'the link back')).width).toBeLessThanOrEqual(1);
     await back.locator('a').focus();
     expect((await box(back, 'the focused link back')).width).toBeGreaterThan(1);
+});
+
+/** The page with the sections named cut to their headings, each far shorter than the line. */
+const SHORT =
+    (...names: readonly string[]) =>
+    (markup: string): string =>
+        names.reduce(
+            (written, name) =>
+                written.replace(
+                    new RegExp(`<section><h2 id="${name}">.*?</section>`, 's'),
+                    (section) => section.replaceAll(WORDS, '')
+                ),
+            markup
+        );
+
+/** Presses a link of the list, the one whose words are exactly those given. */
+const press = (page: Page, name: string): Promise<void> =>
+    page.locator('.dk-contents').getByRole('link', { name, exact: true }).click();
+
+/** Waits until the page has stood still for longer than a press's own scroll is waited on. */
+const still = (page: Page): Promise<void> =>
+    page.evaluate(
+        () =>
+            new Promise<void>((done) => {
+                let last = scrollY;
+                let since = performance.now();
+                const look = () => {
+                    if (scrollY !== last) {
+                        last = scrollY;
+                        since = performance.now();
+                    }
+                    if (performance.now() - since > 250) done();
+                    else requestAnimationFrame(look);
+                };
+                look();
+            })
+    );
+
+/** How a page goes to a section, at once or by a smooth scroll. */
+const SMOOTH = ':root { scroll-behavior: smooth; }';
+
+for (const [how, css] of [
+    ['at once', ''],
+    ['by a smooth scroll', SMOOTH],
+] as const) {
+    test(`marks the link pressed for a section shorter than the line, going there ${how}, until the visitor scrolls`, async ({
+        page,
+    }) => {
+        await open(page, { css, around: SHORT('Two') });
+        await press(page, 'Two');
+        expect(await marked(page)).toEqual(['Two location']);
+        await still(page);
+        // The section after it has passed the line as well, so a scroll alone would mark that one.
+        const line = await lineOf(page);
+        expect(
+            await page.evaluate(() => document.getElementById('Three')?.getBoundingClientRect().top)
+        ).toBeLessThan(line);
+        expect(await marked(page)).toEqual(['Two location']);
+        await page.mouse.move(900, 400);
+        await page.mouse.wheel(0, 40);
+        await expect.poll(() => marked(page)).toEqual(['Three location']);
+    });
+
+    test(`marks the link pressed for the section before the last with the footer in sight, going there ${how}`, async ({
+        page,
+    }) => {
+        await open(page, { css, around: SHORT('Three', 'Four') });
+        await press(page, 'Three');
+        await still(page);
+        await expect(page.locator('footer')).toBeInViewport({ ratio: 0.99 });
+        expect(await marked(page)).toEqual(['Three location']);
+        // The page is at its end, so this link moves nothing, and is marked all the same.
+        await press(page, 'Four');
+        await still(page);
+        expect(await marked(page)).toEqual(['Four location']);
+        await press(page, 'Three');
+        await still(page);
+        expect(await marked(page)).toEqual(['Three location']);
+        // A drag of the scrollbar, which sends the page no event but its scroll.
+        await page.evaluate(() => {
+            scrollBy({ top: -60, behavior: 'instant' });
+        });
+        await expect.poll(() => marked(page)).not.toEqual(['Three location']);
+    });
+}
+
+test('marks the second of two links pressed in quick turn, and lets go for a key pressed in the scroll', async ({
+    page,
+}) => {
+    await open(page, { css: SMOOTH, around: SHORT('Two', 'Three') });
+    await press(page, 'Three');
+    await frames(page, 4);
+    await press(page, 'Two');
+    await still(page);
+    expect(await marked(page)).toEqual(['Two location']);
+    await toTop(page);
+    await still(page);
+    await press(page, 'Two');
+    await frames(page, 4);
+    await page.keyboard.press('End');
+    await still(page);
+    expect(await marked(page)).toEqual(['Four location']);
+});
+
+test("marks a group's section for a press in the group, nothing for one that opens elsewhere, and the section in view after Back", async ({
+    page,
+}) => {
+    await open(page, { around: SHORT('Two') });
+    await press(page, 'Two, second');
+    await still(page);
+    expect(await marked(page)).toEqual(['Two location']);
+    await press(page, 'Four');
+    await still(page);
+    expect(await marked(page)).toEqual(['Four location']);
+    // Back moves the page as a visitor's scroll does, so the section in view is marked again.
+    await page.goBack();
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+    // Held with a key that opens a link in another tab, the press leaves this page as it is.
+    await page
+        .locator('.dk-contents')
+        .getByRole('link', { name: 'One', exact: true })
+        .dispatchEvent('click', { ctrlKey: true, metaKey: true });
+    expect(await marked(page)).toEqual(['Three location']);
+});
+
+test('keeps the link pressed marked while a picture above its section arrives, and takes it off once taken down', async ({
+    page,
+}) => {
+    // The list in the gutter spans the page, so a browser holds its place by the list rather than by
+    // the words unless the page says not to.
+    await open(page, {
+        css: '.dk-contents { overflow-anchor: none; }',
+        around: SHORT('Two'),
+    });
+    await press(page, 'Two');
+    await still(page);
+    const from = await page.evaluate(() => scrollY);
+    await page.locator('#One-a').evaluate((heading) => {
+        const picture = document.createElement('div');
+        picture.style.height = '300px';
+        heading.after(picture);
+    });
+    // The browser scrolls the page to hold the section where it was.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 200);
+    await still(page);
+    expect(await marked(page)).toEqual(['Two location']);
+    await page.evaluate(() => {
+        (window as unknown as { held: AbortController }).held.abort();
+    });
+    await expect.poll(() => marked(page)).toEqual([]);
+});
+
+test('keeps the link pressed marked as the list scrolls within itself', async ({ page }) => {
+    await open(page, { height: 400, around: SHORT('Two') });
+    await press(page, 'Two');
+    await still(page);
+    const from = await page.evaluate(() => scrollY);
+    const list = page.locator('.dk-contents-list');
+    const before = await list.evaluate((own) => own.scrollTop);
+    await list.evaluate((own) => {
+        own.scrollTop = own.scrollTop > 0 ? 0 : own.scrollHeight;
+    });
+    await frames(page, 4);
+    expect(await list.evaluate((own) => own.scrollTop)).not.toBe(before);
+    expect(await page.evaluate(() => scrollY)).toBe(from);
+    expect(await marked(page)).toEqual(['Two location']);
 });

@@ -1,6 +1,6 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted, amended in 0.9.12
+**Status:** accepted, amended in 0.9.17
 
 ## Context
 
@@ -60,6 +60,19 @@ mark the page set itself is left alone. It follows record 22, so attaching twice
 signal already aborted attaches nothing, and its teardown disconnects the observers and takes off
 the mark it set.
 
+A link pressed is marked at once and stays marked until the visitor next scrolls, whatever the line
+and the page's end say, and then they decide again. A section shorter than a third of the window
+loses to the one after it by the line, and a section near the page's end by the footer, so without
+this a visitor who pressed one link found another marked. A press on a link in a section's group
+marks that section's link, since only those links are marked, and a press held with a key that opens
+the link elsewhere marks nothing. The scroll the press causes is over once the page has been still
+for a tenth of a second, a smooth scroll included, and the pressed section's place is read then. A
+scroll after that takes the mark off where it moves the section from that place, so a scrollbar, a
+screen reader and Back all count, while the list's own scroll and a browser holding the section in
+place as something above it loads do not. A wheel, a touch or a key before then means the visitor
+has taken the page over, so the next scroll counts. A page opened on a hash has had no press, so the
+line and the page's end mark it.
+
 ## Consequences
 
 - `components.css` grows by about 1,140 bytes gzipped, the link back of record 44 among them, and
@@ -86,13 +99,16 @@ holds the page, the last section marked at the end with a footer taller than the
 the flow in an app's frame, the list in the flow on wide paper with the links back gone on paper at
 both widths, a link back written in the page itself after the list out of sight until focus, adding
 nodes to a long page with a list costing no more than a few times what the same markup costs outside
-a content page, and the audit at both widths. `contents.test.ts` holds the refusal without a `nav`,
-a signal already aborted, one takedown for two attaches, the marks following the page's order and a
-section's first link in a list written in another order, the mark cleared on abort with the page's
-own marks left alone, and a link whose hash does not decode or that names a section outside the page
-passed over. `scope.test.ts` holds the new rules to the sheet's rules.
+a content page, a link pressed marked for a section shorter than the line and for the one before the
+last with the footer in sight, at once and by a smooth scroll, until a wheel, a key, Back or a
+scroll alone moves the page, and the audit at both widths. `contents.test.ts` holds the refusal
+without a `nav`, a signal already aborted, one takedown for two attaches, the marks following the
+page's order and a section's first link in a list written in another order, the mark cleared on
+abort with the page's own marks left alone, and a link whose hash does not decode or that names a
+section outside the page passed over. `scope.test.ts` holds the new rules to the sheet's rules.
 
 ## Amendments
 
 - 0.9.12: accepted, and amended to find record 44's link back from the list rather than by a
   `:has()` on the page.
+- 0.9.17: for a link pressed, which stays marked until the visitor next scrolls.
