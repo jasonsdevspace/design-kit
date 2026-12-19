@@ -3755,14 +3755,14 @@ above it.
 
 A pill is a chip that names something, or a link among others in a row, both `.dk-pill` in a
 `.dk-pills` list. A chip has a faint edge in the line color and no states, so it never reads as a
-control, and it is no target. A link has no edge and steps back in the muted text as the strip's
-links do, and the one that is the current page carries `aria-current` and stands on the highlight at
-the heading's weight, which forced colors keep. A link pill is the field height, and a thumb's on a
-phone. The list keeps room for the focus ring at its sides, its text still on the column's line, and
-no margin above or below, so a container's step stands it from what is around it. It keeps
-`role="list"`, since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row
-that switches what one part of a page shows, or pages or toggles underlined where chosen, is tabs,
-below.
+control, and it is no target. A word or two that marks one thing, such as New, is a
+[badge](#badges). A link has no edge and steps back in the muted text as the strip's links do, and
+the one that is the current page carries `aria-current` and stands on the highlight at the heading's
+weight, which forced colors keep. A link pill is the field height, and a thumb's on a phone. The
+list keeps room for the focus ring at its sides, its text still on the column's line, and no margin
+above or below, so a container's step stands it from what is around it. It keeps `role="list"`,
+since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row that switches
+what one part of a page shows, or pages or toggles underlined where chosen, is tabs, below.
 
 A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
 name in a chip, breaks inside the pill, and a chip with such a word wraps onto more lines inside its
@@ -3884,20 +3884,22 @@ such as New or Sale. It is plain text with no states, so it is never made a link
 stays out of a group of buttons. A pill is the right piece for a set of names, a link among others
 or a filter that can be removed.
 
-It sits in a line of text or in a tile without making the line taller, and moves to the next line
-whole where it does not fit. It is as wide as its words, alone on a line too. Its words say what it
-means, never its color or an icon alone, so it reads the same in forced colors, which draw it as an
-edge around the words.
+In a line of text it makes the line no taller, and moves to the next line whole where it does not
+fit. In a tile it stands on a line of its own between the title and the detail, or on the detail's
+line where it is written inside the detail. It is as wide as its words, alone on a line too. Its
+words say what it means, never its color or an icon alone, so it reads the same in forced colors,
+which draw it as an edge around the words.
 
-In a tile it goes after the title, with a hidden comma on each side that has words, so a screen
-reader pauses there. In a link tile its words are part of the link's name, as "Harbor mug, New,
-Holds 12 ounces". In a card covered by one link it is read with the card, and is not part of the
-link's name.
+In a link tile it goes after the title, with a hidden comma on each side that has words, so a screen
+reader pauses there. Its words are part of the link's name, as "Harbor mug, New, Holds 12 ounces".
+In a card covered by one link it goes after the heading, outside the link, so it is read with the
+card and is not part of the link's name. It needs no commas there, since the heading and the
+paragraphs are read apart.
 
 Its ground is the page's text color and its text the page's ground, which hold 4.5 to 1 in both
 themes. A page sets others with `--dk-badge-ground` and `--dk-badge-text`, on one badge or a part of
 the page by a class of its own. A page that sets the ground sets the text too, and keeps them at 4.5
-to 1 in both themes, such as with `light-dark()`:
+to 1 in both themes, such as with `light-dark()`, here for a `<span class="dk-badge sale">`:
 
 ```css
 .sale {
@@ -7813,11 +7815,12 @@ and when the browser restores the page from its back and forward cache. Storage 
 origin, so only a page on the portfolio's origin reads the visitor's choice, and anywhere else
 follows the system. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
-layer sets them back to light in print too. On paper a callout and a code block keep an edge in the
-line color, a code block and a scrolling table show whole, up to the paper's width, with their code
-and figures wrapping, and an app's frame, or a page that ends in a tab bar, is as long as what it
-holds. What does nothing on paper does not print: the theme switch, the copy button, the skip link,
-a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
+layer sets them back to light in print too. On paper a badge keeps its ground, since its words are
+the page's ground color, a callout and a code block keep an edge in the line color, a code block and
+a scrolling table show whole, up to the paper's width, with their code and figures wrapping, and an
+app's frame, or a page that ends in a tab bar, is as long as what it holds. What does nothing on
+paper does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
+strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the

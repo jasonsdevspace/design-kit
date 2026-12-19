@@ -10,7 +10,7 @@ import { doubled } from './text-size.js';
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
  * a row of choices, a checkbox field, a choice that does not mark its words, a callout, and a
  * button, a link button, a button with an icon, a pill, a link pill, a tab, a tab link and a dock's
- * main action with their words in a label, each drawn alone at 320 wide and at once and twice the
+ * main action with their words in a label, and a badge in a line and in a tile, each drawn alone at 320 wide and at once and twice the
  * text size, left to right and right to left. The choices are drawn without :has() as well, and
  * every choice and callout on a page that loads the components without the base sheet. The word
  * breaks inside its piece, so its words stay inside the piece and the box around it, a choice
@@ -20,7 +20,7 @@ import { doubled } from './text-size.js';
  * corners the target's half. A short word stays whole in a callout in each frame or row that sizes
  * it by its content, in a choice that does not mark its words in each frame that sizes its field
  * by content, as the field width spec has the kit's own choices, and in a button's, a pill's and a
- * tab's label in each of those frames and in a page's own column. A count after a choice's words
+ * tab's label and in a badge in each of those frames and in a page's own column. A count after a choice's words
  * keeps its size beside a long word, and a choice with a count, which may break a short word where
  * a frame sizes its field by content, keeps its words and its count inside the field there. A
  * piece out of sight after a choice's words leaves a short word whole, and a choice that scrolls
@@ -28,6 +28,12 @@ import { doubled } from './text-size.js';
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
+
+/** A tile with a badge after its title, or inside its detail. */
+const badgedTile = (words: string, inDetail = false): string => {
+    const mark = `<span class="dk-badge">${words}</span>`;
+    return `<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list"><li><a class="dk-row" href="./"><span class="dk-row-text"><span class="dk-row-title">Boxed sets</span><span class="dk-visually-hidden">,</span> ${inDetail ? '' : `${mark}<span class="dk-visually-hidden">,</span> `}<span class="dk-row-detail">In the back room${inDetail ? ` ${mark}` : ''}</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>`;
+};
 
 /** Each piece, the box its words must keep inside, and the words themselves. */
 const PIECES: readonly (readonly [string, ReactElement | string, string, string])[] = [
@@ -132,6 +138,14 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
         '.dk-tab-label',
     ],
     [
+        'a badge in a line of text',
+        `<p>Stock <span class="dk-badge">${WORD}</span></p>`,
+        'p',
+        '.dk-badge',
+    ],
+    ['a badge in a tile', badgedTile(WORD), '.dk-row-text', '.dk-badge'],
+    ["a badge in a tile's detail", badgedTile(WORD, true), '.dk-row-text', '.dk-badge'],
+    [
         "a dock's main action",
         `<section class="dk-app-dock" aria-label="Actions"><div class="dk-app-dock-inline"><button type="button" class="dk-button dk-button-tall"><span class="dk-button-label">Scores</span></button><button type="button" class="dk-button dk-button-accent dk-button-tall"><span class="dk-button-label">${WORD}</span></button></div></section>`,
         '.dk-app-dock-inline > :last-child',
@@ -139,7 +153,7 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
     ],
 ];
 
-/** The pieces that write their words in a label, measured in every engine. */
+/** The pieces that write their words in a label, and a badge, measured in every engine. */
 const LABELED = [
     'a button',
     'a link button',
@@ -149,6 +163,9 @@ const LABELED = [
     'a removable chip',
     'a tab',
     'a tab link',
+    'a badge in a line of text',
+    'a badge in a tile',
+    "a badge in a tile's detail",
     "a dock's main action",
 ];
 
@@ -728,7 +745,10 @@ for (const [kind, after] of OUT_OF_SIGHT) {
     });
 }
 
-/** A button, a pill and a tab, each with its words in its label, and the box each word is in. */
+/**
+ * A button, a pill and a tab, each with its words in its label, a badge, and the box each word is
+ * in.
+ */
 const SHORT_LABELED: readonly (readonly [string, string])[] = [
     [
         '<button type="button" class="dk-button"><span class="dk-button-label">Remove</span></button>',
@@ -742,6 +762,7 @@ const SHORT_LABELED: readonly (readonly [string, string])[] = [
         '<div class="dk-tabs" role="tablist" aria-label="Rows"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">Remove</span></button></div>',
         '.dk-tab',
     ],
+    ['<span class="dk-badge">Latest</span>', '.dk-badge'],
 ];
 
 /** Each frame that sizes what it holds by its content, and a page's column that gives way. */
@@ -756,13 +777,13 @@ const KEEPS_WHOLE: readonly (readonly [string, number, (piece: string) => string
 ];
 
 /*
- * A short word in a button's, a pill's or a tab's label stays whole where a frame sizes the piece
- * by its content, since the breaks a label allows do not count in its least width.
+ * A short word in a button's, a pill's or a tab's label, or in a badge, stays whole where a frame
+ * sizes the piece by its content, since the breaks each allows do not count in its least width.
  */
 for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const scale of [1, 2] as const) {
-        test(`keeps a short word whole in a button's, a pill's and a tab's label in every frame that sizes it by its content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+        test(`keeps a short word whole in a button's, a pill's and a tab's label and in a badge in every frame that sizes it by its content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
             page,
             browserName,
         }) => {

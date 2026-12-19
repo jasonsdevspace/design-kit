@@ -3688,14 +3688,15 @@
      * text with no states. Its ground is the text's color rather than the accent, with corners
      * smaller than a control's, so it never looks like a button, unless a page sets its own by
      * --dk-badge-ground and --dk-badge-text. At the caption size and the tight leading it makes no
-     * line taller. It is as wide as its words, stretched by no grid or stack, moves to the next
-     * line whole, and breaks a word only where that is wider than its place. Its edge is
-     * transparent until forced colors draw it, and its ground prints, since its words are the
-     * page's ground color.
+     * line of text taller. It is as wide as its words, stretched by no grid or stack, and moves to
+     * the next line whole. A word wider than its place breaks inside it, and one that fits stays
+     * whole where a frame sizes the badge by its content. Its edge is transparent until forced
+     * colors draw it, and its ground prints, since its words are the page's ground color.
      */
     :where(.dk-badge) {
         display: inline-block;
         width: fit-content;
+        max-width: 100%;
         padding-inline: var(--dk-space-1);
         border: 1px solid transparent;
         border-radius: var(--dk-radius-small);
@@ -3704,8 +3705,16 @@
         font-size: var(--dk-text-caption);
         font-weight: var(--dk-weight-strong);
         line-height: var(--dk-leading-tight);
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         print-color-adjust: exact;
+    }
+
+    /*
+     * Among a row's words a badge breaks as they do, since the longest word it keeps whole would
+     * otherwise widen the words past their tile.
+     */
+    :where(.dk-row-text .dk-badge) {
+        overflow-wrap: anywhere;
     }
 
     /*

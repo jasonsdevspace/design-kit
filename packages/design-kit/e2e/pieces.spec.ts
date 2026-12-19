@@ -2208,6 +2208,35 @@ test("keeps a badge as wide as its words where a stack or a tile's words would s
     for (const width of rest) expect(width).toBeCloseTo(inText, 0);
 });
 
+test("stands a badge in a tile on a line of its own, or on the detail's line written inside the detail, made no taller", async ({
+    page,
+}) => {
+    const tile = (mark: string, detail: string) =>
+        `<li><a class="dk-row" href="#mug"><span class="dk-row-text"><span class="dk-row-title">Mug</span>${mark}<span class="dk-row-detail">${detail}</span></span></a></li>`;
+    const mark = '<span class="dk-badge">New</span>';
+    await writePage(page, {
+        title: 'Mugs',
+        body: `<main class="dk-page"><h1>Mugs</h1><ul class="dk-rows dk-rows-tiles" role="list">${tile('', 'Holds 12 ounces')}${tile(mark, 'Holds 12 ounces')}${tile('', `Holds 12 ounces ${mark}`)}</ul></main>`,
+    });
+    const [bare, own, inside] = await Promise.all(
+        [0, 1, 2].map(async (at) => {
+            const row = page.locator('.dk-row').nth(at);
+            const badged = row.locator('.dk-badge');
+            return {
+                title: await box(row.locator('.dk-row-title')),
+                detail: await box(row.locator('.dk-row-detail')),
+                badge: (await badged.count()) > 0 ? await box(badged) : undefined,
+            };
+        })
+    );
+    if (!bare || !own?.badge || !inside?.badge) throw new Error('expected three tiles, two badged');
+    expect(own.badge.y).toBeGreaterThanOrEqual(own.title.y + own.title.height - 0.5);
+    expect(own.badge.y + own.badge.height).toBeLessThanOrEqual(own.detail.y + 0.5);
+    expect(inside.detail.height).toBeCloseTo(bare.detail.height, 0);
+    expect(inside.badge.y).toBeGreaterThanOrEqual(inside.detail.y - 0.5);
+    expect(inside.badge.x).toBeGreaterThan(inside.detail.x);
+});
+
 test('draws a badge alike at rest, under a pointer, under a press and in a focused tile, and gives it no stop', async ({
     page,
     browserName,
