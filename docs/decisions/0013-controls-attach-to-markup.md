@@ -879,18 +879,19 @@ before and after.
 for a new one, 1,138 bytes under 1.25 KiB, with 142 to spare. Every function of the controls goes
 from 22,419 bytes to 22,576 with it, with 464 to spare.
 
-As released in 0.9.17, measured by size-limit over its build, `components.css` is 17,920 bytes with
-256 to spare, `tokens.css` 2,952 with 120 and `base.css` 1,409 with 127. A build at the
+As released in 0.9.17, measured by size-limit over its build, `components.css` is 17,967 bytes with
+209 to spare, `tokens.css` 3,039 with 33 and `base.css` 1,503 with 33. A build at the
 `design-kit-v0.9.16` tag gives 55,904, 8,768 and 3,810, and the comments the build now takes out are
 why each falls. What the release adds is counted from the sizes 0.9.16 has without them, 17,535,
 2,919 and 1,284. In `components.css`, a picture that runs to its tile's edges ([#1434]) and a gap a
 page sets between tiles ([#1435]) add 64 bytes, a badge ([#1436]) 86, a pressed link in a page's
-contents ([#1418]) 10 and the panel 276, while the fits for a narrow phone and the room a hidden
-button keeps ([#1415], [#1416], [#1417]) take 51 away, since two rules moved to `base.css`. They add
-104 there, and a placeholder in the page's quiet text ([#1440]) adds 21. `tokens.css` takes 5 for
-the gap, 14 for the badge and 14 for the panel. Every function of the controls is 22,576 bytes, up
-from 22,028, 391 of it the pressed link and 157 the panel. Every other entry of 0.9.16's keeps the
-figure and the room the 0.9.16 paragraph gives.
+contents ([#1418]) 10, the panel 276, the gap round a strip's switches ([#1448]) 6 and a dark part
+([#1447]) 41, while the fits for a narrow phone and the room a hidden button keeps ([#1415],
+[#1416], [#1417]) take 51 away, since two rules moved to `base.css`. They add 104 there, and a
+placeholder in the page's quiet text ([#1440]) adds 21 and the dark part 94. `tokens.css` takes 5
+for the gap, 14 for the badge, 14 for the panel and 87 for the dark part. Every function of the
+controls is 22,576 bytes, up from 22,028, 391 of it the pressed link and 157 the panel. Every other
+entry of 0.9.16's keeps the figure and the room the 0.9.16 paragraph gives.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -902,6 +903,8 @@ figure and the room the 0.9.16 paragraph gives.
 [#1435]: https://github.com/jasonsdevspace/design-kit/issues/1435
 [#1436]: https://github.com/jasonsdevspace/design-kit/issues/1436
 [#1440]: https://github.com/jasonsdevspace/design-kit/issues/1440
+[#1447]: https://github.com/jasonsdevspace/design-kit/issues/1447
+[#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
