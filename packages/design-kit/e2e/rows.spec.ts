@@ -48,10 +48,11 @@ import { doubled, textSize } from './text-size.js';
  * accent with no rule between them, a count in the muted color, a title underlined and a ring
  * inside after the keyboard, each named by its words, and no audit findings with its words at 4.5
  * to 1 on the page and in a panel. A button row is as wide as a link row in a plain list and in a
- * table's cell, in the links' color in forced colors, underlined under a pointer and a press, ringed
- * outside as a tile, and drawn off, with no underline, when disabled or marked so. A picture runs to
- * its tile's top and sides where the list asks for it, at the tile's inner corners, with the words
- * still in the tile's padding and the ring whole, and tiles stand apart by the gap a page sets.
+ * table's cell, in the links' color in forced colors, underlined under a pointer and a press,
+ * ringed outside as a tile, and drawn off, with no underline, when disabled or marked so. A picture
+ * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
+ * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
+ * sets.
  */
 
 const GAMES = [
@@ -1974,6 +1975,22 @@ for (const { where, width, scale = 1, dir = 'ltr', around = ON_PAGE, drawnIn } o
         }
         expect(await sideways(page)).toBe(0);
     });
+
+test('keeps a drawing in the shape of its viewBox across a tile where no height is set', async ({
+    page,
+    browserName,
+}) => {
+    for (const width of [320, 1280]) {
+        await writePage(page, { width, title: 'Prints', body: ON_PAGE(flushList()) });
+        for (const scale of [1, 2]) {
+            if (scale !== 1) await doubled(page, browserName);
+            const drawn = await box(page.locator('.prints svg').first());
+            const at = `${String(width)}px, ${String(scale)} times the text size`;
+            expect(drawn.height, at).toBeGreaterThan(0);
+            expect(drawn.width / drawn.height, at).toBeCloseTo(2, 1);
+        }
+    }
+});
 
 test("takes the tile's inner corners at a flush picture's top, at any radius a page sets", async ({
     page,

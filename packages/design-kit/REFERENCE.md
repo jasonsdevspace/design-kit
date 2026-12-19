@@ -7358,10 +7358,11 @@ its tile, so a card with one holds no `dk-row-mark`, which is also written first
 
 The picture keeps its own shape, so it stands a little taller than without the class, or takes the
 height a page sets with `--dk-tile-picture-height`, which an `img` or a `video` fills cropped. An
-inline `svg` needs that height set, and takes `aria-hidden="true"`, since the title names the tile.
-To fill the box it takes `preserveAspectRatio="none"` as well, which stretches the drawing, so it
-suits fields of color and not a logo or words. A `picture` element is not supported, as across any
-tile's top.
+inline `svg` with a `viewBox` keeps that shape at every width, such as 2 to 1 for
+`viewBox="0 0 2 1"`, and one without needs the height set. It takes `aria-hidden="true"`, since the
+title names the tile. To fill a height the page sets it takes `preserveAspectRatio="none"` as well,
+which stretches the drawing, so it suits fields of color and not a logo or words. A `picture`
+element is not supported, as across any tile's top.
 
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the
