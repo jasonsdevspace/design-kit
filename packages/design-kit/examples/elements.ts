@@ -69,11 +69,18 @@ export const elementOf = (react: string, kit: object): React.ReactElement => {
         }
         return value;
     };
-    /** The children of an element or a fragment: its text with the layout's breaks dropped. */
+    /**
+     * The children of an element or a fragment, its text as JSX reads it: a break at either end is
+     * dropped with the spaces around it, one between words is a space, and a space on the same line
+     * as an element stays.
+     */
     const childrenOf = (children: ts.NodeArray<ts.JsxChild>): React.ReactNode[] =>
         children.flatMap((child): React.ReactNode[] => {
             if (ts.isJsxText(child)) {
-                const text = child.text.replaceAll(/\s*\n\s*/g, ' ').trim();
+                const text = child.text
+                    .replace(/^\s*\n\s*/, '')
+                    .replace(/\s*\n\s*$/, '')
+                    .replaceAll(/\s*\n\s*/g, ' ');
                 return text === '' ? [] : [text];
             }
             if (ts.isJsxExpression(child))

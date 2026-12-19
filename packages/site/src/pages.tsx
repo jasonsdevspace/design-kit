@@ -1254,9 +1254,9 @@ const StatesIntro = ({
 
 /**
  * Each state of the controls, in the order a reader works with them: the buttons, fields, checkbox
- * fields, steppers and dialogs a page asks with, then the callouts, the toast, the waits and
- * progress it answers with, then the theme switch and the copy button, then pills, tabs and
- * eyebrows.
+ * fields, steppers, dialogs and panels under a button a page asks with, then the callouts, the
+ * toast, the waits and progress it answers with, then the theme switch and the copy button, then
+ * pills, badges, tabs and eyebrows.
  */
 export const Controls = ({ build }: { readonly build: Build }) => (
     <Page
@@ -1530,9 +1530,10 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
         lead={
             <>
                 Layouts set out a page and the parts inside it: a content page for a page of words,
-                bands with a hero for a landing page, groups of sections side by side, and the
-                stacks, split rows, notes and numerals that go inside any of them. Each spaces what
-                it holds, so a page needs no spacing rules of its own.
+                bands with a hero for a landing page, a part that stays dark on a light page, groups
+                of sections side by side, and the stacks, split rows, notes and numerals that go
+                inside any of them. Each spaces what it holds, so a page needs no spacing rules of
+                its own.
             </>
         }
         intro={

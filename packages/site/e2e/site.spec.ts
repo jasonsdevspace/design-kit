@@ -3464,6 +3464,89 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         await expect(options).toBeFocused();
     });
 
+    test('opens, works and closes the panel under its button by the keyboard, and closes it as focus leaves', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const live = page.locator('section:has(> #panel-under-its-button) .site-copy:not([inert])');
+        const button = live.getByRole('button', { name: 'Color', exact: true });
+        const panel = live.getByRole('group', { name: 'Filter by color' });
+        const rust = panel.getByRole('checkbox', { name: 'Rust' });
+        const blue = panel.getByRole('checkbox', { name: 'Blue' });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await expect(rust).toBeChecked();
+        // Tab goes from the button into its panel, and Space turns a choice on.
+        await page.keyboard.press('Tab');
+        await expect(rust).toBeFocused();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        await expect(blue).toBeChecked();
+        // Clear turns every choice off, keeps focus and says so.
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        const clear = panel.getByRole('button', { name: 'Clear' });
+        await expect(clear).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(rust).not.toBeChecked();
+        await expect(blue).not.toBeChecked();
+        await expect(clear).toBeFocused();
+        await expect(page.locator(STATUS)).toContainText('No colors chosen.');
+        // Done closes it, back on the button, as Escape does.
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeHidden();
+        await expect(button).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(button).toBeFocused();
+        // Focus that moves back past the button closes it too.
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Shift+Tab');
+        await expect(panel).toBeHidden();
+    });
+
+    test('keeps the open panel over the page inside the window, at each width and twice the text size', async ({
+        page,
+    }) => {
+        for (const [width, scale] of [
+            [1280, 1],
+            [320, 1],
+            [320, 2],
+        ] as const) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/controls/');
+            await textSize(page, scale);
+            const live = page.locator(
+                'section:has(> #panel-under-its-button) .site-copy:not([inert])'
+            );
+            await live.getByRole('button', { name: 'Color', exact: true }).click();
+            const panel = live.getByRole('group', { name: 'Filter by color' });
+            await expect(panel).toBeVisible();
+            const box = await panel.boundingBox();
+            if (box === null) throw new Error('the open panel draws no box');
+            expect(box.x, `${String(width)} at ${String(scale)}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${String(width)} at ${String(scale)}`).toBeLessThanOrEqual(
+                width
+            );
+        }
+    });
+
+    test('shows a badge in a line of text and one on a tile, and sends a set of names to a pill', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const section = page.locator('section:has(> #badges)');
+        await expect(section.locator(':scope > h2 + p')).toContainText('Use a pill instead');
+        const live = section.locator('.site-copy:not([inert])');
+        await expect(live.locator('p > .dk-badge')).toHaveText('Latest');
+        await expect(live.locator('.dk-rows-tiles .dk-badge')).toHaveText('New');
+    });
+
     test("shows every stepper's buttons, and the error in both copies past its limit", async ({
         page,
     }) => {
@@ -3548,10 +3631,16 @@ test.describe('the app pieces page', () => {
         await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
-        await expect(live.locator('.dk-rows')).toHaveCount(6);
+        await expect(live.locator('.dk-rows')).toHaveCount(7);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
-        // The cards that lead nowhere, each a heading over its details, with no link.
-        await expect(live.locator('.dk-rows-tiles > li > div.dk-row h4')).toHaveCount(3);
+        // The cards that lead nowhere, each a heading over its details, with no link, in a list of
+        // their own and in the list of pictures.
+        await expect(
+            live.locator('.dk-rows-tiles:not(.dk-rows-pictures-flush) > li > div.dk-row h4')
+        ).toHaveCount(3);
+        await expect(
+            live.locator('.dk-rows-pictures-flush > li > div.dk-row > .dk-row-picture + * h4')
+        ).toHaveCount(3);
         await expect(live.getByRole('table', { name: 'Scores by round' })).toBeVisible();
         // A toast is shown only in a picture of a screen, so no live one waits on the page.
         await expect(page.locator('.dk-toast:not([inert] *)')).toHaveCount(0);
@@ -3709,6 +3798,45 @@ test.describe('the app pieces page', () => {
         expect(await pictured.count()).toBeGreaterThan(0);
         for (const action of await pictured.all()) {
             expect(await attributes(action)).toEqual(kit);
+        }
+    });
+
+    test('runs each picture to its tile’s edges, with the gap the page sets wider than the usual one', async ({
+        page,
+    }) => {
+        for (const width of [1280, 390, 320]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/app-pieces/');
+            const gaps = await page
+                .locator('.site-copy:not([inert]) .dk-rows-tiles.dk-rows-columns')
+                .evaluateAll((lists) =>
+                    lists.map((list) => ({
+                        flush: list.classList.contains('dk-rows-pictures-flush'),
+                        gap: parseFloat(getComputedStyle(list).rowGap),
+                    }))
+                );
+            const own = gaps.find(({ flush }) => flush)?.gap ?? 0;
+            const usual = gaps.find(({ flush }) => !flush)?.gap ?? Infinity;
+            expect(own, String(width)).toBeGreaterThan(usual);
+            // A picture ends inside its tile's one pixel edge, at its top and both sides.
+            const away = await page
+                .locator('.site-copy .dk-rows-pictures-flush .dk-row')
+                .evaluateAll((tiles) =>
+                    tiles.map((tile) => {
+                        const outer = tile.getBoundingClientRect();
+                        const inner = tile
+                            .querySelector('.dk-row-picture')
+                            ?.getBoundingClientRect();
+                        if (inner === undefined) return Infinity;
+                        return Math.max(
+                            Math.abs(inner.top - outer.top),
+                            Math.abs(inner.left - outer.left),
+                            Math.abs(inner.right - outer.right)
+                        );
+                    })
+                );
+            expect(away.length).toBeGreaterThan(0);
+            expect(Math.max(...away), String(width)).toBeLessThan(2);
         }
     });
 
@@ -4125,6 +4253,39 @@ test.describe('the layouts page', () => {
                 expect(room, at).toBe('0px');
                 expect(off, at).toBeCloseTo(0, 1);
             }
+        }
+    });
+
+    test('keeps its dark part dark in both themes, and opens its panel in the colors of the page', async ({
+        page,
+    }) => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await page.goto('/layouts/');
+            const parts = page.locator('section:has(> #dark-part) .dk-look-dark');
+            await expect(parts).toHaveCount(2);
+            const dark = (element: Element) => {
+                const probe = element.appendChild(document.createElement('i'));
+                probe.style.color = 'light-dark(rgb(255 255 255), rgb(0 0 0))';
+                const color = getComputedStyle(probe).color;
+                probe.remove();
+                return color === 'rgb(0, 0, 0)';
+            };
+            expect(
+                await parts.evaluateAll(
+                    (all) => new Set(all.map((part) => getComputedStyle(part).backgroundColor)).size
+                )
+            ).toBe(1);
+            for (const part of await parts.all()) expect(await part.evaluate(dark)).toBe(true);
+            const live = page.locator('section:has(> #dark-part) .site-copy:not([inert])');
+            const button = live.getByRole('button', { name: 'Color', exact: true });
+            await button.focus();
+            await page.keyboard.press('Enter');
+            const panel = live.getByRole('group', { name: 'Filter by color' });
+            await expect(panel).toBeVisible();
+            expect(await panel.evaluate(dark), colorScheme).toBe(colorScheme === 'dark');
+            await page.keyboard.press('Escape');
+            await expect(button).toBeFocused();
         }
     });
 
@@ -8116,12 +8277,14 @@ test.describe('the controls page, in the order a reader works', () => {
         'Checkbox field',
         'Stepper',
         'Dialog',
+        'Panel under its button',
         'Callouts',
         'Toast',
         'Loading and progress',
         'Theme switch',
         'Copy button',
         'Pills',
+        'Badges',
         'Tabs',
         'Eyebrows',
     ];

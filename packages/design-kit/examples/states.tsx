@@ -180,6 +180,16 @@ const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
  */
 const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
 
+/** The games a list of tiles names, one of them marked as new by a badge. */
+const BADGED: readonly {
+    readonly name: string;
+    readonly detail: string;
+    readonly badge?: string;
+}[] = [
+    { name: 'Wizard', detail: '3 to 6 players', badge: 'New' },
+    { name: 'Skyjo', detail: '2 to 8 players' },
+];
+
 export const CONTROLS: readonly Control[] = [
     {
         name: 'Buttons',
@@ -1259,6 +1269,87 @@ export const Tricks = () => {
         ],
     },
     {
+        name: 'Panel under its button',
+        lead: 'A panel under its button opens over the page from the button that asked for it, such as one filter’s choices, and the page stays in reach beside it. Use a dialog instead for a question a visitor must answer before going on.',
+        laidOut: true,
+        states: [
+            {
+                name: 'A filter’s choices, with Clear and Done',
+                attribute: 'class="dk-panel dk-popover"',
+                // The button is attached once it is drawn, so the panel closes as focus leaves it.
+                react: `import { Button, ChoiceField, usePopover } from '${PACKAGE}/react';
+
+export const ColorFilter = () => {
+    const button = usePopover();
+    return (
+        <>
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField
+                    id="color-choices"
+                    name="color"
+                    type="checkbox"
+                    label="Color"
+                    choices={[
+                        { value: 'rust', label: 'Rust', defaultChecked: true },
+                        { value: 'blue', label: 'Blue' },
+                        { value: 'sand', label: 'Sand' },
+                    ]}
+                />
+                <div className="dk-dialog-actions">
+                    <Button text>Clear</Button>
+                    <Button popoverTarget="color" popoverTargetAction="hide">
+                        Done
+                    </Button>
+                </div>
+            </div>
+        </>
+    );
+};`,
+                draw: ({ Button, ChoiceField }, id) => (
+                    <>
+                        <Button popoverTarget={id('color')}>Color</Button>
+                        <div
+                            className="dk-panel dk-popover"
+                            id={id('color')}
+                            popover=""
+                            role="group"
+                            aria-label="Filter by color"
+                            tabIndex={-1}
+                        >
+                            <ChoiceField
+                                id={id('color-choices')}
+                                name={id('color')}
+                                type="checkbox"
+                                label="Color"
+                                choices={[
+                                    { value: 'rust', label: 'Rust', defaultChecked: true },
+                                    { value: 'blue', label: 'Blue' },
+                                    { value: 'sand', label: 'Sand' },
+                                ]}
+                            />
+                            <div className="dk-dialog-actions">
+                                <Button text>Clear</Button>
+                                <Button popoverTarget={id('color')} popoverTargetAction="hide">
+                                    Done
+                                </Button>
+                            </div>
+                        </div>
+                    </>
+                ),
+            },
+        ],
+    },
+    {
         name: 'Callouts',
         lead: 'A callout is a message set apart from the page: something to know, something that went right, something that went wrong or something that could. A success, warning or danger callout opens with a word only a screen reader hears, so its tone is never told by color alone.',
         laidOut: true,
@@ -1600,6 +1691,49 @@ export const Install = () => {
                             </li>
                         </ul>
                     </nav>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Badges',
+        lead: 'A badge marks one thing with a word or two, such as New, in a line of text or on a tile. Use a pill instead for a set of names, a link among others or a filter that can be taken away.',
+        laidOut: true,
+        states: [
+            {
+                name: 'A badge in a line of text',
+                attribute: 'class="dk-badge"',
+                react: `<p>
+    Version 2.4.0 <span className="dk-badge">Latest</span>
+</p>`,
+                draw: () => (
+                    <p>
+                        Version 2.4.0 <span className="dk-badge">Latest</span>
+                    </p>
+                ),
+            },
+            {
+                name: 'A badge on a tile',
+                attribute: 'class="dk-badge"',
+                // Each title is a heading a level under the state's own, and the badge is on a line
+                // of its own, so it needs no hidden comma, as the title and the detail are read
+                // apart from it.
+                draw: () => (
+                    <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+                        {BADGED.map(({ name, detail, badge }) => (
+                            <li key={name}>
+                                <div className="dk-row">
+                                    <div className="dk-row-text">
+                                        <h4 className="dk-row-title">{name}</h4>
+                                        {badge === undefined ? null : (
+                                            <span className="dk-badge">{badge}</span>
+                                        )}
+                                        <p className="dk-row-detail">{detail}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 ),
             },
         ],

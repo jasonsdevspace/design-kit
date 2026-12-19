@@ -755,6 +755,45 @@ const SCORED = [
     },
 ] as const;
 
+/** The prints a list of tiles with pictures to their edges names, each a drawing of two fields. */
+const PRINTS = [
+    {
+        name: 'Dunes',
+        detail: 'Screen print',
+        sky: '#f2b880',
+        land: '#c8553d',
+        line: 'M0 .7 2 .4V1H0z',
+    },
+    {
+        name: 'Harbor',
+        detail: 'Woodcut',
+        sky: '#a9cfe0',
+        land: '#1f5673',
+        line: 'M0 .55h2V1H0z',
+    },
+    {
+        name: 'Ridge',
+        detail: 'Linocut',
+        sky: '#f4e3b2',
+        land: '#3c6e47',
+        line: 'M0 .8 .7 .3 1.2 .6 2 .2V1H0z',
+    },
+] as const;
+
+/** The rule a page writes for its list of prints: a picture's height, and the gap between tiles. */
+const PRINTS_SHEET = `.prints {
+    --dk-tile-picture-height: 6rem;
+    --dk-tile-gap: var(--dk-space-5);
+}`;
+
+/**
+ * The rule a page writes for its dark part's ground, the page's own ground where something of the
+ * page's opens from the part on a light page.
+ */
+const MASTHEAD_SHEET = `.masthead {
+    --dk-ground: light-dark(var(--dk-bg), #171812);
+}`;
+
 /**
  * A list of rows that each lead to a page, as plain rows or, given `dk-rows-tiles`, as tiles, a
  * page's own ground class on each row that has one, and each page's detail under its title unless
@@ -986,6 +1025,39 @@ export const APP: readonly Control[] = [
                                         <h4 className="dk-row-title">{name}</h4>
                                         <p className="dk-row-detail">{rule}</p>
                                         <p className="dk-row-detail">{players}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                ),
+            },
+            {
+                name: 'Pictures to each tile’s edges, with a wider gap between tiles',
+                attribute:
+                    'class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints"',
+                css: PRINTS_SHEET,
+                draw: () => (
+                    <ul
+                        className="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints"
+                        role="list"
+                        aria-label="Prints"
+                    >
+                        {PRINTS.map(({ name, detail, sky, land, line }) => (
+                            <li key={name}>
+                                <div className="dk-row">
+                                    <svg
+                                        className="dk-row-picture"
+                                        viewBox="0 0 2 1"
+                                        preserveAspectRatio="none"
+                                        aria-hidden="true"
+                                    >
+                                        <path fill={sky} d="M0 0h2v1H0z" />
+                                        <path fill={land} d={line} />
+                                    </svg>
+                                    <div className="dk-row-text">
+                                        <h4 className="dk-row-title">{name}</h4>
+                                        <p className="dk-row-detail">{detail}</p>
                                     </div>
                                 </div>
                             </li>
@@ -1347,6 +1419,81 @@ export const LAYOUTS: readonly Control[] = [
                             <p>One phone keeps the whole table&rsquo;s score.</p>
                         </section>
                     </main>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Dark part',
+        lead: 'A dark part stays dark on a light page, such as a band across its top, and every piece in it draws in its dark colors. What opens from it, such as a panel or a dialog, draws in the page’s own.',
+        laidOut: true,
+        states: [
+            {
+                name: 'A dark band with a search field and a panel',
+                attribute: 'class="dk-band dk-look dk-look-dark masthead"',
+                css: MASTHEAD_SHEET,
+                // The button is attached once it is drawn, so the panel closes as focus leaves it.
+                react: `import { Button, ChoiceField, InputField, usePopover } from '${PACKAGE}/react';
+
+export const Masthead = () => {
+    const button = usePopover();
+    return (
+        <section className="dk-band dk-look dk-look-dark masthead">
+            <InputField id="search" label="Search the products" type="search" name="q" />
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField
+                    id="color-choices"
+                    name="color"
+                    type="checkbox"
+                    label="Color"
+                    choices={[
+                        { value: 'rust', label: 'Rust' },
+                        { value: 'blue', label: 'Blue' },
+                    ]}
+                />
+            </div>
+        </section>
+    );
+};`,
+                draw: ({ Button, ChoiceField, InputField }, id) => (
+                    <section className="dk-band dk-look dk-look-dark masthead">
+                        <InputField
+                            id={id('search')}
+                            label="Search the products"
+                            type="search"
+                            name="q"
+                        />
+                        <Button popoverTarget={id('color')}>Color</Button>
+                        <div
+                            className="dk-panel dk-popover"
+                            id={id('color')}
+                            popover=""
+                            role="group"
+                            aria-label="Filter by color"
+                            tabIndex={-1}
+                        >
+                            <ChoiceField
+                                id={id('color-choices')}
+                                name={id('color')}
+                                type="checkbox"
+                                label="Color"
+                                choices={[
+                                    { value: 'rust', label: 'Rust' },
+                                    { value: 'blue', label: 'Blue' },
+                                ]}
+                            />
+                        </div>
+                    </section>
                 ),
             },
         ],
