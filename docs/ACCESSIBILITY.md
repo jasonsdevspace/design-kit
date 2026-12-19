@@ -70,10 +70,9 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
 
 The browser tests run no screen reader, real phone or Windows contrast theme, and the VoiceOver
 workflow below hears two pages on each push to main and never blocks, so these are walked by hand to
-[the checklist](hand-checks/README.md#the-checklist). Each walk is kept as a block in its piece's
-file, with the versions, the reader's settings and what the reader said, so a walk is compared with
-the one before it, and one that could not be set up is kept as untestable rather than read as a
-pass.
+[the checklist](hand-checks/README.md#the-checklist). A walk is kept as a block in its piece's file,
+with the versions, the reader's settings and what the reader said, so it is compared with the one
+before it, and one that could not be set up is kept as untestable rather than read as a pass.
 
 How a hand walk is written, and the steps each piece is walked by, are in [the hand-check
 guide](hand-checks/README.md).

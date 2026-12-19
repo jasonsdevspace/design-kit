@@ -185,8 +185,8 @@ export default defineConfig({
   bar, body and dock, a tab bar, a raised panel, tiles, rows with an empty state, a pinned table
   and grids of buttons, on [App pieces](https://design-kit.dev/app-pieces/).
 - **Layouts.** A page of words, a landing page in bands with a hero and a band set apart on a ground
-  of its own, sections side by side, stacks, and split rows with notes and numerals, on
-  [Layouts](https://design-kit.dev/layouts/).
+  of its own, a part that stays dark on a light page, sections side by side, stacks, and split rows
+  with notes and numerals, on [Layouts](https://design-kit.dev/layouts/).
 - **Page chrome.** A skip link, the portfolio strip, a site header and the demo footer, on
   [Page chrome](https://design-kit.dev/page-chrome/).
 - **Explainer pieces.** The layout, steps, panels, tables and code blocks of a "How it works" page,
