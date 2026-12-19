@@ -419,9 +419,14 @@
             flex-basis: 100%;
         }
 
-        /* The room keeps a control's height, taller than the strip's row, whatever it holds. */
-        :where(.dk-strip-tools:has(> .dk-strip-room)) {
-            min-height: var(--dk-target) !important;
+        /*
+         * A control here is taller than the strip's row, so the switches keep it clear of the
+         * strip's edges. They stand as tall as a control and that gap before any comes, whether a
+         * room is kept for them or one waits hidden for its script, so nothing moves as it shows.
+         */
+        .dk-strip-tools {
+            min-height: calc(var(--dk-target) + var(--dk-space-2));
+            padding-block: var(--dk-space-1);
         }
     }
 
@@ -431,6 +436,8 @@
             justify-content: flex-start;
             inline-size: auto;
             margin-inline-start: 0;
+            /* The gap under the links already stands over a row of their own. */
+            padding-block: 0 var(--dk-space-2);
         }
 
         :where(.dk-site-header-tools:not(:has(~ nav))) {
