@@ -1568,6 +1568,57 @@ export const tilePicturesBeside: ReactElement = (
 );
 
 /**
+ * A list of tiles in columns, each picture to its tile's edges, one a photo and one a drawing that
+ * fills the same box.
+ */
+export const tilePicturesFlush: ReactElement = (
+    <ul className="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints" role="list">
+        <li>
+            <a className="dk-row" href="/prints/harbor/">
+                <img
+                    className="dk-row-picture"
+                    src="/prints/harbor.jpg"
+                    alt=""
+                    width="480"
+                    height="240"
+                    loading="lazy"
+                />
+                <span className="dk-row-text">
+                    <span className="dk-row-title">Harbor</span>
+                    <span className="dk-visually-hidden">,</span>{' '}
+                    <span className="dk-row-detail">Photograph</span>
+                </span>
+                <span className="dk-row-sign" aria-hidden="true">
+                    ›
+                </span>
+            </a>
+        </li>
+        <li>
+            <a className="dk-row" href="/prints/dunes/">
+                <svg
+                    className="dk-row-picture"
+                    viewBox="0 0 2 1"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                >
+                    <path fill="#f2b880" d="M0 0h2v1H0z" />
+                    <path fill="#c8553d" d="M0 .7 2 .4V1H0z" />
+                </svg>
+                <span className="dk-row-text">
+                    <span className="dk-row-title">Dunes</span>
+                    <span className="dk-visually-hidden">,</span>{' '}
+                    <span className="dk-row-detail">Screen print</span>
+                </span>
+                <span className="dk-row-sign" aria-hidden="true">
+                    ›
+                </span>
+            </a>
+        </li>
+        <li>...</li>
+    </ul>
+);
+
+/**
  * A list of cards that lead nowhere, in columns, each game's name a heading over its details under
  * the game's mark.
  */
@@ -1943,6 +1994,7 @@ export const EXAMPLES = {
     rowTiles,
     tileColumns,
     tilePicturesBeside,
+    tilePicturesFlush,
     tileCards,
     tileActions,
     coveredCard,

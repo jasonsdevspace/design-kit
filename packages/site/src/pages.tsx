@@ -2068,6 +2068,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-panel-shadow': 'The shadow under a raised panel, the resting shadow unless set',
     '--dk-tile-ground':
         'The ground under a tile, the card’s on a page and in a look and the page’s in a panel',
+    '--dk-tile-gap': 'The gap between tiles, between rows and columns alike, 0.75rem unless set',
     '--dk-tile-shadow': 'A shadow under a tile, none unless set',
     '--dk-tile-least': 'The least width of a tile in columns, 15rem unless set',
     '--dk-tile-picture-height':
