@@ -10,18 +10,19 @@ entry as the notes.
 ## 0.9.17
 
 A panel can open under its button, over the page, a tile's picture can run to the tile's edges, a
-page can set the room between its tiles, and a badge marks one thing with a word or two. A page can
-name one part as dark, such as a header band, and what opens from it stays in the page's own colors.
-A link pressed in a page's contents stays marked until the visitor scrolls. Page numbers and section
-headings fit a narrow phone better, and a field's placeholder draws in the page's quiet text, so it
-can be read in both themes. A page that links the three sheets as they ship downloads about 46 KB
-less gzipped, since they no longer carry their comments. No page has to change its markup. The
-public API adds `attachPopover` and `usePopover`, the `dk-popover`, `dk-popover-end`,
-`dk-rows-pictures-flush`, `dk-badge` and `dk-look-dark` classes, and three properties a page may
-set, `--dk-tile-gap`, `--dk-badge-ground` and `--dk-badge-text`, and lets a page set `--dk-ground`
-on a dark part. No public token is added or renamed since 0.9.16. The theme script is unchanged, so
-`themeScriptHash` is the same. The limits of the three sheets fall with their comments, and
-size-limit adds an entry for `attachPopover` alone.
+page can set the room between its tiles and the shape of a picture beside a row's words, and a badge
+marks one thing with a word or two. A page can name one part as dark, such as a header band, and
+what opens from it stays in the page's own colors. A link pressed in a page's contents stays marked
+until the visitor scrolls. Page numbers and section headings fit a narrow phone better, and a
+field's placeholder draws in the page's quiet text, so it can be read in both themes. A page that
+links the three sheets as they ship downloads about 46 KB less gzipped, since they no longer carry
+their comments. No page has to change its markup. The public API adds `attachPopover` and
+`usePopover`, the `dk-popover`, `dk-popover-end`, `dk-rows-pictures-flush`, `dk-badge` and
+`dk-look-dark` classes, and four properties a page may set, `--dk-tile-gap`,
+`--dk-row-picture-ratio`, `--dk-badge-ground` and `--dk-badge-text`, and lets a page set
+`--dk-ground` on a dark part. No public token is added or renamed since 0.9.16. The theme script is
+unchanged, so `themeScriptHash` is the same. The limits of the three sheets fall with their
+comments, and size-limit adds an entry for `attachPopover` alone.
 
 - **Upgrading.** A page or a `dk-look` that sets its own ground and text color but not `--dk-muted`
   sets `--dk-muted` too, since a `placeholder` there now draws in the page's quiet text, which can
@@ -34,7 +35,7 @@ size-limit adds an entry for `attachPopover` alone.
   copy button keeps its room where a page's reset took it away. A strip that shows a switch is 8
   pixels taller in a window 48rem wide or less at the usual text size, and one whose section holds
   only words, or nothing, is 12 pixels taller.
-- **Tokens.** `--dk-ground`, set on a dark part, is the part's ground. `dk-widget` resets the three
+- **Tokens.** `--dk-ground`, set on a dark part, is the part's ground. `dk-widget` resets the four
   new properties, so a host page's values never reach a widget. The name and description inside
   `tokens.resolver.json` say design-kit, and every token in it stays as it was.
 - **Sheets.** `dk-popover` beside `dk-panel`, on an element with `popover` right after the button
@@ -46,6 +47,10 @@ size-limit adds an entry for `attachPopover` alone.
   sides, with the tile's own corners at its top, while the words keep the tile's padding and the
   focus ring stays whole. `--dk-tile-gap` sets the gap between tiles, between rows and columns
   alike, and the columns that fit are worked out with it. Unset, it is `--dk-space-3`, as before.
+  `--dk-row-picture-ratio` sets the shape of a `dk-row-picture` beside a row's words, its width over
+  its height, such as `2 / 1`, in a plain row, in a tile and in a tile with
+  `dk-rows-pictures-beside`. `--dk-row-picture-size` is then its width, and the height follows.
+  Unset, the picture is a square, as before. A picture over a tile's words does not read it.
   `dk-badge` on a `span` draws a small filled label in the page's text color, with no states. It
   makes no line of text taller at the usual spacing, stands on a line of its own in a tile, keeps
   its ground in print and takes an edge in forced colors. `--dk-badge-ground` and `--dk-badge-text`
@@ -82,9 +87,9 @@ size-limit adds an entry for `attachPopover` alone.
 - **Package.** The sheets ship without their comments, which stay in the source in the repository.
   Every rule ships as the source writes it, and a site whose build already took the comments out
   saves nothing. size-limit, run over a build at the `design-kit-v0.9.16` tag and over this release,
-  gives `components.css` at 17,967 bytes, down from 55,904, `tokens.css` at 3,039, down from 8,768,
+  gives `components.css` at 17,982 bytes, down from 55,904, `tokens.css` at 3,045, down from 8,768,
   and `base.css` at 1,503, down from 3,810. The removed comments are why each sheet falls. Measured
-  without them on both sides, the release adds 432 bytes to `components.css`, 120 to `tokens.css`
+  without them on both sides, the release adds 447 bytes to `components.css`, 126 to `tokens.css`
   and 219 to `base.css`. Every function of the controls is at 22,576 bytes, up from 22,028, and
   `attachPopover` alone, a new entry, is within 1.25 KB, at 1,138 bytes. Every other script keeps
   the figure 0.9.16 gives. The three sheets' limits fell with the comments, from 54.75 KB to 17.5
@@ -94,14 +99,14 @@ size-limit adds an entry for `attachPopover` alone.
   button](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#a-panel-under-its-button),
   [a dark part of a
   page](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#a-dark-part-of-a-page)
-  with its limits, the flush pictures and the badge, and says how a press in a page's contents is
-  marked, where a hidden button's room is held, when a section's heading gives way and the gap a
-  strip's switches keep. A page with a dark part takes its build target from `browserFloor()`. In
-  Safari 26, and probably earlier, Escape in a panel inside a dialog closes the dialog too, which
-  the accessibility statement names. The example for a page with a reset in a layer names the
-  components' own layer `design-kit`, and a page that followed it before has nothing to change. The
-  package is called design-kit where its docs said "the kit", and the links pinned to a tag point at
-  `design-kit-v0.9.17`.
+  with its limits, the flush pictures, a picture beside the words that is not square and the badge,
+  and says how a press in a page's contents is marked, where a hidden button's room is held, when a
+  section's heading gives way and the gap a strip's switches keep. A page with a dark part takes its
+  build target from `browserFloor()`. In Safari 26, and probably earlier, Escape in a panel inside a
+  dialog closes the dialog too, which the accessibility statement names. The example for a page with
+  a reset in a layer names the components' own layer `design-kit`, and a page that followed it
+  before has nothing to change. The package is called design-kit where its docs said "the kit", and
+  the links pinned to a tag point at `design-kit-v0.9.17`.
 
 ## 0.9.16
 
