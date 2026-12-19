@@ -48,6 +48,7 @@ both themes.
     - [Toast](#toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
+    - [Badges](#badges)
     - [Tabs](#tabs)
         - [A tab row on its column's edges](#a-tab-row-on-its-columns-edges)
         - [A tab row on its container's rule](#a-tab-row-on-its-containers-rule)
@@ -356,6 +357,8 @@ may change in any release.
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                                 |
 | `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                        |
 | `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                      |
+| `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                    |
+| `--dk-badge-text`          | `--dk-bg`, the page's ground                                                          | The text of a badge, at 4.5 to 1 on its ground in both themes                                                                                                                                                                                            |
 | `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                  |
 | `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                              |
 | `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem   |
@@ -3849,6 +3852,59 @@ goes, the heading is read. The change to the results is the page's to say on its
 as "12 results", which a results page already says after any filter change, so the chip adds no live
 region of its own. Where focus lands on the heading, a page whose status line would repeat the
 heading's words may leave that message out.
+
+### Badges
+
+<!-- example: badge -->
+
+```html
+<p>
+    Version 2.4.0
+    <span class="dk-badge">Latest</span>
+</p>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+    <li>
+        <a class="dk-row" href="/mugs/harbor/">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor mug</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-badge">New</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Holds 12 ounces</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+A badge is a small filled label, `dk-badge` on a `span`, that marks one thing with a word or two,
+such as New or Sale. It is plain text with no states, so it is never made a link or a button, and it
+stays out of a group of buttons. A pill is the right piece for a set of names, a link among others
+or a filter that can be removed.
+
+It sits in a line of text or in a tile without making the line taller, and moves to the next line
+whole where it does not fit. It is as wide as its words, alone on a line too. Its words say what it
+means, never its color or an icon alone, so it reads the same in forced colors, which draw it as an
+edge around the words.
+
+In a tile it goes after the title, with a hidden comma on each side that has words, so a screen
+reader pauses there. In a link tile its words are part of the link's name, as "Harbor mug, New,
+Holds 12 ounces". In a card covered by one link it is read with the card, and is not part of the
+link's name.
+
+Its ground is the page's text color and its text the page's ground, which hold 4.5 to 1 in both
+themes. A page sets others with `--dk-badge-ground` and `--dk-badge-text`, on one badge or a part of
+the page by a class of its own. A page that sets the ground sets the text too, and keeps them at 4.5
+to 1 in both themes, such as with `light-dark()`:
+
+```css
+.sale {
+    --dk-badge-ground: light-dark(#a3123a, #ffb3c4);
+    --dk-badge-text: light-dark(#fff, #3d0014);
+}
+```
 
 ### Tabs
 

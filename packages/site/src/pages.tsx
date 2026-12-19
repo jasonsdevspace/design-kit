@@ -2091,6 +2091,9 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The padding a container keeps at its foot under a tab row on its rule, none unless set',
     '--dk-pill-font':
         'The face of a pill, a chip, a link or a removable chip, the face around it unless set',
+    '--dk-badge-ground': 'The ground of a badge, the text color unless set',
+    '--dk-badge-text':
+        'The text of a badge, at 4.5 to 1 on its ground, the page’s ground unless set',
     '--dk-display-font':
         'The face of a page’s, an explainer’s and a band’s title, an h1 in a stack, a hero’s title and a band’s heading, a list that ends in a generic family, the face around it unless set',
     '--dk-display-weight':

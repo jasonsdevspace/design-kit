@@ -927,6 +927,32 @@ export const pills: ReactElement = (
     </>
 );
 
+/** A badge in a line of text, and one after a tile's title with a pause on each side of it. */
+export const badge: ReactElement = (
+    <>
+        <p>
+            Version 2.4.0 <span className="dk-badge">Latest</span>
+        </p>
+        <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+            <li>
+                <a className="dk-row" href="/mugs/harbor/">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Harbor mug</span>
+                        <span className="dk-visually-hidden">,</span>{' '}
+                        <span className="dk-badge">New</span>
+                        <span className="dk-visually-hidden">,</span>{' '}
+                        <span className="dk-row-detail">Holds 12 ounces</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </a>
+            </li>
+            <li>...</li>
+        </ul>
+    </>
+);
+
 /**
  * Removable chips: the filters that are on, each a button that takes its filter away, named by the
  * words written out of sight before it, then a text button that clears them all.
@@ -1898,6 +1924,7 @@ export const EXAMPLES = {
     tryAgain,
     pills,
     removableChips,
+    badge,
     tabs,
     tabsFlush,
     eyebrow,

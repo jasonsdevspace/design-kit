@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+    badge,
     copyButton,
     eyebrow,
     pills,
@@ -33,7 +34,7 @@ import {
     thumbTest,
     writePage,
 } from './page.js';
-import { cutOff, SPACED } from './spacing.js';
+import { cutOff, lineTops, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
@@ -46,9 +47,10 @@ import { doubled, textSize } from './text-size.js';
  * place rather than a toggle, showing the arrow and no press for a page or a step, a copy button as
  * wide as its longest word, the chosen tab told by its text, its weight and an accent line whether
  * it is a tab, a page or a toggle, the arrow on a selected tab and one for the current page or step
- * and the hand on a pressed one, an eyebrow in caps at the caption size or as written, no word cut
- * off under the wider spacing a visitor may set, and the focus ring and a button's hover edge in
- * the focus color a page sets, with no audit findings in either theme.
+ * and the hand on a pressed one, an eyebrow in caps at the caption size or as written, a badge
+ * filled in the text's color that makes no line taller and has no states, no word cut off under the
+ * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color a
+ * page sets, with no audit findings in either theme.
  */
 
 /**
@@ -2102,4 +2104,189 @@ test("stands one flow step short of the part where a room copy is written as one
                     (paragraph.parentElement?.getBoundingClientRect().top ?? 0)
             );
     expect((await after('arrived')) - (await after('waiting'))).toBeCloseTo(step, 2);
+});
+
+/** The reference's badges, in a line of text and in a link tile, and one in a covered card. */
+const BADGES =
+    `<main class="dk-page"><h1>Mugs</h1>${renderToStaticMarkup(badge)}` +
+    '<ul class="dk-rows dk-rows-tiles" role="list"><li><div class="dk-row dk-covered"><div class="dk-row-text">' +
+    '<h2 class="dk-row-title"><a class="dk-cover" href="#fern">Fern mug</a></h2>' +
+    '<span class="dk-badge">Top rated</span><p class="dk-row-detail">Holds 10 ounces</p></div></div></li></ul></main>';
+
+for (const theme of ['light', 'dark'] as const)
+    test(`fills a badge with the text's color, its words at 4.5 to 1 and its corners smaller than a button's, with no audit findings, in the ${theme} theme`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, {
+            theme,
+            title: 'Mugs',
+            body: `${BADGES}<button type="button" class="dk-button">Add</button>`,
+        });
+        const badges = page.locator('.dk-badge');
+        await expect(badges).toHaveCount(3);
+        const button = await style(page.locator('.dk-button'), 'border-top-left-radius');
+        for (const one of await badges.all()) {
+            const drawn = await style(one, 'background-color', 'color', 'border-top-left-radius');
+            expect(drawn['background-color']).toBe(await colorOf(page, 'var(--dk-fg)'));
+            expect(drawn['color']).toBe(await colorOf(page, 'var(--dk-bg)'));
+            expect(contrast(drawn['color'] ?? '', await groundOf(one))).toBeGreaterThanOrEqual(4.5);
+            const corner = pixels(drawn['border-top-left-radius']);
+            expect(corner).toBeGreaterThan(0);
+            expect(corner).toBeLessThan(pixels(button['border-top-left-radius']));
+        }
+        // The audit reads the same markup and colors in every engine.
+        if (browserName !== 'chromium') return;
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
+
+/** The same lines with and without a badge, and lines too short to hold the badge after their words. */
+const LINES = ['p', 'h2', 'p class="dk-note"', 'p class="dk-lead"']
+    .map((tag, at) => {
+        const name = tag.split(' ')[0] ?? tag;
+        return (
+            `<${tag} id="bare-${String(at)}">Mug</${name}>` +
+            `<${tag} id="badged-${String(at)}">Mug <span class="dk-badge">New</span></${name}>`
+        );
+    })
+    .join('');
+const WRAPPING =
+    '<p id="wraps" style="width: max-content; max-width: 8em">Harbor mug <span class="dk-badge">Top rated</span></p>' +
+    '<p id="long">Mug <span class="dk-badge">Donaudampfschifffahrtsgesellschaft</span></p>';
+
+for (const { where, width, scale, css = '' } of [
+    { where: 'on a 320px phone', width: 320, scale: 1 },
+    { where: 'on a 320px phone at twice the text size', width: 320, scale: 2 },
+    { where: 'under wider text spacing', width: 320, scale: 1, css: SPACED },
+    { where: 'on a wide page', width: 1280, scale: 1 },
+] as readonly { where: string; width: number; scale: number; css?: string }[])
+    test(`makes no line taller with a badge, and moves it to the next line whole, ${where}`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width,
+            title: 'Mugs',
+            css,
+            body: `<main class="dk-page"><h1>Mugs</h1>${LINES}${WRAPPING}</main>`,
+        });
+        if (scale !== 1) await textSize(page, scale);
+        // Wider spacing raises a badge's own line height too, past a small note's by its edge, so
+        // the note's line is held at the usual spacing.
+        for (const at of css ? [0, 1, 3] : [0, 1, 2, 3]) {
+            const bare = await box(page.locator(`#bare-${String(at)}`));
+            const badged = await box(page.locator(`#badged-${String(at)}`));
+            expect(badged.height, `line ${String(at)}`).toBeCloseTo(bare.height, 0);
+        }
+        const line = page.locator('#wraps');
+        const mark = line.locator('.dk-badge');
+        expect(await lineTops(mark)).toHaveLength(1);
+        const drawn = await box(mark);
+        const words = await lineTops(line);
+        expect(words.length).toBeGreaterThan(1);
+        expect(drawn.x).toBeCloseTo((await box(line)).x, 0);
+        // A word wider than the line breaks inside the badge rather than push the page sideways.
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '.dk-badge')).toEqual([]);
+        const long = await box(page.locator('#long .dk-badge'));
+        const held = await box(page.locator('#long'));
+        expect(long.x + long.width).toBeLessThanOrEqual(held.x + held.width + 0.5);
+    });
+
+test("keeps a badge as wide as its words where a stack or a tile's words would stretch it", async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Mugs',
+        body: '<main class="dk-page"><h1>Mugs</h1><p><span class="dk-badge">New</span></p><div class="dk-stack"><span class="dk-badge">New</span></div><div class="dk-row-text"><span class="dk-badge">New</span></div></main>',
+    });
+    const widths = await page
+        .locator('.dk-badge')
+        .evaluateAll((badges) => badges.map((one) => one.getBoundingClientRect().width));
+    const [inText = 0, ...rest] = widths;
+    expect(rest).toHaveLength(2);
+    for (const width of rest) expect(width).toBeCloseTo(inText, 0);
+});
+
+test('draws a badge alike at rest, under a pointer, under a press and in a focused tile, and gives it no stop', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { title: 'Mugs', body: BADGES });
+    await page.evaluate(() =>
+        document.addEventListener('click', (event) => event.preventDefault())
+    );
+    const tile = page.getByRole('link', { name: /Harbor mug/ });
+    const mark = tile.locator('.dk-badge');
+    const look = () =>
+        mark.evaluate((element) => {
+            const drawn = getComputedStyle(element);
+            return [...drawn].map((name) => `${name}: ${drawn.getPropertyValue(name)}`);
+        });
+    const rest = await look();
+    await mark.hover();
+    expect(await look(), 'under a pointer').toEqual(rest);
+    await page.mouse.down();
+    expect(await look(), 'under a press').toEqual(rest);
+    await page.mouse.up();
+    await ringByKeyboard(tile, browserName);
+    expect(await look(), 'in a focused tile').toEqual(rest);
+    expect(await mark.evaluate((element) => (element as HTMLElement).tabIndex)).toBe(-1);
+});
+
+test('keeps an edge around a badge in forced colors', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'forced colors are emulated in Chromium');
+    await writePage(page, { title: 'Mugs', body: BADGES });
+    const mark = page.locator('.dk-badge').first();
+    const edge = () => style(mark, 'border-top-style', 'border-top-width', 'border-top-color');
+    expect((await edge())['border-top-color']).toBe('rgba(0, 0, 0, 0)');
+    await forceColors(page);
+    expect(await edge()).toEqual({
+        'border-top-style': 'solid',
+        'border-top-width': '1px',
+        'border-top-color': await colorOf(page, 'CanvasText'),
+    });
+});
+
+test("keeps a badge's ground on paper, where its words are the page's ground color", async ({
+    page,
+}) => {
+    await page.emulateMedia({ media: 'print' });
+    await writePage(page, { title: 'Mugs', body: BADGES });
+    const mark = page.locator('.dk-badge').first();
+    expect(await style(mark, 'print-color-adjust', 'background-color')).toEqual({
+        'print-color-adjust': 'exact',
+        'background-color': await colorOf(page, 'var(--dk-fg)'),
+    });
+});
+
+test('draws a badge in the ground and the text a page sets, and in its own in a widget', async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Mugs',
+        css: ':root { --dk-badge-ground: rgb(163, 18, 58); --dk-badge-text: rgb(255, 240, 240); }',
+        body: '<main><h1>Mugs</h1><p><span class="dk-badge">Sale</span></p><div class="dk-widget"><span class="dk-badge">New</span></div></main>',
+    });
+    const look = (at: number) =>
+        style(page.locator('.dk-badge').nth(at), 'background-color', 'color');
+    expect(await look(0)).toEqual({
+        'background-color': 'rgb(163, 18, 58)',
+        color: 'rgb(255, 240, 240)',
+    });
+    expect(await look(1)).toEqual({
+        'background-color': await colorOf(page, 'var(--dk-fg)'),
+        color: await colorOf(page, 'var(--dk-bg)'),
+    });
+});
+
+test("joins a badge's words to a link tile's name with a pause on each side, and leaves them out of a covered card's link", async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Mugs', body: BADGES });
+    // Engines differ on a space before the comma, which a screen reader does not say.
+    await expect(
+        page.getByRole('link', { name: /^Harbor mug ?, New ?, Holds 12 ounces$/ })
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Fern mug', exact: true })).toBeVisible();
 });

@@ -464,6 +464,8 @@
     /* A widget keeps out what its host page sets. */
     :where(.dk-widget) {
         --_dk-app-page: initial;
+        --dk-badge-ground: initial;
+        --dk-badge-text: initial;
         --dk-band-heading-size: initial;
         --dk-band-hero-picture: initial;
         --dk-band-room: initial;
