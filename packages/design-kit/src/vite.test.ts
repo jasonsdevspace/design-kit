@@ -188,12 +188,13 @@ describe('the browser floor', () => {
         const css = await sheetsBuilt('postcss', false);
         // The switches each color is rewritten into, set on the root for each theme.
         expect(css).toMatch(/var\(--lightningcss-light,\s*#fff\)/);
-        for (const root of [':root', ':root[data-theme=light]', ':root[data-theme=dark]'])
-            expect(css, root).toMatch(
-                new RegExp(
-                    `:where\\(${root.replace(/[[\]]/g, '\\$&')}\\)\\{[^}]*--lightningcss-light:`
-                )
-            );
+        for (const root of [':root', ':root[data-theme=light]', ':root[data-theme=dark]']) {
+            const rules = css.split(`:where(${root}){`).slice(1);
+            expect(
+                rules.some((rule) => rule.split('}')[0]?.includes('--lightningcss-light:')),
+                root
+            ).toBe(true);
+        }
     }, 30_000);
 });
 
