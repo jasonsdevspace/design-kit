@@ -80,6 +80,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
 | An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
 | Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
+| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
 | The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
 
 ## The controls and hooks in the browser

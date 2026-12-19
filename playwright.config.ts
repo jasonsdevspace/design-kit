@@ -211,7 +211,7 @@ export default defineConfig({
                 // Where focus is after a refusal and a reset, which Safari sets its own way.
                 'design-kit/e2e/form.spec.tsx',
                 // A row of fields holding each engine's stepper and labels inside the length it
-                // wraps by.
+                // wraps by, and a placeholder, which each engine draws in a color of its own.
                 'design-kit/e2e/fields.spec.tsx',
                 // A date or a time field, which Safari never counts as focused by the keyboard.
                 'design-kit/e2e/dated.spec.ts',
@@ -343,7 +343,7 @@ export default defineConfig({
                 // Where focus is after a refusal, and a field's error drawn again while it stands.
                 'design-kit/e2e/form.spec.tsx',
                 // A row of fields holding each engine's stepper and labels inside the length it
-                // wraps by.
+                // wraps by, and a placeholder, which each engine draws in a color of its own.
                 'design-kit/e2e/fields.spec.tsx',
                 // A short word kept whole where a frame sizes a field by its content, by each
                 // engine's rounding of its least width, a select's own width, no word broken at any

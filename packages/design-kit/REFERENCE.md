@@ -138,7 +138,9 @@ footer's own muted color. A piece that is a link, such as a button, a pill, a ta
 bar's link, takes the underline off in its own class, since its edge, its sign or its place in a row
 of links marks it instead, and the site header's brand stands at the header's start, where a link
 home is looked for. A text button puts the underline back, having no edge. The base also puts a
-pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it.
+pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it. A field's
+`placeholder` is drawn in `--dk-muted`, so it follows a page's own palette, and in forced colors it
+keeps the browser's own color.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
@@ -7685,7 +7687,7 @@ tool that reads that format, with light and dark as the theme's two contexts.
 ### `@jasonsdevspace/design-kit/base.css`
 
 Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
-videos held to their column, form controls in the page's type, tables, ticked boxes and dots in the
+videos held to their column, form controls in the page's type, a field's `placeholder`, tables, ticked boxes and dots in the
 accent, a pointer on what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
 `.dk-hidden-until-focus` and the reduced-motion rule.
 
