@@ -9,6 +9,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | Gotcha                                                                                                    | Where it is tested                                                                  |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | A page's layers placed before the `dk` layer lose to it unless they name `dk` first                       | [`e2e/sheets.spec.ts`](../packages/design-kit/e2e/sheets.spec.ts)                   |
+| A waiting copy button keeps its room beside a reset's important rule for hidden                           | [`e2e/sheets.spec.ts`](../packages/design-kit/e2e/sheets.spec.ts)                   |
 | Each rule is in its own dk layer, and only a class, a focus rule or an allowed pseudo-element adds weight | [`src/scope.test.ts`](../packages/design-kit/src/scope.test.ts)                     |
 | Every rule past the page chrome sits in a `:where()`, the explainer's layout included                     | [`src/scope.test.ts`](../packages/design-kit/src/scope.test.ts)                     |
 | A page's `::before` and `::after` take the border box                                                     | [`e2e/sheets.spec.ts`](../packages/design-kit/e2e/sheets.spec.ts)                   |
