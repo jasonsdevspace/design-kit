@@ -70,6 +70,7 @@ const Pieces = () => {
         });
         document.getElementById('make')?.click();
         // The panel opened, and left by the focus the cell takes next.
+        document.getElementById('sort')?.focus();
         document.getElementById('sort')?.click();
         const cell = document.getElementById('cell-one');
         cell?.focus();

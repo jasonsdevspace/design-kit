@@ -3182,8 +3182,8 @@ would not hold it, and one with no hidden × of its own keeps the ring around it
 `dk-close` and a toast's close need no class.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
-name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
-`aria-expanded` whether it starts open, is attached by its button:
+name of its own. A panel a button opens in place, pushing the page down, the button naming it in
+`aria-controls` and saying in `aria-expanded` whether it starts open, is attached by its button:
 
 ```js
 import { attachPanel } from '@jasonsdevspace/design-kit/controls';
@@ -3315,9 +3315,14 @@ attachPopover(document.querySelector('[popovertarget="color"]'));
 In React, `usePopover()` gives the ref for the button:
 
 ```tsx
-import { Button, ChoiceField, usePopover } from '@jasonsdevspace/design-kit/react';
+import { Button, type Choice, ChoiceField, usePopover } from '@jasonsdevspace/design-kit/react';
 
-const ColorFilter = ({ choices, clear }) => {
+type ColorFilterProps = {
+    readonly choices: readonly Choice[];
+    readonly clear: () => void;
+};
+
+export const ColorFilter = ({ choices, clear }: ColorFilterProps) => {
     const button = usePopover();
     return (
         <>
@@ -3347,6 +3352,9 @@ const ColorFilter = ({ choices, clear }) => {
 };
 ```
 
+The page keeps which boxes are on. Each of `choices` carries its `value`, its `label` and the box's
+own `checked` and `onChange`, and `clear` turns every box off.
+
 | Name                                | What it does                                                               |
 | ----------------------------------- | -------------------------------------------------------------------------- |
 | `dk-panel`                          | Gives the edge and the spacing of what it holds, as any panel              |
@@ -3361,18 +3369,22 @@ and opens one at a time, so a press on another panel's button closes the first a
 `attachPopover(button)` adds what the browser leaves out. The panel closes as focus moves to
 something outside both, a frame in the page included, and a button or a box in it takes focus as it
 is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
-pressed. Closing it from inside hands focus back to the button, and a press outside leaves focus
-where it was pressed. It stays open as the window loses focus, as a press lands on its own words and
-as a page draws what it holds again. The button and the panel are found at each event, so either can
-be drawn again, and the function returns what takes it down, as its `signal` does, as [Taking a
-control down](#taking-a-control-down) has it.
+pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
+moves no focus. Closing it from inside hands focus back to the button, and a press outside leaves
+focus where the browser puts it for that press. It stays open as the window loses focus, as a press
+lands on its own words and as a page draws what it holds again.
 
-The panel comes right after its button, so Tab and a screen reader meet it in order and the button
-takes the pressed look while it is open. Elsewhere it works without that look. `tabindex="-1"` on
-the panel is part of the piece: a press on plain words then leaves focus in the panel, and without
-it focus goes to whatever holds the panel, such as a `main` with a tabindex, which counts as leaving
-and closes it. The button takes no `aria-expanded`, since the browser says whether the panel is
-open.
+Attach the button once it is in the page. The panel is found at each event, so it can be drawn
+again. A page that draws the button again takes the old one down and attaches the new one, which
+`usePopover()` does for itself. The function returns what takes the button down, as its `signal`
+does, as [Taking a control down](#taking-a-control-down) has it.
+
+The panel comes right after its button, so Tab and a screen reader meet it in order and the button,
+unless it is a text button, takes the pressed look while it is open. Elsewhere it works without that
+look. `tabindex="-1"` on the panel is part of the piece: a press on plain words then leaves focus in
+the panel, and without it focus goes to whatever holds the panel, such as a `main` with a tabindex,
+which counts as leaving and closes it. The button takes no `aria-expanded`, since the browser says
+whether the panel is open.
 
 Name the panel for what it is for, such as Filter by color, and not with the label of the one field
 in it, which a screen reader would read twice, nor by its button, whose words may change. Keep the
@@ -3393,10 +3405,11 @@ would move under the pointer as the button grows.
 
 Done goes at the end of the foot with Clear before it, since a press outside is hard to make with a
 screen reader on a phone. Clear is a text button and Done a plain one, not the accent, since each
-choice has already taken effect. Keep the words to Clear, since the foot keeps room for one row. The
-foot is a `div`, since the dialog's `form method="dialog"` would close a dialog around the panel. A
-page that has no Clear to offer once nothing is on turns it off with `aria-disabled="true"`, or
-`off` in React, rather than take it away with the focus it holds.
+choice has already taken effect. design-kit gives Clear no action, so the page's own listener on it
+turns the choices off. Keep the words to Clear, since the foot keeps room for one row. The foot is a
+`div`, since the dialog's `form method="dialog"` would close a dialog around the panel. A page that
+has no Clear to offer once nothing is on turns it off with `aria-disabled="true"`, or `off` in
+React, rather than take it away with the focus it holds.
 
 A page closes the panel with `panel.hidePopover()`, as a store does when a category is chosen,
 before it draws the new results, and focus goes back to the button. Where a redraw keeps the focused
@@ -3412,11 +3425,12 @@ keepFocus(panel, () => panel);
 ```
 
 It is not a menu, so it takes no `menu` role and no arrow keys of its own. A part of the page that
-opens in place and pushes the page down is [a panel a button opens](#a-close-in-the-corner), and a
-question that must be answered, or a view that takes over, is a [dialog](#dialog). On a panel inside
-a dialog, Escape closes the panel and leaves the dialog open, except in Safari 26, and probably
-earlier, where it closes the dialog too. A press on the dialog's scrim closes both in every browser.
-Don't put a panel in a dialog where closing it would lose what a visitor typed.
+opens in place and pushes the page down is [a panel a button opens in
+place](#a-close-in-the-corner), and a question that must be answered, or a view that takes over, is
+a [dialog](#dialog). On a panel inside a dialog, Escape closes the panel and leaves the dialog open,
+except in Safari 26, and probably earlier, where it closes the dialog too. A press on the dialog's
+scrim closes both in every browser. Don't put a panel in a dialog where closing it would lose what a
+visitor typed.
 
 <details>
 <summary>Where a panel under its button opens</summary>
@@ -3425,9 +3439,11 @@ It opens under the button from its start edge, or its end edge with `dk-popover-
 away, so the button's ring never touches it. The button that names it is its anchor, so a page
 writes no anchor name, and it stays with a button in a pinned bar as the page scrolls. Near a side
 edge of the window it lines up with the button's other edge. Near the window's foot it opens above,
-once the room below is under 6rem, or 10rem where it ends in a foot. Where neither side has that, it
-slides over the button and stays inside the window. It is as wide as what it holds, up to 24rem, and
-`--dk-panel-shadow` does not reach it, since it casts `--dk-shadow-raised`.
+once the room below, less `--dk-space-2` at each end, is under 6rem, or 9rem where its foot stays in
+sight. Where neither side has that, it slides over the button and stays inside the window. A panel
+too wide for either side of its button is centered under it, or above it, and keeps 16 pixels from
+the window's edges. It is as wide as what it holds, up to 24rem, and `--dk-panel-shadow` does not
+reach it, since it casts `--dk-shadow-raised`.
 
 A panel taller than its room is held to that room and scrolls inside, and its foot stays in sight
 under a line of its own. What has focus is scrolled clear of the foot. In a window under 30rem tall,
@@ -3436,8 +3452,11 @@ below opens below and scrolls, even where there is more room above. It opens and
 movement.
 
 A browser without anchor positioning, which Firefox to 146, Safari to 18 and Chrome to 128 are,
-draws the panel in the middle of the window, where it works the same. Chrome 129 to 132 probably
-draws it at the window's top start, which is known from its support data rather than tried.
+draws the panel in the middle of the window. Firefox 144 was tried, and the panel is usable there.
+Chrome 129 to 132 probably draws it at the window's top start, which is known from its support data
+rather than tried. WebKit 26.0, which Safari 26.0 is built on, was tried too. On a page that scrolls
+it opens a panel below a button at the window's foot, past the window's edge, so a visitor scrolls
+the page to reach it. WebKit 26.5 opens it above.
 
 </details>
 

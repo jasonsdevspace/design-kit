@@ -687,6 +687,13 @@ phones reach it too:
     - **Press Go to the results.** Logged: whether the panel closed. MUST: the reader is on the
       Results heading.
     - **After.** The reader on Results, where it was on Done before.
+- **Another app, and back.** It answers whether the panel stays open while the visitor is in another
+  app. It is walked with a keyboard and no reader in Safari on macOS.
+    - **Before.** The panel open, Sand pressed and off again, and DOM focus on Sand.
+    - **Press Command+Tab to another app.** Logged: whether the panel still shows.
+    - **Press Command+Tab to come back.** MUST: the panel is open and DOM focus is on Sand.
+    - **Press Tab.** MUST: DOM focus is on Moss, the fourth box.
+    - **After.** DOM focus on Moss, where it was on Sand before.
 
 ### A widget in a shadow root
 

@@ -19,10 +19,11 @@ import { textSize } from './text-size.js';
  * A panel that opens under its button, by the browser's own popover and `attachPopover`. In every
  * engine, since each focuses a press and closes a popover its own way: where focus is as it opens,
  * as Tab enters and leaves it and however it closes, what closes it and what leaves it open, a
- * press that moves from one panel to the next, a redraw inside it, a box pressed under its foot, a
- * panel inside a dialog, and React's `usePopover`. In Chromium, what a screen reader is given, the
- * panel's place at each edge of the window, in a pinned bar and at twice the text size, its height
- * for one field, forced colors, no movement, and no audit findings.
+ * press that moves from one panel to the next, a redraw inside it, a box pressed under its foot,
+ * Enter in a field, a panel too wide for either side of its button on a phone, a panel inside a
+ * dialog, and React's `usePopover`. In Chromium, what a screen reader is given, the panel's place
+ * at each edge of the window, in a pinned bar and at twice the text size, its height for one field,
+ * one line and a foot, forced colors, no movement, and no audit findings.
  */
 
 /** A field of boxes, by the filter's name and how many it holds. */
@@ -217,6 +218,50 @@ test('gives a pressed box focus, so Tab goes on from it and Done hands focus bac
     expect(await state(page)).toEqual({ open: false, focus: 'color-button' });
 });
 
+/** One field, as a panel that asks for a price holds. */
+const FIELD =
+    '<div class="dk-field"><label class="dk-field-label" for="most">Most to pay</label>' +
+    '<input class="dk-input" id="most"></div>';
+
+test("leaves focus in a field as Enter sends its form, and where it is for a page's own click, and takes it for a press on the form's button", async ({
+    page,
+}) => {
+    await open(
+        page,
+        filter('color', {
+            foot: false,
+            inner:
+                `<form id="form">${FIELD}<label class="dk-choice"><input type="checkbox" id="sale">` +
+                '<span class="dk-choice-words">On sale</span></label>' +
+                '<button class="dk-button" id="apply">Apply</button></form>',
+        }),
+        {
+            script: `${SCRIPT}
+window.sent = 0;
+document.querySelector('#form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    window.sent += 1;
+});`,
+        }
+    );
+    const sent = () => page.evaluate(() => (window as unknown as { sent: number }).sent);
+    await page.locator('#color-button').click();
+    for (const id of ['most', 'sale']) {
+        await page.locator(`#${id}`).click();
+        const before = await sent();
+        await page.keyboard.press('Enter');
+        expect(await sent(), id).toBe(before + 1);
+        expect(await state(page), id).toEqual({ open: true, focus: id });
+    }
+    await page.locator('#most').click();
+    await page.evaluate(() => {
+        document.getElementById('sale')?.click();
+    });
+    expect(await state(page)).toEqual({ open: true, focus: 'most' });
+    await page.locator('#apply').click();
+    expect(await state(page)).toEqual({ open: true, focus: 'apply' });
+});
+
 test('stays open as what it holds is drawn again, with focus kept where the box is, or by keepFocus where it is replaced', async ({
     page,
 }) => {
@@ -356,6 +401,60 @@ test('keeps each control in view and clear of the pinned foot, by Tab, Shift+Tab
     expect(await clearance(page)).toBeGreaterThanOrEqual(ring - 0.5);
     expect(await page.evaluate(() => scrollY)).toBe(from);
 });
+
+/** A shadow root that holds the body given, with design-kit's sheets adopted by it. */
+const SHADOWED = (body: string): string => `import { attachPopover } from './controls.js';
+const root = document.querySelector('#host').attachShadow({ mode: 'open' });
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(await (await fetch('/kit.css')).text());
+root.adoptedStyleSheets = [sheet];
+root.innerHTML = ${JSON.stringify(body)};
+attachPopover(root.querySelector('#color-button'));
+window.ready = true;`;
+
+for (const { where, at, side } of [
+    { where: 'near the foot', at: 'left: 130px; bottom: 60px', side: 'above' },
+    { where: 'near the top', at: 'left: 130px; top: 40px', side: 'below' },
+] as const)
+    test(`opens inside a 320 pixel phone, clear of its edges, under a button in the middle of a row ${where} with no room for it on either side`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        const room = async () => {
+            await page.locator('#color-button').click();
+            await frames(page, 2);
+            const own = await page.locator('#color').boundingBox();
+            const button = await page.locator('#color-button').boundingBox();
+            if (!own || !button) throw new Error('expected the button and its panel');
+            return {
+                side:
+                    own.y >= button.y + button.height
+                        ? 'below'
+                        : own.y + own.height <= button.y
+                          ? 'above'
+                          : 'over the button',
+                past: own.width > Math.max(button.x + button.width, 320 - button.x),
+                sides: Math.min(own.x, 320 - own.x - own.width),
+                ends: Math.min(own.y, 568 - own.y - own.height),
+            };
+        };
+        for (const end of [false, true]) {
+            // The page scrolls, as most do, and a panel with no place of its own may then hang past
+            // the window's foot.
+            const body = `${standing(at, { end, inner: FIELD, foot: false })}<p style="height: 2000px"></p>`;
+            for (const dir of ['ltr', 'rtl', 'a shadow root'] as const) {
+                const what = `${dir}${end ? ', from the end edge' : ''}`;
+                if (dir === 'a shadow root')
+                    await open(page, '<div id="host"></div>', { script: SHADOWED(body) });
+                else await open(page, body, dir === 'rtl' ? { dir } : {});
+                const held = await lengthOf(page, 'var(--dk-space-4-held)');
+                const drawn = await room();
+                expect(drawn, what).toMatchObject({ side, past: true });
+                expect(drawn.sides, what).toBeGreaterThanOrEqual(held - 0.5);
+                expect(drawn.ends, what).toBeGreaterThanOrEqual(0);
+            }
+        }
+    });
 
 let react = '';
 test.describe('drawn by React', () => {
@@ -565,24 +664,39 @@ test('stays with its button in a pinned bar as the page scrolls @no-webkit @no-f
     }
 });
 
-test('is no taller than one field with no foot @no-webkit @no-firefox', async ({ page }) => {
-    await open(
-        page,
-        standing('left: 16px; top: 40px', {
-            foot: false,
-            inner:
-                '<div class="dk-field"><label class="dk-field-label" for="most">Most to pay</label>' +
-                '<input class="dk-input" id="most"></div>',
-        })
-    );
-    await page.locator('#color-button').click();
-    const room = await page.locator('#color').evaluate((own) => {
-        const field = own.querySelector('.dk-field')?.getBoundingClientRect();
-        if (!field) throw new Error('expected the field');
-        const around = own.getBoundingClientRect();
-        return { over: field.top - around.top, under: around.bottom - field.bottom };
+for (const { what, inner, part } of [
+    { what: 'one field is no taller than it', inner: FIELD, part: '.dk-field' },
+    { what: 'one line keeps it in the middle', inner: '<p id="note">Sold out.</p>', part: '#note' },
+])
+    test(`with ${what} @no-webkit @no-firefox`, async ({ page }) => {
+        await open(page, standing('left: 16px; top: 40px', { foot: false, inner }));
+        await page.locator('#color-button').click();
+        const room = await page.locator('#color').evaluate((own, name) => {
+            const held = own.querySelector(name)?.getBoundingClientRect();
+            if (!held) throw new Error('expected what the panel holds');
+            const around = own.getBoundingClientRect();
+            return { over: held.top - around.top, under: around.bottom - held.bottom };
+        }, part);
+        expect(Math.abs(room.over - room.under)).toBeLessThan(1);
     });
-    expect(Math.abs(room.over - room.under)).toBeLessThan(1);
+
+test("ends at its foot with one field over it, and keeps a ring's room over the foot's line @no-webkit @no-firefox", async ({
+    page,
+}) => {
+    await open(page, standing('left: 16px; top: 40px', { inner: FIELD }));
+    await page.locator('#color-button').click();
+    const ring = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+    const room = await page.locator('#color').evaluate((own) => {
+        const field = own.querySelector('#most')?.getBoundingClientRect();
+        const foot = own.querySelector('.dk-dialog-actions')?.getBoundingClientRect();
+        if (!field || !foot) throw new Error('expected the field and the foot');
+        return {
+            over: foot.top - field.bottom,
+            under: own.getBoundingClientRect().bottom - own.clientTop - foot.bottom,
+        };
+    });
+    expect(room.over).toBeGreaterThanOrEqual(ring);
+    expect(Math.abs(room.under)).toBeLessThan(1);
 });
 
 /** The role, the name and the expanded state Chromium hands a screen reader for an element. */

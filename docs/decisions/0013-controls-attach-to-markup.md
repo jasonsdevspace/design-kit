@@ -876,8 +876,8 @@ neither the panel nor a fix fails on size whatever order they merge in, and each
 before and after.
 
 `attachPopover` alone, which the panel brings ([#1432]), has an entry of its own by the rule above
-for a new one, 1,088 bytes under 1.25 KiB, with 192 to spare. Every function of the controls goes
-from 22,028 bytes to 22,142 with it, with 898 to spare.
+for a new one, 1,138 bytes under 1.25 KiB, with 142 to spare. Every function of the controls goes
+from 22,028 bytes to 22,163 with it, with 877 to spare.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432
