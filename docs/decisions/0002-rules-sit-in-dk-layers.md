@@ -1,6 +1,6 @@
 # 2. The kit's rules sit in dk layers, with a prefix and no weight
 
-**Status:** accepted, amended in 0.9.16
+**Status:** accepted, amended in 0.9.17
 
 ## Context
 
@@ -81,6 +81,11 @@ nothing against a page's own rule outside a layer.
   with a class that starts with `dk-`, and `hidden="until-found"` is left to the browser. As with
   the cut to motion, an important rule in a `style` attribute or in a layer the page orders before
   `dk` still wins.
+- Two hidden buttons keep their room out of sight, a copy button marked `data-waits` while it waits
+  for its script, and a stepper's while the other is shown. Their rules are held with `!important`
+  in the base layer. Of two important rules the one in the earlier layer wins, so they win over the
+  rule for `hidden` in the components layer, and over a reset's in a layer the page orders after
+  `dk`.
 - On paper two classes hide their piece with `!important`, `dk-only-dark`, since paper is light,
   and `dk-hidden-in-print`, which a page sets to leave a piece off paper. Each has one job, to hide,
   and a page often gives the same piece a display of its own for its layout, such as a grid or a
@@ -133,11 +138,12 @@ The paths are in `packages/design-kit`.
   `::after` drawn in the border box, their motion and a dialog's `::backdrop` cut short from a plain
   rule and from an important one in either place, and a view transition's group cut short too. It
   serves the sheets to a page whose reset sits in a layer after the kit's and finds a button's edge
-  cleared, then drawn again once the components sheet is imported into a layer after the reset's.
-  It hides a button, a callout, a field, a row, a theme switch, a copy button, a stepper's and a
-  toast's buttons, a tab's item and a tab bar's link marked `hidden`, under the page's own display
-  rules outside a layer, and leaves one marked `hidden="until-found"` drawn, and a page's own class
-  that only holds `dk-` to the page.
+  cleared, then drawn again once the components sheet is imported into a layer after the reset's. In
+  that order it finds both buttons' room kept beside a reset's important rule for `hidden`. It hides
+  a button, a callout, a field, a row, a theme switch, a copy button, a stepper's and a toast's
+  buttons, a tab's item and a tab bar's link marked `hidden`, under the page's own display rules
+  outside a layer, and leaves one marked `hidden="until-found"` drawn, and a page's own class that
+  only holds `dk-` to the page.
 - `e2e/bands.spec.ts` prints a piece marked `dk-hidden-in-print` that a page's own rule outside a
   layer sets to `display: grid`, and finds it gone on paper and shown on screen.
 
@@ -150,3 +156,4 @@ The paths are in `packages/design-kit`.
   `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine names apart.
 - 0.9.4: to let a busy button draw the dots that show it at work in its `::after`.
 - 0.9.16: to name the two classes hidden on paper with `!important`.
+- 0.9.17: to hold the room two hidden buttons keep in the base layer, with `!important`.

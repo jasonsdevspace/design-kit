@@ -1131,6 +1131,7 @@ const LONG = ['Cloud and infrastructure', 'Observability'];
 const HEADED = {
     'a group of sections in a band': `<section class="dk-band" aria-label="Skills"><div class="dk-sections">${LONG.map((words) => `<section><h3>${words}</h3><p>Two years.</p></section>`).join('')}</div></section>`,
     "a content page's section": `<div class="dk-page">${LONG.map((words) => `<section><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
+    "an explainer's section": `<div class="dk-explainer">${LONG.map((words) => `<section><p class="dk-explainer-number">1</p><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
     "a band's section": `<div class="dk-band">${LONG.map((words) => `<section><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
 };
 

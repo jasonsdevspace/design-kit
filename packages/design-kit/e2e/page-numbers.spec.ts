@@ -10,11 +10,11 @@ import { textSize } from './text-size.js';
 
 /*
  * A row of page numbers written from pageWindow as the reference writes it: within three lines on
- * the narrowest phone at twice the text size up to 9,999 pages, a middle page's on one line there at
- * the usual size, on one line on a wide screen, whole
- * under the wider text spacing, each number a link named for its page and reached by Tab in order,
- * each gap passed over by Tab and read once by its own words, never as an ellipsis, and no audit
- * findings in either theme or with two rows on one page.
+ * the narrowest phone at twice the text size up to 9,999 pages, a middle page's on one line there
+ * at the usual size, on one line on a wide screen, whole under the wider text spacing, each number
+ * a link named for its page and reached by Tab in order, each gap passed over by Tab and read once
+ * by its own words, never as an ellipsis, and no audit findings in either theme or with two rows on
+ * one page.
  */
 
 /** The row for the current page of a total, as the reference's example writes it. */
