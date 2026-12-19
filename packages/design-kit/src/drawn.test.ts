@@ -522,9 +522,11 @@ describe('the controls with no ResizeObserver or IntersectionObserver', () => {
         const button = document.getElementById('color-button') as HTMLButtonElement;
         const stop = attachPopover(button);
         expect(attachPopover(button)).toBe(stop);
+        const clear = document.getElementById('clear');
+        clear?.focus();
         button.click();
-        expect(document.activeElement).toBe(button);
-        document.getElementById('clear')?.focus();
+        expect(document.activeElement).toBe(clear);
+        button.focus();
         button.blur();
         stop();
         const again = attachPopover(button);
