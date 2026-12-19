@@ -3893,8 +3893,9 @@ which draw it as an edge around the words.
 In a link tile it goes after the title, with a hidden comma on each side that has words, so a screen
 reader pauses there. Its words are part of the link's name, as "Harbor mug, New, Holds 12 ounces".
 In a card covered by one link it goes after the heading, outside the link, so it is read with the
-card and is not part of the link's name. It needs no commas there, since the heading and the
-paragraphs are read apart.
+card and is not part of the link's name. On a line of its own it needs no commas there, since the
+heading and the paragraphs are read apart. Inside a paragraph it takes the hidden comma between it
+and the words beside it.
 
 Its ground is the page's text color and its text the page's ground, which hold 4.5 to 1 in both
 themes. A page sets others with `--dk-badge-ground` and `--dk-badge-text`, on one badge or a part of

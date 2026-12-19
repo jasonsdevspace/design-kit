@@ -10,21 +10,21 @@ import { doubled } from './text-size.js';
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
  * a row of choices, a checkbox field, a choice that does not mark its words, a callout, and a
  * button, a link button, a button with an icon, a pill, a link pill, a tab, a tab link and a dock's
- * main action with their words in a label, and a badge in a line and in a tile, each drawn alone at 320 wide and at once and twice the
- * text size, left to right and right to left. The choices are drawn without :has() as well, and
- * every choice and callout on a page that loads the components without the base sheet. The word
- * breaks inside its piece, so its words stay inside the piece and the box around it, a choice
- * reaches past its field by no more than its highlight's padding, and the page never scrolls
- * sideways. The ring of a button in a panel and a tab in its row, held to what holds them, is drawn
- * whole, and a labeled chip in a narrow column on a wide screen wraps inside the column with its
- * corners the target's half. A short word stays whole in a callout in each frame or row that sizes
- * it by its content, in a choice that does not mark its words in each frame that sizes its field
- * by content, as the field width spec has the kit's own choices, and in a button's, a pill's and a
- * tab's label and in a badge in each of those frames and in a page's own column. A count after a choice's words
- * keeps its size beside a long word, and a choice with a count, which may break a short word where
- * a frame sizes its field by content, keeps its words and its count inside the field there. A
- * piece out of sight after a choice's words leaves a short word whole, and a choice that scrolls
- * under a table's pinned column passes under the pinned cell.
+ * main action with their words in a label, and a badge in a line and in a tile, each drawn alone at
+ * 320 wide and at once and twice the text size, left to right and right to left. The choices are
+ * drawn without :has() as well, and every choice and callout on a page that loads the components
+ * without the base sheet. The word breaks inside its piece, so its words stay inside the piece and
+ * the box around it, a choice reaches past its field by no more than its highlight's padding, and
+ * the page never scrolls sideways. The ring of a button in a panel and a tab in its row, held to
+ * what holds them, is drawn whole, and a labeled chip in a narrow column on a wide screen wraps
+ * inside the column with its corners the target's half. A short word stays whole in a callout in
+ * each frame or row that sizes it by its content, in a choice that does not mark its words in each
+ * frame that sizes its field by content, as the field width spec has design-kit's own choices, and
+ * in a button's, a pill's and a tab's label and in a badge in each of those frames and in a page's
+ * own column. A count after a choice's words keeps its size beside a long word, and a choice with a
+ * count, which may break a short word where a frame sizes its field by content, keeps its words and
+ * its count inside the field there. A piece out of sight after a choice's words leaves a short word
+ * whole, and a choice that scrolls under a table's pinned column passes under the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';

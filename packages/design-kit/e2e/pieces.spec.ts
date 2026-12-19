@@ -49,8 +49,8 @@ import { doubled, textSize } from './text-size.js';
  * it is a tab, a page or a toggle, the arrow on a selected tab and one for the current page or step
  * and the hand on a pressed one, an eyebrow in caps at the caption size or as written, a badge
  * filled in the text's color that makes no line taller and has no states, no word cut off under the
- * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color a
- * page sets, with no audit findings in either theme.
+ * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color
+ * a page sets, with no audit findings in either theme.
  */
 
 /**
