@@ -487,8 +487,10 @@ the components, and imports the components sheet into that one:
 ```
 
 The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the
-reset. A reset outside any layer wins over every layer, the components' included, so a page keeps
-its reset in one.
+reset. In that order a hidden button that keeps its room, such as a copy button waiting for its
+script, keeps it beside a reset's important rule for `hidden` too, since the base holds that room. A
+reset outside any layer wins over every layer, the components' included, so a page keeps its reset
+in one.
 
 For a visitor who asks for less motion, the reduced-motion rule in `base.css` cuts every animation
 and transition to a hundredth of a millisecond, plays every animation once, and turns smooth
@@ -1330,16 +1332,16 @@ pointer.
 ```
 
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
-`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
-the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
-write, in order: up to six pages every one, and from seven the first, the last, the current page
-and one either side, with a pair, the first and the last page of the run, for each run of pages
-left out between them, a run of one page included. A list of one page, or none, gives nothing, and
-draws no row, since a row of one number leads nowhere. A total that is not a whole number of zero
-or more, or a current page outside it, throws a `RangeError` naming both. It reads no page and
-keeps no state, so it runs where the page writes its HTML, at build time, in a server render or in
-the browser, and the row needs no script to work. It works from the numbers it shows, so a total of
-a million pages costs what seven do.
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
+keep one width per digit with the least padding beside them. `pageWindow(current, total)` from
+`./controls` gives the numbers to write, in order: up to six pages every one, and from seven the
+first, the last, the current page and one either side, with a pair, the first and the last page of
+the run, for each run of pages left out between them, a run of one page included. A list of one
+page, or none, gives nothing, and draws no row, since a row of one number leads nowhere. A total
+that is not a whole number of zero or more, or a current page outside it, throws a `RangeError`
+naming both. It reads no page and keeps no state, so it runs where the page writes its HTML, at
+build time, in a server render or in the browser, and the row needs no script to work. It works from
+the numbers it shows, so a total of a million pages costs what seven do.
 
 Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
 over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
@@ -5768,7 +5770,10 @@ title size and `--dk-space-3` over its text, and its prose held to the measure. 
 section's step from what comes before it, or the flow's step under the heading that names it, so a
 group and a section under it read as one page. The first piece in sight after a group or a band's
 section stands the same step from it, so a row that follows reads as the band's own. A heading out
-of sight adds no step, so a group under one starts where a group with no heading does.
+of sight adds no step, so a group under one starts where a group with no heading does. A section's
+heading at the title size, in a group, in a band, on a content page or in an explainer, draws a
+little smaller on a screen too narrow for the visitor's text size, as at twice the size on a 320px
+phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -7833,7 +7838,8 @@ tool that reads that format, with light and dark as the theme's two contexts.
 Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
 videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
 ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
-ring, `.dk-visually-hidden`, `.dk-hidden-until-focus` and the reduced-motion rule.
+ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, the room a waiting copy button and a
+stepper's hidden button keep, and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
