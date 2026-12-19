@@ -419,8 +419,16 @@
             flex-basis: 100%;
         }
 
-        /* The room keeps a control's height, taller than the strip's row, whatever it holds. */
+        /*
+         * A control here is taller than the strip's row, so the switches keep it clear of the
+         * strip's edges. The room keeps a control's height inside that, whatever it holds.
+         */
+        .dk-strip-tools {
+            padding-block: var(--dk-space-1);
+        }
+
         :where(.dk-strip-tools:has(> .dk-strip-room)) {
+            box-sizing: content-box;
             min-height: var(--dk-target) !important;
         }
     }
@@ -431,6 +439,8 @@
             justify-content: flex-start;
             inline-size: auto;
             margin-inline-start: 0;
+            /* The gap under the links already stands over a row of their own. */
+            padding-block: 0 var(--dk-space-2);
         }
 
         :where(.dk-site-header-tools:not(:has(~ nav))) {
