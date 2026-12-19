@@ -867,7 +867,16 @@ rule of 0.9.6, the next quarter of a kilobyte above each size with `components.c
 `components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
 with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
+In 0.9.17, on Jason's call of 2026-12-19, the limit of `components.css` rose to 17.75 KiB ahead of a
+panel that opens under its button ([#1432]). Measured by size-limit on a trial of its design against
+main's build, the panel would take the sheet from 17,685 bytes to 17,921, one past 17.5 KiB. The
+first step that holds it would leave 255 to spare, over the median piece of 183 bytes, with room for
+the smaller fixes of the same release. It rose in a pull request of its own ahead of the panel, so
+neither the panel nor a fix fails on size whatever order they merge in, and each gives its own size
+before and after.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
+[#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1101,4 +1110,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   for a change held for the next batch and kept until the size audit after 0.9.16, and the size
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
-  it ships, without its comments, for [#1406].
+  it ships, without its comments, for [#1406], and for the limit of `components.css` raised for a
+  panel under its button ([#1432]).
