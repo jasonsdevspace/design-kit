@@ -7682,10 +7682,10 @@ have less the figure or the group moves under the words, a figure with the sign 
 one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
 at the same width. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
 sets it, or the shape `--dk-row-picture-ratio` gives, and beside the words its top is level with the
-title's first line, so a tile is no taller than its words ask. The sign stays at the tile's end, a
-group of buttons at its end moves under the words where the tile is narrow, as a row's does, and the
-picture keeps to the start in either direction of writing. Without the class the picture stays
-across the top, which suits a preview of a page.
+title's first line, so a tile is no taller than its words or its picture asks. The sign stays at the
+tile's end, a group of buttons at its end moves under the words where the tile is narrow, as a row's
+does, and the picture keeps to the start in either direction of writing. Without the class the
+picture stays across the top, which suits a preview of a page.
 
 A picture that should reach the tile's edges, as a shop's or a gallery's often does, takes
 `dk-rows-pictures-flush` on the list.
