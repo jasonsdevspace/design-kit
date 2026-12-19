@@ -605,7 +605,8 @@
         .dk-button[aria-expanded='true'],
         .dk-theme-switch-choice > input:checked + span,
         .dk-theme-switch-button[aria-expanded='true'],
-        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+        .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open)
     ) {
         border-color: var(--dk-accent);
         background: var(--dk-highlight);
@@ -621,7 +622,8 @@
     :where(
         .dk-button[aria-pressed='true'],
         .dk-button[aria-expanded='true'],
-        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+        .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open)
     ) {
         translate: var(--dk-button-press, none);
     }
@@ -3718,6 +3720,23 @@
     }
 
     /*
+     * What opens under its button, a panel marked dk-popover and a site header's pages: over the
+     * page in the browser's top layer, under the button from its start edge.
+     */
+    :where(.dk-popover, .dk-site-header .dk-pills:popover-open) {
+        position: fixed;
+        inset: 0;
+        width: fit-content;
+        height: fit-content;
+        position-area: block-end span-inline-end;
+        border: 1px solid var(--dk-line);
+        border-radius: var(--dk-radius-large);
+        overflow: auto;
+        background: var(--dk-raised);
+        box-shadow: var(--dk-shadow-raised);
+    }
+
+    /*
      * A site's pages may sit behind a button first in the nav, the list its popover, so the list
      * opens and closes with no script. Only a phone with the text set larger shows the button, a
      * pill as the theme switch's is, and the list opens under it over the page. Elsewhere the list
@@ -3729,14 +3748,20 @@
     }
 
     :where(.dk-site-header .dk-pills[popover]) {
-        position: static;
-        inset: auto;
-        width: auto;
-        height: auto;
-        border: 0;
-        overflow: visible;
-        background: none;
         color: inherit;
+    }
+
+    @media (width >= 20rem) {
+        :where(.dk-site-header .dk-pills[popover]) {
+            position: static;
+            inset: auto;
+            width: auto;
+            height: auto;
+            border: 0;
+            overflow: visible;
+            background: none;
+            box-shadow: none;
+        }
     }
 
     @media (width < 20rem) {
@@ -3753,23 +3778,13 @@
 
         /* The open list keeps to one column inside the screen, and scrolls where it is taller. */
         :where(.dk-site-header .dk-pills:popover-open) {
-            position: fixed;
-            inset: 0;
-            width: fit-content;
-            height: fit-content;
             position-anchor: --dk-site-pages;
-            position-area: block-end span-inline-end;
             position-try-fallbacks: flip-inline;
             max-height: calc(100% - var(--dk-space-3));
             flex-flow: column;
             gap: var(--dk-space-1);
             margin: var(--dk-space-1) 0 0;
             padding: var(--dk-space-2);
-            border: 1px solid var(--dk-line);
-            border-radius: var(--dk-radius-large);
-            overflow: auto;
-            background: var(--dk-raised);
-            box-shadow: var(--dk-shadow-raised);
         }
     }
 
@@ -6754,9 +6769,44 @@
     }
 
     /*
+     * A panel that opens under its button, over the page rather than in it. It is held to the
+     * room on the side it opens, and scrolls inside, with a ring's room kept around what has
+     * focus. The least height sends it above the button where the room below is less than a field
+     * and its action take, and where neither side has that, it slides over the button, inside the
+     * window. The button that names it is its anchor, with no name to write. A browser without
+     * anchor positioning keeps the margins, which center it.
+     */
+    :where(.dk-popover) {
+        position: fixed;
+        width: max-content;
+        max-width: min(100vw - 2 * var(--dk-space-4-held), 24rem);
+        min-height: 6rem;
+        max-height: calc(100% - 2 * var(--dk-space-2));
+        margin: auto;
+        overscroll-behavior: contain;
+        scroll-padding: var(--dk-space-4);
+    }
+
+    @supports (position-area: block-end) {
+        :where(.dk-popover) {
+            position-anchor: auto;
+            position-try-fallbacks:
+                flip-inline,
+                flip-block,
+                flip-block flip-inline;
+            margin: var(--dk-space-2) 0;
+        }
+
+        :where(.dk-popover-end) {
+            position-area: block-end span-inline-start;
+        }
+    }
+
+    /*
      * A side panel's actions follow what it holds, as a dialog's do. Where it holds more than a
      * screen tall enough, they stay at its foot over what scrolls, with the control in focus and
-     * its ring scrolled clear of a foot of one or two rows.
+     * its ring scrolled clear of a foot of one or two rows. A panel under its button keeps room for
+     * a foot of one row.
      */
     :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-close) {
         margin-top: var(--dk-safe-top);
@@ -6789,6 +6839,20 @@
             bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
             margin-bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
             padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
+            border-top: 1px solid var(--dk-line);
+            background: var(--dk-raised);
+        }
+
+        :where(.dk-popover:has(> .dk-dialog-actions)) {
+            min-height: 10rem;
+            scroll-padding-bottom: calc(var(--dk-target-large) + var(--dk-space-5));
+        }
+
+        :where(.dk-popover > .dk-dialog-actions) {
+            position: sticky;
+            bottom: calc(-1 * var(--dk-dialog-inset));
+            margin: 0 calc(-1 * var(--dk-dialog-inset)) calc(-1 * var(--dk-dialog-inset));
+            padding: var(--dk-space-3) var(--dk-dialog-inset) var(--dk-dialog-inset);
             border-top: 1px solid var(--dk-line);
             background: var(--dk-raised);
         }
@@ -6969,6 +7033,7 @@
             .dk-contents a[aria-current='location'],
             .dk-theme-switch-button[aria-expanded='true'],
             .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+            .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open),
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -7012,6 +7077,7 @@
             ),
             .dk-theme-switch-button[aria-expanded='true'],
             .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+            .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open),
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),

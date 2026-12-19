@@ -79,6 +79,8 @@ export const BODY = `${renderToStaticMarkup(
 <button type="button" id="rules-button" aria-expanded="false" aria-controls="rules">Rules</button></p>
 <div class="dk-panel" id="round-tips" hidden><h2 class="dk-panel-title">Round tips</h2>${CLOSE}<p><a href="#deal" id="deal">How to deal</a></p></div>
 <div class="dk-panel" id="rules" hidden><p>The lowest score wins.</p></div>
+<button type="button" id="filter-button" popovertarget="filter">Color</button>
+<div class="dk-panel dk-popover" id="filter" popover role="group" aria-label="Filter by color" tabindex="-1"><button type="button" id="filter-clear">Clear</button></div>
 <nav aria-label="Site"><button type="button" id="pages-button" popovertarget="site-pages">Pages</button>
 <ul id="site-pages" popover><li><a href="#home" id="home">Home</a></li><li><a href="#about">About</a></li></ul></nav>
 <header id="site-header"><a href="#home">Scorekeeper</a></header>
@@ -235,6 +237,23 @@ window.pieces = {
             $('#tips-button').click();
         },
         detach: (control) => control.detach(),
+    },
+    // Focus leaving the open panel, which closes it while attached and leaves it open once taken
+    // down, and a press of its button, which the browser answers either way.
+    'a panel under its button': {
+        attach: (signal) => kit.attachPopover($('#filter-button'), { signal }),
+        use: () => {
+            $('#filter-button').click();
+            $('#filter-clear').focus();
+            $('#start').focus();
+        },
+        after: () => {
+            $('#filter').togglePopover(true);
+            $('#filter-clear').focus();
+            $('#start').focus();
+            $('#filter').togglePopover(false);
+        },
+        detach,
     },
     // Focus leaving the open list and a page picked from it, each of which closes it while attached
     // and leaves it open once taken down.
@@ -400,6 +419,7 @@ export const PIECES = [
     'the toast',
     'the form',
     'a panel',
+    'a panel under its button',
     "a site header's pages",
     'a pinned site header',
     'the stepper',

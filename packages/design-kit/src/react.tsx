@@ -8,6 +8,7 @@ export {
     useFocusAfterDraw,
     useFormRefusal,
     useKeptFocus,
+    usePopover,
     useProgress,
     useRoving,
     useSaid,

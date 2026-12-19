@@ -8,6 +8,7 @@ import { attachContents } from './contents.js';
 import { drawnBefore, isDrawn } from './find.js';
 import { holds, homeOf } from './focus.js';
 import { keepFocus } from './kept.js';
+import { attachPopover } from './popover.js';
 import { Toast } from './react.js';
 import { attachRoving } from './roving.js';
 import { attachSiteHeader } from './site-header.js';
@@ -513,6 +514,25 @@ describe('the controls with no ResizeObserver or IntersectionObserver', () => {
         const again = attachContents(nav);
         expect(again).not.toBe(stop);
         again();
+    });
+
+    it('attaches a button whose panel opens under it, which jsdom never opens, and takes down', () => {
+        document.body.innerHTML = `<button type="button" id="color-button" popovertarget="color">Color</button>
+<div class="dk-panel dk-popover" id="color" popover role="group" aria-label="Filter by color" tabindex="-1"><button type="button" id="clear">Clear</button></div>`;
+        const button = document.getElementById('color-button') as HTMLButtonElement;
+        const stop = attachPopover(button);
+        expect(attachPopover(button)).toBe(stop);
+        button.click();
+        expect(document.activeElement).toBe(button);
+        document.getElementById('clear')?.focus();
+        button.blur();
+        stop();
+        const again = attachPopover(button);
+        expect(again).not.toBe(stop);
+        again();
+        expect(() => {
+            attachPopover(button, { signal: AbortSignal.abort() })();
+        }).not.toThrow();
     });
 
     it('attaches the pages button of the site header, and takes down', () => {

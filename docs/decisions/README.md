@@ -183,3 +183,7 @@ costs, and the test behind it.
     name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
     cancelable `dk-step` event a press fires on its field, over a synthetic `beforeinput` and a
     function option.
+52. [A panel under its button rests on the browser's
+    popover](0053-a-panel-under-its-button-rests-on-the-browsers-popover.md): the browser's popover
+    and anchor positioning, with script only to close it as focus leaves and to focus what is
+    pressed, over a position worked out in script.

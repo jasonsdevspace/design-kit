@@ -348,6 +348,12 @@
         --dk-dialog-inset: var(--dk-space-4-held);
     }
 
+    /* A panel under its button is small at any width, so it takes the held step everywhere. */
+    :where(.dk-popover) {
+        --dk-card-inset: var(--dk-space-4-held);
+        --dk-dialog-inset: var(--dk-space-4-held);
+    }
+
     /*
      * The ground of what holds a piece, and the ground a piece set apart on it steps to, such as a
      * code block or a tile, set on each container and inherited, so a piece inside a container
@@ -373,7 +379,7 @@
         --dk-ground-step: var(--dk-bg);
     }
 
-    :where(.dk-panel-raised) {
+    :where(.dk-panel-raised, .dk-popover) {
         --dk-ground: var(--dk-raised);
         --dk-ground-step: var(--dk-surface);
     }

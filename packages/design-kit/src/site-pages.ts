@@ -1,4 +1,4 @@
-import { viewOf } from './find.js';
+import { closeLeft, closeOnLeave, popoverOf } from './leaving.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 import { sizeWatch } from './watches.js';
 
@@ -30,49 +30,11 @@ export const attachSitePages = (
     if (options?.signal?.aborted) return idle;
     const down = teardown(options?.signal);
     const { signal } = down;
-    // Heard on the button's root, its document or the shadow root it sits in, where events inside
-    // a widget's shadow root reach with their own targets.
     const root = button.getRootNode() as Document | ShadowRoot;
-    // Found at each event, so a list drawn again is still closed, and read by its state alone, so a
-    // list in a frame the page drives is closed too.
-    const list = () => button.popoverTargetElement as HTMLElement | null;
-    const ours = (node: Node | null) =>
-        !!node && (button.contains(node) || !!list()?.contains(node));
-    // Focus still in the list is let go first, since the browser would hand it back to the button
-    // as the list closes, ahead of the page a pick opens or the place focus was moving to.
     const close = () => {
-        const open = list();
-        if (!open?.matches(':popover-open')) return;
-        const active = root.activeElement;
-        if (active && open.contains(active)) (active as HTMLElement).blur();
-        open.hidePopover();
+        closeLeft(button);
     };
-    // Focus that goes nowhere the page can name, into a frame or out of the window, is judged as
-    // the window loses it below.
-    const onFocusOut = (event: FocusEvent) => {
-        const to = event.relatedTarget as Node | null;
-        if (to && !ours(to)) close();
-    };
-    button.addEventListener('focusout', onFocusOut, { signal });
-    // The list is read as the event comes, so one drawn again is still heard.
-    root.addEventListener(
-        'focusout',
-        (event) => {
-            if (list()?.contains(event.target as Node)) onFocusOut(event as FocusEvent);
-        },
-        { signal }
-    );
-    // Focus that moved into a frame leaves the frame focused in the page, and focus that left the
-    // window leaves the page's focus where it was, which keeps the pages open for the visitor's
-    // return.
-    viewOf(button.ownerDocument)?.addEventListener(
-        'blur',
-        () => {
-            const active = root.activeElement ?? button.ownerDocument.activeElement;
-            if (active?.localName === 'iframe' && !ours(active)) close();
-        },
-        { signal }
-    );
+    closeOnLeave(button, signal);
     // A page picked closes the list, a site's router that opens it in place included, and one
     // opened in a new tab or window, or saved, leaves it open for the next.
     root.addEventListener(
@@ -83,7 +45,7 @@ export const attachSitePages = (
             if (key !== 0 || metaKey || ctrlKey || shiftKey || altKey || !link) return;
             const opens = (link as HTMLAnchorElement).target;
             if ((opens && opens !== '_self') || link.hasAttribute('download')) return;
-            if (list()?.contains(link)) close();
+            if (popoverOf(button)?.contains(link)) close();
         },
         { signal }
     );

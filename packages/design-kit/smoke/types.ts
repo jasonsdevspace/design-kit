@@ -25,6 +25,7 @@ import {
     useFocusAfterDraw,
     useFormRefusal,
     useKeptFocus,
+    usePopover,
     useProgress,
     useRoving,
     useSaid,
@@ -40,6 +41,7 @@ import {
     type FailureWords,
     type FieldFailure,
     attachPanel,
+    attachPopover,
     attachProgress,
     attachRoving,
     attachSiteHeader,
@@ -317,6 +319,10 @@ export const setOf = (button: HTMLButtonElement): SetPanel => attachPanel(button
 // @ts-expect-error A panel opens or closes by a boolean.
 export const setByWord = (set: SetPanel) => set('open');
 
+// A button whose panel opens under it returns the function that takes it down, and takes a signal.
+export const popoverOf = (button: HTMLButtonElement, signal: AbortSignal): (() => void) =>
+    attachPopover(button, { signal });
+
 // A site header's pages button returns the function that takes it down, and takes a signal.
 export const sitePagesOf = (button: HTMLButtonElement, signal: AbortSignal): (() => void) =>
     attachSitePages(button, { signal });
@@ -548,6 +554,7 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
     const group: RefCallback<HTMLDivElement> = useRoving<HTMLDivElement>({ orientation });
     const busy: RefCallback<HTMLButtonElement> = useBusy<HTMLButtonElement>();
     const bar: RefCallback<HTMLProgressElement> = useProgress({ steps: 4, done: 'Done.' });
+    const opener: RefCallback<HTMLButtonElement> = usePopover();
     const results: RefCallback<HTMLDivElement> = useKeptFocus<HTMLDivElement>('results', {
         fallbacks: [target],
         preventScroll: true,

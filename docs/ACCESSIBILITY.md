@@ -195,6 +195,12 @@ README shows.
   buttons are then stops for Tab where the page's other buttons are not, as with the libraries that
   give their buttons a tabindex. TalkBack and VoiceOver on iOS are walked on a device before a
   release that changes a panel, since a panel that takes focus may be read as one stop.
+- In Safari 26, and probably earlier, Escape in a [panel under its
+  button](../packages/design-kit/REFERENCE.md#a-panel-under-its-button) inside a dialog closes the
+  dialog too, where the other browsers close the panel alone. WebKit 26.0 and 26.5 were tried and
+  fail, and 27.2 is right. design-kit adds no script for an engine already corrected, so the
+  reference asks a page to put no panel in a dialog where closing it would lose what a visitor
+  typed.
 - Safari 17 does not let the keyboard reach a link with no width, so Option+Tab, or Tab with
   Safari's setting to reach each item, passes a `dk-hidden-until-focus` link while it is hidden. A
   screen reader still reads it in its place and follows it, and Safari 18 and later reach it by the
