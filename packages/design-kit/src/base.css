@@ -127,13 +127,11 @@
     }
 
     /*
-     * The hint a field shows while it is empty takes the page's quiet text at full strength, since
-     * each browser picks its own gray and some fall under 4.5 to 1. Forced colors keep the
-     * browser's own.
+     * The hint a field shows while it is empty takes the page's quiet text, since each browser
+     * picks its own gray and some fall under 4.5 to 1. Forced colors keep the browser's own.
      */
     :where(input, textarea)::placeholder {
         color: var(--dk-muted);
-        opacity: 1;
     }
 
     /* A table's cells share their borders, and its figures line up in their columns. */

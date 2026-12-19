@@ -35,7 +35,8 @@ import { doubled } from './text-size.js';
  * that length runs past its field without :has() no further than record 25 says, and
  * the row keeps its labels, its values and its fields whole under the wider text spacing a reader
  * may set. A field's placeholder, in a row or not, is read at 4.5 to 1 in both themes, quieter than
- * what a visitor types, in a page's own quiet text, and in the browser's own color in forced colors.
+ * what a visitor types, in a page's own quiet text, and in the browser's own color in forced
+ * colors.
  */
 
 /** Attaches each stepper, which shows its buttons. */
