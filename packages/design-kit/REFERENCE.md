@@ -9,6 +9,7 @@ both themes.
 
 - [The sheets](#the-sheets)
     - [A look of its own](#a-look-of-its-own)
+        - [A dark part of a page](#a-dark-part-of-a-page)
     - [Properties a page sets](#properties-a-page-sets)
     - [A widget in a shadow root](#a-widget-in-a-shadow-root)
 - [Layers and palettes](#layers-and-palettes)
@@ -272,7 +273,7 @@ page.
 | `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by design-kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                              |
 | `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4`, or `--dk-app-side` on an app's page                                                                                                                                                                                             |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
-| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's                                                                                                                                                                                    |
+| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's. A page sets `--dk-ground` on [a dark part](#a-dark-part-of-a-page) alone                                                                                                          |
 | `--dk-card-inset`                                                                                 | how far a panel's and a tile's words stand in, `--dk-space-5`, and `--dk-space-4-held` at 48rem or less and in an app's frame, a tab bar's page and a dialog in or beside either                                                                                                                                                                                                                   |
 | `--dk-dialog-inset`                                                                               | how far a dialog's content stands in, which its corner Close is placed from, `--dk-space-5-held`, and `--dk-space-4-held` at 48rem or less, in an app's frame or a tab bar's page and beside either                                                                                                                                                                                                |
 
@@ -292,7 +293,8 @@ themes in one `light-dark()`, and writes no rule over the base.
 
 A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
 or a dialog too, so a look sets `--dk-bg` and `--dk-surface` together, even one that only changes
-its type. A piece set apart in it, such as a code block or a tile, steps from its ground to its
+its type. [A dark part](#a-dark-part-of-a-page) is the exception, and sets its ground with
+`--dk-ground`. A piece set apart in it, such as a code block or a tile, steps from its ground to its
 `--dk-surface`, so a look that leaves the surface unset draws the page's card on its own ground. A
 look also starts its text again at `--dk-font-sans`, `--dk-text-body` and `--dk-leading-body`, as
 the page does, so a look inside smaller text, such as a caption, draws at the body size unless it
@@ -321,6 +323,126 @@ page sets it on the look too.
     --dk-font-sans: Georgia, serif;
 }
 ```
+
+#### A dark part of a page
+
+A part that is dark on any page, such as a header band over a light page, wears `dk-look-dark`
+beside `dk-look`. Every piece in it draws in its dark colors, its text, fields, lines and focus
+ring, and what opens from it, a `dialog` or an element with `popover`, draws in the page's own,
+since it lies over the page. A site header's pages and the choices of a collapsed theme switch do
+the same where they open. It holds with the theme the visitor chose and with the system's, and as
+either changes.
+
+```html
+<section class="dk-band dk-look dk-look-dark masthead">
+    <div class="dk-field">
+        <label class="dk-field-label" for="search">Search the products</label>
+        <input class="dk-input" type="search" id="search" name="q" />
+    </div>
+    <button type="button" class="dk-button" popovertarget="color">Color</button>
+    <div
+        class="dk-panel dk-popover"
+        id="color"
+        popover
+        role="group"
+        aria-label="Filter by color"
+        tabindex="-1"
+    >
+        <fieldset class="dk-field dk-choice-field">
+            <legend class="dk-field-label">Color</legend>
+            <div class="dk-choices">
+                <label class="dk-choice">
+                    <input type="checkbox" name="color" value="rust" />
+                    <span class="dk-choice-words">Rust</span>
+                </label>
+                <label class="dk-choice">
+                    <input type="checkbox" name="color" value="blue" />
+                    <span class="dk-choice-words">Blue</span>
+                </label>
+            </div>
+        </fieldset>
+    </div>
+</section>
+```
+
+```css
+.masthead {
+    --dk-ground: light-dark(var(--dk-bg), #171812);
+}
+```
+
+```js
+import { attachPopover } from '@jasonsdevspace/design-kit/controls';
+
+attachPopover(document.querySelector('[popovertarget="color"]'));
+```
+
+In React:
+
+```tsx
+import { Button, ChoiceField, InputField, usePopover } from '@jasonsdevspace/design-kit/react';
+
+const COLORS = [
+    { value: 'rust', label: 'Rust' },
+    { value: 'blue', label: 'Blue' },
+];
+
+export const Masthead = () => {
+    const button = usePopover();
+    return (
+        <section className="dk-band dk-look dk-look-dark masthead">
+            <InputField label="Search the products" type="search" name="q" />
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField type="checkbox" label="Color" name="color" choices={COLORS} />
+            </div>
+        </section>
+    );
+};
+```
+
+A `dialog` written inside the part, such as [design-kit's](#dialog), draws in the page's colors the
+same way, with no rule of the page's. One written outside the part is in them already.
+
+The part's ground is the dark theme's page ground until the page sets `--dk-ground` on it, by a
+class of its own. Only a dark part draws that property, so a plain look keeps to `--dk-bg`. A pinned
+site header, a tab bar and an app's bar draw on it too, inside the part or as the part itself. The
+page chooses a ground that holds 4.5 to 1 under the text, the muted text and the links it carries,
+and 3 to 1 under a control's edge and the focus ring, in their dark colors. Keep it darker than the
+dark value of `--dk-surface`, the ground a code block and a tile draw on, or they fade into the
+part. Write it with `light-dark()`, as above, since a popover of the page's own inherits the
+property and reads the value for the page's theme there. Set `--dk-bg` to one dark color instead and
+a field in a light dialog that opens from the part draws dark text on a dark ground.
+
+On paper the part draws in the light colors on the page's ground, and forced colors draw it as any
+other part.
+
+Its limits:
+
+- A page fixed to one theme says so with `data-theme="light"` or `data-theme="dark"` on its root.
+  With only a `color-scheme` of its own, what opens follows the system.
+- What opens means a `dialog` or a `popover`. A list drawn another way, such as a `div` placed over
+  the page, stays dark, and so does a select's own list, which belongs to the control.
+- A page's own popover that it draws in place on a wide screen, as a site header draws its pages,
+  sets `color-scheme: inherit` there, at those widths, to stay dark with the part.
+- `dk-only-light` and `dk-only-dark` follow the page and not the part.
+- It is not for use inside a widget, whose page may hold no design-kit root to take the scheme from.
+- A palette that gives a role one color has no dark value for the part, so the page sets `--dk-fg`,
+  `--dk-muted`, `--dk-accent` and `--dk-control` with `light-dark()` before it gives the part a dark
+  ground.
+- A page with a dark part takes its build target from `browserFloor()`. A build aimed below the
+  [browser floor](#jasonsdevspacedesign-kitvite) draws the part in the page's colors, its ground
+  included. Where only the page's own sheet is built that way and design-kit's are loaded as they
+  ship, the part loses the ground the page set, and its pale text stands on a light page.
 
 ### Properties a page sets
 

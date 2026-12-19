@@ -40,6 +40,24 @@
         overflow-wrap: break-word;
     }
 
+    /*
+     * A look that is dark on any page. What opens from it lies over the page, so it takes the
+     * page's scheme, open or shut, since one that closes with a transition is still seen as it
+     * leaves. A site header's pages sit in the header on a wide screen, so their own rule sets
+     * theirs where the list opens. The dark rule comes second, so a dark part inside what opened
+     * is dark. Paper and forced colors leave the part as the page is.
+     */
+    @media screen and (not (forced-colors: active)) {
+        :where(.dk-look-dark dialog, .dk-look-dark [popover]:not(.dk-site-header .dk-pills)) {
+            color-scheme: var(--_dk-opens);
+        }
+
+        :where(.dk-look-dark) {
+            color-scheme: var(--_dk-dark);
+            background: var(--dk-ground);
+        }
+    }
+
     /* Every heading takes one weight and a tighter line, whatever its size. */
     :where(h1, h2, h3, h4, h5, h6) {
         font-weight: var(--dk-weight-strong);
