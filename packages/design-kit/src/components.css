@@ -3684,6 +3684,40 @@
     }
 
     /*
+     * A badge: a word or two on a filled ground that marks one thing, such as New, and is plain
+     * text with no states. Its ground is the text's color rather than the accent, with corners
+     * smaller than a control's, so it never looks like a button, unless a page sets its own by
+     * --dk-badge-ground and --dk-badge-text. At the caption size and the tight leading it makes no
+     * line of text taller. It is as wide as its words, stretched by no grid or stack, and moves to
+     * the next line whole. A word wider than its place breaks inside it, and one that fits stays
+     * whole where a frame sizes the badge by its content. Its edge is transparent until forced
+     * colors draw it, and its ground prints, since its words are the page's ground color.
+     */
+    :where(.dk-badge) {
+        display: inline-block;
+        width: fit-content;
+        max-width: 100%;
+        padding-inline: var(--dk-space-1);
+        border: 1px solid transparent;
+        border-radius: var(--dk-radius-small);
+        background: var(--dk-badge-ground, var(--dk-fg));
+        color: var(--dk-badge-text, var(--dk-bg));
+        font-size: var(--dk-text-caption);
+        font-weight: var(--dk-weight-strong);
+        line-height: var(--dk-leading-tight);
+        overflow-wrap: break-word;
+        print-color-adjust: exact;
+    }
+
+    /*
+     * Among a row's words a badge breaks as they do, since the longest word it keeps whole would
+     * otherwise widen the words past their tile.
+     */
+    :where(.dk-row-text .dk-badge) {
+        overflow-wrap: anywhere;
+    }
+
+    /*
      * A site's pages may sit behind a button first in the nav, the list its popover, so the list
      * opens and closes with no script. Only a phone with the text set larger shows the button, a
      * pill as the theme switch's is, and the list opens under it over the page. Elsewhere the list

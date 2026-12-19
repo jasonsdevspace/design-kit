@@ -32,6 +32,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'calloutDetail',
     'tryAgain',
     'pills',
+    'badge',
     'tabs',
     'eyebrow',
     'themeSwitch',

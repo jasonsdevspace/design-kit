@@ -48,6 +48,7 @@ both themes.
     - [Toast](#toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
+    - [Badges](#badges)
     - [Tabs](#tabs)
         - [A tab row on its column's edges](#a-tab-row-on-its-columns-edges)
         - [A tab row on its container's rule](#a-tab-row-on-its-containers-rule)
@@ -357,6 +358,8 @@ may change in any release.
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                                 |
 | `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                        |
 | `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                      |
+| `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                    |
+| `--dk-badge-text`          | `--dk-bg`, the page's ground                                                          | The text of a badge, at 4.5 to 1 on its ground in both themes                                                                                                                                                                                            |
 | `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                  |
 | `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                              |
 | `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem   |
@@ -3753,14 +3756,14 @@ above it.
 
 A pill is a chip that names something, or a link among others in a row, both `.dk-pill` in a
 `.dk-pills` list. A chip has a faint edge in the line color and no states, so it never reads as a
-control, and it is no target. A link has no edge and steps back in the muted text as the strip's
-links do, and the one that is the current page carries `aria-current` and stands on the highlight at
-the heading's weight, which forced colors keep. A link pill is the field height, and a thumb's on a
-phone. The list keeps room for the focus ring at its sides, its text still on the column's line, and
-no margin above or below, so a container's step stands it from what is around it. It keeps
-`role="list"`, since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row
-that switches what one part of a page shows, or pages or toggles underlined where chosen, is tabs,
-below.
+control, and it is no target. A word or two that marks one thing, such as New, is a
+[badge](#badges). A link has no edge and steps back in the muted text as the strip's links do, and
+the one that is the current page carries `aria-current` and stands on the highlight at the heading's
+weight, which forced colors keep. A link pill is the field height, and a thumb's on a phone. The
+list keeps room for the focus ring at its sides, its text still on the column's line, and no margin
+above or below, so a container's step stands it from what is around it. It keeps `role="list"`,
+since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row that switches
+what one part of a page shows, or pages or toggles underlined where chosen, is tabs, below.
 
 A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
 name in a chip, breaks inside the pill, and a chip with such a word wraps onto more lines inside its
@@ -3850,6 +3853,62 @@ goes, the heading is read. The change to the results is the page's to say on its
 as "12 results", which a results page already says after any filter change, so the chip adds no live
 region of its own. Where focus lands on the heading, a page whose status line would repeat the
 heading's words may leave that message out.
+
+### Badges
+
+<!-- example: badge -->
+
+```html
+<p>
+    Version 2.4.0
+    <span class="dk-badge">Latest</span>
+</p>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+    <li>
+        <a class="dk-row" href="/mugs/harbor/">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor mug</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-badge">New</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Holds 12 ounces</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+A badge is a small filled label, `dk-badge` on a `span`, that marks one thing with a word or two,
+such as New or Sale. It is plain text with no states, so it is never made a link or a button, and it
+stays out of a group of buttons. A pill is the right piece for a set of names, a link among others
+or a filter that can be removed.
+
+In a line of text it makes the line no taller, and moves to the next line whole where it does not
+fit. In a tile it stands on a line of its own between the title and the detail, or on the detail's
+line where it is written inside the detail. It is as wide as its words, alone on a line too. Its
+words say what it means, never its color or an icon alone, so it reads the same in forced colors,
+which draw it as an edge around the words.
+
+In a link tile it goes after the title, with a hidden comma on each side that has words, so a screen
+reader pauses there. Its words are part of the link's name, as "Harbor mug, New, Holds 12 ounces".
+In a card covered by one link it goes after the heading, outside the link, so it is read with the
+card and is not part of the link's name. On a line of its own it needs no commas there, since the
+heading and the paragraphs are read apart. Inside a paragraph it takes the hidden comma between it
+and the words beside it.
+
+Its ground is the page's text color and its text the page's ground, which hold 4.5 to 1 in both
+themes. A page sets others with `--dk-badge-ground` and `--dk-badge-text`, on one badge or a part of
+the page by a class of its own. A page that sets the ground sets the text too, and keeps them at 4.5
+to 1 in both themes, such as with `light-dark()`, here for a `<span class="dk-badge sale">`:
+
+```css
+.sale {
+    --dk-badge-ground: light-dark(#a3123a, #ffb3c4);
+    --dk-badge-text: light-dark(#fff, #3d0014);
+}
+```
 
 ### Tabs
 
@@ -7840,11 +7899,12 @@ and when the browser restores the page from its back and forward cache. Storage 
 origin, so only a page on the portfolio's origin reads the visitor's choice, and anywhere else
 follows the system. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
-layer sets them back to light in print too. On paper a callout and a code block keep an edge in the
-line color, a code block and a scrolling table show whole, up to the paper's width, with their code
-and figures wrapping, and an app's frame, or a page that ends in a tab bar, is as long as what it
-holds. What does nothing on paper does not print: the theme switch, the copy button, the skip link,
-a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
+layer sets them back to light in print too. On paper a badge keeps its ground, since its words are
+the page's ground color, a callout and a code block keep an edge in the line color, a code block and
+a scrolling table show whole, up to the paper's width, with their code and figures wrapping, and an
+app's frame, or a page that ends in a tab bar, is as long as what it holds. What does nothing on
+paper does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
+strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the
