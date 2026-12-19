@@ -1511,6 +1511,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
         "a theme switch's box and the word the kit writes right after it",
     ".dk-theme-switch-button[aria-expanded='true'] + .dk-theme-switch-choices":
         "the switch's button and the choices the kit writes right after it",
+    ':has(+ .dk-popover:popover-open':
+        'a button and the panel the reference writes right after it, which opens under it',
     '.dk-app-title + *': "an app bar's title and the action the reference writes right after it",
     ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",

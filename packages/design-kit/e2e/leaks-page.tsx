@@ -12,6 +12,7 @@ import {
     useFocusAfterDraw,
     useFormRefusal,
     useKeptFocus,
+    usePopover,
     useProgress,
     useRoving,
     useSaid,
@@ -49,6 +50,7 @@ const Pieces = () => {
     const [done, setDone] = useState(0);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const row = useRoving<HTMLDivElement>();
+    const sort = usePopover();
     const save = useBusy<HTMLButtonElement>();
     const bar = useProgress({ done: 'Imported 40 products.' });
     const [count, setCount] = useState('');
@@ -67,6 +69,9 @@ const Pieces = () => {
             setCount('12 results.');
         });
         document.getElementById('make')?.click();
+        // The panel opened, and left by the focus the cell takes next.
+        document.getElementById('sort')?.focus();
+        document.getElementById('sort')?.click();
         const cell = document.getElementById('cell-one');
         cell?.focus();
         cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -99,6 +104,12 @@ const Pieces = () => {
                 <button type="button" id="cell-two">
                     Two
                 </button>
+            </div>
+            <button type="button" id="sort" popoverTarget="sort-panel" ref={sort}>
+                Sort
+            </button>
+            <div popover="auto" id="sort-panel">
+                <button type="button">By name</button>
             </div>
             <div id="results" ref={results}>
                 <h2 id="results-heading" tabIndex={-1}>

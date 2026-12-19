@@ -105,6 +105,13 @@
         "limit": "8.25 KiB"
     },
     {
+        "name": "attachPopover alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachPopover }",
+        "gzip": true,
+        "limit": "1.25 KiB"
+    },
+    {
         "name": "Callout alone",
         "path": "packages/design-kit/dist/react.js",
         "import": "{ Callout }",

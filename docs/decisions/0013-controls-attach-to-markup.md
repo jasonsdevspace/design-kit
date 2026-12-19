@@ -875,6 +875,10 @@ the smaller fixes of the same release. It rose in a pull request of its own ahea
 neither the panel nor a fix fails on size whatever order they merge in, and each gives its own size
 before and after.
 
+`attachPopover` alone, which the panel brings ([#1432]), has an entry of its own by the rule above
+for a new one, 1,138 bytes under 1.25 KiB, with 142 to spare. Every function of the controls goes
+from 22,419 bytes to 22,576 with it, with 464 to spare.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
@@ -1111,4 +1115,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
   it ships, without its comments, for [#1406], and for the limit of `components.css` raised for a
-  panel under its button ([#1432]).
+  panel under its button ([#1432]), and for the size entry of `attachPopover` alone.
