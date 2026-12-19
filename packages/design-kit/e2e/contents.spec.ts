@@ -637,7 +637,13 @@ test("marks a group's section for a press in the group, nothing for one that ope
     // Back moves the page as a visitor's scroll does, so the section in view is marked again.
     await page.goBack();
     await expect.poll(() => marked(page)).toEqual(['Three location']);
-    // Held with a key that opens a link in another tab, the press leaves this page as it is.
+    // Held with a key that opens a link in another tab, the press leaves this page as it is. An
+    // engine may follow a click a script makes whatever key it holds, so the page refuses it.
+    await page.evaluate(() => {
+        document.addEventListener('click', (event) => {
+            event.preventDefault();
+        });
+    });
     await page
         .locator('.dk-contents')
         .getByRole('link', { name: 'One', exact: true })
@@ -648,12 +654,7 @@ test("marks a group's section for a press in the group, nothing for one that ope
 test('keeps the link pressed marked while a picture above its section arrives, and takes it off once taken down', async ({
     page,
 }) => {
-    // The list in the gutter spans the page, so a browser holds its place by the list rather than by
-    // the words unless the page says not to.
-    await open(page, {
-        css: '.dk-contents { overflow-anchor: none; }',
-        around: SHORT('Two'),
-    });
+    await open(page, { around: SHORT('Two') });
     await press(page, 'Two');
     await still(page);
     const from = await page.evaluate(() => scrollY);
@@ -685,5 +686,161 @@ test('keeps the link pressed marked as the list scrolls within itself', async ({
     await frames(page, 4);
     expect(await list.evaluate((own) => own.scrollTop)).not.toBe(before);
     expect(await page.evaluate(() => scrollY)).toBe(from);
+    expect(await marked(page)).toEqual(['Two location']);
+});
+
+/** Where a section's heading stands from the window's top, in whole pixels. */
+const topOf = (page: Page, name: string): Promise<number> =>
+    page
+        .locator(`[id="${name}"]`)
+        .evaluate((heading) => Math.round(heading.getBoundingClientRect().top));
+
+test("holds the reader's place beside the list as something above it loads", async ({ page }) => {
+    await open(page);
+    await sectionAt(page, 'Three', -20);
+    const before = await topOf(page, 'Three');
+    await page.locator('#One-a').evaluate((heading) => {
+        const picture = document.createElement('div');
+        picture.style.height = '300px';
+        heading.after(picture);
+    });
+    await still(page);
+    expect(Math.abs((await topOf(page, 'Three')) - before)).toBeLessThanOrEqual(1);
+});
+
+for (const key of ['Tab', 'Control'])
+    test(`keeps the link pressed marked through ${key} in the middle of a smooth scroll`, async ({
+        page,
+    }) => {
+        await open(page, { css: SMOOTH, around: SHORT('Two') });
+        await press(page, 'Two');
+        await frames(page, 4);
+        await page.keyboard.press(key);
+        await still(page);
+        expect(await marked(page)).toEqual(['Two location']);
+    });
+
+/** Something a visitor does to the page in the middle of a press's smooth scroll. */
+const TAKEN: Readonly<Record<string, (page: Page) => Promise<unknown>>> = {
+    // A drag of the scrollbar, which sends the page no event but its scroll.
+    'a jump of the scrollbar': (page) =>
+        page.evaluate(() => {
+            scrollTo({ top: 0, behavior: 'instant' });
+        }),
+    Back: (page) => page.goBack(),
+    'another link in the page': (page) =>
+        page.evaluate(() => {
+            document.querySelector<HTMLElement>('#to-top')?.click();
+        }),
+};
+
+for (const [what, take] of Object.entries(TAKEN))
+    test(`lets the link pressed go as ${what} takes the page over in the middle of a smooth scroll`, async ({
+        page,
+    }) => {
+        await open(page, {
+            height: 700,
+            css: SMOOTH,
+            around: (markup) =>
+                `<p><a id="to-top" href="#main-content">Top</a></p>${SHORT('Two')(markup)}`,
+        });
+        await press(page, 'Two');
+        await frames(page, 4);
+        await take(page);
+        await still(page);
+        expect(await page.evaluate(() => scrollY)).toBeLessThan(200);
+        await expect.poll(() => marked(page)).toEqual([]);
+    });
+
+test('keeps the link pressed marked through a press on plain words in the middle of a smooth scroll', async ({
+    page,
+}) => {
+    await open(page, { css: SMOOTH, around: SHORT('Two') });
+    await press(page, 'Two');
+    await frames(page, 4);
+    await page.mouse.click(900, 400);
+    await still(page);
+    expect(await marked(page)).toEqual(['Two location']);
+});
+
+test("leaves the link pressed marked for a scroll that cannot move its section, the list's own and a ticker's", async ({
+    page,
+}) => {
+    // The page holds no place here, as Safari holds none, so what loads above moves the section.
+    await open(page, {
+        height: 400,
+        css: 'html { overflow-anchor: none; }',
+        around: SHORT('Two'),
+        after: '<div id="ticker" style="height: 20px; overflow: hidden"><div style="height: 4000px"></div></div>',
+        script: `${ATTACH}
+const tick = () => {
+    const ticker = document.querySelector('#ticker');
+    ticker.scrollTop += 1;
+    requestAnimationFrame(tick);
+};
+tick();`,
+    });
+    await press(page, 'Two');
+    await still(page);
+    await page.locator('#One-a').evaluate((heading) => {
+        const picture = document.createElement('div');
+        picture.style.height = '30px';
+        heading.after(picture);
+    });
+    await page.locator('.dk-contents-list').evaluate((own) => {
+        own.scrollTop = own.scrollTop > 0 ? 0 : own.scrollHeight;
+    });
+    await frames(page, 4);
+    expect(await marked(page)).toEqual(['Two location']);
+    // The ticker never stops, and the visitor's own scroll still ends the press.
+    await page.evaluate(() => {
+        scrollTo(0, 0);
+    });
+    await expect.poll(() => marked(page)).toEqual([]);
+});
+
+test('lets the link pressed go as a scroller inside a shadow root moves the page', async ({
+    page,
+}) => {
+    await open(page, {
+        around: SHORT('Two'),
+        script: `import { attachContents } from './controls.js';
+const host = document.createElement('div');
+const root = host.attachShadow({ mode: 'open' });
+const scroller = document.createElement('div');
+scroller.id = 'scroller';
+scroller.style.cssText = 'height: 100vh; overflow: auto';
+scroller.append(...document.body.querySelectorAll('main, footer'));
+root.append(document.querySelector('link').cloneNode(), scroller);
+root.firstChild.addEventListener('load', () => {
+    attachContents(root.querySelector('.dk-contents'));
+    window.ready = true;
+});
+document.body.append(host);`,
+    });
+    await press(page, 'Two');
+    await frames(page, 20);
+    expect(await marked(page)).toEqual(['Two location']);
+    await page.locator('#scroller').evaluate((scroller) => {
+        const next = scroller.querySelector('#Three')?.getBoundingClientRect().top ?? 0;
+        scroller.scrollTop += next - 100;
+    });
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+});
+
+test('marks a section by the first of two links to it when the second is pressed', async ({
+    page,
+}) => {
+    await open(page, {
+        around: (markup) =>
+            SHORT('Two')(markup).replace(
+                '</ul></div></nav>',
+                '<li><a href="#Two">Two again</a></li></ul></div></nav>'
+            ),
+    });
+    await press(page, 'Four');
+    await still(page);
+    await press(page, 'Two again');
+    await still(page);
     expect(await marked(page)).toEqual(['Two location']);
 });

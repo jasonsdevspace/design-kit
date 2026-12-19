@@ -1,4 +1,4 @@
-import { nextElementOf, parentElementOf, viewOf } from './find.js';
+import { nextElementOf, outFrom, parentElementOf, viewOf } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 import { sightWatch, sizeWatch } from './watches.js';
 
@@ -21,6 +21,17 @@ const inFlow = (element: Element): boolean => {
     );
 };
 
+/** What a link's hash names in the list's own root, or nothing where the hash does not decode. */
+const namedBy = (list: HTMLElement, link: HTMLAnchorElement): Element | null | undefined => {
+    try {
+        const id = decodeURIComponent(link.hash.slice(1));
+        const root = list.getRootNode() as Partial<Pick<Document, 'getElementById'>>;
+        return id ? root.getElementById?.(id) : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
 /**
  * Each section by the first top-level link of the list that names it, in the page's order, so a
  * list written in another order still marks the section the visitor sees. A link counts only where
@@ -28,18 +39,11 @@ const inFlow = (element: Element): boolean => {
  * list's own root, so a list inside a shadow root finds its sections there.
  */
 const sectionsOf = (list: HTMLElement, page: Element | null): [Element, HTMLAnchorElement][] => {
-    const root = list.getRootNode() as Partial<Pick<Document, 'getElementById'>>;
     const at = new Map<Element, HTMLAnchorElement>();
     for (const link of list.querySelectorAll<HTMLAnchorElement>(
         ':scope > .dk-contents-list > ul > li > a[href^="#"]'
     )) {
-        let id: string;
-        try {
-            id = decodeURIComponent(link.hash.slice(1));
-        } catch {
-            continue;
-        }
-        const section = id ? root.getElementById?.(id)?.closest('section') : undefined;
+        const section = namedBy(list, link)?.closest('section');
         if (section && page?.contains(section) && !at.has(section)) at.set(section, link);
     }
     return [...at].sort(([one], [other]) =>
@@ -88,12 +92,12 @@ const STILL = 100;
  * sees, and it follows that padding as a pinned header grows or lets go. The mark stays between two
  * sections, clears above the first, and moves to the last link once what follows the page is wholly
  * in sight, so a last section shorter than the line still takes it. A link pressed is marked at
- * once and stays marked until the visitor next scrolls, since a page too short under its section
- * cannot bring that section to the line, and a press in a group marks its section. Only the list's
- * own links to a `section` inside the page count, so a link to anywhere else is never marked, and a
- * mark the page set itself is left alone. The marked link is brought into the list's own scroll,
- * never by moving the window. It takes the contents' nav or anything in it, attaches each list
- * once, and returns what takes it down again, as its `signal` does.
+ * once and stays marked until the visitor next scrolls, since the line marks the section after a
+ * short one and the page's end marks the last, and a press in a group marks its section. Only the
+ * list's own links to a `section` inside the page count, so a link to anywhere else is never
+ * marked, and a mark the page set itself is left alone. The marked link is brought into the list's
+ * own scroll, never by moving the window. It takes the contents' nav or anything in it, attaches
+ * each list once, and returns what takes it down again, as its `signal` does.
  */
 export const attachContents = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const list = element.closest<HTMLElement>('.dk-contents');
@@ -113,9 +117,12 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     let atEnd = false;
     // The link this function marked, so only its own mark is ever taken off.
     let ours: HTMLAnchorElement | undefined;
-    // The section whose link was pressed, with that link, until the visitor scrolls, and where its
-    // top came to rest, read once the scroll the press caused is over.
-    let pressed: (typeof sections)[number] | undefined;
+    // The section whose link was pressed, until the visitor scrolls, with the link to mark and what
+    // the press leads to, and where the section's top came to rest, read once the scroll the press
+    // caused is over.
+    let pressed:
+        | { readonly section: Element; readonly link: HTMLAnchorElement; readonly to: Element }
+        | undefined;
     let rest = 0;
     let settling = 0;
     const unmark = () => {
@@ -126,7 +133,7 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         if (down.signal.aborted) return;
         // Read at each mark, so the one breakpoint lives in the sheet.
         const sticks = scroller && getComputedStyle(scroller).position === 'sticky';
-        const shown = sticks ? (pressed?.[1] ?? (atEnd ? last : here)) : undefined;
+        const shown = sticks ? (pressed?.link ?? (atEnd ? last : here)) : undefined;
         if (shown !== ours) {
             unmark();
             if (shown && !shown.hasAttribute('aria-current')) {
@@ -179,50 +186,72 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         { rootMargin: '0px 0px 1px', threshold: 1 }
     );
     if (end) foot?.observe(end);
-    const top = () => pressed?.[0].getBoundingClientRect().top ?? 0;
+    const top = () => pressed?.section.getBoundingClientRect().top ?? 0;
     const settled = () => {
         window.clearTimeout(settling);
         settling = 0;
         rest = top();
     };
-    const settle = () => {
+    const release = () => {
+        pressed = undefined;
+        mark();
+    };
+    const settle = (then = settled) => {
         window.clearTimeout(settling);
-        settling = window.setTimeout(settled, STILL);
+        settling = window.setTimeout(then, STILL);
+    };
+    // Still with what the press leads to out of sight, so a drag of the scrollbar, Back or another
+    // link took the page over on the way.
+    const arrived = () => {
+        settled();
+        const at = pressed?.to.getBoundingClientRect().top ?? 0;
+        if (at < -2 || at > (view?.innerHeight ?? 0)) release();
     };
     list.addEventListener(
         'click',
-        ({ target, metaKey, ctrlKey, shiftKey, altKey }) => {
+        ({ target: on, metaKey, ctrlKey, shiftKey, altKey }) => {
             // A press that opens the link somewhere else leaves this page where it is.
             if (metaKey || ctrlKey || shiftKey || altKey) return;
-            const link = (target as Element).closest('a');
-            const at = sections.find(([, own]) => parentElementOf(own)?.contains(link));
+            const own = (on as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+            const target = own && namedBy(list, own);
+            const named = target?.closest('section');
+            // A link in a group may name something outside its section, which is marked even so.
+            const at =
+                sections.find(([section]) => section === named) ??
+                sections.find(([, link]) => parentElementOf(link)?.contains(own));
             if (!at) return;
-            pressed = at;
+            pressed = { section: at[0], link: at[1], to: target ?? at[0] };
             settle();
             mark();
         },
         { signal: down.signal }
     );
-    // Heard from any scroller, and told by the section moving, so the list's own scroll and a
-    // browser holding the section in place as a picture above it arrives leave the mark.
-    document.addEventListener(
-        'scroll',
-        () => {
-            if (settling) settle();
-            else if (pressed && Math.abs(top() - rest) > 1) {
-                pressed = undefined;
-                mark();
-            }
-        },
-        { capture: true, signal: down.signal }
-    );
+    // A scroll counts only where it can move the section, so the list's own and a ticker's do not,
+    // and a browser that holds the section in place as something above it loads leaves the mark. A
+    // scroll inside a shadow root never leaves it, so the list's own root is heard too.
+    for (const root of new Set([document, list.getRootNode()]))
+        root.addEventListener(
+            'scroll',
+            ({ target }) => {
+                const scroller = target === document ? document.scrollingElement : target;
+                let at: Element | null | undefined = pressed?.section;
+                while (at && at !== scroller) at = outFrom(at);
+                if (!pressed || !at) return;
+                if (settling) settle(arrived);
+                else if (Math.abs(top() - rest) > 1) release();
+            },
+            { capture: true, signal: down.signal }
+        );
     // A visitor who scrolls before the press's own scroll is over has taken the page from it.
     for (const type of ['wheel', 'touchmove', 'keydown'])
-        document.addEventListener(type, () => settling && settled(), {
-            capture: true,
-            passive: true,
-            signal: down.signal,
-        });
+        document.addEventListener(
+            type,
+            (event) => {
+                const { key = ' ' } = event as Partial<KeyboardEvent>;
+                if (settling && /^( |ArrowUp|ArrowDown|Page.+|Home|End)$/.test(key)) settled();
+            },
+            { capture: true, passive: true, signal: down.signal }
+        );
     // Marked again as the layout turns, as the list starts or stops sticking.
     const sized = sizeWatch(mark);
     sized?.observe(list);

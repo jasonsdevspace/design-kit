@@ -5683,11 +5683,11 @@ first. The mark stays between two sections, clears above the first, and moves to
 what follows the page, such as the footer after the page or after the `main` that holds it, is
 wholly in sight, so a short last section still takes it. A link a visitor presses is marked at once
 and stays marked until they next scroll, however short its section, and a press in a section's group
-marks the section. It marks only while the list sticks beside the column, so on a phone nothing is
-marked, and it brings the marked link into the list's own scroll without moving the page. Only the
-top-level links are marked, the first where two name one section, and a mark a page sets on a link
-itself is left alone. Without script the list draws in both forms with nothing marked. The function
-returns what takes it down, and so does its `signal`, as [Taking a control
+marks that section's link. The function marks only while the list sticks beside the column, so on a
+phone nothing is marked, and it brings the marked link into the list's own scroll without moving the
+page. Only the top-level links are marked, the first where two name one section, and a mark a page
+sets on a link itself is left alone. Without script the list draws in both forms with nothing
+marked. The function returns what takes it down, and so does its `signal`, as [Taking a control
 down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
 
 ```tsx
