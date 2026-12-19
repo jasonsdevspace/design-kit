@@ -43,6 +43,7 @@ both themes.
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
+    - [A panel under its button](#a-panel-under-its-button)
     - [Callouts](#callouts)
         - [A failure with Try again](#a-failure-with-try-again)
     - [Toast](#toast)
@@ -487,8 +488,10 @@ the components, and imports the components sheet into that one:
 ```
 
 The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the
-reset. A reset outside any layer wins over every layer, the components' included, so a page keeps
-its reset in one.
+reset. In that order a hidden button that keeps its room, such as a copy button waiting for its
+script, keeps it beside a reset's important rule for `hidden` too, since the base holds that room. A
+reset outside any layer wins over every layer, the components' included, so a page keeps its reset
+in one.
 
 For a visitor who asks for less motion, the reduced-motion rule in `base.css` cuts every animation
 and transition to a hundredth of a millisecond, plays every animation once, and turns smooth
@@ -1330,16 +1333,16 @@ pointer.
 ```
 
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
-`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
-the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
-write, in order: up to six pages every one, and from seven the first, the last, the current page
-and one either side, with a pair, the first and the last page of the run, for each run of pages
-left out between them, a run of one page included. A list of one page, or none, gives nothing, and
-draws no row, since a row of one number leads nowhere. A total that is not a whole number of zero
-or more, or a current page outside it, throws a `RangeError` naming both. It reads no page and
-keeps no state, so it runs where the page writes its HTML, at build time, in a server render or in
-the browser, and the row needs no script to work. It works from the numbers it shows, so a total of
-a million pages costs what seven do.
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
+keep one width per digit with the least padding beside them. `pageWindow(current, total)` from
+`./controls` gives the numbers to write, in order: up to six pages every one, and from seven the
+first, the last, the current page and one either side, with a pair, the first and the last page of
+the run, for each run of pages left out between them, a run of one page included. A list of one
+page, or none, gives nothing, and draws no row, since a row of one number leads nowhere. A total
+that is not a whole number of zero or more, or a current page outside it, throws a `RangeError`
+naming both. It reads no page and keeps no state, so it runs where the page writes its HTML, at
+build time, in a server render or in the browser, and the row needs no script to work. It works from
+the numbers it shows, so a total of a million pages costs what seven do.
 
 Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
 over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
@@ -3181,8 +3184,8 @@ would not hold it, and one with no hidden × of its own keeps the ring around it
 `dk-close` and a toast's close need no class.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
-name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
-`aria-expanded` whether it starts open, is attached by its button:
+name of its own. A panel a button opens in place, pushing the page down, the button naming it in
+`aria-controls` and saying in `aria-expanded` whether it starts open, is attached by its button:
 
 ```js
 import { attachPanel } from '@jasonsdevspace/design-kit/controls';
@@ -3266,6 +3269,198 @@ begins. A page closes a panel from a press's `click`, since a close from its `po
 before the browser moves focus for the press. A panel no button opens is closed by the page's own
 script, which moves focus to what comes after the panel, or to the heading before it where nothing
 follows.
+
+### A panel under its button
+
+A panel that opens under the button that asked for it, over the page rather than in it, such as one
+filter's choices in a store, a set of display settings or a short form. The page stays usable beside
+it, so results can change while it is open.
+
+```html
+<button type="button" class="dk-button" popovertarget="color">Color</button>
+<div
+    class="dk-panel dk-popover"
+    id="color"
+    popover
+    role="group"
+    aria-label="Filter by color"
+    tabindex="-1"
+>
+    <fieldset class="dk-field dk-choice-field">
+        <legend class="dk-field-label">Color</legend>
+        <div class="dk-choices">
+            <label class="dk-choice">
+                <input type="checkbox" name="color" value="rust" />
+                <span class="dk-choice-words">Rust</span>
+            </label>
+            <label class="dk-choice">
+                <input type="checkbox" name="color" value="blue" />
+                <span class="dk-choice-words">Blue</span>
+            </label>
+        </div>
+    </fieldset>
+    <div class="dk-dialog-actions">
+        <button type="button" class="dk-button dk-button-text">Clear</button>
+        <button type="button" class="dk-button" popovertarget="color" popovertargetaction="hide">
+            Done
+        </button>
+    </div>
+</div>
+```
+
+```js
+import { attachPopover } from '@jasonsdevspace/design-kit/controls';
+
+attachPopover(document.querySelector('[popovertarget="color"]'));
+```
+
+In React, `usePopover()` gives the ref for the button:
+
+```tsx
+import { Button, type Choice, ChoiceField, usePopover } from '@jasonsdevspace/design-kit/react';
+
+type ColorFilterProps = {
+    readonly choices: readonly Choice[];
+    readonly clear: () => void;
+};
+
+export const ColorFilter = ({ choices, clear }: ColorFilterProps) => {
+    const button = usePopover();
+    return (
+        <>
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField type="checkbox" label="Color" name="color" choices={choices} />
+                <div className="dk-dialog-actions">
+                    <Button text onClick={clear}>
+                        Clear
+                    </Button>
+                    <Button popoverTarget="color" popoverTargetAction="hide">
+                        Done
+                    </Button>
+                </div>
+            </div>
+        </>
+    );
+};
+```
+
+The page keeps which boxes are on. Each of `choices` carries its `value`, its `label` and the box's
+own `checked` and `onChange`, and `clear` turns every box off.
+
+| Name                                | What it does                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| `dk-panel`                          | Gives the edge and the spacing of what it holds, as any panel              |
+| `dk-popover`                        | Places it, pads it by 16 pixels, sets the raised ground, scrolls it inside |
+| `dk-popover-end`                    | Beside `dk-popover`, lines it up with the button's end edge                |
+| `dk-dialog-actions`                 | The foot, the panel's last child, as a dialog has                          |
+| `attachPopover(button, { signal })` | Closes it as focus leaves, and returns what takes it down                  |
+| `usePopover()`                      | Returns the ref for the button, which does the same                        |
+
+The browser opens and closes the panel, on a press of its button, on Escape and on a press outside,
+and opens one at a time, so a press on another panel's button closes the first and opens the second.
+`attachPopover(button)` adds what the browser leaves out. The panel closes as focus moves to
+something outside both, a frame in the page included, and a button or a box in it takes focus as it
+is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
+pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
+moves no focus. Closing it from inside hands focus back to the button, and a press outside leaves
+focus where the browser puts it for that press. It stays open as the window loses focus, as a press
+lands on its own words and as a page draws what it holds again.
+
+Attach the button once it is in the page. The panel is found at each event, so it can be drawn
+again. A page that draws the button again takes the old one down and attaches the new one, which
+`usePopover()` does for itself. The function returns what takes the button down, as its `signal`
+does, as [Taking a control down](#taking-a-control-down) has it.
+
+The panel comes right after its button, so Tab and a screen reader meet it in order and the button,
+unless it is a text button, takes the pressed look while it is open. Elsewhere it works without that
+look. `tabindex="-1"` on the panel is part of the piece: a press on plain words then leaves focus in
+the panel, and without it focus goes to whatever holds the panel, such as a `main` with a tabindex,
+which counts as leaving and closes it. The button takes no `aria-expanded`, since the browser says
+whether the panel is open.
+
+Name the panel for what it is for, such as Filter by color, and not with the label of the one field
+in it, which a screen reader would read twice, nor by its button, whose words may change. Keep the
+field's legend in sight, since where the panel slides over its button only the legend names it. A
+button may show how many choices are on, or the one chosen. Its first word stays the same and starts
+its name, and the count is in words for a screen reader, with no comma, which would be read:
+
+```html
+<button type="button" class="dk-button" popovertarget="color">
+    <span class="dk-button-label">
+        Color<span class="dk-visually-hidden">1 on</span> <span aria-hidden="true">1</span>
+    </span>
+</button>
+```
+
+A button whose words change keeps the panel at its start edge, since with `dk-popover-end` the panel
+would move under the pointer as the button grows.
+
+Done goes at the end of the foot with Clear before it, since a press outside is hard to make with a
+screen reader on a phone. Clear is a text button and Done a plain one, not the accent, since each
+choice has already taken effect. design-kit gives Clear no action, so the page's own listener on it
+turns the choices off. Keep the words to Clear, since the foot keeps room for one row. The foot is a
+`div`, since the dialog's `form method="dialog"` would close a dialog around the panel. A page that
+has no Clear to offer once nothing is on turns it off with `aria-disabled="true"`, or `off` in
+React, rather than take it away with the focus it holds.
+
+A page closes the panel with `panel.hidePopover()`, as a store does when a category is chosen,
+before it draws the new results, and focus goes back to the button. Where a redraw keeps the focused
+control, as React does for a box whose key is stable, focus stays on it. Where a redraw replaces
+that control, the page gives the panel [`keepFocus`](#when-a-later-change-takes-the-control-away) as
+both the part and the target, so focus lands on the panel:
+
+```js
+import { keepFocus } from '@jasonsdevspace/design-kit/controls';
+
+const panel = document.querySelector('#color');
+keepFocus(panel, () => panel);
+```
+
+It is not a menu, so it takes no `menu` role and no arrow keys of its own. A part of the page that
+opens in place and pushes the page down is [a panel a button opens in
+place](#a-close-in-the-corner), and a question that must be answered, or a view that takes over, is
+a [dialog](#dialog). On a panel inside a dialog, Escape closes the panel and leaves the dialog open,
+except in Safari 26, and probably earlier, where it closes the dialog too. A press on the dialog's
+scrim closes both in every browser. Don't put a panel in a dialog where closing it would lose what a
+visitor typed.
+
+<details>
+<summary>Where a panel under its button opens</summary>
+
+It opens under the button from its start edge, or its end edge with `dk-popover-end`, `--dk-space-2`
+away, so the button's ring never touches it. The button that names it is its anchor, so a page
+writes no anchor name, and it stays with a button in a pinned bar as the page scrolls. Near a side
+edge of the window it lines up with the button's other edge. Near the window's foot it opens above,
+once the room below, less `--dk-space-2` at each end, is under 6rem, or 9rem where its foot stays in
+sight. Where neither side has that, it slides over the button and stays inside the window. A panel
+too wide for either side of its button is centered under it, or above it, and keeps 16 pixels from
+the window's edges. It is as wide as what it holds, up to 24rem, and `--dk-panel-shadow` does not
+reach it, since it casts `--dk-shadow-raised`.
+
+A panel taller than its room is held to that room and scrolls inside, and its foot stays in sight
+under a line of its own. What has focus is scrolled clear of the foot. In a window under 30rem tall,
+as a phone at twice the text size is, the foot scrolls with the rest. A long panel with little room
+below opens below and scrolls, even where there is more room above. It opens and closes with no
+movement.
+
+A browser without anchor positioning, which Firefox to 146, Safari to 18 and Chrome to 128 are,
+draws the panel in the middle of the window. Firefox 144 was tried, and the panel is usable there.
+Chrome 129 to 132 probably draws it at the window's top start, which is known from its support data
+rather than tried. WebKit 26.0, which Safari 26.0 is built on, was tried too. On a page that scrolls
+it opens a panel below a button at the window's foot, past the window's edge, so a visitor scrolls
+the page to reach it. WebKit 26.5 opens it above.
+
+</details>
 
 ### Callouts
 
@@ -5311,10 +5506,11 @@ shim for it, and a page that needs to know exactly what is drawn tests it in a b
 Where the window has no `ResizeObserver`, as in jsdom, the roving group, the toast, the site header,
 the pages list and the contents list attach and work without a stub, and watch no size. Where it has
 no `IntersectionObserver`, as in jsdom too, the contents list attaches without a stub and marks no
-section from scrolling. Under jsdom a control hears no size change, so the site header measures once
-as it attaches, the pages list does not close as its button stops being drawn, and a roving group
-attached out of sight takes its stop only once a cell is clicked or focused, which leaves Tab
-passing over the group until then.
+section from scrolling. jsdom opens no popover, so a panel under its button attaches and never opens
+there. Under jsdom a control hears no size change, so the site header measures once as it attaches,
+the pages list does not close as its button stops being drawn, and a roving group attached out of
+sight takes its stop only once a cell is clicked or focused, which leaves Tab passing over the group
+until then.
 
 A form control named after a property of the DOM, such as `children`, `matches`, `elements` or
 `parentNode`, takes the place of the form's own property of that name, as the HTML standard warns.
@@ -5681,13 +5877,14 @@ shows under the root's `scroll-padding-block-start`, so under a pinned header th
 the visitor sees, and it follows the header as the header grows or lets go, whichever was attached
 first. The mark stays between two sections, clears above the first, and moves to the last link once
 what follows the page, such as the footer after the page or after the `main` that holds it, is
-wholly in sight, so a short last section still takes it. It marks only while the list sticks beside
-the column, so on a phone nothing is marked, and it brings the marked link into the list's own
-scroll without moving the page. Only the top-level links are marked, the first where two name one
-section, and a mark a page sets on a link itself is left alone. Without script the list draws in
-both forms with nothing marked. The function returns what takes it down, and so does its `signal`,
-as [Taking a control down](#taking-a-control-down) has it. A React page attaches it in a ref, as a
-table is:
+wholly in sight, so a short last section still takes it. A link a visitor presses is marked at once
+and stays marked until they next scroll, however short its section, and a press in a section's group
+marks that section's link. The function marks only while the list sticks beside the column, so on a
+phone nothing is marked, and it brings the marked link into the list's own scroll without moving the
+page. Only the top-level links are marked, the first where two name one section, and a mark a page
+sets on a link itself is left alone. Without script the list draws in both forms with nothing
+marked. The function returns what takes it down, and so does its `signal`, as [Taking a control
+down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
 
 ```tsx
 const contents = useCallback((nav: HTMLElement | null) => {
@@ -5768,7 +5965,10 @@ title size and `--dk-space-3` over its text, and its prose held to the measure. 
 section's step from what comes before it, or the flow's step under the heading that names it, so a
 group and a section under it read as one page. The first piece in sight after a group or a band's
 section stands the same step from it, so a row that follows reads as the band's own. A heading out
-of sight adds no step, so a group under one starts where a group with no heading does.
+of sight adds no step, so a group under one starts where a group with no heading does. A section's
+heading at the title size, in a group, in a band, on a content page or in an explainer, draws a
+little smaller on a screen too narrow for the visitor's text size, as at twice the size on a 320px
+phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -7689,15 +7889,16 @@ same markup and gets the same behavior.
 
 ## Taking a control down
 
-The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, the
-stepper, a table's frame, a group the arrow keys move through, a busy button, progress and the
-dialog take an `AbortSignal` as `signal` in their options, as `addEventListener` does. `moveFocus`
-and `focusOnArrival` take one too, which calls off a request not yet landed, as the function each
-returns does, and the rest of this section covers the attaches. The status line, the toast, a form's
-check and the dialog return what says, shows, refuses or opens rather than what takes them down, so
-the signal alone takes them down: the line is let go, the toast's message is dismissed as its Close
-dismisses it, and an open dialog closes with focus handed back to what opened it, and what each
-returned does nothing after. The others return a function that takes them down.
+The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, a
+panel under its button, the stepper, a table's frame, a group the arrow keys move through, a busy
+button, progress and the dialog take an `AbortSignal` as `signal` in their options, as
+`addEventListener` does. `moveFocus` and `focusOnArrival` take one too, which calls off a request
+not yet landed, as the function each returns does, and the rest of this section covers the attaches.
+The status line, the toast, a form's check and the dialog return what says, shows, refuses or opens
+rather than what takes them down, so the signal alone takes them down: the line is let go, the
+toast's message is dismissed as its Close dismisses it, and an open dialog closes with focus handed
+back to what opened it, and what each returned does nothing after. The others return a function that
+takes them down.
 
 Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
 and calling that function or aborting a signal again does nothing.
@@ -7833,7 +8034,8 @@ tool that reads that format, with light and dark as the theme's two contexts.
 Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
 videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
 ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
-ring, `.dk-visually-hidden`, `.dk-hidden-until-focus` and the reduced-motion rule.
+ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, the room a waiting copy button and a
+stepper's hidden button keep, and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
@@ -7848,22 +8050,23 @@ under its own heading in [the contents](#contents).
 
 `attachThemeSwitch()`, `attachCopyButton()`, `attachStepper()`, `attachToast()`, `attachDialog()`,
 `attachPanel()`, `attachTable()`, `attachStatus()` and `chooseTheme()`, which make the controls
-work, `moveFocus()`, which moves focus once a change is drawn, `activeOf()`, which reads what has
-focus inside a shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a
-press brought, `keepFocus()`, which moves focus once a later change takes away the control that had
-it inside a part, `attachRoving()`, which moves among a group's cells by the arrow keys,
-`attachContents()`, which marks the section in view in a page's contents, `attachForm()`, which
-checks a form against the browser's constraints on submit, draws the errors and refuses it,
-`attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
-steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
-list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what
-scrolls into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of
-page numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, which carries the
-`signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
-`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
-`SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
-`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions`, `ProgressOptions` and `PageGap`.
+work, `attachPopover()`, which closes a panel under its button as focus leaves both, `moveFocus()`,
+which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside a shadow
+root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
+`keepFocus()`, which moves focus once a later change takes away the control that had it inside a
+part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
+which marks the section in view in a page's contents, `attachForm()`, which checks a form against
+the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
+busy button's wait, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
+closes a site header's pages when focus leaves the button and the list, the button goes out of sight
+or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
+header, `pageWindow()`, which gives the numbers a [row of page numbers](#a-row-of-page-numbers)
+shows, and the types `AttachOptions`, which carries the `signal` that holds a control,
+`CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
+`PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`, `SayOptions`, `FocusTarget`,
+`MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
+`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions`, `ProgressOptions`
+and `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 
@@ -7872,11 +8075,11 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names, `Progress`, `Toast` and
 `StatusProvider`, a props type for each named after it, such as `ButtonProps`, the hooks
 `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useKeptFocus()`,
-`useRoving()`, `useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and
-`ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone
-with, the `DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
-`PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the
-chrome does not link and a page can link itself.
+`useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and `useProgress()`, the
+`FocusAfterDraw` and `ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes
+a choice or a tone with, the `DemoFooterLink` type it writes a footer's own link with, and the
+portfolio's addresses, `PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and
+`GITHUB_PROFILE_URL`, which the chrome does not link and a page can link itself.
 
 ### `@jasonsdevspace/design-kit/vite`
 

@@ -26,6 +26,7 @@ export { useBusy } from './busy-hook.js';
 export { type FocusAfterDraw, useFocusAfterDraw } from './focus-hook.js';
 export { useFormRefusal } from './form-hook.js';
 export { useKeptFocus } from './kept-hook.js';
+export { usePopover } from './popover-hook.js';
 export { useProgress } from './progress-hook.js';
 export { useRoving } from './roving-hook.js';
 export { useSaid } from './said-hook.js';

@@ -566,6 +566,135 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       line.
     - **After.** DOM focus on the results heading in each browser.
 
+### A panel under its button
+
+The page draws a filter whose panel holds a long list of boxes, Clear and Done, a count on its
+button that follows the boxes, a status line that says how many products show, and a link after the
+panel. It is served from a folder with design-kit installed, such as with `npx vite --host`, so the
+phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Mugs</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Mugs</h1>
+            <div>
+                <button type="button" class="dk-button" id="color-button" popovertarget="color">
+                    <span class="dk-button-label"
+                        >Color<span class="dk-visually-hidden" id="on"></span>
+                        <span aria-hidden="true" id="count"></span
+                    ></span>
+                </button>
+                <div
+                    class="dk-panel dk-popover"
+                    id="color"
+                    popover
+                    role="group"
+                    aria-label="Filter by color"
+                    tabindex="-1"
+                >
+                    <fieldset class="dk-field dk-choice-field">
+                        <legend class="dk-field-label">Color</legend>
+                        <div class="dk-choices"></div>
+                    </fieldset>
+                    <div class="dk-dialog-actions">
+                        <button type="button" class="dk-button dk-button-text" id="clear">
+                            Clear
+                        </button>
+                        <button
+                            type="button"
+                            class="dk-button"
+                            popovertarget="color"
+                            popovertargetaction="hide"
+                        >
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <p><a href="#results">Go to the results</a></p>
+            <h2 id="results" tabindex="-1">Results</h2>
+            <p>The mugs of the colors you chose.</p>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <script type="module">
+            import {
+                attachPopover,
+                attachStatus,
+            } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            const choices = $('.dk-choices');
+            const colors =
+                'Rust, Blue, Sand, Moss, Ink, Clay, Slate, Plum, Olive, Cream, Teal, Coral';
+            for (const color of colors.split(', ')) {
+                const choice = document.createElement('label');
+                choice.className = 'dk-choice';
+                choice.innerHTML =
+                    '<input type="checkbox" name="color" /><span class="dk-choice-words"></span>';
+                choice.querySelector('span').textContent = color;
+                choices.append(choice);
+            }
+            const say = attachStatus($('.screen-status'));
+            const draw = () => {
+                const on = choices.querySelectorAll(':checked').length;
+                $('#on').textContent = on ? `${on} on` : '';
+                $('#count').textContent = on || '';
+                say(`${on ? on * 4 : 48} products`);
+            };
+            choices.addEventListener('change', draw);
+            $('#clear').addEventListener('click', () => {
+                for (const box of choices.querySelectorAll(':checked')) box.checked = false;
+                draw();
+            });
+            attachPopover($('#color-button'));
+        </script>
+    </body>
+</html>
+```
+
+- **The state heard, and the way in.** It answers whether a reader says the panel is open and goes
+  into it next.
+    - **Before.** The page loaded, the panel closed, and the reader on Color. MUST: the reader says
+      it is collapsed.
+    - **Press Color.** MUST: the reader says it is expanded.
+    - **Move on once.** MUST: the reader is in the panel, at its name, its legend or its first box,
+      and the panel is not read as one stop.
+    - **Move on to Done.** MUST: Done is not said to be expanded.
+    - **After.** The reader on Done, where it was on Color before.
+- **A box pressed, then the next.** It answers whether a press that focuses a box leaves the
+  reader's place in the list.
+    - **Before.** The panel open and the reader on Sand, the third box, off.
+    - **Press Sand.** MUST: the reader says it is on, and then `4 products` once.
+    - **Move on once.** MUST: the reader is on Moss, the fourth box.
+    - **After.** The reader on Moss, where it was on Sand before.
+- **Done, and the link past the panel.** It answers where the reader stands once the panel closes,
+  and whether an open panel lets the reader go.
+    - **Before.** The panel open and the reader on Done.
+    - **Press Done.** MUST: the panel closes and the reader is on Color, said to be collapsed.
+    - **Press Color, then move on past Done to Go to the results.** MUST: the reader reaches it.
+    - **Press Go to the results.** Logged: whether the panel closed. MUST: the reader is on the
+      Results heading.
+    - **After.** The reader on Results, where it was on Done before.
+- **Another app, and back.** It answers whether the panel stays open while the visitor is in another
+  app. It is walked with a keyboard and no reader in Safari on macOS.
+    - **Before.** The panel open, Sand pressed and off again, and DOM focus on Sand.
+    - **Press Command+Tab to another app.** Logged: whether the panel still shows.
+    - **Press Command+Tab to come back.** MUST: the panel is open and DOM focus is on Sand.
+    - **Press Tab.** MUST: DOM focus is on Moss, the fourth box.
+    - **After.** DOM focus on Moss, where it was on Sand before.
+
 ### A widget in a shadow root
 
 The page is a host page that loads no design-kit sheet, with a search widget drawn by its script

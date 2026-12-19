@@ -9,45 +9,83 @@ entry as the notes.
 
 ## 0.9.17
 
-A tile's picture can run to the tile's edges, a page can set the room between its tiles, and a badge
-marks one thing with a word or two. A field's placeholder now draws in the page's quiet text, so it
+A panel can open under its button, over the page, a tile's picture can run to the tile's edges, a
+page can set the room between its tiles, and a badge marks one thing with a word or two. A link
+pressed in a page's contents stays marked until the visitor scrolls. Page numbers and section
+headings fit a narrow phone better, and a field's placeholder draws in the page's quiet text, so it
 can be read in both themes. A page that links the three sheets as they ship downloads about 46 KB
-less gzipped, since they no longer carry their comments. The public API adds the
+less gzipped, since they no longer carry their comments. No page has to change its markup. The
+public API adds `attachPopover` and `usePopover`, the `dk-popover`, `dk-popover-end`,
 `dk-rows-pictures-flush` and `dk-badge` classes, and three properties a page may set,
 `--dk-tile-gap`, `--dk-badge-ground` and `--dk-badge-text`. No public token is added or renamed
-since 0.9.16, and the controls and the React components run the same code. The theme script is
-unchanged, so `themeScriptHash` is the same.
+since 0.9.16. The theme script is unchanged, so `themeScriptHash` is the same. The limits of the
+three sheets fall with their comments, and size-limit adds an entry for `attachPopover` alone.
 
 - **Upgrading.** A page or a `dk-look` that sets its own ground and text color but not `--dk-muted`
   sets `--dk-muted` too, since a `placeholder` there now draws in the page's quiet text, which can
-  fall under 4.5 to 1 on that ground, as on a dark look in a light page.
+  fall under 4.5 to 1 on that ground, as on a dark look in a light page. Nothing else asks for a
+  change, and the markup the 0.9.16 reference shows still draws and works. A page may see these
+  differ with nothing to do. Every `placeholder` takes the page's quiet text. The numbers in a
+  `dk-page-numbers` row stand closer together. A section's heading is smaller on a 320 pixel screen
+  at twice the text size. A link pressed in a page's contents keeps its mark until the visitor
+  scrolls, and the words beside the contents stay in place as something above them loads. A waiting
+  copy button keeps its room where a page's reset took it away.
 - **Tokens.** `dk-widget` resets the three new properties, so a host page's values never reach a
   widget. The name and description inside `tokens.resolver.json` say design-kit, and every token in
   it stays as it was.
-- **Sheets.** `dk-rows-pictures-flush` beside `dk-rows-columns` runs each picture to its tile's top
-  and both sides, with the tile's own corners at its top, while the words keep the tile's padding
-  and the focus ring stays whole. `--dk-tile-gap` sets the gap between tiles, between rows and
-  columns alike, and the columns that fit are worked out with it. Unset, it is `--dk-space-3`, as
-  before. `dk-badge` on a `span` draws a small filled label in the page's text color, with no
-  states. It makes no line of text taller at the usual spacing, stands on a line of its own in a
-  tile, keeps its ground in print and takes an edge in forced colors. `--dk-badge-ground` and
-  `--dk-badge-text` set its colors. A `placeholder` takes `--dk-muted`, where each browser drew a
-  gray of its own that could fall under 4.5 to 1. A rule of the page's still wins, and forced colors
-  keep the browser's own color.
+- **Sheets.** `dk-popover` beside `dk-panel`, on an element with `popover` right after the button
+  that names it, opens under that button and stays inside the window, centered on its button where
+  it is too wide for either side, and `dk-popover-end` lines it up with the button's end edge. A
+  long list scrolls inside it, and in a window at least 30rem tall its `dk-dialog-actions` foot of
+  Clear and Done stays in sight. A site header's Pages list draws as before by rules the two share.
+  `dk-rows-pictures-flush` beside `dk-rows-columns` runs each picture to its tile's top and both
+  sides, with the tile's own corners at its top, while the words keep the tile's padding and the
+  focus ring stays whole. `--dk-tile-gap` sets the gap between tiles, between rows and columns
+  alike, and the columns that fit are worked out with it. Unset, it is `--dk-space-3`, as before.
+  `dk-badge` on a `span` draws a small filled label in the page's text color, with no states. It
+  makes no line of text taller at the usual spacing, stands on a line of its own in a tile, keeps
+  its ground in print and takes an edge in forced colors. `--dk-badge-ground` and `--dk-badge-text`
+  set its colors. A `placeholder` takes `--dk-muted`, where each browser drew a gray of its own that
+  could fall under 4.5 to 1. A rule of the page's still wins, and forced colors keep the browser's
+  own color. The numbers in a `dk-page-numbers` row stand `--dk-space-1` apart on a line, where they
+  took the step between action buttons, so a middle page's row, such as page 7 of 72, stays on one
+  line at 320 pixels. Lines that wrap stand as far apart as before. A section's heading at the title
+  size, on a content page, in an explainer, in a band and in `dk-sections`, gives way to the
+  screen's width where the text is too large for it, 36.8 pixels in place of 40 at 320 pixels and
+  twice the text size, so a word such as "infrastructure" stays whole. At the usual text size it is
+  the size it was. A copy button marked `data-waits`, and a stepper's hidden button beside a shown
+  one, keep their room on a page whose reset hides `[hidden]` with an important rule, as Tailwind
+  4's does, in the layer order the reference gives. Those two rules moved from `components.css` to
+  `base.css`. Beside a page's contents in the gutter, what a visitor reads stays in place as
+  something above it loads, in a browser that holds a reader's place, where Chromium and Firefox
+  held the list instead and the words jumped.
+- **Controls.** `attachPopover(button)` closes the panel as focus moves to something outside both,
+  and gives the button, and a button or a box in the panel, focus as it is pressed, which Safari
+  does not. Enter in a field leaves focus in the field. `attachContents` marks the link a visitor
+  presses at once and keeps it marked until they next scroll, by wheel, touch, keyboard, scrollbar
+  or Back. Before, a section shorter than a third of the window lost its mark to the one after it,
+  and one near the page's end lost it to the last. A press in a section's group marks that section.
+  After the scroll the section in view is marked as before.
+- **React.** `usePopover()` returns the ref for the button, which does what `attachPopover` does.
 - **Package.** The sheets ship without their comments, which stay in the source in the repository.
   Every rule ships as the source writes it, and a site whose build already took the comments out
   saves nothing. size-limit, run over a build at the `design-kit-v0.9.16` tag and over this release,
-  gives `components.css` at 17,685 bytes, down from 55,904, `tokens.css` at 2,938, down from 8,768,
-  and `base.css` at 1,305, down from 3,810. That fall is the comments alone. Measured without them
-  on both sides, the new pieces add 150 bytes to `components.css`, 19 to `tokens.css` and 21 to
-  `base.css`. The three limits fell with the comments, to 17.5 KB, 3 KB and 1.5 KB, as record 13
-  gives, and every other figure and limit is the one 0.9.16 gives.
-- **Docs.** The reference shows the flush pictures and the badge, says when a pill is the right
-  piece instead, gives the least gap that keeps a focus ring clear of the next tile, and says to
-  leave a `placeholder` off a field that is disabled or read-only. The README, the reference and the
-  comments an editor shows call the package design-kit where they said "the kit", and the example
-  for a page with a reset in a layer names the components' own layer `design-kit`. A page that
-  followed that example before has nothing to change. The links pinned to a tag point at
+  gives `components.css` at 17,920 bytes, down from 55,904, `tokens.css` at 2,952, down from 8,768,
+  and `base.css` at 1,409, down from 3,810. The removed comments are why each sheet falls. Measured
+  without them on both sides, the release adds 385 bytes to `components.css`, 33 to `tokens.css` and
+  125 to `base.css`. Every function of the controls is at 22,576 bytes, up from 22,028, and
+  `attachPopover` alone, a new entry, is within 1.25 KB, at 1,138 bytes. Every other script keeps
+  the figure 0.9.16 gives. The three sheets' limits fell with the comments, from 54.75 KB to 17.5
+  KB, from 8.75 KB to 3 KB and from 3.75 KB to 1.5 KB, and the limit of `components.css` then rose
+  to 17.75 KB for the panel. Each is as record 13 gives.
+- **Docs.** The reference adds [A panel under its
+  button](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#a-panel-under-its-button),
+  the flush pictures and the badge, and says how a press in a page's contents is marked, where a
+  hidden button's room is held and when a section's heading gives way. In Safari 26, and probably
+  earlier, Escape in a panel inside a dialog closes the dialog too, which the accessibility
+  statement names. The example for a page with a reset in a layer names the components' own layer
+  `design-kit`, and a page that followed it before has nothing to change. The package is called
+  design-kit where its docs said "the kit", and the links pinned to a tag point at
   `design-kit-v0.9.17`.
 
 ## 0.9.16

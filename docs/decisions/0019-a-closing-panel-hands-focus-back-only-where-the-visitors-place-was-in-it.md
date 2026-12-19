@@ -1,6 +1,6 @@
 # 19. A closing panel hands focus to its button only where the visitor's place was in it
 
-**Status:** accepted, amended in 0.9.9
+**Status:** accepted, amended in 0.9.17
 
 ## Context
 
@@ -794,3 +794,5 @@ The path is in `packages/design-kit`.
   longer drops, and for a view that loads after a press, which compares focus with where it was at
   the press, with Back and Forward, a file chosen and files dropped heard as presses, and a press
   handed on to the place focus landed.
+- 0.9.17: a panel under its button, by record 53, hands focus back by the browser's own rule for a
+  popover, not by this one.

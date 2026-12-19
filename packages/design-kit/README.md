@@ -178,9 +178,9 @@ export default defineConfig({
 
 - **Tokens and theme.** Colors, contrast, type, sizes, waits and the theme, on
   [Tokens and theme](https://design-kit.dev/tokens/).
-- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
-  toast, a loading line and progress, a theme switch, a copy button, pills, badges, tabs and eyebrows, on
-  [Controls](https://design-kit.dev/controls/).
+- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, a panel that
+  opens under its button, callouts, a toast, a loading line and progress, a theme switch, a copy
+  button, pills, badges, tabs and eyebrows, on [Controls](https://design-kit.dev/controls/).
 - **App pieces.** For a page that works like a phone app, a frame that fills the screen with its
   bar, body and dock, a tab bar, a raised panel, tiles, rows with an empty state, a pinned table
   and grids of buttons, on [App pieces](https://design-kit.dev/app-pieces/).

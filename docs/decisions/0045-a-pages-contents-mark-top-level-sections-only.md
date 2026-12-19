@@ -1,6 +1,6 @@
 # 45. A page's contents mark top-level sections only
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.17
 
 ## Context
 
@@ -16,7 +16,8 @@ more, and it points at a line too fine for an aid read from the corner of the ey
 ## Decision
 
 Option B. `attachContents` reads only the list's top-level links, each to an element inside a
-`section` of the page, and marks the one whose section is in view. A group's link is never marked.
+`section` of the page, and marks the one whose section is in view, or the one pressed, as record 42
+has it. A group's link is never marked, and a press on one marks its section's.
 
 ## Consequences
 
@@ -28,3 +29,7 @@ Option B. `attachContents` reads only the list's top-level links, each to an ele
 
 `contents.spec.ts` holds only the section's link marked as each section crosses the line, and
 `contents.test.ts` holds that only top-level links to a section inside the page are watched.
+
+## Amendments
+
+- 0.9.17: for a link pressed, as record 42 has it.

@@ -7,7 +7,8 @@
  * has to reach it too, since a pseudo-element inside a :where() matches nothing. The cut to motion
  * is the exception to a demo's rule winning. It is held with !important, so it wins over every
  * normal rule a page writes, and the layer makes it win over a page's important rule outside a
- * layer too, since the visitor's choice outranks the demo's.
+ * layer too, since the visitor's choice outranks the demo's. The room two hidden buttons keep is
+ * held the same way, over a reset's important rule for hidden.
  *
  * Load tokens.css first, since its first statement declares the order of the kit's layers.
  */
@@ -265,6 +266,28 @@
         clip-path: inset(50%);
         white-space: nowrap;
         border: 0;
+    }
+
+    /*
+     * Two buttons that keep their room while hidden, out of sight. A stepper's does while the other
+     * is shown, so nothing moves under the one that keeps focus as the field turns read only, and
+     * only where :has() works. A copy button marked data-waits does while it waits for its script,
+     * on a screen where script runs, so what holds it does not grow or move when it shows.
+     * Attaching it clears the mark, so one taken down or hidden on purpose leaves no gap. Both are
+     * important and in this layer rather than the components', since of two important rules the
+     * earlier layer's wins. They win over the components' rule for hidden, and over the one a reset
+     * such as Tailwind's holds in a layer a page names between this one and the components'.
+     */
+    :where(.dk-stepper:has(> .dk-button:not([hidden])) > .dk-button[hidden]) {
+        display: grid !important;
+        visibility: hidden;
+    }
+
+    @media screen and (scripting: enabled) {
+        :where(.dk-copy[hidden][data-waits]:not(.dk-picture[inert], .dk-picture[inert] *)) {
+            display: inline-flex !important;
+            visibility: hidden;
+        }
     }
 
     /*
