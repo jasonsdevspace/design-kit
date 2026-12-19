@@ -13,7 +13,7 @@ React hooks make them work, and React components write their markup. The portfol
 [jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are built with it.
 
 **[See the pieces live, in both themes, with their code](https://design-kit.dev/)** ·
-[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md) ·
+[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md) ·
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
@@ -178,15 +178,15 @@ export default defineConfig({
 
 - **Tokens and theme.** Colors, contrast, type, sizes, waits and the theme, on
   [Tokens and theme](https://design-kit.dev/tokens/).
-- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
-  toast, a loading line and progress, a theme switch, a copy button, pills, badges, tabs and eyebrows, on
-  [Controls](https://design-kit.dev/controls/).
+- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, a panel that
+  opens under its button, callouts, a toast, a loading line and progress, a theme switch, a copy
+  button, pills, badges, tabs and eyebrows, on [Controls](https://design-kit.dev/controls/).
 - **App pieces.** For a page that works like a phone app, a frame that fills the screen with its
   bar, body and dock, a tab bar, a raised panel, tiles, rows with an empty state, a pinned table
   and grids of buttons, on [App pieces](https://design-kit.dev/app-pieces/).
 - **Layouts.** A page of words, a landing page in bands with a hero and a band set apart on a ground
-  of its own, sections side by side, stacks, and split rows with notes and numerals, on
-  [Layouts](https://design-kit.dev/layouts/).
+  of its own, a part that stays dark on a light page, sections side by side, stacks, and split rows
+  with notes and numerals, on [Layouts](https://design-kit.dev/layouts/).
 - **Page chrome.** A skip link, the portfolio strip, a site header and the demo footer, on
   [Page chrome](https://design-kit.dev/page-chrome/).
 - **Explainer pieces.** The layout, steps, panels, tables and code blocks of a "How it works" page,
@@ -230,7 +230,7 @@ extra specificity.
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
-exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#what-the-package-exports)
+exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
 
 ## The theme and a strict policy
@@ -262,35 +262,35 @@ build target, each `light-dark()` color stays as written, and the target rises w
 raises its floor. A lower target rewrites each one into custom properties set once on the root, so a
 part of the page set to the other scheme keeps the page's colors. What falls short at the floor,
 such as finding in the page opening what `hidden="until-found"` hides, is listed under [known
-limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/docs/ACCESSIBILITY.md#known-limitations).
+limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/docs/ACCESSIBILITY.md#known-limitations).
 
 ## Going further
 
 - [A page's own palette](https://design-kit.dev/own-palette/) shows a page in its
   own colors, column and layers. [Layers and
-  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#layers-and-palettes)
+  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#layers-and-palettes)
   and [Properties a page
-  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#properties-a-page-sets)
+  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#properties-a-page-sets)
   give the rules and what each property must hold.
 - [The theme
-  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#the-theme-contract),
+  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#the-theme-contract),
   for what the theme script sets for each saved value.
 - [React
-  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#react-components),
+  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#react-components),
   for the rule on a prop given `undefined` and how a hook attaches its control. Each component's
   props sit under its piece in the reference.
 - [A refused form](https://design-kit.dev/behavior/#a-refused-form) works on the
   site, and [its
-  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#a-refused-form)
+  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#a-refused-form)
   gives the words for each failure.
 - [App
-  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#app-frame),
+  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#app-frame),
   [Page
-  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#page-chrome)
+  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#page-chrome)
   and [Explainer
-  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#explainer-pages),
+  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#explainer-pages),
   for each piece's markup and rules.
-- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
+- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
   for the rules behind the behavior page.
 
 ## Versions and license

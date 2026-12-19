@@ -70,10 +70,9 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
 
 The browser tests run no screen reader, real phone or Windows contrast theme, and the VoiceOver
 workflow below hears two pages on each push to main and never blocks, so these are walked by hand to
-[the checklist](hand-checks/README.md#the-checklist). Each walk is kept as a block in its piece's
-file, with the versions, the reader's settings and what the reader said, so a walk is compared with
-the one before it, and one that could not be set up is kept as untestable rather than read as a
-pass.
+[the checklist](hand-checks/README.md#the-checklist). A walk is kept as a block in its piece's file,
+with the versions, the reader's settings and what the reader said, so it is compared with the one
+before it, and one that could not be set up is kept as untestable rather than read as a pass.
 
 How a hand walk is written, and the steps each piece is walked by, are in [the hand-check
 guide](hand-checks/README.md).
@@ -83,8 +82,9 @@ guide](hand-checks/README.md).
 - [Every piece](hand-checks/every-piece.md), the walks of the whole site, those made before the
   steps in the guide among them
 
-A piece's file is made with its first walk, so a piece in the guide that links to no file has no
-walk kept.
+A piece's file is made with its first walk kept, so a piece in the guide that links to no file has
+no walk kept. [A panel under its button](hand-checks/README.md#a-panel-under-its-button) is one: it
+was walked with VoiceOver on an iPhone and TalkBack on a Pixel before 0.9.17, with no log kept.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
