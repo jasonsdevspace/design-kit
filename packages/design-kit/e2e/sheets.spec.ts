@@ -9,7 +9,8 @@ import { box, frames, KIT, ORIGIN, sheet, sideways } from './page.js';
  * saved none, picks the page's background and text, a demo's own palette and rules win over the
  * kit's wherever its sheets load, the order of a page's own layers places the kit's, a reset in a
  * layer after the kit's clears a button's edge until the components sheet is imported into a layer
- * after the reset's, selected text stands on the accent, the focus ring lands where it should
+ * after the reset's, a hidden button that keeps its room keeps it beside a reset's important rule
+ * for hidden, selected text stands on the accent, the focus ring lands where it should
  * in both themes, a kit piece a page marks hidden, or anything hidden inside one, is gone under
  * the page's own display rules, and a picture or a video wider than a content page's column fits it
  * in its own shape, before its file arrives and after, while one narrower keeps its own size and
@@ -214,11 +215,10 @@ test('puts the kit over a page whose layers load first without naming dk', async
 const RESET = '@layer reset { button { border: 0 } }';
 
 /**
- * A button drawn on a page that imports the kit's sheets from a sheet of its own, served from an
- * origin of its own, since only an import takes a sheet into a layer. Gives the edge the button
- * is drawn with.
+ * Opens a page that imports the kit's sheets from a sheet of its own, served from an origin of its
+ * own, since only an import takes a sheet into a layer.
  */
-const edgeUnder = async (page: Page, own: string) => {
+const openUnder = async (page: Page, own: string, body: string): Promise<void> => {
     const origin = 'https://layers.test';
     await page.route(`${origin}/**`, (route) => {
         const name = new URL(route.request().url()).pathname.slice(1);
@@ -228,17 +228,18 @@ const edgeUnder = async (page: Page, own: string) => {
         return route.fulfill({
             body:
                 '<!doctype html><html lang="en" data-theme="light"><head><title>Layers</title>' +
-                '<link rel="stylesheet" href="/page.css"></head>' +
-                '<body><button type="button" class="dk-button">Filters</button></body></html>',
+                `<link rel="stylesheet" href="/page.css"></head><body>${body}</body></html>`,
             contentType: 'text/html',
         });
     });
     await page.goto(`${origin}/`);
-    const edge = await page
-        .getByRole('button')
-        .evaluate((element) => getComputedStyle(element).borderTopWidth);
     await page.unroute(`${origin}/**`);
-    return edge;
+};
+
+/** The edge a button is drawn with on a page with the sheet given. */
+const edgeUnder = async (page: Page, own: string) => {
+    await openUnder(page, own, '<button type="button" class="dk-button">Filters</button>');
+    return page.getByRole('button').evaluate((element) => getComputedStyle(element).borderTopWidth);
 };
 
 test("draws a button's edge again from the components sheet in a layer after the reset that cleared it", async ({
@@ -256,6 +257,52 @@ test("draws a button's edge again from the components sheet in a layer after the
         )
     ).toBe('1px');
 });
+
+/** A framework's rule for hidden, as Tailwind's base layer holds it. */
+const HIDDEN = `@layer reset { [hidden]:where(:not([hidden='until-found'])) { display: none !important } }`;
+
+/** A copy button waiting for its script, one shown and one put away, then a stepper at each state. */
+const WAITING = `<button type="button" class="dk-button dk-copy" id="waits" hidden data-waits>Copy</button>
+<button type="button" class="dk-button dk-copy" id="shown">Copy</button>
+<button type="button" class="dk-button dk-copy" id="away" hidden>Copy</button>
+<div class="dk-stepper"><button type="button" class="dk-button" id="lower" hidden>−</button>
+<input class="dk-input dk-stepper-value" type="number" aria-label="Bid" value="1">
+<button type="button" class="dk-button" id="raise">+</button></div>
+<div class="dk-stepper"><button type="button" class="dk-button" id="off" hidden>−</button>
+<input class="dk-input dk-stepper-value" type="number" aria-label="Round" value="1">
+<button type="button" class="dk-button" hidden>+</button></div>`;
+
+for (const [where, reset] of [
+    ["beside a reset's important rule for hidden", HIDDEN],
+    ['with no reset', ''],
+] as const)
+    test(`keeps the room of a waiting copy button and a stepper's hidden one ${where}, in the order the reference gives`, async ({
+        page,
+    }) => {
+        await openUnder(
+            page,
+            "@layer dk, reset, design-kit; @import url('/tokens.css'); @import url('/base.css'); " +
+                `@import url('/components.css') layer(design-kit); ${reset}`,
+            WAITING
+        );
+        const widths = await page.locator('button[id]').evaluateAll((buttons) =>
+            Object.fromEntries(
+                buttons.map((button) => [
+                    button.id,
+                    {
+                        width: button.getBoundingClientRect().width,
+                        seen: getComputedStyle(button).visibility === 'visible',
+                    },
+                ])
+            )
+        );
+        expect(widths['shown']?.width).toBeGreaterThan(0);
+        expect(widths['waits']).toEqual({ width: widths['shown']?.width, seen: false });
+        expect(widths['lower']).toEqual({ width: widths['raise']?.width, seen: false });
+        // A button put away on purpose, and a stepper with both put away, keep none.
+        expect(widths['away']?.width).toBe(0);
+        expect(widths['off']?.width).toBe(0);
+    });
 
 test("lets a page's own rule outside a layer win, however little it weighs", async ({ page }) => {
     for (const loads of ['before', 'after'] as const) {

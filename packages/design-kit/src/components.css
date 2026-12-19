@@ -946,8 +946,13 @@
      * the least padding beside them, so a number of four digits still sits beside a gap and
      * another number on a narrow screen at twice the text size. A gap between numbers draws an
      * ellipsis a screen reader passes over, saying the words the page writes in it instead. A
-     * browser that reads no alternative text in content keeps the first line.
+     * browser that reads no alternative text in content keeps the first line. The numbers on a line
+     * stand closer than other buttons, so a middle page's fit one line on the narrowest phone.
      */
+    :where(.dk-page-numbers) {
+        column-gap: var(--dk-space-1);
+    }
+
     :where(.dk-page-numbers > .dk-button) {
         padding-inline: var(--dk-space-1);
         font-variant-numeric: tabular-nums;
@@ -2245,7 +2250,9 @@
      * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
      * --dk-display-weight and --dk-page-title-size where a page sets them, and otherwise the face
      * around it, the heading's weight and the display size, and its lines are balanced. A band's
-     * heading takes --dk-band-heading-size where a page sets it, and the heading size otherwise.
+     * heading takes --dk-band-heading-size where a page sets it, and the heading size otherwise. A
+     * section's heading gives way to the screen's width only where its text is so large for the
+     * screen that a long word would break, as at twice the text size on the narrowest phone.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);
@@ -2261,7 +2268,7 @@
     }
 
     :where(:is(.dk-page, .dk-band) > section > h2, .dk-sections > section > :is(h2, h3)) {
-        font-size: var(--dk-text-title);
+        font-size: min(var(--dk-text-title), 11.5vw);
     }
 
     /*
@@ -2635,10 +2642,11 @@
 
     /*
      * A jump to a section's heading stops short of it by the number's line, the space over it and a
-     * short step more, so the number and the section's rule stay in sight above it.
+     * short step more, so the number and the section's rule stay in sight above it. The heading
+     * gives way on a screen too narrow for the text size, as a content page's section's does.
      */
     :where(.dk-explainer > section > h2) {
-        font-size: var(--dk-text-title);
+        font-size: min(var(--dk-text-title), 11.5vw);
         scroll-margin-top: calc(
             var(--dk-text-caption) * var(--dk-leading-body) + var(--dk-space-1) +
                 var(--dk-space-6) + var(--dk-space-2)
@@ -6031,7 +6039,7 @@
      * where a read-only field's words start, so a column of read-only values keeps one edge. An
      * inline stepper's value sits at its row's end with no such column, so it keeps its centered
      * figures. While a button keeps focus as the field turns read only, the value keeps its place
-     * beside it, and the hidden button keeps its room, by a rule after the rule for hidden.
+     * beside it, and the hidden button keeps its room, by a rule in base.css.
      */
     :where(
         :not(.dk-stepper-inline)
@@ -7326,7 +7334,9 @@
      * their sides and end for a focused link's ring. A screen this wide keeps nothing at its sides
      * for a phone, so the start's inset is the left's in either direction. A picture of a page and
      * a page in an app's frame or a tab bar page keep the list in their flow at every width, since
-     * each is drawn narrower than the screen, and so does paper, which marks nothing.
+     * each is drawn narrower than the screen, and so does paper, which marks nothing. The list
+     * spans the page, so a browser that held the reader's place by it would hold nothing as
+     * something above them loads, and it is passed over for the words.
      */
     @media screen and (width >= 64rem) {
         :where(
@@ -7342,6 +7352,7 @@
             .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents
         ) {
             position: absolute;
+            overflow-anchor: none;
             inset-block: 0;
             inset-inline-start: calc(var(--dk-band-left) - var(--dk-space-3));
             width: 12rem;
@@ -7473,30 +7484,6 @@
     @media screen and (prefers-color-scheme: light) {
         :where(:root:not([data-theme='light'], [data-theme='dark']) .dk-only-dark) {
             display: none !important;
-        }
-    }
-
-    /*
-     * A stepper's hidden button keeps its room, out of sight, while the other is shown, so nothing
-     * moves under the one that keeps focus as the field turns read only. It comes after the rule
-     * for hidden, and important as that is, to win over it, and only where :has() works, so the
-     * rule for hidden never leans on it.
-     */
-    :where(.dk-stepper:has(> .dk-button:not([hidden])) > .dk-button[hidden]) {
-        display: grid !important;
-        visibility: hidden;
-    }
-
-    /*
-     * A copy button marked data-waits keeps its room while it waits hidden for its script, on a
-     * screen where script runs, out of sight, so what holds it does not grow or move when it shows.
-     * Attaching it clears the mark, so one taken down or hidden on purpose leaves no gap. It comes
-     * after the rule for hidden, and important as that is, to win over it.
-     */
-    @media screen and (scripting: enabled) {
-        :where(.dk-copy[hidden][data-waits]:not(.dk-picture[inert], .dk-picture[inert] *)) {
-            display: inline-flex !important;
-            visibility: hidden;
         }
     }
 }

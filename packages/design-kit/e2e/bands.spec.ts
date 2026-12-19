@@ -29,7 +29,8 @@ import { textSize } from './text-size.js';
  * group of sections side by side on a wide page and one to a row on a phone, each section with a
  * page section's heading and steps, the group a section's step from what comes before it, a
  * section's subheading sized and spaced as an explainer's, a band set apart painted on the card's
- * ground with its words in contrast, and no audit findings.
+ * ground with its words in contrast, a long word of a section's heading whole on a narrow phone at
+ * twice the text size, and no audit findings.
  */
 
 const BODY = `<main id="main-content">
@@ -1122,3 +1123,52 @@ for (const [width, scale] of [
         expect(await sideways(page)).toBe(0);
     });
 }
+
+/** Two headings with a word nearly as wide as a narrow phone's column at twice the text size. */
+const LONG = ['Cloud and infrastructure', 'Observability'];
+
+/** A section's heading in each place that draws it at the title size. */
+const HEADED = {
+    'a group of sections in a band': `<section class="dk-band" aria-label="Skills"><div class="dk-sections">${LONG.map((words) => `<section><h3>${words}</h3><p>Two years.</p></section>`).join('')}</div></section>`,
+    "a content page's section": `<div class="dk-page">${LONG.map((words) => `<section><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
+    "an explainer's section": `<div class="dk-explainer">${LONG.map((words) => `<section><p class="dk-explainer-number">1</p><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
+    "a band's section": `<div class="dk-band">${LONG.map((words) => `<section><h2>${words}</h2><p>Two years.</p></section>`).join('')}</div>`,
+};
+
+/** The size of each section's heading, and the title size the page resolves beside it. */
+const headingSizes = (page: Page) =>
+    page.locator('main').evaluate((main) => {
+        const probe = document.createElement('span');
+        probe.style.fontSize = 'var(--dk-text-title)';
+        main.append(probe);
+        const title = Number.parseFloat(getComputedStyle(probe).fontSize);
+        probe.remove();
+        const sizes = [...main.querySelectorAll('section > :is(h2, h3)')].map((heading) =>
+            Number.parseFloat(getComputedStyle(heading).fontSize)
+        );
+        return { title, sizes };
+    });
+
+for (const [where, markup] of Object.entries(HEADED))
+    test(`keeps a long word of a heading whole in ${where}, at 320 wide and twice the text size @no-webkit @no-firefox`, async ({
+        page,
+    }) => {
+        // A face whose widths match on every machine, its letters a little apart, so each word is
+        // wider than the column at the title size and narrower at the size it gives way to.
+        const css = `:root { --dk-font-sans: Arial, 'Liberation Sans', sans-serif }
+            main :is(h2, h3) { letter-spacing: 0.01em }`;
+        const body = `<main>${markup}</main>`;
+        for (const width of [320, 390, 1280]) {
+            await writePage(page, { title: 'Skills', width, body, css });
+            const usual = await headingSizes(page);
+            expect(usual.sizes, `${String(width)} wide`).toEqual(LONG.map(() => usual.title));
+        }
+        await writePage(page, { title: 'Skills', width: 390, body, css });
+        await textSize(page, 2);
+        const wider = await headingSizes(page);
+        expect(wider.sizes, '390 wide at twice the text size').toEqual(LONG.map(() => wider.title));
+        await writePage(page, { title: 'Skills', width: 320, body, css });
+        await textSize(page, 2);
+        expect(await brokenWords(page, 'section > :is(h2, h3)')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+    });
