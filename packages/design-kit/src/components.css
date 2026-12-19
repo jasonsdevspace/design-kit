@@ -5711,16 +5711,16 @@
      * A list of tiles: link rows each on a ground of its own, which the page sets by a property,
      * such as each game on its own color, or with none set the ground its container steps to, as a
      * code block takes. A tile keeps the row's sign, its press and its ring, and stands apart from
-     * the next by a gap and an edge in the line color rather than the rule between rows. It stays
-     * inside the column where a row reaches past it, since a tile's edge, not its words, is what
-     * lines up with the column, and in a framed table's outer cell stands in by its ring. A tile
-     * casts no shadow, so the raised panel above a list stays the one thing lifted, and a page that
-     * wants one sets it by a property.
+     * the next by a gap, which a page sets by --dk-tile-gap, and an edge in the line color rather
+     * than the rule between rows. It stays inside the column where a row reaches past it, since a
+     * tile's edge, not its words, is what lines up with the column, and in a framed table's outer
+     * cell stands in by its ring. A tile casts no shadow, so the raised panel above a list stays
+     * the one thing lifted, and a page that wants one sets it by a property.
      */
     /* An empty list stays out of the page, as a list of rows does. */
     :where(.dk-rows-tiles:has(> li)) {
         display: grid;
-        gap: var(--dk-space-3);
+        gap: var(--dk-tile-gap, var(--dk-space-3));
     }
 
     :where(
@@ -5842,6 +5842,20 @@
     :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row-picture) {
         flex-basis: 100%;
         height: var(--dk-tile-picture-height, auto);
+    }
+
+    /*
+     * A picture to the tile's edges, where the list asks for one by `dk-rows-pictures-flush`. It
+     * reaches out to the inside of the tile's edge by the two steps the tile is padded by, which a
+     * change to that padding changes here too, and takes the tile's inner corners at its top. The
+     * tile is not clipped, which would cut its focus ring. The base sheet holds an image to the
+     * width of what it sits in, which is let go here.
+     */
+    :where(.dk-rows-columns.dk-rows-pictures-flush .dk-row-picture) {
+        flex-basis: calc(100% + 2 * var(--dk-card-inset));
+        max-width: none;
+        margin: calc(-1 * var(--dk-space-3)) calc(-1 * var(--dk-card-inset)) 0;
+        border-radius: calc(var(--dk-radius-large) - 1px) calc(var(--dk-radius-large) - 1px) 0 0;
     }
 
     :where(.dk-rows-columns.dk-rows-pictures-beside :is(.dk-row-picture, .dk-row-text)) {

@@ -339,6 +339,7 @@ may change in any release.
 | `--dk-button-press`        | none, so a held button does not move                                                  | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                                                                                                    |
 | `--dk-panel-shadow`        | the resting shadow                                                                    | A shadow under a raised panel                                                                                                                                                                                                                            |
 | `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                      |
+| `--dk-tile-gap`            | `--dk-space-3`                                                                        | The gap between tiles, the same between rows and between columns. Keep it at `calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, since with less the next covered tile can draw over part of a focus ring                                      |
 | `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                    |
 | `--dk-row-picture-size`    | the target                                                                            | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                           |
 | `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                   |
@@ -7294,6 +7295,75 @@ words where the tile is narrow, as a row's does, and the picture keeps to the st
 direction of writing. Without the class the picture stays across the top, which suits a preview of a
 page.
 
+A picture that should reach the tile's edges, as a shop's or a gallery's often does, takes
+`dk-rows-pictures-flush` on the list.
+
+<!-- example: tilePicturesFlush -->
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints" role="list">
+    <li>
+        <a class="dk-row" href="/prints/harbor/">
+            <img
+                class="dk-row-picture"
+                src="/prints/harbor.jpg"
+                alt=""
+                width="480"
+                height="240"
+                loading="lazy"
+            />
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Photograph</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>
+        <a class="dk-row" href="/prints/dunes/">
+            <svg
+                class="dk-row-picture"
+                viewBox="0 0 2 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                <path fill="#f2b880" d="M0 0h2v1H0z"></path>
+                <path fill="#c8553d" d="M0 .7 2 .4V1H0z"></path>
+            </svg>
+            <span class="dk-row-text">
+                <span class="dk-row-title">Dunes</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Screen print</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.prints {
+    --dk-tile-picture-height: 8rem;
+}
+```
+
+With `dk-rows-pictures-flush` beside `dk-rows-columns` each picture runs to its tile's top and both
+sides, over the tile's padding and inside its edge, with the tile's own corners at its top. The
+words keep the tile's padding, and so does a tile with no picture in the same list. The focus ring
+stays whole around the tile. The class needs `dk-rows-columns`, and never goes with
+`dk-rows-pictures-beside`, which puts the picture somewhere else. The picture is the first thing in
+its tile, so a card with one holds no `dk-row-mark`, which is also written first.
+
+The picture keeps its own shape, so it stands a little taller than without the class, or takes the
+height a page sets with `--dk-tile-picture-height`, which an `img` or a `video` fills cropped. An
+inline `svg` with a `viewBox` keeps that shape at every width, such as 2 to 1 for
+`viewBox="0 0 2 1"`, and one without needs the height set. It takes `aria-hidden="true"`, since the
+title names the tile. To fill a height the page sets it takes `preserveAspectRatio="none"` as well,
+which stretches the drawing, so it suits fields of color and not a logo or words. A `picture`
+element is not supported, as across any tile's top.
+
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the
 list's order, since it reads as part of the list there. Stretched across the line or set in its
@@ -7302,14 +7372,14 @@ the keyboard out of the order the eye reads.
 
 A page whose count of tiles leaves one alone at the widths its readers use most sets
 `--dk-tile-least` on its list by a class of its own, so more stand on a line. A line holds as many
-tiles as fit at the least width with a `--dk-space-3` gap between each two, so in a content page's
-column of 70rem, at the default text size, five tiles fit at a least width up to 13.4rem and six up
+tiles as fit at the least width with the list's gap between each two, so in a content page's column
+of 70rem, at the default gap and text size, five tiles fit at a least width up to 13.4rem and six up
 to about 11rem. A value at that edge drops a tile onto the next line at a larger text size or in a
 panel, which is narrower by its padding, so a page leaves some room under it. Five tiles at 13.25rem
 stand on one line at 1280 pixels wide and wider, and four over one at 1024, as on a tablet held
-sideways. The value is worked out for one count of tiles, so a list whose count changes works it out
-again. The default of 15rem is the width a name of a few words fits, so a page that goes below it
-keeps its tiles' names short.
+sideways. The value is worked out for one count of tiles and one gap, so a list whose count or gap
+changes works it out again. The default of 15rem is the width a name of a few words fits, so a page
+that goes below it keeps its tiles' names short.
 
 ```css
 .game-list {
@@ -7317,20 +7387,33 @@ keeps its tiles' names short.
 }
 ```
 
+A page that wants more or less room between its tiles sets `--dk-tile-gap` on its list by a class of
+its own. One value stands between the rows and between the columns, and the columns that fit are
+worked out with it. It moves nothing else, so the padding in a tile stays. Set higher up, it reaches
+every list of tiles inside, one in a single column included. Keep it at
+`calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, the room a focus ring takes, since
+with less the next covered tile can draw over part of the ring.
+
+```css
+.prints {
+    --dk-tile-gap: var(--dk-space-5);
+}
+```
+
 <details>
 <summary>How the tiles are drawn</summary>
 
 A tile's title is at the lead size, since a tile is a place to go that stands alone, and at the body
-size in an explainer, as a panel's title there is. Tiles stand `--dk-space-3` apart, each with an
-edge in the line color and large corners, in place of the rule between rows. Each is at least
-`--dk-target-large` tall, padded `--dk-space-3` above and below and `--dk-card-inset` at its sides,
-as a panel is, so its words start on a raised panel's line, and its detail wraps within it at any
-text size. With no ground set, a tile sits on the ground its container steps to, `--dk-ground-step`,
-`--dk-surface` on a page, and casts no shadow. A tile stays inside the column in an explainer, a
-content page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded`,
-where a row reaches past it, since its edge, not its words, lines up with the column. In forced
-colors the edge stays, in the system's color, and the ground and any shadow give way to the
-system's.
+size in an explainer, as a panel's title there is. Tiles stand `--dk-space-3` apart, or
+`--dk-tile-gap` where a page sets it, each with an edge in the line color and large corners, in
+place of the rule between rows. Each is at least `--dk-target-large` tall, padded `--dk-space-3`
+above and below and `--dk-card-inset` at its sides, as a panel is, so its words start on a raised
+panel's line, and its detail wraps within it at any text size. With no ground set, a tile sits on
+the ground its container steps to, `--dk-ground-step`, `--dk-surface` on a page, and casts no
+shadow. A tile stays inside the column in an explainer, a content page, a band, a panel, a callout,
+an app's body, a dialog or a column marked `dk-padded`, where a row reaches past it, since its edge,
+not its words, lines up with the column. In forced colors the edge stays, in the system's color, and
+the ground and any shadow give way to the system's.
 
 </details>
 
