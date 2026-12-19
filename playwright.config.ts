@@ -130,6 +130,8 @@ export default defineConfig({
                 'design-kit/e2e/rows.spec.ts',
                 // Where focus goes after a real press, built around Safari's way.
                 'design-kit/e2e/panel.spec.ts',
+                // A dark part and what opens from it, by each engine's own reading of a scheme.
+                'design-kit/e2e/dark-part.spec.tsx',
                 // A panel under its button: the press that gives Safari's button and boxes focus.
                 'design-kit/e2e/popover.spec.tsx',
                 // The clipboard, which Safari lets a press write to and refuses a read from.
@@ -342,6 +344,8 @@ export default defineConfig({
                 // Focus handed back as the panel closes, to an SVG link too, by each engine's
                 // focus.
                 'design-kit/e2e/panel.spec.ts',
+                // A dark part and what opens from it, by each engine's own reading of a scheme.
+                'design-kit/e2e/dark-part.spec.tsx',
                 // A panel under its button, closed as focus leaves it, for a frame too, which Firefox
                 // names a task late.
                 'design-kit/e2e/popover.spec.tsx',

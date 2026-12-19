@@ -54,6 +54,7 @@
 
     /* A widget takes its host page's scheme. */
     :where(:root) {
+        --_dk-scheme: light dark;
         color-scheme: light dark;
     }
 
@@ -929,13 +930,28 @@
         --dk-field-measure: none;
     }
 
-    /* A theme set on the root wins over the system's. */
+    /*
+     * A theme set on the root wins over the system's. Each rule of the root's keeps its scheme in a
+     * property too, since what opens from a dark part takes the page's scheme and cannot ask for it.
+     * The scheme itself stays a plain value, which a build aimed below the browser floor looks for
+     * to rewrite each light-dark().
+     */
     :where(:root[data-theme='light']) {
+        --_dk-scheme: light;
         color-scheme: light;
     }
 
     :where(:root[data-theme='dark']) {
+        --_dk-scheme: dark;
         color-scheme: dark;
+    }
+
+    /*
+     * A dark part hands the page's scheme to the lists design-kit opens, under a name set nowhere
+     * else, so a list on a page with no dark part keeps the scheme around it.
+     */
+    :where(.dk-look-dark) {
+        --_dk-opens: var(--_dk-scheme);
     }
 
     /*

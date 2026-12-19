@@ -52,6 +52,9 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
   at its sides, and the footer, a tab bar and an app's dock end above what it keeps at its foot. A
   page's own full-width band does the same at its sides when it pads them by `--dk-band-left` and
   `--dk-band-right`.
+- **A dark part of a page.** On the ground design-kit gives it and on the reference's own, its text,
+  muted text and links hold 4.5 to 1 and a control's edge and the focus ring 3 to 1, on a light page
+  and a dark one. A dialog, a panel or a list that opens from it draws in the page's colors.
 - **Forced colors.** A pressed, current or unavailable button, an invalid field, the edge of a
   callout, a panel, a tile or a focused skip link, the chrome's and a site header's link to the
   current page, a tab row's rule, a quiet Close's ring and the site's chosen theme and tab keep what
@@ -221,7 +224,8 @@ README shows.
   as [Checked by hand](#checked-by-hand) records.
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.
-- A page that sets its own palette answers for the contrast of its own pairings.
+- A page that sets its own palette, or the ground of a dark part, answers for the contrast of its own
+  pairings.
 
 ## Reporting a barrier
 

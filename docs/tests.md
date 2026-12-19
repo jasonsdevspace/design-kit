@@ -97,6 +97,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | A piece taken down leaves no listener, observer, timer or animation frame running                                                                                   | [`e2e/leaks.spec.tsx`](../packages/design-kit/e2e/leaks.spec.tsx)             |
 | When the page removes the focused control, focus lands where the page names, even with the window in the background, and nothing moves once focus has left the part | [`e2e/kept-focus.spec.tsx`](../packages/design-kit/e2e/kept-focus.spec.tsx)   |
 | A panel under its button closes as focus leaves it, for a frame too, and Safari's press on its button or a box in it keeps focus there                              | [`e2e/popover.spec.tsx`](../packages/design-kit/e2e/popover.spec.tsx)         |
+| A dark part draws dark and what opens from it draws as the page does, closing too, in each theme, on paper and in forced colors                                     | [`e2e/dark-part.spec.tsx`](../packages/design-kit/e2e/dark-part.spec.tsx)     |
 
 ## Explainer pages
 
