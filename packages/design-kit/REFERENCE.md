@@ -139,7 +139,10 @@ footer's own muted color. A piece that is a link, such as a button, a pill, a ta
 bar's link, takes the underline off in its own class, since its edge, its sign or its place in a row
 of links marks it instead, and the site header's brand stands at the header's start, where a link
 home is looked for. A text button puts the underline back, having no edge. The base also puts a
-pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it.
+pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it. A field's
+`placeholder` is drawn in `--dk-muted`, so it follows a page's own palette, and in forced colors it
+keeps the browser's own color. Leave it off a field that is disabled or read-only, where it can be
+taken for a value.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
@@ -294,7 +297,8 @@ look also starts its text again at `--dk-font-sans`, `--dk-text-body` and `--dk-
 the page does, so a look inside smaller text, such as a caption, draws at the body size unless it
 sets them too. A look keeps the page's other roles, such as `--dk-muted`, `--dk-line` and
 `--dk-accent`, unless it sets them, and answers for their contrast on its ground, as [a page with
-its own palette](#layers-and-palettes) does.
+its own palette](#layers-and-palettes) does. A field's `placeholder` draws from `--dk-muted`, so a
+look that changes its ground and text sets that too.
 
 A look works out again each value design-kit works out from its scale and its columns: the held
 steps, `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
@@ -7827,9 +7831,9 @@ tool that reads that format, with light and dark as the theme's two contexts.
 ### `@jasonsdevspace/design-kit/base.css`
 
 Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
-videos held to their column, form controls in the page's type, tables, ticked boxes and dots in the
-accent, a pointer on what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
-`.dk-hidden-until-focus` and the reduced-motion rule.
+videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
+ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
+ring, `.dk-visually-hidden`, `.dk-hidden-until-focus` and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
