@@ -877,7 +877,7 @@ before and after.
 
 `attachPopover` alone, which the panel brings ([#1432]), has an entry of its own by the rule above
 for a new one, 1,138 bytes under 1.25 KiB, with 142 to spare. Every function of the controls goes
-from 22,028 bytes to 22,163 with it, with 877 to spare.
+from 22,419 bytes to 22,576 with it, with 464 to spare.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432

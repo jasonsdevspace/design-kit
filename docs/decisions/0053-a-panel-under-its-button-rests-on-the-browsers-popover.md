@@ -65,8 +65,8 @@ keeps the control needs neither.
 
 ## Consequences
 
-- `components.css` grows by 279 bytes gzipped, `tokens.css` by 14 and every function of the controls
-  by 135, and `attachPopover` alone is 1,138, within the budgets record 13 sets.
+- `components.css` grows by 276 bytes gzipped, `tokens.css` by 14 and every function of the controls
+  by 157, and `attachPopover` alone is 1,138, within the budgets record 13 sets.
 - In Safari 26, and probably earlier, Escape in a panel inside a dialog closes the dialog too.
   WebKit 26.0 and 26.5 fail, and 27.2 is right. No script answers the key for an engine already
   corrected, and the reference and the accessibility statement name the limit.
