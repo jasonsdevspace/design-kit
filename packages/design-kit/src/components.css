@@ -421,15 +421,12 @@
 
         /*
          * A control here is taller than the strip's row, so the switches keep it clear of the
-         * strip's edges. The room keeps a control's height inside that, whatever it holds.
+         * strip's edges. They stand as tall as a control and that gap before any comes, whether a
+         * room is kept for them or one waits hidden for its script, so nothing moves as it shows.
          */
         .dk-strip-tools {
+            min-height: calc(var(--dk-target) + var(--dk-space-2));
             padding-block: var(--dk-space-1);
-        }
-
-        :where(.dk-strip-tools:has(> .dk-strip-room)) {
-            box-sizing: content-box;
-            min-height: var(--dk-target) !important;
         }
     }
 

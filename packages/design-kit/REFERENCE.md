@@ -683,8 +683,9 @@ size and the links close to 1rem apart and wrap where they must. The switches st
 wherever both fit, and take a row of their own below them under 40rem or where the links leave them
 no room. At 48rem or less the switches keep a small gap from the strip's edges, `--dk-space-1` above
 and below beside the links, and `--dk-space-2` under them on a row of their own under 40rem, so a
-select's edge never meets the strip's rule, and the room for switches on their way keeps the same
-gap.
+select's edge never meets the strip's rule. Their section stands as tall as a control and that gap
+from the start, so nothing moves as a switch that waits hidden for its script shows, or as switches
+take the room kept for them.
 
 The footer's text holds to the measure, as prose does, while its rule runs the page's width. Every
 link in the strip and the footer keeps its underline, and in the footer's text the underline is what
