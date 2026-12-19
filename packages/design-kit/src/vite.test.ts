@@ -146,7 +146,10 @@ describe('the browser floor', () => {
             configFile: false,
             css:
                 transformer === 'lightningcss'
-                    ? { transformer, lightningcss: { targets: lightningcssFloor() } }
+                    ? {
+                          transformer,
+                          ...(floor ? { lightningcss: { targets: lightningcssFloor() } } : {}),
+                      }
                     : { transformer },
             build: { ...(floor ? { target: browserFloor() } : {}), outDir: 'dist' },
         });
@@ -164,12 +167,15 @@ describe('the browser floor', () => {
     );
 
     /** design-kit's sheets as Vite builds them, at the floor or with Vite's own lower target. */
-    const sheetsBuilt = async (transformer: 'postcss' | 'lightningcss', floor: boolean) =>
+    const sheetsBuilt = async (transformer: 'postcss' | 'lightningcss', floor: boolean, own = '') =>
         built(
             transformer,
-            ['tokens', 'base']
-                .map((name) => readFileSync(new URL(`${name}.css`, import.meta.url), 'utf8'))
-                .join('\n'),
+            [
+                ...['tokens', 'base'].map((name) =>
+                    readFileSync(new URL(`${name}.css`, import.meta.url), 'utf8')
+                ),
+                own,
+            ].join('\n'),
             floor
         );
 
@@ -177,7 +183,9 @@ describe('the browser floor', () => {
         "keeps the page's scheme for what opens from a dark part in a build with the %s transformer",
         async (transformer) => {
             const css = await sheetsBuilt(transformer, true);
-            expect(css).toMatch(/:where\(\.dk-look-dark\)\{[^}]*color-scheme:dark/);
+            // The part takes its scheme from a name that holds dark.
+            expect(css).toMatch(/:where\(\.dk-look-dark\)\{[^}]*--_dk-dark:\s*dark/);
+            expect(css).toMatch(/:where\(\.dk-look-dark\)\{[^}]*color-scheme:var\(--_dk-dark\)/);
             expect(css).toContain('color-scheme:var(--_dk-opens)');
             expect(css).not.toContain('--lightningcss-light');
         },
@@ -196,6 +204,22 @@ describe('the browser floor', () => {
             ).toBe(true);
         }
     }, 30_000);
+
+    it.each(['postcss', 'lightningcss'] as const)(
+        "leaves a dark part's ground to the page's theme, as its text is, in a build aimed below the floor with the %s transformer",
+        async (transformer) => {
+            const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+            const [, section = ''] = reference.split('#### A dark part of a page\n');
+            const [, own = ''] = /```css\n([\s\S]*?)```/.exec(section) ?? [];
+            const css = await sheetsBuilt(transformer, false, own);
+            // The ground the reference sets is rewritten into the switches the part inherits.
+            expect(css).toMatch(/\.masthead\{--dk-ground:\s*var\(--lightningcss-light/);
+            const part = css.split(':where(.dk-look-dark){').slice(1);
+            expect(part).not.toEqual([]);
+            for (const rule of part) expect(rule.split('}')[0]).not.toContain('--lightningcss-');
+        },
+        30_000
+    );
 });
 
 /*

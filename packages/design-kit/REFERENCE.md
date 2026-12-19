@@ -293,7 +293,8 @@ themes in one `light-dark()`, and writes no rule over the base.
 
 A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
 or a dialog too, so a look sets `--dk-bg` and `--dk-surface` together, even one that only changes
-its type. A piece set apart in it, such as a code block or a tile, steps from its ground to its
+its type. [A dark part](#a-dark-part-of-a-page) is the exception, and sets its ground with
+`--dk-ground`. A piece set apart in it, such as a code block or a tile, steps from its ground to its
 `--dk-surface`, so a look that leaves the surface unset draws the page's card on its own ground. A
 look also starts its text again at `--dk-font-sans`, `--dk-text-body` and `--dk-leading-body`, as
 the page does, so a look inside smaller text, such as a caption, draws at the body size unless it
@@ -409,13 +410,18 @@ export const Masthead = () => {
 };
 ```
 
+A `dialog` written inside the part, such as [design-kit's](#dialog), draws in the page's colors the
+same way, with no rule of the page's. One written outside the part is in them already.
+
 The part's ground is the dark theme's page ground until the page sets `--dk-ground` on it, by a
-class of its own. Only a dark part draws that property, so a plain look keeps to `--dk-bg`. The page
-chooses a ground that holds 4.5 to 1 under the text, the muted text and the links it carries, and 3
-to 1 under a control's edge and the focus ring, in their dark colors. Write it with `light-dark()`,
-as above, since what opens from the part inherits the property and reads the light value there. Set
-`--dk-bg` to one dark color instead and a field in a light dialog that opens from the part draws
-dark text on a dark ground.
+class of its own. Only a dark part draws that property, so a plain look keeps to `--dk-bg`. A pinned
+site header, a tab bar and an app's bar draw on it too, inside the part or as the part itself. The
+page chooses a ground that holds 4.5 to 1 under the text, the muted text and the links it carries,
+and 3 to 1 under a control's edge and the focus ring, in their dark colors. Keep it darker than the
+dark value of `--dk-surface`, the ground a code block and a tile draw on, or they fade into the
+part. Write it with `light-dark()`, as above, since a popover of the page's own inherits the
+property and reads the value for the page's theme there. Set `--dk-bg` to one dark color instead and
+a field in a light dialog that opens from the part draws dark text on a dark ground.
 
 On paper the part draws in the light colors on the page's ground, and forced colors draw it as any
 other part.
@@ -430,9 +436,13 @@ Its limits:
   sets `color-scheme: inherit` there, at those widths, to stay dark with the part.
 - `dk-only-light` and `dk-only-dark` follow the page and not the part.
 - It is not for use inside a widget, whose page may hold no design-kit root to take the scheme from.
-- A build aimed below the [browser floor](#jasonsdevspacedesign-kitvite) keeps the page's colors in
-  the part, as it does in any part set to another scheme, so a page with a dark part takes its build
-  target from `browserFloor()`.
+- A palette that gives a role one color has no dark value for the part, so the page sets `--dk-fg`,
+  `--dk-muted`, `--dk-accent` and `--dk-control` with `light-dark()` before it gives the part a dark
+  ground.
+- A page with a dark part takes its build target from `browserFloor()`. A build aimed below the
+  [browser floor](#jasonsdevspacedesign-kitvite) draws the part in the page's colors, its ground
+  included. Where only the page's own sheet is built that way and design-kit's are loaded as they
+  ship, the part loses the ground the page set, and its pale text stands on a light page.
 
 ### Properties a page sets
 

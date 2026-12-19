@@ -278,7 +278,7 @@
         position: sticky;
         top: var(--dk-safe-top);
         z-index: var(--dk-stack-bar);
-        background: var(--dk-bg);
+        background: var(--_dk-cover, var(--dk-bg));
     }
 
     @media (width < 20rem), (height < 24rem) {
@@ -4327,7 +4327,7 @@
             align-self: end;
             position: relative;
             z-index: var(--dk-stack-pinned);
-            background: var(--dk-bg);
+            background: var(--_dk-cover, var(--dk-bg));
             pointer-events: none;
         }
 
@@ -4344,7 +4344,7 @@
         :where(.dk-app > .dk-app-bar) {
             position: relative;
             z-index: var(--dk-stack-raised);
-            background: var(--dk-bg);
+            background: var(--_dk-cover, var(--dk-bg));
         }
 
         /*
@@ -4772,7 +4772,7 @@
      */
     :where(.dk-tabbar) {
         border-top: 1px solid var(--dk-line);
-        background: var(--dk-bg);
+        background: var(--_dk-cover, var(--dk-bg));
     }
 
     /*

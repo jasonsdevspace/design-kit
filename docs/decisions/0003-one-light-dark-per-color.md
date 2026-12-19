@@ -66,6 +66,6 @@ The paths are in `packages/design-kit`.
   `playwright.config.ts` lists.
 - 0.9.9: under which the floor is Baseline widely available, read from `baseline-browser-mapping` on
   2026-12-04 and read again at each release batch: Chrome and Edge 125, Firefox 126 and Safari 17.5.
-- 0.9.17: under which each rule that sets the root's `color-scheme` keeps the same value in a private
-  property beside it, for what opens from a dark part, as record 54 has it. The scheme itself stays
-  a plain value, which a build aimed below the floor needs.
+- 0.9.17: under which each rule that sets the root's `color-scheme` keeps the same value in a
+  private property beside it, for what opens from a dark part, as record 54 has it. The scheme
+  itself stays a plain value, which a build aimed below the floor needs.

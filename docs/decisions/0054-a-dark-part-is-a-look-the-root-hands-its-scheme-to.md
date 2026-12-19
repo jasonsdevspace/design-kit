@@ -35,21 +35,28 @@ it left.
 ## Decision
 
 Option A. `dk-look-dark` beside `dk-look` sets the dark scheme on the part. Each rule that sets the
-root's `color-scheme` keeps the same value in `--_dk-scheme` beside it, and a `dialog` or a
-`popover` inside the part takes its scheme from there, open or shut.
+root's `color-scheme` keeps the same value in `--_dk-scheme` beside it. The part hands that on as
+`--_dk-opens`, a name only a dark part sets, and a `dialog` or a `popover` inside the part takes its
+scheme from it, open or shut.
+
+The part takes its own scheme from a name too, `--_dk-dark`. With a plain `color-scheme: dark` on
+it, a build aimed below the floor set its switches to dark on the part, so a ground the page wrote
+there with `light-dark()` turned dark under text whose colors the root had already settled as light.
 
 A site header's pages and the choices of a collapsed theme switch are not matched that way, since
 the pages sit in the header on a wide screen and the choices are no popover. The rules that draw
-each one open set its scheme and its text. They read a second name, `--_dk-opens`, which only a dark
-part sets, so on any other page both keep the scheme around them.
+each one open set its scheme, from `--_dk-opens` too, and its text. On a page with no dark part that
+name is unset, so both keep the scheme around them.
 
 A page sets the part's ground with `--dk-ground`, the name design-kit's own containers set theirs
-by, and only a dark part draws it. The page answers for the contrast on it. On paper and in forced
-colors neither the scheme nor the ground applies.
+by, and only a dark part draws it. The page answers for the contrast on it. A pinned site header, a
+tab bar, an app's bar and the place its toast floats cover what scrolls under them with the page's
+ground, so in a dark part, or as one, each reads the ground around it or its own by `--_dk-cover`.
+On paper and in forced colors neither the scheme nor the ground applies.
 
 ## Consequences
 
-- `tokens.css` grows by 27 bytes gzipped, `base.css` by 94 and `components.css` by 24, within the
+- `tokens.css` grows by 87 bytes gzipped, `base.css` by 94 and `components.css` by 41, within the
   limits record 13 sets.
 - A page that names no dark part draws as it did.
 - A page fixed to one theme says so with `data-theme` on its root. With only a `color-scheme` of its
@@ -62,20 +69,27 @@ colors neither the scheme nor the ground applies.
 - A widget's shadow root matches no `:root`, so what opens from a dark part there takes the host
   page's scheme only where the host loads design-kit. The reference says not to use it in a widget.
 - A build aimed below the floor leaves the part in the page's colors, as it does any part set to
-  another scheme.
+  another scheme, and a ground the page sets with `light-dark()` follows them. Where a page builds
+  only its own sheet that way and loads design-kit's as they ship, that ground is lost, and nothing
+  in design-kit's sheets can reach it. The reference asks a page with a dark part to take its build
+  target from `browserFloor()`.
+- A palette that gives a role one color has no dark value for the part, so the page gives it one.
 - The class is public once released, so taking it out is a breaking change.
 
 ## How it is tested
 
-`dark-part.spec.tsx`, in Chromium, WebKit and Firefox, holds the part's text, links, field, edge and
-focus ring to the dark theme's colors and to their contrast, on design-kit's ground and the
-reference's. It opens a panel, a dialog, a side panel, a page's own popover and pills, a site
-header's pages and the theme switch's choices, and holds each to the colors of its twin on a page
-with no dark part, in each theme, by the system and as either changes while it is open. It holds
-each as it closes with a transition, the pages as a phone is turned with them open, a dark part
-inside a dialog that opened from one, paper, forced colors and the reference's example in plain HTML
-and in React. `vite.test.ts` builds the sheets at the floor with each CSS transformer and finds
-every `light-dark()` kept, and below it finds the root's plain scheme turned into switches.
+`dark-part.spec.tsx`, in Chromium, WebKit and Firefox, holds the part's ground to its dark color,
+and its text, links, field, edge and focus ring to their contrast on it, on design-kit's ground and
+the reference's. It holds each piece that covers what scrolls under it to the part's ground, and to
+the page's where there is no dark part. It opens a panel, a dialog, a side panel, a page's own
+popover and pills, a site header's pages and the theme switch's choices, and holds each to the
+colors of its twin on a page with no dark part, in each theme, by the system and as either changes
+while it is open. It holds each dialog and popover as it closes with a transition, the pages as a
+phone is turned with them open, a dark part inside a dialog that opened from one, paper, forced
+colors and the reference's example in plain HTML and in React, each read from the reference.
+`vite.test.ts` builds `tokens.css` and `base.css` at the floor with each CSS transformer and finds
+every `light-dark()` kept. Below it, it finds the root's plain scheme turned into switches, and none
+of them on a dark part beside the reference's ground.
 
 ## Amendments
 

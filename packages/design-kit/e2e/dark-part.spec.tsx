@@ -197,6 +197,80 @@ test("leaves a plain look on the page's ground, whatever ground is set on it", a
     expect(await groundOf(page, '#part')).toBe(WHITE);
 });
 
+/*
+ * The pieces that draw a ground of their own over the page's, to cover what scrolls under them, each
+ * as a whole part and inside one. Inside an app's frame are its bar and the place its toast floats.
+ */
+const COVERS = [
+    [
+        'a pinned site header',
+        (name: string) =>
+            `<header class="dk-site-header dk-site-header-pinned ${name}" id="cover"><a class="dk-site-brand" href="#top">Store</a></header>`,
+        (cover: string) => cover,
+    ],
+    [
+        'a tab bar',
+        (name: string) =>
+            `<nav class="dk-tabbar ${name}" id="cover" aria-label="Sections"><ul class="dk-tabs"><li><a class="dk-tab" href="#home">Home</a></li></ul></nav>`,
+        (cover: string) => cover,
+    ],
+    [
+        "an app's bar",
+        (name: string) =>
+            `<header class="dk-app-bar ${name}" id="cover"><p class="dk-app-title">Scores</p></header>`,
+        (cover: string) => `<div class="dk-app">${cover}<main class="dk-app-body"></main></div>`,
+    ],
+    [
+        "the place an app's toast floats",
+        (name: string) => `<div class="dk-app-toast ${name}" id="cover"></div>`,
+        (cover: string) => `<div class="dk-app"><main class="dk-app-body"></main>${cover}</div>`,
+    ],
+] as const;
+
+for (const [piece, cover, held] of COVERS) {
+    test(`draws ${piece} on the part's ground, as the part and inside one`, async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const)
+            for (const body of [
+                held(cover(PART)),
+                `<section class="${PART}">${held(cover(''))}</section>`,
+            ]) {
+                await open(page, { theme, css: GROUND, body });
+                expect(await groundOf(page, '#cover'), body).toBe(GROUND_DARK);
+            }
+        await open(page, {
+            theme: 'light',
+            css: '.masthead { --dk-ground: #171812; }',
+            body: held(cover(PART)),
+        });
+        await page.emulateMedia({ media: 'print' });
+        expect(await groundOf(page, '#cover')).not.toBe(GROUND_DARK);
+    });
+
+    test(`leaves ${piece} on the page's ground with no dark part`, async ({ page }) => {
+        for (const body of [
+            held(cover('')),
+            held(cover('dk-look masthead')),
+            `<section class="dk-look masthead">${held(cover(''))}</section>`,
+            `<section class="dk-panel masthead">${held(cover(''))}</section>`,
+        ]) {
+            await open(page, { css: '.masthead { --dk-ground: #171812; }', body });
+            expect(await groundOf(page, '#cover'), body).toBe(WHITE);
+        }
+    });
+}
+
+test("leaves a header of the part's that scrolls away with no ground of its own", async ({
+    page,
+}) => {
+    const [, cover] = COVERS[0];
+    const clear = async (body: string) => {
+        await open(page, { theme: 'light', css: GROUND, body });
+        return groundOf(page, '#cover');
+    };
+    const header = cover('').replace('id=', 'data-unpinned id=');
+    expect(await clear(`<section class="${PART}">${header}</section>`)).toBe(await clear(header));
+});
+
 for (const at of THEMES) {
     const theme = 'theme' in at ? at.theme : undefined;
     test(`draws what opens from the part as the page does, and as the theme changes while it is open, ${theme ? `the page ${theme} and ` : ''}the system ${at.system}`, async ({
@@ -326,14 +400,19 @@ test.describe("the reference's dark band", () => {
         new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\`\`\``).exec(section)?.[1] ?? '';
     let drawnByReact = '';
     test.beforeAll(async () => {
-        drawnByReact = await bundle('./dark-part-page.tsx');
+        drawnByReact = await bundle('./masthead.tsx', {
+            source: `import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+${fence('tsx')}
+createRoot(document.getElementById('root')).render(<StrictMode><Masthead /></StrictMode>);`,
+        });
     });
 
     for (const by of ['plain HTML', 'React'] as const)
         test(`is dark with a panel in the page's colors that opens by its button, in ${by}`, async ({
             page,
         }) => {
-            for (const text of [fence('html'), fence('css'), fence('js')])
+            for (const text of [fence('html'), fence('css'), fence('js'), fence('tsx')])
                 expect(text.trim()).not.toBe('');
             await page.setViewportSize({ width: 390, height: 800 });
             await servePage(page, {
