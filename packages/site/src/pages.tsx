@@ -2075,7 +2075,10 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The height of a picture across a tile’s top in columns, the picture’s own shape unless set',
     '--dk-covered-radius':
         'The corners of a covered card that is not a tile, and of the area a press on it follows, square unless set',
-    '--dk-row-picture-size': 'The width and height of a picture at a row’s start',
+    '--dk-row-picture-size':
+        'The width of a picture at a row’s start, and its height where no ratio is set',
+    '--dk-row-picture-ratio':
+        'The width over the height of a picture at a row’s start, such as 2 / 1, a square unless set',
     '--dk-button-grid-columns': 'The columns a grid of buttons asks for, 3 unless set',
     '--dk-button-grid-least': 'The least width of a cell in a grid of buttons',
     '--dk-table-ground': 'The ground under a table’s pinned column',

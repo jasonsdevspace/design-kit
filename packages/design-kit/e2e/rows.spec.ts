@@ -1697,6 +1697,109 @@ test('starts every title on one line beside a picture, in a row and a tile, with
 });
 
 /** The tiles in columns, on a plain page, each with a picture across its top. */
+/** A picture twice as wide as it is tall, as an image that gives no size and as a drawing. */
+const WIDE = [
+    `<img class="dk-row-picture" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E">`,
+    '<svg class="dk-row-picture" viewBox="0 0 2 1" aria-hidden="true"><path d="M0 0h2v1H0z"></path></svg>',
+] as const;
+
+const FIGURE = '<span class="dk-row-figure">$24.00</span>';
+const wideList = (label: string, classes: string): string =>
+    `<ul class="dk-rows ${classes}" role="list" aria-label="${label}">` +
+    WIDE.flatMap((picture) =>
+        ['', FIGURE].map(
+            (end) =>
+                `<li><a class="dk-row" href="#mug">${picture}<span class="dk-row-text"><span class="dk-row-title">Harbor mug</span><span class="dk-visually-hidden">,</span><span class="dk-row-detail">Stoneware</span></span>${end}<span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
+        )
+    ).join('') +
+    '</ul>';
+
+const BESIDE = [
+    ['a row', ''],
+    ['a tile', 'dk-rows-tiles'],
+    ['a tile in columns', 'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside'],
+] as const;
+
+for (const [kind, classes] of BESIDE)
+    for (const dir of ['ltr', 'rtl'] as const)
+        test(`draws a picture beside the words in the shape a page sets, ${kind} no taller than it or its words ask, ${dir}`, async ({
+            page,
+        }) => {
+            await servePage(page, {
+                dir,
+                title: 'Mugs',
+                // A tile wide enough for the picture and a figure's words side by side.
+                css: '.mugs { --dk-tile-least: 26rem; --dk-row-picture-size: 9rem; --dk-row-picture-ratio: 2 / 1; }',
+                body: `<main class="dk-page"><h1>Mugs</h1>${wideList('Mugs', `${classes} mugs`)}</main>`,
+            });
+            const rows = await page.getByRole('link').all();
+            expect(rows).toHaveLength(4);
+            for (const width of [1280, 320]) {
+                await page.setViewportSize({ width, height: 900 });
+                const size = await lengthOf(page, 'min(9rem, 25vw)');
+                for (const row of rows) {
+                    const held = await box(row, 'the row');
+                    const picture = await box(row.locator('.dk-row-picture'), 'its picture');
+                    const words = await box(row.locator('.dk-row-text'), 'its words');
+                    // A quarter of a narrow screen makes it smaller in the same shape.
+                    expect(picture.width).toBeCloseTo(size, 0);
+                    expect(picture.width / picture.height).toBeCloseTo(2, 1);
+                    const { top, bottom: foot } = await insetsOf(row);
+                    const least = Number.parseFloat(
+                        (await style(row, 'min-height'))['min-height'] ?? ''
+                    );
+                    if (width === 1280)
+                        expect(held.height).toBeLessThanOrEqual(
+                            Math.max(least, Math.max(picture.height, words.height) + top + foot) + 1
+                        );
+                }
+            }
+        });
+
+test('moves a picture of a shape a page sets above the words where the row is narrow, in its shape', async ({
+    page,
+}) => {
+    await textSize(page, 2);
+    await writePage(page, {
+        width: 320,
+        title: 'Mugs',
+        css: '.mugs { --dk-row-picture-size: 9rem; --dk-row-picture-ratio: 2 / 1; }',
+        body: `<main class="dk-page"><h1>Mugs</h1>${BESIDE.map(([kind, classes]) => wideList(kind, `${classes} mugs`)).join('')}</main>`,
+    });
+    for (const row of await page.getByRole('link').all()) {
+        const picture = await box(row.locator('.dk-row-picture'), 'the picture');
+        expect(picture.width / picture.height).toBeCloseTo(2, 1);
+        expect(bottom(picture)).toBeLessThanOrEqual(
+            (await box(row.locator('.dk-row-text'), 'the words')).y + 0.5
+        );
+    }
+    expect(await sideways(page)).toBe(0);
+});
+
+test("leaves a picture over a tile's words, flush or not, in its own shape, whatever shape is set for one beside them", async ({
+    page,
+}) => {
+    const lists = ['', 'dk-rows-pictures-flush'].map((flush) =>
+        pictureList(
+            `Over ${flush}`,
+            `dk-rows-tiles dk-rows-columns ${flush}`,
+            ' width="160" height="90"'
+        )
+    );
+    const drawn = async (css: string) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Players',
+            css,
+            body: `<main class="dk-page"><h1>Players</h1>${lists.join('')}</main>`,
+        });
+        return Promise.all(
+            (await page.locator('.dk-row-picture').all()).map((picture) => box(picture))
+        );
+    };
+    expect(await drawn(':root { --dk-row-picture-ratio: 3 / 1; }')).toEqual(await drawn(''));
+});
+
 const columns = (): string =>
     `<main><h1>Pages</h1>${pictureList('Pages', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}</main>`;
 
