@@ -7,6 +7,49 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.17
+
+A tile's picture can run to the tile's edges, a page can set the room between its tiles, and a badge
+marks one thing with a word or two. A field's placeholder now draws in the page's quiet text, so it
+can be read in both themes. A page that links the three sheets as they ship downloads about 46 KB
+less gzipped, since they no longer carry their comments. The public API adds the
+`dk-rows-pictures-flush` and `dk-badge` classes, and three properties a page may set,
+`--dk-tile-gap`, `--dk-badge-ground` and `--dk-badge-text`. No public token is added or renamed
+since 0.9.16, and the controls and the React components run the same code. The theme script is
+unchanged, so `themeScriptHash` is the same.
+
+- **Upgrading.** A page or a `dk-look` that sets its own ground and text color but not `--dk-muted`
+  sets `--dk-muted` too, since a `placeholder` there now draws in the page's quiet text, which can
+  fall under 4.5 to 1 on that ground, as on a dark look in a light page.
+- **Tokens.** `dk-widget` resets the three new properties, so a host page's values never reach a
+  widget. The name and description inside `tokens.resolver.json` say design-kit, and every token in
+  it stays as it was.
+- **Sheets.** `dk-rows-pictures-flush` beside `dk-rows-columns` runs each picture to its tile's top
+  and both sides, with the tile's own corners at its top, while the words keep the tile's padding
+  and the focus ring stays whole. `--dk-tile-gap` sets the gap between tiles, between rows and
+  columns alike, and the columns that fit are worked out with it. Unset, it is `--dk-space-3`, as
+  before. `dk-badge` on a `span` draws a small filled label in the page's text color, with no
+  states. It makes no line of text taller at the usual spacing, stands on a line of its own in a
+  tile, keeps its ground in print and takes an edge in forced colors. `--dk-badge-ground` and
+  `--dk-badge-text` set its colors. A `placeholder` takes `--dk-muted`, where each browser drew a
+  gray of its own that could fall under 4.5 to 1. A rule of the page's still wins, and forced colors
+  keep the browser's own color.
+- **Package.** The sheets ship without their comments, which stay in the source in the repository.
+  Every rule ships as the source writes it, and a site whose build already took the comments out
+  saves nothing. size-limit, run over a build at the `design-kit-v0.9.16` tag and over this release,
+  gives `components.css` at 17,685 bytes, down from 55,904, `tokens.css` at 2,938, down from 8,768,
+  and `base.css` at 1,305, down from 3,810. That fall is the comments alone. Measured without them
+  on both sides, the new pieces add 150 bytes to `components.css`, 19 to `tokens.css` and 21 to
+  `base.css`. The three limits fell with the comments, to 17.5 KB, 3 KB and 1.5 KB, as record 13
+  gives, and every other figure and limit is the one 0.9.16 gives.
+- **Docs.** The reference shows the flush pictures and the badge, says when a pill is the right
+  piece instead, gives the least gap that keeps a focus ring clear of the next tile, and says to
+  leave a `placeholder` off a field that is disabled or read-only. The README, the reference and the
+  comments an editor shows call the package design-kit where they said "the kit", and the example
+  for a page with a reset in a layer names the components' own layer `design-kit`. A page that
+  followed that example before has nothing to change. The links pinned to a tag point at
+  `design-kit-v0.9.17`.
+
 ## 0.9.16
 
 A row of page numbers written from the new `pageWindow` stays within three lines on a phone at twice

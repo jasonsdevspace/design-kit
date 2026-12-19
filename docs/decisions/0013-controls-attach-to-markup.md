@@ -867,7 +867,21 @@ rule of 0.9.6, the next quarter of a kilobyte above each size with `components.c
 `components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
 with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
+As released in 0.9.17, measured by size-limit over its build, `components.css` is 17,685 bytes with
+235 to spare, `tokens.css` 2,938 with 134 and `base.css` 1,305 with 231. A build at the
+`design-kit-v0.9.16` tag gives 55,904, 8,768 and 3,810, and that whole fall is the comments, which
+the paragraph above takes out. What the release adds is counted from the sizes it gives without
+them. A picture that runs to its tile's edges ([#1434]) and a gap a page sets between tiles
+([#1435]) add 64 bytes to `components.css` and 5 to `tokens.css`, a badge ([#1436]) adds 86 and 14,
+and a placeholder in the page's quiet text ([#1440]) adds 21 to `base.css`. No limit rose for them.
+The scripts are the code 0.9.16 released, so each of their entries keeps the figure and the room the
+0.9.16 paragraph gives.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
+[#1434]: https://github.com/jasonsdevspace/design-kit/issues/1434
+[#1435]: https://github.com/jasonsdevspace/design-kit/issues/1435
+[#1436]: https://github.com/jasonsdevspace/design-kit/issues/1436
+[#1440]: https://github.com/jasonsdevspace/design-kit/issues/1440
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1101,4 +1115,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   for a change held for the next batch and kept until the size audit after 0.9.16, and the size
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
-  it ships, without its comments, for [#1406].
+  it ships, without its comments, for [#1406], with the figures as 0.9.17 released them.
