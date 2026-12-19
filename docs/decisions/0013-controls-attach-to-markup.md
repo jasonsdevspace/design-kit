@@ -869,15 +869,11 @@ with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
 In 0.9.17, on Jason's call of 2026-12-19, the limit of `components.css` rose to 17.75 KiB ahead of a
 panel that opens under its button ([#1432]). Measured by size-limit on a trial of its design against
-main's build, the panel takes the sheet from 17,685 bytes to 17,921, one past 17.5 KiB. The first
-step that holds it leaves 255 to spare, over the median piece of 183 bytes, and leaves room for the
-smaller fixes of the same release. It rose in a pull request of its own ahead of the panel, so
+main's build, the panel would take the sheet from 17,685 bytes to 17,921, one past 17.5 KiB. The
+first step that holds it would leave 255 to spare, over the median piece of 183 bytes, with room for
+the smaller fixes of the same release. It rose in a pull request of its own ahead of the panel, so
 neither the panel nor a fix fails on size whatever order they merge in, and each gives its own size
 before and after.
-
-| Limit            | Main         | Trial        | Old limit | New limit | To spare  |
-| ---------------- | ------------ | ------------ | --------- | --------- | --------- |
-| `components.css` | 17,685 bytes | 17,921 bytes | 17.5 KiB  | 17.75 KiB | 255 bytes |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432
