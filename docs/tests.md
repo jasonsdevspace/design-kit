@@ -60,6 +60,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | The strip is one row over its rule on a wide screen, and rows of links on a phone                  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
 | A demo's switches sit beside the links on a wide screen, and on a row below them on a phone        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
+| A strip's switches keep clear of its edges on a phone, with a select as tall as their row          | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
 | The strip keeps the room of switches on their way, at the height they give it at every width       | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
 | The skip link is out of sight until the keyboard reaches it, and lands on the content              | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
 | A skip link inside a positioned box stays out of sight and out of the way of a click until focused | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
