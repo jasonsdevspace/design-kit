@@ -124,7 +124,8 @@ release reaches npm". Around it, in this order, a maintainer:
 9. runs `npm run bench:package` on main at the `design-kit-vVERSION` tag, and `npm run bench:pages`
    on main once the pin move merges, since the site builds from its pin, and lands the records in a
    follow-up pull request. A record taken on a release pull request's branch would name a commit
-   the squash takes off main
+   the squash takes off main. The README's What was measured gives figures from both records, so
+   it changes in the same pull request
 10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
     touched against the code
 11. sets the date the [accessibility statement](../docs/ACCESSIBILITY.md) was last checked, and
