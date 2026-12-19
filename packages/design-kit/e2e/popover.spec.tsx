@@ -2,7 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
-import { forceColors, frames, lengthOf, pastLanding, servePage, style, tabKey } from './page.js';
+import {
+    forceColors,
+    frames,
+    lengthOf,
+    pastLanding,
+    servePage,
+    settle,
+    style,
+    tabKey,
+} from './page.js';
 import { SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -633,6 +642,7 @@ test('keeps its edge in forced colors with its button on the selection, and open
     const closed = await look(button);
     await button.click();
     await page.mouse.move(0, 0);
+    await settle(button);
     expect((await look(button))['background-color']).not.toBe(closed['background-color']);
     expect(await style(panel, 'animation-name', 'transition-duration')).toEqual({
         'animation-name': 'none',
