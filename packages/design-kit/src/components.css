@@ -7256,7 +7256,9 @@
      * their sides and end for a focused link's ring. A screen this wide keeps nothing at its sides
      * for a phone, so the start's inset is the left's in either direction. A picture of a page and
      * a page in an app's frame or a tab bar page keep the list in their flow at every width, since
-     * each is drawn narrower than the screen, and so does paper, which marks nothing.
+     * each is drawn narrower than the screen, and so does paper, which marks nothing. The list
+     * spans the page, so a browser that held the reader's place by it would hold nothing as
+     * something above them loads, and it is passed over for the words.
      */
     @media screen and (width >= 64rem) {
         :where(
@@ -7272,6 +7274,7 @@
             .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents
         ) {
             position: absolute;
+            overflow-anchor: none;
             inset-block: 0;
             inset-inline-start: calc(var(--dk-band-left) - var(--dk-space-3));
             width: 12rem;
