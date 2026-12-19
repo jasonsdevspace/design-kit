@@ -54,6 +54,7 @@
 
     /* A widget takes its host page's scheme. */
     :where(:root) {
+        --_dk-scheme: light dark;
         color-scheme: light dark;
     }
 
@@ -929,13 +930,48 @@
         --dk-field-measure: none;
     }
 
-    /* A theme set on the root wins over the system's. */
+    /*
+     * A theme set on the root wins over the system's. Each rule of the root's keeps its scheme in
+     * a property too, since what opens from a dark part takes the page's scheme and cannot ask for
+     * it. The scheme itself stays a plain value, which a build aimed below the browser floor looks
+     * for to rewrite each light-dark().
+     */
     :where(:root[data-theme='light']) {
+        --_dk-scheme: light;
         color-scheme: light;
     }
 
     :where(:root[data-theme='dark']) {
+        --_dk-scheme: dark;
         color-scheme: dark;
+    }
+
+    /*
+     * A dark part hands the page's scheme to what opens from it, under a name set nowhere else, so
+     * a list design-kit opens on a page with no dark part keeps the scheme around it. The part's
+     * own scheme is held in a name too. A build aimed below the browser floor would find a plain
+     * one and turn a ground the page sets dark under text that keeps the page's colors.
+     */
+    :where(.dk-look-dark) {
+        --_dk-dark: dark;
+        --_dk-opens: var(--_dk-scheme);
+    }
+
+    /*
+     * The pieces that cover what scrolls under them draw on the page's ground, or in a dark part on
+     * the ground around them, or on their own where one is the part. On paper they keep the page's.
+     */
+    @media screen {
+        :where(
+            :is(.dk-look-dark, .dk-look-dark *):is(
+                .dk-site-header-pinned,
+                .dk-app-bar,
+                .dk-app-toast,
+                .dk-tabbar
+            )
+        ) {
+            --_dk-cover: var(--dk-ground);
+        }
     }
 
     /*

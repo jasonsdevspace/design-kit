@@ -188,3 +188,7 @@ costs, and the test behind it.
     popover](0053-a-panel-under-its-button-rests-on-the-browsers-popover.md): the browser's popover
     and anchor positioning, with script only to close it as focus leaves and to focus what is
     pressed, over a position worked out in script.
+54) [A dark part is a look, and the root hands it the page's
+    scheme](0054-a-dark-part-is-a-look-the-root-hands-its-scheme-to.md): a class beside `dk-look`
+    and the page's scheme kept in a private property for what opens, over the root taking its own
+    scheme from it, the theme rules written twice and a class of its own.

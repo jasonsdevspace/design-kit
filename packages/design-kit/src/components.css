@@ -278,7 +278,7 @@
         position: sticky;
         top: var(--dk-safe-top);
         z-index: var(--dk-stack-bar);
-        background: var(--dk-bg);
+        background: var(--_dk-cover, var(--dk-bg));
     }
 
     @media (width < 20rem), (height < 24rem) {
@@ -3393,6 +3393,8 @@
             .dk-strip-tools .dk-theme-switch-button[aria-expanded='true'] + .dk-theme-switch-choices
         ) {
             display: flex;
+            color-scheme: var(--_dk-opens);
+            color: var(--dk-fg);
         }
 
         :where(.dk-strip-tools .dk-theme-switch-choices > .dk-theme-switch-choice) {
@@ -3433,6 +3435,8 @@
             + .dk-theme-switch-choices
     ) {
         display: flex;
+        color-scheme: var(--_dk-opens);
+        color: var(--dk-fg);
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-choices > .dk-theme-switch-choice) {
@@ -3794,6 +3798,9 @@
         /* The open list keeps to one column inside the screen, and scrolls where it is taller. */
         :where(.dk-site-header .dk-pills:popover-open) {
             position-anchor: --dk-site-pages;
+            /* The page's scheme, where the header is in a dark part. */
+            color-scheme: var(--_dk-opens);
+            color: var(--dk-fg);
             position-try-fallbacks: flip-inline;
             max-height: calc(100% - var(--dk-space-3));
             flex-flow: column;
@@ -4320,7 +4327,7 @@
             align-self: end;
             position: relative;
             z-index: var(--dk-stack-pinned);
-            background: var(--dk-bg);
+            background: var(--_dk-cover, var(--dk-bg));
             pointer-events: none;
         }
 
@@ -4337,7 +4344,7 @@
         :where(.dk-app > .dk-app-bar) {
             position: relative;
             z-index: var(--dk-stack-raised);
-            background: var(--dk-bg);
+            background: var(--_dk-cover, var(--dk-bg));
         }
 
         /*
@@ -4765,7 +4772,7 @@
      */
     :where(.dk-tabbar) {
         border-top: 1px solid var(--dk-line);
-        background: var(--dk-bg);
+        background: var(--_dk-cover, var(--dk-bg));
     }
 
     /*
