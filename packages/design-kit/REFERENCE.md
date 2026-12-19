@@ -105,6 +105,7 @@ both themes.
         - [A row with a picture](#a-row-with-a-picture)
         - [Tiles](#tiles)
             - [Tiles in columns](#tiles-in-columns)
+            - [A picture beside the words that is not square](#a-picture-beside-the-words-that-is-not-square)
             - [Cards that lead nowhere](#cards-that-lead-nowhere)
             - [A tile with actions](#a-tile-with-actions)
             - [A card covered by one link](#a-card-covered-by-one-link)
@@ -469,7 +470,8 @@ may change in any release.
 | `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                      |
 | `--dk-tile-gap`            | `--dk-space-3`                                                                        | The gap between tiles, the same between rows and between columns. Keep it at `calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, since with less the next covered tile can draw over part of a focus ring                                      |
 | `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                    |
-| `--dk-row-picture-size`    | the target                                                                            | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                           |
+| `--dk-row-picture-size`    | the target                                                                            | The width of a picture at a row's start, and its height where no ratio is set, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                |
+| `--dk-row-picture-ratio`   | 1, a square                                                                           | The shape of that picture, its width over its height, such as `2 / 1`. A picture over a tile's words does not read it                                                                                                                                    |
 | `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                   |
 | `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                             |
 | `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                 |
@@ -7533,7 +7535,8 @@ A `dk-row-picture` as a row's first child, such as a player's face, sits at the 
 column of its own, so every title in the list starts on one line. It is `--dk-target` wide and tall
 and cropped to fill that square, or the size a page sets with `--dk-row-picture-size`, with
 design-kit's corners, and never more than a quarter of the screen's width, so the text keeps its
-room on a phone. Beside the picture the text keeps room seven times its own size wide, enough for a
+room on a phone. [A picture that is not square](#a-picture-beside-the-words-that-is-not-square) sets
+its shape too. Beside the picture the text keeps room seven times its own size wide, enough for a
 word of about ten letters at a tile's title size, with the sign beside it. Where the row is
 narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
 where the text and the sign don't fit on one line, the sign ends the row on the line under it.
@@ -7632,14 +7635,14 @@ stretched. An inline `svg` takes the box and keeps its whole drawing in it, wher
 `preserveAspectRatio` places it, and a `picture` element's image is not sized to the box, whichever
 of the two holds the class. A single column just under two tiles' width is wide, so at 5rem an image
 there is cut to a strip, and a picture with words or figures in it, which the crop could cut, keeps
-its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` instead. A
-figure at a tile's end, such as a price, keeps twelve characters of the text beside it, as a row's
-group of buttons does, and where the tile is narrower it moves under the words to the tile's end,
-with the sign after it. The tiles on one line end together, and a short tile beside a tall one
-starts its picture and title at its top, level with the tall one's, with the room it gains under its
-text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
-places is not one link tile. Where one of them is the card's own, it is a card covered by one link,
-below, and where none is, a tile with actions.
+its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` and
+`--dk-row-picture-ratio` instead. A figure at a tile's end, such as a price, keeps twelve characters
+of the text beside it, as a row's group of buttons does, and where the tile is narrower it moves
+under the words to the tile's end, with the sign after it. The tiles on one line end together, and a
+short tile beside a tall one starts its picture and title at its top, level with the tall one's,
+with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A
+card that leads to several places is not one link tile. Where one of them is the card's own, it is a
+card covered by one link, below, and where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
@@ -7678,11 +7681,11 @@ Beside a figure or a group of buttons the text keeps twelve characters instead, 
 have less the figure or the group moves under the words, a figure with the sign after it. Rows of
 one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
 at the same width. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
-sets it, and beside the words its top is level with the title's first line, so a tile is no taller
-than its words ask. The sign stays at the tile's end, a group of buttons at its end moves under the
-words where the tile is narrow, as a row's does, and the picture keeps to the start in either
-direction of writing. Without the class the picture stays across the top, which suits a preview of a
-page.
+sets it, or the shape `--dk-row-picture-ratio` gives, and beside the words its top is level with the
+title's first line, so a tile is no taller than its words ask. The sign stays at the tile's end, a
+group of buttons at its end moves under the words where the tile is narrow, as a row's does, and the
+picture keeps to the start in either direction of writing. Without the class the picture stays
+across the top, which suits a preview of a page.
 
 A picture that should reach the tile's edges, as a shop's or a gallery's often does, takes
 `dk-rows-pictures-flush` on the list.
@@ -7805,6 +7808,48 @@ not its words, lines up with the column. In forced colors the edge stays, in the
 the ground and any shadow give way to the system's.
 
 </details>
+
+##### A picture beside the words that is not square
+
+Beside the words, an `svg` wider than it is tall, such as a field of a product's colors, sits in the
+middle of its square with blank above and below it, and makes its row taller, and an `img` is
+cropped to the square. `--dk-row-picture-ratio` on the list gives either a shape of its own, the
+width over the height, written as CSS writes a ratio:
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-beside products" role="list">
+    <li>
+        <a class="dk-row" href="/products/harbor-mug/">
+            <svg class="dk-row-picture" viewBox="0 0 2 1" aria-hidden="true">
+                <path fill="#2f5d62" d="M0 0h2v1H0z"></path>
+                <path fill="#dfc9a8" d="M0 .6 2 .3V1H0z"></path>
+            </svg>
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor mug</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Stoneware</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.products {
+    --dk-tile-least: 24rem;
+    --dk-row-picture-size: 9rem;
+    --dk-row-picture-ratio: 2 / 1;
+}
+```
+
+`--dk-row-picture-size` is then the picture's width, and its height follows, so it keeps its shape
+where a quarter of the screen makes it smaller and where it moves above the words. An `img` fills
+the shape cropped, with room kept for it before it loads. A tile as narrow as the default 15rem has
+no room for a picture this wide beside its words, so the list sets a wider `--dk-tile-least`. It
+works in a plain row too, with the classes for tiles left out. A picture over a tile's words keeps
+its own shape, or the height `--dk-tile-picture-height` gives.
 
 ##### Cards that lead nowhere
 
