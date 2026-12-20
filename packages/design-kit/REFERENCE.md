@@ -6500,6 +6500,8 @@ color and large corners, in the small text. A step's title is at medium weight, 
 muted text on a line below. Every step after the first opens with an arrow, hidden from a screen
 reader. The list keeps `role="list"`, since WebKit with VoiceOver drops a list's meaning when its
 markers are gone. The list carries no margin of its own, so it takes room only from what holds it.
+A word too long for a step breaks inside it, and a web address may break anywhere, so put `<wbr>`
+after its dots and slashes to choose where it does.
 
 ### Panels
 

@@ -2669,10 +2669,15 @@
      * the step before. The arrow is a span hidden from a screen reader, since a selector in this
      * sheet takes no pseudo-element after its :where() but the parts of a browser's own element and
      * a busy button's dots, and a pseudo-element cannot sit inside one. The list keeps role="list"
-     * in its markup, since a browser can drop a list's meaning when its markers are gone.
+     * in its markup, since a browser can drop a list's meaning when its markers are gone. Its
+     * column keeps its longest word as its least width, as a frame that sizes the list by its
+     * content needs, but never more than the list's own width, so a word too long for a step, such
+     * as a web address, breaks inside it. Each step breaks the word itself, as the base sheet's
+     * body does, so a page without the base sheet keeps it inside too.
      */
     :where(.dk-steps) {
         display: grid;
+        grid-template-columns: minmax(auto, 100%);
         gap: var(--dk-space-5);
         padding: 0;
         list-style: none;
@@ -2684,6 +2689,7 @@
         border: 1px solid var(--dk-line);
         border-radius: var(--dk-radius-large);
         font-size: var(--dk-text-small);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-steps-arrow) {
