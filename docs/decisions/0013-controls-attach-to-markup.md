@@ -1,4 +1,4 @@
-# 13. The kit's controls ship their behavior as a module a page attaches to their markup
+# 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
 **Status:** accepted, amended in 0.9.17
 
@@ -867,6 +867,33 @@ rule of 0.9.6, the next quarter of a kilobyte above each size with `components.c
 `components.css` from 54.75 KiB to 17.5 KiB with 385 to spare, `tokens.css` from 8.75 KiB to 3 KiB
 with 153, and `base.css` from 3.75 KiB to 1.5 KiB with 252.
 
+In 0.9.17, on Jason's call of 2026-12-19, the limit of `components.css` rose to 17.75 KiB ahead of a
+panel that opens under its button ([#1432]). Measured by size-limit on a trial of its design against
+main's build, the panel would take the sheet from 17,685 bytes to 17,921, one past 17.5 KiB. The
+first step that holds it would leave 255 to spare, over the median piece of 183 bytes, with room for
+the smaller fixes of the same release. It rose in a pull request of its own ahead of the panel, so
+neither the panel nor a fix fails on size whatever order they merge in, and each gives its own size
+before and after.
+
+`attachPopover` alone, which the panel brings ([#1432]), has an entry of its own by the rule above
+for a new one, 1,138 bytes under 1.25 KiB, with 142 to spare. Every function of the controls goes
+from 22,419 bytes to 22,576 with it, with 464 to spare.
+
+As released in 0.9.17, measured by size-limit over its build, `components.css` is 17,982 bytes with
+194 to spare, `tokens.css` 3,045 with 27 and `base.css` 1,503 with 33. A build at the
+`design-kit-v0.9.16` tag gives 55,904, 8,768 and 3,810, and the comments the build now takes out are
+why each falls. What the release adds is counted from the sizes 0.9.16 has without them, 17,535,
+2,919 and 1,284. In `components.css`, a picture that runs to its tile's edges ([#1434]) and a gap a
+page sets between tiles ([#1435]) add 64 bytes, a badge ([#1436]) 86, a pressed link in a page's
+contents ([#1418]) 10, the panel 276, the gap round a strip's switches ([#1448]) 6, a dark part
+([#1447]) 41 and the shape of a picture beside the words ([#1451]) 15, while the fits for a narrow
+phone and the room a hidden button keeps ([#1415], [#1416], [#1417]) take 51 away, since two rules
+moved to `base.css`. They add 104 there, and a placeholder in the page's quiet text ([#1440]) adds
+21 and the dark part 94. `tokens.css` takes 5 for the gap, 14 for the badge, 14 for the panel, 87
+for the dark part and 6 for the picture's shape. Every function of the controls is 22,576 bytes, up
+from 22,028, 391 of it the pressed link and 157 the panel. Every other entry of 0.9.16's keeps the
+figure and the room the 0.9.16 paragraph gives.
+
 In 0.9.17, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
 kept-focus record per document ([#1350]), with the two fixes the daily model job's first run called
 for. Measured by size-limit over its build and over main's, it takes `useKeptFocus` alone from 4,038
@@ -880,6 +907,18 @@ this change in 0.9.16.
 | `useKeptFocus` alone | 4,038 bytes | 4,380 bytes | 4.5 KiB |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
+[#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
+[#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
+[#1417]: https://github.com/jasonsdevspace/design-kit/issues/1417
+[#1418]: https://github.com/jasonsdevspace/design-kit/issues/1418
+[#1432]: https://github.com/jasonsdevspace/design-kit/issues/1432
+[#1434]: https://github.com/jasonsdevspace/design-kit/issues/1434
+[#1435]: https://github.com/jasonsdevspace/design-kit/issues/1435
+[#1436]: https://github.com/jasonsdevspace/design-kit/issues/1436
+[#1440]: https://github.com/jasonsdevspace/design-kit/issues/1440
+[#1447]: https://github.com/jasonsdevspace/design-kit/issues/1447
+[#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
+[#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1113,5 +1152,6 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   for a change held for the next batch and kept until the size audit after 0.9.16, and the size
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
-  it ships, without its comments, for [#1406], and for the limit of `useKeptFocus` alone, for
-  [#1350].
+  it ships, without its comments, for [#1406], for the limit of `components.css` raised for a panel
+  under its button ([#1432]), for the size entry of `attachPopover` alone, with the figures as
+  0.9.17 released them, and for the limit of `useKeptFocus` alone, for [#1350].

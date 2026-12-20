@@ -11,7 +11,8 @@ import { KIT, sheet, writePage } from './page.js';
  * host element and a property a page sets do where the widget's container leaves out dk-widget,
  * and neither does where it writes it. The widget draws in its host page's scheme, light where the
  * host names none, keeps its own band sides on an app's page, and its own rules on its container,
- * which sit outside the kit's layers, win over the kit's there.
+ * which sit outside the kit's layers, win over the kit's there. A placeholder takes the widget's
+ * own quiet text.
  */
 
 const MODES = ['open', 'closed'] as const;
@@ -256,6 +257,24 @@ test("keeps a widget's own band sides on a host that is an app's page", async ({
     );
     await mount(page, 'open', BAND);
     expect(await inWidget(page, ['.dk-band'], ['padding-left', 'padding-right'])).toEqual([sides]);
+});
+
+test("draws a placeholder in a widget's own quiet text", async ({ page }) => {
+    await host(page);
+    await mount(
+        page,
+        'open',
+        '<div class="dk-widget dk-look shelf"><input class="dk-input" placeholder="Search"></div>',
+        '.shelf { --dk-muted: rgb(90, 60, 30); }'
+    );
+    expect(
+        await page.evaluate(() => {
+            const field = (window as unknown as { widget: ShadowRoot }).widget.querySelector(
+                'input'
+            );
+            return field && getComputedStyle(field, '::placeholder').color;
+        })
+    ).toBe('rgb(90, 60, 30)');
 });
 
 test("lets a widget's own rules on its container win over the kit's", async ({ page }) => {

@@ -6,15 +6,14 @@
 [![Checks](https://img.shields.io/github/actions/workflow/status/jasonsdevspace/design-kit/deploy.yml?branch=main&label=checks)](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml)
 [![MIT license](https://img.shields.io/npm/l/@jasonsdevspace/design-kit)](https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE)
 
-Colors, type and controls for a web page or a small app, with React or without it. The kit gives
-you light and dark themes and ready-made pieces such as buttons, fields, dialogs and page layouts,
-each built to work by keyboard and screen reader. Three stylesheets draw the pieces, plain
-JavaScript functions or React hooks make them work, and React components write their markup. The
-portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are
-built with it.
+Colors, type and controls for a web page or a small app, with React or without it. You get light and
+dark themes and ready-made pieces such as buttons, fields, dialogs and page layouts, each built to
+work by keyboard and screen reader. Three stylesheets draw the pieces, plain JavaScript functions or
+React hooks make them work, and React components write their markup. The portfolio at
+[jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are built with it.
 
 **[See the pieces live, in both themes, with their code](https://design-kit.dev/)** ·
-[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md) ·
+[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md) ·
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
@@ -24,7 +23,7 @@ npm install --save-exact @jasonsdevspace/design-kit
 
 [Setup](#setup) says why the version is pinned and what to load.
 
-<img src="https://design-kit.dev/light-and-dark.png" alt="The kit's controls in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
+<img src="https://design-kit.dev/light-and-dark.png" alt="Controls from design-kit, in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
 
 **Contents:** [What it is built for](#what-it-is-built-for) · [Setup](#setup) ·
 [A first example](#a-first-example) · [The theme script](#the-theme-script) ·
@@ -41,7 +40,7 @@ npm install --save-exact @jasonsdevspace/design-kit
 - **Measured contrast.** Every color pairing the palette is meant for passes WCAG AA in both themes,
   and a test keeps it that way.
 - **Works under a strict security policy.** The components add no inline styles, and a strict
-  `script-src` allows the theme script by a hash the kit exports.
+  `script-src` allows the theme script by a hash the package exports.
 - **No flash of the wrong theme.** A small script in the head sets the theme before the page draws.
 - **Tested where layouts break.** Browser tests draw the pieces in both themes, 320 pixels wide, at
   twice the text size, under wider text spacing and in forced colors.
@@ -123,7 +122,7 @@ page](https://design-kit.dev/controls/).
 
 A page loads the theme script in its head, where it sets the theme before the page draws. With
 Vite, `themeScriptPlugin()` writes the script into the head where the marker comment sits, and
-`browserFloor()` sets a build target that keeps the kit's colors as written.
+`browserFloor()` sets a build target that keeps design-kit's colors as written.
 
 ```ts
 import { browserFloor, themeScriptPlugin } from '@jasonsdevspace/design-kit/vite';
@@ -179,15 +178,15 @@ export default defineConfig({
 
 - **Tokens and theme.** Colors, contrast, type, sizes, waits and the theme, on
   [Tokens and theme](https://design-kit.dev/tokens/).
-- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
-  toast, a loading line and progress, a theme switch, a copy button, pills, tabs and eyebrows, on
-  [Controls](https://design-kit.dev/controls/).
+- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, a panel that
+  opens under its button, callouts, a toast, a loading line and progress, a theme switch, a copy
+  button, pills, badges, tabs and eyebrows, on [Controls](https://design-kit.dev/controls/).
 - **App pieces.** For a page that works like a phone app, a frame that fills the screen with its
   bar, body and dock, a tab bar, a raised panel, tiles, rows with an empty state, a pinned table
   and grids of buttons, on [App pieces](https://design-kit.dev/app-pieces/).
 - **Layouts.** A page of words, a landing page in bands with a hero and a band set apart on a ground
-  of its own, sections side by side, stacks, and split rows with notes and numerals, on
-  [Layouts](https://design-kit.dev/layouts/).
+  of its own, a part that stays dark on a light page, sections side by side, stacks, and split rows
+  with notes and numerals, on [Layouts](https://design-kit.dev/layouts/).
 - **Page chrome.** A skip link, the portfolio strip, a site header and the demo footer, on
   [Page chrome](https://design-kit.dev/page-chrome/).
 - **Explainer pieces.** The layout, steps, panels, tables and code blocks of a "How it works" page,
@@ -199,7 +198,7 @@ export default defineConfig({
   them, on [The pieces together](https://design-kit.dev/together/).
 
 The portfolio strip links to the author's portfolio, and the strip and the demo footer are meant
-for its demos. Everything else works on any page, and your own styles win over the kit's without
+for its demos. Everything else works on any page, and your own styles win over design-kit's without
 extra specificity.
 
 ## Foundations
@@ -231,7 +230,7 @@ extra specificity.
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
-exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#what-the-package-exports)
+exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
 
 ## The theme and a strict policy
@@ -249,7 +248,7 @@ import { themeScriptHash } from '@jasonsdevspace/design-kit/vite';
 const policy = `script-src 'self' ${themeScriptHash}`;
 ```
 
-A strict `style-src` also refuses a `style` attribute, so set a property the kit names, such as
+A strict `style-src` also refuses a `style` attribute, so set a property design-kit names, such as
 `--dk-tile-ground`, from a class of your own. The portfolio strip puts its `about` and `source`
 values into links unchecked, and the demo footer puts those and its `license` and `privacy` values
 and each of its links' `href` into links unchecked too. Pass a URL you wrote yourself, never one
@@ -259,49 +258,49 @@ taken from the page's address or a visitor's input, since that could send a visi
 
 Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
 Safari 17.5. It covers the `light-dark()` the colors are written with. With `browserFloor()` as the
-build target, each `light-dark()` color stays as written, and the target rises when the kit raises
-its floor. A lower target rewrites each one into custom properties set once on the root, so a part
-of the page set to the other scheme keeps the page's colors. What falls short at the floor, such as
-finding in the page opening what `hidden="until-found"` hides, is listed under [known
-limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/docs/ACCESSIBILITY.md#known-limitations).
+build target, each `light-dark()` color stays as written, and the target rises when design-kit
+raises its floor. A lower target rewrites each one into custom properties set once on the root, so a
+part of the page set to the other scheme keeps the page's colors. What falls short at the floor,
+such as finding in the page opening what `hidden="until-found"` hides, is listed under [known
+limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/docs/ACCESSIBILITY.md#known-limitations).
 
 ## Going further
 
 - [A page's own palette](https://design-kit.dev/own-palette/) shows a page in its
   own colors, column and layers. [Layers and
-  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#layers-and-palettes)
+  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#layers-and-palettes)
   and [Properties a page
-  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#properties-a-page-sets)
+  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#properties-a-page-sets)
   give the rules and what each property must hold.
 - [The theme
-  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#the-theme-contract),
+  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#the-theme-contract),
   for what the theme script sets for each saved value.
 - [React
-  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#react-components),
+  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#react-components),
   for the rule on a prop given `undefined` and how a hook attaches its control. Each component's
   props sit under its piece in the reference.
 - [A refused form](https://design-kit.dev/behavior/#a-refused-form) works on the
   site, and [its
-  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#a-refused-form)
+  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#a-refused-form)
   gives the words for each failure.
 - [App
-  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#app-frame),
+  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#app-frame),
   [Page
-  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#page-chrome)
+  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#page-chrome)
   and [Explainer
-  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#explainer-pages),
+  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#explainer-pages),
   for each piece's markup and rules.
-- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
+- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
   for the rules behind the behavior page.
 
 ## Versions and license
 
-The kit follows semantic versioning. Until 1.0.0, a minor version can rename a token or change what
+Releases follow semantic versioning. Until 1.0.0, a minor version can rename a token or change what
 the theme script reads, and a patch changes neither. A patch can still ask a page to change its
 markup or its types, so the
 [changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md)
 lists each version's changes, and its Upgrading notes say what a page must change. Prereleases go
 out under npm's `next` tag, so install `@jasonsdevspace/design-kit@next` to try one. The tests and
-the decisions behind the kit are in [the repository](https://github.com/jasonsdevspace/design-kit).
-The kit is MIT licensed, and the terms are in
-[LICENSE](https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE).
+the decisions behind design-kit are in [the
+repository](https://github.com/jasonsdevspace/design-kit). The package is MIT licensed, and the
+terms are in [LICENSE](https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE).

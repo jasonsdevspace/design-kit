@@ -129,11 +129,11 @@ const openerOf = (from: DialogOpener | undefined, doc: Document, near: Node): El
  * focus to that frame, and last to the app frame's body or the main content, the opener's
  * document's before the dialog's, where nothing nearer takes focus. A `moveFocus` request asked in
  * the task that closes it, takes it away or takes it down lands in place of the opener, since a
- * request takes focus the kit, or the browser as the dialog closes, hands back after it was asked
- * as free. Focus the page moves elsewhere in that task stays, while focus it puts back on what had
- * focus as the dialog opened counts as the browser's handback. One asked in an earlier task lands
- * only where its frame comes after the close, so a page that awaits before closing asks again just
- * before it closes.
+ * request takes focus that design-kit, or the browser as the dialog closes, hands back after it was
+ * asked as free. Focus the page moves elsewhere in that task stays, while focus it puts back on
+ * what had focus as the dialog opened counts as the browser's handback. One asked in an earlier
+ * task lands only where its frame comes after the close, so a page that awaits before closing asks
+ * again just before it closes.
  *
  * A dialog that must be answered is attached to stay, and then stays open on Escape, a phone's Back
  * and the scrim, by the closedby attribute where the browser reads it, since one that limits how

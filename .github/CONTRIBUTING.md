@@ -1,7 +1,7 @@
 # Contributing
 
-The design kit is a portfolio project, and it is held to the checks below whoever opens a pull
-request. Everyone taking part follows the [code of
+design-kit is a portfolio project, and it is held to the checks below whoever opens a pull request.
+Everyone taking part follows the [code of
 conduct](https://github.com/jasonsdevspace/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Setting up and running the checks
@@ -124,7 +124,8 @@ release reaches npm". Around it, in this order, a maintainer:
 9. runs `npm run bench:package` on main at the `design-kit-vVERSION` tag, and `npm run bench:pages`
    on main once the pin move merges, since the site builds from its pin, and lands the records in a
    follow-up pull request. A record taken on a release pull request's branch would name a commit
-   the squash takes off main
+   the squash takes off main. The README's What was measured gives figures from the site
+   pages record, so it changes in the same pull request
 10. reads the Status line of each [decision record](../docs/decisions/README.md) the release
     touched against the code
 11. sets the date the [accessibility statement](../docs/ACCESSIBILITY.md) was last checked, and
@@ -139,5 +140,5 @@ staging and runs only what failed.
 ## Security and accessibility
 
 Report a security issue privately, as the [security policy](SECURITY.md) says, not in a public
-issue. Report a barrier to using the kit or its site as the [accessibility
+issue. Report a barrier to using design-kit or its site as the [accessibility
 statement](../docs/ACCESSIBILITY.md) says.

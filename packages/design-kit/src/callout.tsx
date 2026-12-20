@@ -35,11 +35,11 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
     level !== undefined && Object.hasOwn(HEADINGS, level) ? HEADINGS[level] : 'p';
 
 /**
- * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after the kit's,
- * and its `ref` among them. The ref holds the callout drawn, for a page that moves focus to a
- * callout without `live`, such as a summary of what went wrong in a form. Never move focus to a
- * live callout, since it is empty and out of sight for a moment after it mounts. Its `title` is the
- * callout's, not the attribute.
+ * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after
+ * design-kit's, and its `ref` among them. The ref holds the callout drawn, for a page that moves
+ * focus to a callout without `live`, such as a summary of what went wrong in a form. Never move
+ * focus to a live callout, since it is empty and out of sight for a moment after it mounts. Its
+ * `title` is the callout's, not the attribute.
  */
 export type CalloutProps = Omit<
     ComponentPropsWithRef<'div'>,

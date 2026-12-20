@@ -1,14 +1,15 @@
 /*
- * What the kit's theme switch, copy button, stepper, toast, dialog, panel, a pinned site header and
- * its pages, a page's contents, table and status line do, with moving focus after a change, on a
- * view's arrival and once a part loses its focused control, the arrow keys in a group of cells, a
- * form's check and refusal, a busy button and progress, for a page to attach to the markup the
- * components draw or a page writes by hand. Each attach function finds its control's parts by their
- * classes, `attachPanel` its panel by the id its button names and `attachSitePages` its list by the
- * popover its button names. The switch, the copy button and the stepper show their control, which
- * the markup keeps hidden so a visitor without script meets no control that does nothing, and
- * return a function that takes it down again, as the site header's, the site pages', the contents',
- * the table's, the group's, the busy button's and progress's do. `attachToast` returns instead the
+ * What design-kit's theme switch, copy button, stepper, toast, dialog, panel, a panel that opens
+ * under its button, a pinned site header and its pages, a page's contents, table and status line
+ * do, with moving focus after a change, on a view's arrival and once a part loses its focused
+ * control, the arrow keys in a group of cells, a form's check and refusal, a busy button and
+ * progress, for a page to attach to the markup the components draw or a page writes by hand. Each
+ * attach function finds its control's parts by their classes, `attachPanel` its panel by the id its
+ * button names, and `attachPopover` and `attachSitePages` theirs by the popover its button names.
+ * The switch, the copy button and the stepper show their control, which the markup keeps hidden so
+ * a visitor without script meets no control that does nothing, and return a function that takes it
+ * down again, as the site header's, the site pages', the contents', the table's, the group's, the
+ * busy button's, progress's and the panel under its button's do. `attachToast` returns instead the
  * function that shows a message in it, `attachDialog` the function that opens it, `attachPanel` the
  * functions that open or close its panel and take its button down, `attachStatus` the function that
  * says a message, `attachForm` the function that refuses its form, `moveFocus` and `focusOnArrival`
@@ -43,6 +44,7 @@ export {
 export { keepFocus, type KeptFocusOptions } from './kept.js';
 export { type PageGap, pageWindow } from './page-window.js';
 export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
+export { attachPopover } from './popover.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
 export { moveFocus } from './request.js';
 export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';

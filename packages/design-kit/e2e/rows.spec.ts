@@ -2,7 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { coveredCard, rowsOptions, tileActions, tileCards } from '../examples/examples.js';
+import {
+    coveredCard,
+    rowsOptions,
+    tileActions,
+    tileCards,
+    tilePicturesFlush,
+} from '../examples/examples.js';
 import {
     box,
     colorOf,
@@ -42,8 +48,11 @@ import { doubled, textSize } from './text-size.js';
  * accent with no rule between them, a count in the muted color, a title underlined and a ring
  * inside after the keyboard, each named by its words, and no audit findings with its words at 4.5
  * to 1 on the page and in a panel. A button row is as wide as a link row in a plain list and in a
- * table's cell, in the links' color in forced colors, underlined under a pointer and a press, ringed
- * outside as a tile, and drawn off, with no underline, when disabled or marked so.
+ * table's cell, in the links' color in forced colors, underlined under a pointer and a press,
+ * ringed outside as a tile, and drawn off, with no underline, when disabled or marked so. A picture
+ * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
+ * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
+ * sets.
  */
 
 const GAMES = [
@@ -1688,6 +1697,109 @@ test('starts every title on one line beside a picture, in a row and a tile, with
 });
 
 /** The tiles in columns, on a plain page, each with a picture across its top. */
+/** A picture twice as wide as it is tall, as an image that gives no size and as a drawing. */
+const WIDE = [
+    `<img class="dk-row-picture" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E">`,
+    '<svg class="dk-row-picture" viewBox="0 0 2 1" aria-hidden="true"><path d="M0 0h2v1H0z"></path></svg>',
+] as const;
+
+const FIGURE = '<span class="dk-row-figure">$24.00</span>';
+const wideList = (label: string, classes: string): string =>
+    `<ul class="dk-rows ${classes}" role="list" aria-label="${label}">` +
+    WIDE.flatMap((picture) =>
+        ['', FIGURE].map(
+            (end) =>
+                `<li><a class="dk-row" href="#mug">${picture}<span class="dk-row-text"><span class="dk-row-title">Harbor mug</span><span class="dk-visually-hidden">,</span><span class="dk-row-detail">Stoneware</span></span>${end}<span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
+        )
+    ).join('') +
+    '</ul>';
+
+const BESIDE = [
+    ['a row', ''],
+    ['a tile', 'dk-rows-tiles'],
+    ['a tile in columns', 'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside'],
+] as const;
+
+for (const [kind, classes] of BESIDE)
+    for (const dir of ['ltr', 'rtl'] as const)
+        test(`draws a picture beside the words in the shape a page sets, ${kind} no taller than it or its words ask, ${dir}`, async ({
+            page,
+        }) => {
+            await servePage(page, {
+                dir,
+                title: 'Mugs',
+                // A tile wide enough for the picture and a figure's words side by side.
+                css: '.mugs { --dk-tile-least: 26rem; --dk-row-picture-size: 9rem; --dk-row-picture-ratio: 2 / 1; }',
+                body: `<main class="dk-page"><h1>Mugs</h1>${wideList('Mugs', `${classes} mugs`)}</main>`,
+            });
+            const rows = await page.getByRole('link').all();
+            expect(rows).toHaveLength(4);
+            for (const width of [1280, 320]) {
+                await page.setViewportSize({ width, height: 900 });
+                const size = await lengthOf(page, 'min(9rem, 25vw)');
+                for (const row of rows) {
+                    const held = await box(row, 'the row');
+                    const picture = await box(row.locator('.dk-row-picture'), 'its picture');
+                    const words = await box(row.locator('.dk-row-text'), 'its words');
+                    // A quarter of a narrow screen makes it smaller in the same shape.
+                    expect(picture.width).toBeCloseTo(size, 0);
+                    expect(picture.width / picture.height).toBeCloseTo(2, 1);
+                    const { top, bottom: foot } = await insetsOf(row);
+                    const least = Number.parseFloat(
+                        (await style(row, 'min-height'))['min-height'] ?? ''
+                    );
+                    if (width === 1280)
+                        expect(held.height).toBeLessThanOrEqual(
+                            Math.max(least, Math.max(picture.height, words.height) + top + foot) + 1
+                        );
+                }
+            }
+        });
+
+test('moves a picture of a shape a page sets above the words where the row is narrow, in its shape', async ({
+    page,
+}) => {
+    await textSize(page, 2);
+    await writePage(page, {
+        width: 320,
+        title: 'Mugs',
+        css: '.mugs { --dk-row-picture-size: 9rem; --dk-row-picture-ratio: 2 / 1; }',
+        body: `<main class="dk-page"><h1>Mugs</h1>${BESIDE.map(([kind, classes]) => wideList(kind, `${classes} mugs`)).join('')}</main>`,
+    });
+    for (const row of await page.getByRole('link').all()) {
+        const picture = await box(row.locator('.dk-row-picture'), 'the picture');
+        expect(picture.width / picture.height).toBeCloseTo(2, 1);
+        expect(bottom(picture)).toBeLessThanOrEqual(
+            (await box(row.locator('.dk-row-text'), 'the words')).y + 0.5
+        );
+    }
+    expect(await sideways(page)).toBe(0);
+});
+
+test("leaves a picture over a tile's words, flush or not, in its own shape, whatever shape is set for one beside them", async ({
+    page,
+}) => {
+    const lists = ['', 'dk-rows-pictures-flush'].map((flush) =>
+        pictureList(
+            `Over ${flush}`,
+            `dk-rows-tiles dk-rows-columns ${flush}`,
+            ' width="160" height="90"'
+        )
+    );
+    const drawn = async (css: string) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Players',
+            css,
+            body: `<main class="dk-page"><h1>Players</h1>${lists.join('')}</main>`,
+        });
+        return Promise.all(
+            (await page.locator('.dk-row-picture').all()).map((picture) => box(picture))
+        );
+    };
+    expect(await drawn(':root { --dk-row-picture-ratio: 3 / 1; }')).toEqual(await drawn(''));
+});
+
 const columns = (): string =>
     `<main><h1>Pages</h1>${pictureList('Pages', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}</main>`;
 
@@ -1819,6 +1931,332 @@ test("sets a picture across a tile's top at the height a page sets, an image cro
         expect(beside.width, at).toBeCloseTo(size, 0);
         expect(beside.height, at).toBeCloseTo(size, 0);
     }
+});
+
+/** A picture of each kind a tile takes across its top, an image, a video and a drawing in markup. */
+const IMAGE = `<img class="dk-row-picture" src="${PICTURE}" alt="" width="160" height="90">`;
+const VIDEO = '<video class="dk-row-picture" muted playsinline width="160" height="90"></video>';
+const DRAWING =
+    '<svg class="dk-row-picture" viewBox="0 0 2 1" preserveAspectRatio="none" aria-hidden="true">' +
+    '<rect width="2" height="1" fill="#c8553d"/></svg>';
+
+const SIGN = '<span class="dk-row-sign" aria-hidden="true">›</span>';
+
+/** A tile's words, under the title given. */
+const wordsOf = (title: string): string =>
+    `<span class="dk-row-text"><span class="dk-row-title">${title}</span>` +
+    '<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">Screen print</span></span>';
+
+/** A tile of every kind, each with a picture, and one with none. */
+const EVERY_TILE = [
+    `<a class="dk-row" href="#link">${IMAGE}${wordsOf('Link')}${SIGN}</a>`,
+    `<button type="button" class="dk-row">${VIDEO}${wordsOf('Button')}</button>`,
+    `<div class="dk-row">${DRAWING}${wordsOf('Nowhere')}</div>`,
+    `<div class="dk-row dk-covered">${DRAWING}${wordsOf('<a class="dk-cover" href="#covered">Covered</a>')}${SIGN}</div>`,
+    `<a class="dk-row" href="#figure">${IMAGE}${wordsOf('Figure')}<span class="dk-row-figure">$12</span>${SIGN}</a>`,
+    `<div class="dk-row">${IMAGE}${wordsOf('Actions')}<span class="dk-row-actions"><button type="button" class="dk-button">Add</button></span></div>`,
+    `<a class="dk-row" href="#none">${wordsOf('No picture')}${SIGN}</a>`,
+]
+    .map((tile) => `<li>${tile}</li>`)
+    .join('');
+
+const flushList = (classes = 'dk-rows-pictures-flush'): string =>
+    `<ul class="dk-rows dk-rows-tiles dk-rows-columns ${classes} prints" role="list" aria-label="Prints">${EVERY_TILE}</ul>`;
+
+/**
+ * Each tile's room inside its edge, its own padding, and where its picture and its words stand in
+ * that room, as how far each side sits in from it.
+ */
+const standing = (page: Page) =>
+    page.locator('.prints .dk-row').evaluateAll((tiles) =>
+        tiles.map((tile) => {
+            const drawn = getComputedStyle(tile);
+            const edge = tile.getBoundingClientRect();
+            const room = {
+                top: edge.top + tile.clientTop,
+                left: edge.left + tile.clientLeft,
+                right: edge.left + tile.clientLeft + tile.clientWidth,
+                bottom: edge.top + tile.clientTop + tile.clientHeight,
+            };
+            const within = (part: Element | null) => {
+                if (!part) return undefined;
+                const at = part.getBoundingClientRect();
+                return {
+                    top: at.top - room.top,
+                    left: at.left - room.left,
+                    right: room.right - at.right,
+                    bottom: room.bottom - at.bottom,
+                    height: at.height,
+                };
+            };
+            const picture = tile.querySelector('.dk-row-picture');
+            return {
+                name: tile.querySelector('.dk-row-title')?.textContent ?? '',
+                padding: {
+                    top: parseFloat(drawn.paddingTop),
+                    side: parseFloat(drawn.paddingInlineStart),
+                },
+                picture: within(picture),
+                // What a drawing holds, which fills its box only as the markup asks.
+                drawing: within(picture?.querySelector('rect') ?? null),
+                // Everything under the picture: the words, and a figure, buttons or a sign.
+                words: within(tile.querySelector('.dk-row-text')),
+                rest: [...tile.children]
+                    .filter((part) => part !== picture)
+                    .map((part) => within(part))
+                    .filter((part) => part !== undefined),
+            };
+        })
+    );
+
+const IN_APP = (list: string): string =>
+    `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Prints</h1></header><main class="dk-app-body" id="main-content" tabindex="0">${list}</main></div>`;
+const ON_PAGE = (list: string): string => `<main class="dk-page"><h1>Prints</h1>${list}</main>`;
+const IN_WIDGET = (list: string): string =>
+    `<main class="dk-page"><h1>Prints</h1><div class="dk-widget dk-look">${list}</div></main>`;
+
+for (const { where, width, scale = 1, dir = 'ltr', around = ON_PAGE, drawnIn } of [
+    { where: 'on a 320px phone', width: 320 },
+    { where: 'on a 320px phone at twice the text size', width: 320, scale: 2 },
+    { where: 'on a wide page', width: 1280 },
+    { where: 'on a wide page at twice the text size', width: 1280, scale: 2 },
+    { where: 'written right to left', width: 1280, dir: 'rtl' },
+    { where: "in an app's frame on a phone", width: 390, around: IN_APP },
+    { where: 'in a widget', width: 1280, around: IN_WIDGET },
+    { where: 'on paper', width: 800, drawnIn: 'print' },
+    { where: 'in forced colors', width: 1280, drawnIn: 'forced' },
+] as readonly {
+    readonly where: string;
+    readonly width: number;
+    readonly scale?: number;
+    readonly dir?: 'ltr' | 'rtl';
+    readonly around?: (list: string) => string;
+    readonly drawnIn?: 'print' | 'forced';
+}[])
+    test(`runs a picture to its tile's top and sides, its words still in the tile's padding, ${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(
+            drawnIn === 'forced' && browserName !== 'chromium',
+            'forced colors are emulated in Chromium'
+        );
+        if (drawnIn === 'forced') await forceColors(page);
+        if (drawnIn === 'print') await page.emulateMedia({ media: 'print' });
+        await writePage(page, {
+            width,
+            title: 'Prints',
+            css: '.prints { --dk-tile-picture-height: 8rem; }',
+            body: around(flushList()),
+        });
+        if (scale !== 1) await textSize(page, scale);
+        await page.evaluate((to) => (document.documentElement.dir = to), dir);
+        const tall = await lengthOf(page, '8rem');
+        const tiles = await standing(page);
+        expect(tiles).toHaveLength(7);
+        for (const { name, padding, picture, drawing, words, rest } of tiles) {
+            if (!words) throw new Error(`expected words in ${name}`);
+            expect(padding.side, name).toBeGreaterThan(0);
+            for (const part of rest) {
+                expect(part.left, name).toBeGreaterThanOrEqual(padding.side - 0.5);
+                expect(part.right, name).toBeGreaterThanOrEqual(padding.side - 0.5);
+                expect(part.bottom, name).toBeGreaterThanOrEqual(padding.top - 0.5);
+            }
+            expect(dir === 'rtl' ? words.right : words.left, name).toBeCloseTo(padding.side, 0);
+            if (name === 'No picture') {
+                expect(picture).toBeUndefined();
+                expect(words.top, name).toBeGreaterThanOrEqual(padding.top - 0.5);
+                continue;
+            }
+            if (!picture) throw new Error(`expected a picture in ${name}`);
+            for (const side of ['top', 'left', 'right'] as const)
+                expect(picture[side], `${name}, ${side}`).toBeCloseTo(0, 0);
+            expect(picture.height, name).toBeCloseTo(tall, 0);
+            if (drawing) expect(drawing, name).toEqual(picture);
+            // Under the picture the words keep the room the tile keeps over them without one.
+            expect(words.top - picture.height, name).toBeGreaterThanOrEqual(padding.top - 0.5);
+        }
+        expect(await sideways(page)).toBe(0);
+    });
+
+test('keeps a drawing in the shape of its viewBox across a tile where no height is set', async ({
+    page,
+    browserName,
+}) => {
+    for (const width of [320, 1280]) {
+        await writePage(page, { width, title: 'Prints', body: ON_PAGE(flushList()) });
+        for (const scale of [1, 2]) {
+            if (scale !== 1) await doubled(page, browserName);
+            const drawn = await box(page.locator('.prints svg').first());
+            const at = `${String(width)}px, ${String(scale)} times the text size`;
+            expect(drawn.height, at).toBeGreaterThan(0);
+            expect(drawn.width / drawn.height, at).toBeCloseTo(2, 1);
+        }
+    }
+});
+
+test("takes the tile's inner corners at a flush picture's top, at any radius a page sets", async ({
+    page,
+}) => {
+    for (const radius of ['', '0px', '2rem']) {
+        await writePage(page, {
+            title: 'Prints',
+            css: `.prints { --dk-tile-picture-height: 8rem; ${radius && `--dk-radius-large: ${radius};`} }`,
+            body: ON_PAGE(flushList()),
+        });
+        const tile = page.locator('.prints .dk-row').first();
+        const corners = ['top-left', 'top-right', 'bottom-left', 'bottom-right'].map(
+            (corner) => `border-${corner}-radius`
+        );
+        const drawn = await style(tile.locator('.dk-row-picture'), ...corners);
+        const outer = parseFloat(
+            (await style(tile, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+        );
+        const inner = `${String(Math.max(0, outer - 1))}px`;
+        expect(
+            corners.map((corner) => drawn[corner]),
+            radius
+        ).toEqual([inner, inner, '0px', '0px']);
+    }
+});
+
+test("keeps a tile's ring whole around a flush picture, on a link, a button and a covered tile", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        title: 'Prints',
+        css: '.prints { --dk-tile-picture-height: 8rem; }',
+        body: ON_PAGE(`<p><a href="#before" id="before">Before</a></p>${flushList()}`),
+    });
+    await ringByKeyboard(page.locator('#before'), browserName);
+    const offset = await lengthOf(page, 'var(--dk-ring-offset)');
+    for (const name of ['Link', 'Button', 'Covered']) {
+        await page.keyboard.press(tabKey(browserName));
+        const tile = page.locator('.prints .dk-row', { hasText: name });
+        expect(await tile.evaluate((row) => row.contains(document.activeElement)), name).toBe(true);
+        const ring = await style(tile, 'outline-style', 'outline-offset', 'overflow', 'clip-path');
+        expect(ring, name).toEqual({
+            'outline-style': 'solid',
+            'outline-offset': `${String(offset)}px`,
+            overflow: 'visible',
+            'clip-path': 'none',
+        });
+        // The picture stays inside the tile's edge, so none of it lies under the ring outside.
+        const edge = await box(tile);
+        const picture = await box(tile.locator('.dk-row-picture'));
+        expect(picture.x, name).toBeGreaterThan(edge.x);
+        expect(picture.y, name).toBeGreaterThan(edge.y);
+        expect(picture.x + picture.width, name).toBeLessThan(edge.x + edge.width);
+    }
+});
+
+test("keeps a picture inside its tile's padding where the list does not ask for flush pictures", async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Prints',
+        css: '.prints { --dk-tile-picture-height: 8rem; }',
+        body: ON_PAGE(flushList('')),
+    });
+    for (const { name, padding, picture } of await standing(page)) {
+        if (!picture) continue;
+        expect(picture.top, name).toBeCloseTo(padding.top, 0);
+        expect(picture.left, name).toBeCloseTo(padding.side, 0);
+        expect(picture.right, name).toBeCloseTo(padding.side, 0);
+    }
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(
+        `names the reference's tiles with flush pictures by their words, with no audit findings, in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await writePage(page, {
+                theme,
+                title: 'Prints',
+                css: '.prints { --dk-tile-picture-height: 8rem; }',
+                body: ON_PAGE(renderToStaticMarkup(tilePicturesFlush)),
+            });
+            for (const name of [/^Harbor ?, Photograph$/, /^Dunes ?, Screen print$/])
+                await expect(page.getByRole('link', { name })).toBeVisible();
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
+
+/** The columns a list's tiles stand in, and the room between two columns and between two rows. */
+const roomBetween = async (page: Page, label: string) => {
+    const drawn = await page
+        .getByRole('list', { name: label, exact: true })
+        .locator('.dk-row')
+        .evaluateAll((tiles) =>
+            tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect)
+        );
+    const [first, second] = drawn;
+    if (!first || !second) throw new Error('expected two tiles');
+    const columns = new Set(drawn.map(({ left }) => Math.round(left))).size;
+    const under = drawn[columns];
+    if (!under) throw new Error('expected a second row of tiles');
+    return {
+        columns,
+        across: columns > 1 ? second.left - first.right : undefined,
+        down: under.top - first.bottom,
+        width: first.width,
+    };
+};
+
+test("stands tiles apart by --dk-tile-gap on a page's root or one list, the columns that fit worked out with it", async ({
+    page,
+}) => {
+    const lists =
+        pictureList('One', 'dk-rows-tiles dk-rows-columns one') +
+        pictureList('Two', 'dk-rows-tiles dk-rows-columns');
+    const least = 200;
+    // Room for four tiles and three steps between them, and not for three of a wider gap.
+    const css = `main { width: ${String(4 * least + 3 * 12)}px; } .dk-rows-columns { --dk-tile-least: ${String(least)}px; }`;
+    const draw = (own: string) =>
+        writePage(page, {
+            title: 'Pages',
+            css: css + own,
+            body: `<main><h1>Pages</h1>${lists}</main>`,
+        });
+    const padding = () => style(page.locator('.one .dk-row').first(), 'padding');
+
+    await draw('');
+    const unset = await roomBetween(page, 'One');
+    const step = await lengthOf(page, 'var(--dk-space-3)');
+    expect(unset.columns).toBe(4);
+    expect(unset.across).toBeCloseTo(step, 0);
+    expect(unset.down).toBeCloseTo(step, 0);
+    const padded = await padding();
+
+    await draw('.one { --dk-tile-gap: 40px; }');
+    const one = await roomBetween(page, 'One');
+    expect(one.columns).toBe(3);
+    expect(one.across).toBeCloseTo(40, 0);
+    expect(one.down).toBeCloseTo(40, 0);
+    expect(await padding()).toEqual(padded);
+    expect(await roomBetween(page, 'Two')).toEqual(unset);
+
+    await draw(':root { --dk-tile-gap: 40px; }');
+    for (const label of ['One', 'Two']) expect(await roomBetween(page, label), label).toEqual(one);
+
+    await draw('.one { --dk-tile-gap: 0px; }');
+    expect((await roomBetween(page, 'One')).across).toBeCloseTo(0, 0);
+});
+
+test("keeps the tiles in a widget at design-kit's own gap where the host page's root sets another", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 800,
+        title: 'Pages',
+        css: ':root { --dk-tile-gap: 40px; }',
+        body: `<main><h1>Pages</h1><div class="dk-widget">${pictureList('Widget', 'dk-rows-tiles dk-rows-columns')}</div></main>`,
+    });
+    const { down } = await roomBetween(page, 'Widget');
+    expect(down).toBeCloseTo(await lengthOf(page, 'var(--dk-space-3)'), 0);
 });
 
 const SCORED = [

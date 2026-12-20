@@ -36,9 +36,9 @@ import type { Failure } from './words.js';
  * the first list can be empty on a refused submit. The second list holds every failure in the
  * form's order with the words its field shows, such a stepper's own error's words among them, for
  * an error summary. `invalid` is called only for a submit that fails, so the page's own submit
- * handler clears the errors it set. `errorWords` gives the words for each failure in place of the
- * kit's, read as each is put in words, never a stepper's own error's, which `rangeError` sets. A
- * reset after a refusal, with no passing submit or reset since, says the form is cleared.
+ * handler clears the errors it set. `errorWords` gives the words for each failure in place of
+ * design-kit's, read as each is put in words, never a stepper's own error's, which `rangeError`
+ * sets. A reset after a refusal, with no passing submit or reset since, says the form is cleared.
  */
 export const useFormRefusal = <Form extends HTMLElement>(
     options: Pick<FormOptions, 'say' | 'summary' | 'errorWords'> & {

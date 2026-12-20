@@ -406,7 +406,7 @@ for (const path of PAGES) {
         );
         // The build line names the version alone, linked to its release, and no commit.
         const build = footer.locator('> p.dk-footer-aside');
-        await expect(build).toHaveText(`This site uses design kit ${PINNED}.`);
+        await expect(build).toHaveText(`This site uses design-kit ${PINNED}.`);
         await expect(build.getByRole('link')).toHaveCount(1);
         await expect(build.getByRole('link', { name: PINNED, exact: true })).toHaveAttribute(
             'href',
@@ -581,7 +581,7 @@ test.describe('the landing page', () => {
         expect(fills).toEqual(fills.map(() => canvasText));
     });
 
-    test('opens with a heading, a lead, and links to the controls and to how the kit works', async ({
+    test('opens with a heading, a lead, and links to the controls and to how design-kit works', async ({
         page,
     }) => {
         await page.goto(BASE);
@@ -592,7 +592,7 @@ test.describe('the landing page', () => {
             'href',
             `${BASE}controls/`
         );
-        await expect(main.getByRole('link', { name: 'How the design kit works' })).toHaveAttribute(
+        await expect(main.getByRole('link', { name: 'How design-kit works' })).toHaveAttribute(
             'href',
             ABOUT
         );
@@ -935,10 +935,7 @@ test.describe('the landing page', () => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto(BASE);
         const demo = page.getByRole('figure', { name: /in the light and dark themes/ });
-        await page
-            .getByRole('main')
-            .getByRole('link', { name: 'How the design kit works' })
-            .focus();
+        await page.getByRole('main').getByRole('link', { name: 'How design-kit works' }).focus();
         await page.keyboard.press('Tab');
         await expect(demo.getByRole('link')).toBeFocused();
         const ring = await demo.getByRole('link').evaluate((link) => {
@@ -3276,7 +3273,7 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAccessibleDescription('Error: Select if you agree to the terms.');
         // The terms are linked from a line before the field, in neither the label nor the hint.
         await expect(
-            refused.getByRole('link', { name: 'Read the kit’s license', exact: true })
+            refused.getByRole('link', { name: 'Read the design-kit license', exact: true })
         ).toHaveAttribute('href', `${SOURCE}/blob/main/LICENSE`);
         await expect(refused.locator('.dk-field').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');
@@ -3467,6 +3464,101 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         await expect(options).toBeFocused();
     });
 
+    test('opens, works and closes the panel under its button by the keyboard, and closes it as focus leaves', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const live = page.locator('section:has(> #panel-under-its-button) .site-copy:not([inert])');
+        const button = live.getByRole('button', { name: 'Color', exact: true });
+        const panel = live.getByRole('group', { name: 'Filter by color' });
+        const rust = panel.getByRole('checkbox', { name: 'Rust' });
+        const blue = panel.getByRole('checkbox', { name: 'Blue' });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await expect(rust).toBeChecked();
+        // Tab goes from the button into its panel, and Space turns a choice on.
+        await page.keyboard.press('Tab');
+        await expect(rust).toBeFocused();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        await expect(blue).toBeChecked();
+        // Clear turns every choice off, keeps focus and says so.
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        const clear = panel.getByRole('button', { name: 'Clear' });
+        await expect(clear).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(rust).not.toBeChecked();
+        await expect(blue).not.toBeChecked();
+        await expect(clear).toBeFocused();
+        await expect(page.locator(STATUS)).toContainText('No colors chosen.');
+        // Done closes it, back on the button, as Escape does.
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeHidden();
+        await expect(button).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(button).toBeFocused();
+        // Focus that moves back past the button closes it too.
+        await page.keyboard.press('Enter');
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Shift+Tab');
+        await expect(panel).toBeHidden();
+    });
+
+    test('says under the panel what a page adds to the code shown, and leads to the reference at the version the site pins', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const note = page.locator('section:has(> h2#panel-under-its-button) > .site-lead');
+        await expect(note).toContainText('design-kit gives it no action');
+        await expect(note.getByRole('link', { name: 'A panel under its button' })).toHaveAttribute(
+            'href',
+            `${SOURCE}/blob/design-kit-v${PINNED}/packages/design-kit/REFERENCE.md#a-panel-under-its-button`
+        );
+    });
+
+    test('keeps the open panel over the page inside the window, at each width and twice the text size', async ({
+        page,
+    }) => {
+        for (const [width, scale] of [
+            [1280, 1],
+            [320, 1],
+            [320, 2],
+        ] as const) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/controls/');
+            await textSize(page, scale);
+            const live = page.locator(
+                'section:has(> #panel-under-its-button) .site-copy:not([inert])'
+            );
+            await live.getByRole('button', { name: 'Color', exact: true }).click();
+            const panel = live.getByRole('group', { name: 'Filter by color' });
+            await expect(panel).toBeVisible();
+            const box = await panel.boundingBox();
+            if (box === null) throw new Error('the open panel draws no box');
+            expect(box.x, `${String(width)} at ${String(scale)}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${String(width)} at ${String(scale)}`).toBeLessThanOrEqual(
+                width
+            );
+        }
+    });
+
+    test('shows a badge in a line of text and one on a tile, and sends a set of names to a pill', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const section = page.locator('section:has(> #badges)');
+        await expect(section.locator(':scope > h2 + p')).toContainText('Use a pill instead');
+        const live = section.locator('.site-copy:not([inert])');
+        await expect(live.locator('p > .dk-badge')).toHaveText('Latest');
+        await expect(live.locator('.dk-rows-tiles .dk-badge')).toHaveText('New');
+    });
+
     test("shows every stepper's buttons, and the error in both copies past its limit", async ({
         page,
     }) => {
@@ -3551,10 +3643,16 @@ test.describe('the app pieces page', () => {
         await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
-        await expect(live.locator('.dk-rows')).toHaveCount(6);
+        await expect(live.locator('.dk-rows')).toHaveCount(7);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
-        // The cards that lead nowhere, each a heading over its details, with no link.
-        await expect(live.locator('.dk-rows-tiles > li > div.dk-row h4')).toHaveCount(3);
+        // The cards that lead nowhere, each a heading over its details, with no link, in a list of
+        // their own and in the list of pictures.
+        await expect(
+            live.locator('.dk-rows-tiles:not(.dk-rows-pictures-flush) > li > div.dk-row h4')
+        ).toHaveCount(3);
+        await expect(
+            live.locator('.dk-rows-pictures-flush > li > div.dk-row > .dk-row-picture + * h4')
+        ).toHaveCount(3);
         await expect(live.getByRole('table', { name: 'Scores by round' })).toBeVisible();
         // A toast is shown only in a picture of a screen, so no live one waits on the page.
         await expect(page.locator('.dk-toast:not([inert] *)')).toHaveCount(0);
@@ -3712,6 +3810,45 @@ test.describe('the app pieces page', () => {
         expect(await pictured.count()).toBeGreaterThan(0);
         for (const action of await pictured.all()) {
             expect(await attributes(action)).toEqual(kit);
+        }
+    });
+
+    test('runs each picture to its tile’s edges, with the gap the page sets wider than the usual one', async ({
+        page,
+    }) => {
+        for (const width of [1280, 390, 320]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/app-pieces/');
+            const gaps = await page
+                .locator('.site-copy:not([inert]) .dk-rows-tiles.dk-rows-columns')
+                .evaluateAll((lists) =>
+                    lists.map((list) => ({
+                        flush: list.classList.contains('dk-rows-pictures-flush'),
+                        gap: parseFloat(getComputedStyle(list).rowGap),
+                    }))
+                );
+            const own = gaps.find(({ flush }) => flush)?.gap ?? 0;
+            const usual = gaps.find(({ flush }) => !flush)?.gap ?? Infinity;
+            expect(own, String(width)).toBeGreaterThan(usual);
+            // A picture ends inside its tile's one pixel edge, at its top and both sides.
+            const away = await page
+                .locator('.site-copy .dk-rows-pictures-flush .dk-row')
+                .evaluateAll((tiles) =>
+                    tiles.map((tile) => {
+                        const outer = tile.getBoundingClientRect();
+                        const inner = tile
+                            .querySelector('.dk-row-picture')
+                            ?.getBoundingClientRect();
+                        if (inner === undefined) return Infinity;
+                        return Math.max(
+                            Math.abs(inner.top - outer.top),
+                            Math.abs(inner.left - outer.left),
+                            Math.abs(inner.right - outer.right)
+                        );
+                    })
+                );
+            expect(away.length).toBeGreaterThan(0);
+            expect(Math.max(...away), String(width)).toBeLessThan(2);
         }
     });
 
@@ -4131,6 +4268,44 @@ test.describe('the layouts page', () => {
         }
     });
 
+    test('keeps its dark part dark in both themes, and opens its panel in the colors of the page', async ({
+        page,
+    }) => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await page.goto('/layouts/');
+            const parts = page.locator('section:has(> #dark-part) .dk-look-dark');
+            await expect(parts).toHaveCount(2);
+            const dark = (element: Element) => {
+                const probe = element.appendChild(document.createElement('i'));
+                probe.style.color = 'light-dark(rgb(255 255 255), rgb(0 0 0))';
+                const color = getComputedStyle(probe).color;
+                probe.remove();
+                return color === 'rgb(0, 0, 0)';
+            };
+            expect(
+                await parts.evaluateAll(
+                    (all) => new Set(all.map((part) => getComputedStyle(part).backgroundColor)).size
+                )
+            ).toBe(1);
+            for (const part of await parts.all()) expect(await part.evaluate(dark)).toBe(true);
+            const live = page.locator('section:has(> #dark-part) .site-copy:not([inert])');
+            const button = live.getByRole('button', { name: 'Color', exact: true });
+            await button.focus();
+            await page.keyboard.press('Enter');
+            const panel = live.getByRole('group', { name: 'Filter by color' });
+            await expect(panel).toBeVisible();
+            expect(await panel.evaluate(dark), colorScheme).toBe(colorScheme === 'dark');
+            await page.keyboard.press('Escape');
+            await expect(button).toBeFocused();
+            // Done at its end closes it too, for a visitor who cannot press outside it.
+            await page.keyboard.press('Enter');
+            await panel.getByRole('button', { name: 'Done' }).click();
+            await expect(panel).toBeHidden();
+            await expect(button).toBeFocused();
+        }
+    });
+
     test('gives the hero the one action the content page has, the accent button', async ({
         page,
     }) => {
@@ -4230,7 +4405,7 @@ test.describe('the explainer pieces page', () => {
     test('links to How it works, which names it and links back', async ({ page }) => {
         await page.goto('/explainer-pieces/');
         await expect(
-            page.getByRole('main').getByRole('link', { name: 'How the design kit works' })
+            page.getByRole('main').getByRole('link', { name: 'How design-kit works' })
         ).toHaveAttribute('href', ABOUT);
         await page.goto(ABOUT);
         await expect(
@@ -4446,7 +4621,7 @@ test.describe('the pages of releases', () => {
             const first = release.releases[0]?.version ?? '';
             const last = release.releases.at(-1)?.version ?? '';
             await expect(page.locator('main > .dk-lead')).toHaveText(
-                `The first sentence of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
+                `The first sentence of what changed in each version of design-kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
             );
             const sections = page.locator('main > section');
             await expect(sections).toHaveCount(release.releases.length);
@@ -4684,7 +4859,7 @@ test.describe('the explainer', () => {
         );
     });
 
-    test("says who made the kit, with links to the maker's GitHub profile and the portfolio's page on the kit", async ({
+    test("says who made design-kit, with links to the maker's GitHub profile and the portfolio's page on it", async ({
         page,
     }) => {
         await page.goto(ABOUT);
@@ -4695,7 +4870,7 @@ test.describe('the explainer', () => {
             'https://github.com/jasonsdevspace'
         );
         await expect(
-            section.getByRole('link', { name: 'his portfolio’s page on the kit' })
+            section.getByRole('link', { name: 'his portfolio’s page on design-kit' })
         ).toHaveAttribute('href', 'https://jasonsdevspace.com/projects/design-kit/');
     });
 });
@@ -4706,7 +4881,7 @@ test.describe("the site's header", () => {
     }) => {
         for (const { path } of ROUTES) {
             await page.goto(path);
-            const brand = page.getByRole('link', { name: 'The design kit', exact: true });
+            const brand = page.getByRole('link', { name: 'design-kit', exact: true });
             await expect(brand, path).toHaveAttribute('href', BASE);
             await expect(brand.locator('.site-mark'), path).toHaveAttribute('aria-hidden', 'true');
             await expect(brand.locator('.site-mark'), path).toBeVisible();
@@ -4732,7 +4907,7 @@ test.describe("the site's header", () => {
         expect(name).not.toBe('');
         expect(brand).not.toContain(name);
         expect(name).not.toContain(brand);
-        expect(name).not.toContain('design kit');
+        expect(name).not.toMatch(/design[- ]kit/);
     });
 
     test('draws the pages as tabs, the current one filled and marked as the page, and none on a page the menu leaves out', async ({
@@ -8119,12 +8294,14 @@ test.describe('the controls page, in the order a reader works', () => {
         'Checkbox field',
         'Stepper',
         'Dialog',
+        'Panel under its button',
         'Callouts',
         'Toast',
         'Loading and progress',
         'Theme switch',
         'Copy button',
         'Pills',
+        'Badges',
         'Tabs',
         'Eyebrows',
     ];
@@ -8282,7 +8459,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // all pictures.
             expect(words, path).toContain(
                 path === '/page-chrome/'
-                    ? 'are the kit\u2019s own, live in your theme, and its footer'
+                    ? 'are live design-kit pieces, drawn in your theme, and its footer'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(

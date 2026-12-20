@@ -17,8 +17,9 @@ Each release walks the steps of every piece it changes with VoiceOver in Safari 
 TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. These follow WebAIM's 2026
 survey of screen reader users, where VoiceOver and TalkBack carry nearly all use on phones, and
 VoiceOver with Safari is the pairing that walks WebKit. JAWS in Chrome, NVDA in Chrome, NVDA in
-Firefox and a walk of every piece on both phones are walked from time to time, as the kit's owner
-decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a release.
+Firefox and a walk of every piece on both phones are walked from time to time, as the project's
+owner decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a
+release.
 
 ### The checklist
 
@@ -30,7 +31,7 @@ Before the first step:
   folder, as [the steps](#steps-to-check-by-hand) show, and the block's Kit and Commit name the
   version that pack holds and the commit it was packed from, since a pack's version alone does not
   tell unreleased code from the version npm published. A walk on a published version, such as on a
-  site that installs the kit from npm, names the version and the commit its tag names. The block
+  site that installs design-kit from npm, names the version and the commit its tag names. The block
   names the page walked where it is not the piece's own page under its steps.
 - **The device and the reader's settings.** The block names the device, the system, the reader and
   the browser, each with its version, and the reader's settings that bear on the walk: VoiceOver's
@@ -150,8 +151,8 @@ if (!window.focusLog) {
 These steps are walked by hand to [the checklist](#the-checklist), by the readers [each release
 walks](#which-readers-walk), and each walk is kept as a block in the piece's file.
 
-Each page loads the kit from the `node_modules` of the folder it is served from. For a release walk
-that is a pack of the commit under review, not the version npm last published, built and packed
+Each page loads design-kit from the `node_modules` of the folder it is served from. For a release
+walk that is a pack of the commit under review, not the version npm last published, built and packed
 from the repository's root and installed in the folder that holds the pages:
 
 ```sh
@@ -166,7 +167,7 @@ The page is the reference's article named by its loading line, with a button bef
 focus to it, as a link that opens a view does. Five seconds after the press, its script takes the
 line out, names the article by the heading it draws, takes the mark away and moves focus to the
 heading, all in one change. `--dk-wait` is 60s, so the line stays out of sight while the tree is
-read. It is served from a folder with the kit installed, such as with `npx vite --host`, so the
+read. It is served from a folder with design-kit installed, such as with `npx vite --host`, so the
 phones reach it too:
 
 ```html
@@ -251,8 +252,8 @@ says `26 results.` through the page's own function with `{ settle: 750 }` and pr
 button in the same handler, so two parts speak in one moment and one settles. Long first says a
 message of about forty words through the page's function and presses the copy button in the same
 handler, so `Copied.` waits more than two seconds behind it. Say twice says `Saved.` through the
-page's function twice, three seconds apart. It is served from a folder with the kit installed, such
-as with `npx vite --host`, so the phones reach it too.
+page's function twice, three seconds apart. It is served from a folder with design-kit installed,
+such as with `npx vite --host`, so the phones reach it too.
 
 ```html
 <!doctype html>
@@ -354,7 +355,7 @@ as with `npx vite --host`, so the phones reach it too.
 
 The page is the reference's three waiting lines, each a status of its own, at its waits of 400ms, 5
 seconds and 20, under a heading. Its script takes the statuses out and draws a product 30 seconds
-after it starts, in one change. It is served from a folder with the kit installed, such as with
+after it starts, in one change. It is served from a folder with design-kit installed, such as with
 `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -443,7 +444,7 @@ in place rather than said as it shows, which the second walk allows.
 The page draws three filters in a part `keepFocus` watches, and a results heading named by the
 count. A press on a filter starts an answer that lands two seconds later, takes that filter away,
 names the heading by the new count and says it on the status line, all in one change, as a search
-answer does. Focus then goes to the results heading. It is served from a folder with the kit
+answer does. Focus then goes to the results heading. It is served from a folder with design-kit
 installed, such as with `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -508,7 +509,7 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       `button "Blue"` is the last focus line before the heading's. Where it is missing, this MUST
       fails for that reader, and [record 48's hand
       checks](../decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#how-it-is-tested)
-      give what follows, the kit counting a control pressed but never focused.
+      give what follows, design-kit counting a control pressed but never focused.
     - **Wait 5 seconds.** Logged: an `h2#results-heading "Results, 14 found"` line about 2 seconds
       after Blue's, a `log "14 results."` line just after it, and the reader's words. MUST: the
       reader says `Results, 14 found` as focus lands. SHOULD: the reader says `14 results.` once,
@@ -526,8 +527,8 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       in the reader's words, `Ceramic, button` heard before `14 results.`. Where the status came
       first, that try is untestable and is walked again. Where a `button "Ceramic"` line is logged,
       the reader moved DOM focus, and the try belongs to the walk below.
-    - **Wait 5 seconds.** Logged: an `h2#results-heading` line about 2 seconds after Blue's. The kit
-      moved focus, and the question is whether the reader followed it.
+    - **Wait 5 seconds.** Logged: an `h2#results-heading` line about 2 seconds after Blue's.
+      design-kit moved focus, and the question is whether the reader followed it.
     - **Move on once more,** with the same command. Logged: the reader's words. MUST: the reader
       says `Under $20, button`.
     - **After.** DOM focus on the results heading, where it started on Blue or on nothing, and the
@@ -565,13 +566,142 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       line.
     - **After.** DOM focus on the results heading in each browser.
 
+### A panel under its button
+
+The page draws a filter whose panel holds a long list of boxes, Clear and Done, a count on its
+button that follows the boxes, a status line that says how many products show, and a link after the
+panel. It is served from a folder with design-kit installed, such as with `npx vite --host`, so the
+phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Mugs</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Mugs</h1>
+            <div>
+                <button type="button" class="dk-button" id="color-button" popovertarget="color">
+                    <span class="dk-button-label"
+                        >Color<span class="dk-visually-hidden" id="on"></span>
+                        <span aria-hidden="true" id="count"></span
+                    ></span>
+                </button>
+                <div
+                    class="dk-panel dk-popover"
+                    id="color"
+                    popover
+                    role="group"
+                    aria-label="Filter by color"
+                    tabindex="-1"
+                >
+                    <fieldset class="dk-field dk-choice-field">
+                        <legend class="dk-field-label">Color</legend>
+                        <div class="dk-choices"></div>
+                    </fieldset>
+                    <div class="dk-dialog-actions">
+                        <button type="button" class="dk-button dk-button-text" id="clear">
+                            Clear
+                        </button>
+                        <button
+                            type="button"
+                            class="dk-button"
+                            popovertarget="color"
+                            popovertargetaction="hide"
+                        >
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <p><a href="#results">Go to the results</a></p>
+            <h2 id="results" tabindex="-1">Results</h2>
+            <p>The mugs of the colors you chose.</p>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <script type="module">
+            import {
+                attachPopover,
+                attachStatus,
+            } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            const choices = $('.dk-choices');
+            const colors =
+                'Rust, Blue, Sand, Moss, Ink, Clay, Slate, Plum, Olive, Cream, Teal, Coral';
+            for (const color of colors.split(', ')) {
+                const choice = document.createElement('label');
+                choice.className = 'dk-choice';
+                choice.innerHTML =
+                    '<input type="checkbox" name="color" /><span class="dk-choice-words"></span>';
+                choice.querySelector('span').textContent = color;
+                choices.append(choice);
+            }
+            const say = attachStatus($('.screen-status'));
+            const draw = () => {
+                const on = choices.querySelectorAll(':checked').length;
+                $('#on').textContent = on ? `${on} on` : '';
+                $('#count').textContent = on || '';
+                say(`${on ? on * 4 : 48} products`);
+            };
+            choices.addEventListener('change', draw);
+            $('#clear').addEventListener('click', () => {
+                for (const box of choices.querySelectorAll(':checked')) box.checked = false;
+                draw();
+            });
+            attachPopover($('#color-button'));
+        </script>
+    </body>
+</html>
+```
+
+- **The state heard, and the way in.** It answers whether a reader says the panel is open and goes
+  into it next.
+    - **Before.** The page loaded, the panel closed, and the reader on Color. MUST: the reader says
+      it is collapsed.
+    - **Press Color.** MUST: the reader says it is expanded.
+    - **Move on once.** MUST: the reader is in the panel, at its name, its legend or its first box,
+      and the panel is not read as one stop.
+    - **Move on to Done.** MUST: Done is not said to be expanded.
+    - **After.** The reader on Done, where it was on Color before.
+- **A box pressed, then the next.** It answers whether a press that focuses a box leaves the
+  reader's place in the list.
+    - **Before.** The panel open and the reader on Sand, the third box, off.
+    - **Press Sand.** MUST: the reader says it is on, and then `4 products` once.
+    - **Move on once.** MUST: the reader is on Moss, the fourth box.
+    - **After.** The reader on Moss, where it was on Sand before.
+- **Done, and the link past the panel.** It answers where the reader stands once the panel closes,
+  and whether an open panel lets the reader go.
+    - **Before.** The panel open and the reader on Done.
+    - **Press Done.** MUST: the panel closes and the reader is on Color, said to be collapsed.
+    - **Press Color, then move on past Done to Go to the results.** MUST: the reader reaches it.
+    - **Press Go to the results.** Logged: whether the panel closed. MUST: the reader is on the
+      Results heading.
+    - **After.** The reader on Results, where it was on Done before.
+- **Another app, and back.** It answers whether the panel stays open while the visitor is in another
+  app. It is walked with a keyboard and no reader in Safari on macOS.
+    - **Before.** The panel open, Sand pressed and off again, and DOM focus on Sand.
+    - **Press Command+Tab to another app.** Logged: whether the panel still shows.
+    - **Press Command+Tab to come back.** MUST: the panel is open and DOM focus is on Sand.
+    - **Press Tab.** MUST: DOM focus is on Moss, the fourth box.
+    - **After.** DOM focus on Moss, where it was on Sand before.
+
 ### A widget in a shadow root
 
-The page is a host page that loads no kit sheet, with a search widget drawn by its script inside an
-open shadow root that links the kit's three sheets. The widget's eyebrow, heading, field and Clear
-button are the kit's, the button named by the kit's hidden text, and a count of results in hidden
-text under the field. It is served from a folder with the kit installed, such as with
-`npx vite --host`, so the phones reach it too:
+The page is a host page that loads no design-kit sheet, with a search widget drawn by its script
+inside an open shadow root that links design-kit's three sheets. The widget's eyebrow, heading,
+field and Clear button are design-kit's, the button named by design-kit's hidden text, and a count
+of results in hidden text under the field. It is served from a folder with design-kit installed,
+such as with `npx vite --host`, so the phones reach it too:
 
 ```html
 <!doctype html>
@@ -610,7 +740,7 @@ text under the field. It is served from a folder with the kit installed, such as
 ```
 
 - **The widget read as a page reads.** It answers whether a reader moving through the widget hears
-  the kit's pieces as it would on a page, the hidden text included.
+  design-kit's pieces as it would on a page, the hidden text included.
     - **Before.** The reader on the page's heading, heard as `Shop, heading level 1`.
     - **Move on once,** with a swipe right on a phone or VO-Right on macOS. Logged: the reader's
       words. MUST: the reader says `Search`.

@@ -3,7 +3,18 @@ import type { CSSProperties, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ChoiceField, InputField, StepperField } from '../src/react.js';
-import { pixels, servePage, sideways, style, withoutHas } from './page.js';
+import {
+    channels,
+    contrast,
+    forceColors,
+    groundOf,
+    pixels,
+    servePage,
+    sideways,
+    style,
+    withoutHas,
+    writePage,
+} from './page.js';
 import { cutOff, SPACED, tooShort } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -23,7 +34,9 @@ import { doubled } from './text-size.js';
  * field starts from keeps its buttons at the target or more inside its field, a stepper wider than
  * that length runs past its field without :has() no further than record 25 says, and
  * the row keeps its labels, its values and its fields whole under the wider text spacing a reader
- * may set.
+ * may set. A field's placeholder, in a row or not, is read at 4.5 to 1 in both themes, quieter than
+ * what a visitor types, in a page's own quiet text, and in the browser's own color in forced
+ * colors.
  */
 
 /** Attaches each stepper, which shows its buttons. */
@@ -629,3 +642,66 @@ for (const [where, before, after, step] of [
         expect(steps).toEqual([step, step, step]);
     });
 }
+
+/** A field of each kind that shows a placeholder, one that cannot be used and one with no class. */
+const EMPTY = `<main class="dk-page"><h1>Find</h1>
+<input class="dk-input" aria-label="Product" placeholder="Search">
+<textarea class="dk-textarea" aria-label="Note" placeholder="Search"></textarea>
+<input class="dk-input" type="number" aria-label="Count" placeholder="3">
+<input class="dk-input" aria-label="Code" placeholder="Search" disabled>
+<input aria-label="Plain" placeholder="Search"></main>`;
+
+/** The color each field on the page draws its placeholder in, at the strength it draws it. */
+const placeholders = async (page: Page): Promise<string[]> => {
+    const drawn = await page.locator('input, textarea').evaluateAll((fields) =>
+        fields.map((field) => {
+            const { color, opacity } = getComputedStyle(field, '::placeholder');
+            return { color, opacity: Number(opacity) };
+        })
+    );
+    return drawn.map(({ color, opacity }) => {
+        const [red, green, blue, alpha] = channels(color);
+        return `rgba(${[red, green, blue].map(Math.round).join(', ')}, ${String(alpha * opacity)})`;
+    });
+};
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`draws a placeholder a visitor can read, quieter than what they type, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, { theme, title: 'Find', body: EMPTY });
+        const fields = page.locator('.dk-input, .dk-textarea');
+        const hints = await placeholders(page);
+        await expect(fields).toHaveCount(hints.length - 1);
+        for (const [at, field] of (await fields.all()).entries()) {
+            const which = (await field.getAttribute('aria-label')) ?? '';
+            const ground = await groundOf(field);
+            const hint = contrast(hints[at] ?? '', ground);
+            expect(hint, which).toBeGreaterThanOrEqual(4.5);
+            if (await field.isEnabled()) {
+                const { color = '' } = await style(field, 'color');
+                expect(contrast(color, ground), which).toBeGreaterThan(hint);
+            }
+        }
+    });
+}
+
+test("draws every field's placeholder in a page's own quiet text", async ({ page }) => {
+    await writePage(page, {
+        title: 'Find',
+        body: EMPTY,
+        css: ':root { --dk-muted: rgb(90, 60, 30); }',
+    });
+    expect(new Set(await placeholders(page))).toEqual(new Set(['rgba(90, 60, 30, 1)']));
+});
+
+test("keeps the browser's own placeholder in forced colors", async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'WebKit draws no forced colors');
+    await writePage(page, { title: 'Find', body: EMPTY });
+    await forceColors(page);
+    const drawn = await placeholders(page);
+    await page.evaluate(() => {
+        document.querySelector('style')?.remove();
+    });
+    expect(drawn).toEqual(await placeholders(page));
+});

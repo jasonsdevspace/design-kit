@@ -35,10 +35,10 @@ const closedAround = (near: Node | null | undefined): ShadowRoot[] => {
 };
 
 /**
- * Holds each shadow root around a node the kit reads focus through, for the presses to hear once a
- * page asks for arrival focus: a closed root's presses, with the control each was made on, and an
- * open root's submits. Only a root the kit has read focus through a node in is held, as only such a
- * closed root is read into.
+ * Holds each shadow root around a node design-kit reads focus through, for the presses to hear once
+ * a page asks for arrival focus: a closed root's presses, with the control each was made on, and an
+ * open root's submits. Only a root design-kit has read focus through a node in is held, as only
+ * such a closed root is read into.
  */
 export const hearClosed = (near: Node | null | undefined): void => {
     for (const root of closedAround(near)) holdRoot(root);
@@ -62,8 +62,8 @@ export const liftedFor = (element: Element | null, near?: Node | null): Element 
  * What has focus, read from the page down by the state module's reader. Given a node a piece holds,
  * the reader also follows focus into each closed shadow root around that node, which the piece
  * reaches through the node though the page cannot, so a piece drawn inside a closed root reads
- * focus there as it does in an open one. Kept as it is wherever the kit stores where focus was, and
- * compared and judged only through `seen`.
+ * focus there as it does in an open one. Kept as it is wherever design-kit stores where focus was,
+ * and compared and judged only through `seen`.
  */
 export const deepActive = (near?: Node | null): Element | null => {
     if (!near) return readActive();

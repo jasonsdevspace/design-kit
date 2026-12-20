@@ -3,7 +3,12 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { siteHeader, siteHeaderTools, SOURCE } from '../examples/examples.js';
+import {
+    siteHeader,
+    siteHeaderTools,
+    SOURCE,
+    strip as stripExample,
+} from '../examples/examples.js';
 import { Button, DemoFooter, PortfolioStrip, SkipLink, ThemeSwitch } from '../src/react.js';
 import { THEME_KEY } from '../src/theme.js';
 import {
@@ -365,13 +370,14 @@ test('keeps the room of switches on their way, so nothing below the strip moves 
         await open(page, { width, tools: 'waiting' });
         const waiting = await box(page.locator('.dk-strip'), 'the waiting strip');
         // From 40rem the room sits beside the links, so the strip stays one row tall, as tall as
-        // the switches that fill it, a thumb's target on a screen of 48rem or less.
+        // the switches that fill it, a thumb's target and the gap kept around it on a screen of
+        // 48rem or less.
         if (width >= 640) {
             const room = await box(page.locator('.dk-strip-tools'), 'the room');
             const links = await box(page.locator('.dk-strip-links'), 'the links');
             expect(room.y, `the room at ${String(width)}px`).toBeLessThan(links.y + links.height);
             expect(Math.round(waiting.height), `the strip at ${String(width)}px`).toBe(
-                width > 768 ? 41 : 45
+                width > 768 ? 41 : 53
             );
         }
         const main = await box(page.locator('main'), 'the content');
@@ -436,6 +442,17 @@ test('keeps the room of switches on their way as tall as they come, at any text 
             }
         }
     }
+});
+
+test("keeps the room as tall as its switches under a page's own box-sizing reset", async ({
+    page,
+}) => {
+    const drawn = async (width: number, tools: Tools) => {
+        await open(page, { width, tools, css: '* { box-sizing: border-box; }' });
+        return Math.round((await box(page.locator('main'), 'the content')).y);
+    };
+    for (const width of [320, 390, 700, 768])
+        expect(await drawn(width, 'kit'), `${String(width)}px`).toBe(await drawn(width, 'waiting'));
 });
 
 test("keeps the room's switches out of sight against a page's own rules", async ({ page }) => {
@@ -547,7 +564,9 @@ test('wraps a strip too narrow for its links and named switches the same before 
     }
 });
 
-test('spaces a row of switches from the links the same wherever they wrap', async ({ page }) => {
+test('spaces a row of switches a step from the links wherever they wrap, and clear of the rule under them up to 48rem', async ({
+    page,
+}) => {
     // Wrapped by a named width too wide beside the links, over 40rem and on a wide screen, and on
     // a phone, where the switches always take a row of their own.
     const spacing = async (width: number, css: string) => {
@@ -568,13 +587,60 @@ test('spaces a row of switches from the links the same wherever they wrap', asyn
             below: Math.round(strip.y + strip.height - 1 - tools.bottom),
         };
     };
-    const phone = await spacing(360, '');
-    expect(phone.above + phone.below).toBe(8);
-    for (const [width, css] of [
-        [700, ':root { --dk-strip-tools: 28em; }'],
-        [1280, ':root { --dk-strip-tools: 60em; }'],
-    ] as const) {
-        expect(await spacing(width, css), `${String(width)}px`).toEqual(phone);
+    expect(await spacing(360, ''), '360px').toEqual({ above: 8, below: 8 });
+    // Beside the links or wrapped below them, the same rule keeps the gap on both sides.
+    const between = await spacing(700, ':root { --dk-strip-tools: 28em; }');
+    expect(between, '700px').toEqual({ above: 8 + 4, below: 4 });
+    expect(await spacing(1280, ':root { --dk-strip-tools: 60em; }'), '1280px').toEqual({
+        above: 8,
+        below: 0,
+    });
+});
+
+/** A select among the switches, as a demo's guest menu is. */
+const GUEST =
+    '<div class="dk-strip"><nav class="dk-strip-links" aria-label="Portfolio"><a href="/">Jason Poteet</a>' +
+    '<a href="/about/">How it works</a><a href="/source/">Source on GitHub</a></nav>' +
+    '<section class="dk-strip-tools" aria-label="Settings"><select class="dk-select" aria-label="Shopper">' +
+    '<option>Guest</option></select></section></div><main><h1>Example</h1></main>';
+
+test('keeps a select among the switches clear of the edges of the strip, and of the links above it, up to 48rem, in the page and in a shadow root', async ({
+    page,
+}) => {
+    for (const scale of [1, 2]) {
+        await textSize(page, scale);
+        for (const width of [320, 390, 700, 768])
+            for (const shadow of [false, true]) {
+                await writePage(page, {
+                    width,
+                    height: 800,
+                    title: 'Example',
+                    body: shadow ? '<div id="host"></div>' : GUEST,
+                });
+                if (shadow)
+                    await page.evaluate((body) => {
+                        const root = document
+                            .querySelector('#host')
+                            ?.attachShadow({ mode: 'open' });
+                        const sheet = document.querySelector('style');
+                        if (!root || !sheet) throw new Error('expected the host and the sheet');
+                        root.append(sheet.cloneNode(true));
+                        root.append(document.createRange().createContextualFragment(body));
+                    }, GUEST);
+                const where = `${String(width)}px at text ${String(scale)}${shadow ? ', in a shadow root' : ''}`;
+                const strip = await box(page.locator('.dk-strip'), 'the strip');
+                const select = await box(page.locator('.dk-select'), 'the select');
+                const links = await box(page.locator('.dk-strip-links'), 'the links');
+                const beside = select.y < links.y + links.height;
+                expect(
+                    strip.y + strip.height - 1 - (select.y + select.height),
+                    where
+                ).toBeGreaterThanOrEqual(4);
+                expect(
+                    select.y - (beside ? strip.y : links.y + links.height),
+                    where
+                ).toBeGreaterThanOrEqual(4);
+            }
     }
 });
 
@@ -615,7 +681,15 @@ const skipInRow = async (page: Page) =>
         const shown = skip.getBoundingClientRect();
         const style = getComputedStyle(skip);
         const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
-        const row = first.getBoundingClientRect();
+        // The first row is as tall as the tallest of what stands in it, the first link's line and
+        // the switches where they sit beside it.
+        const link = first.getBoundingClientRect();
+        const tools = document.querySelector('.dk-strip-tools')?.getBoundingClientRect();
+        const beside = tools && tools.top < link.bottom;
+        const row = {
+            top: beside ? Math.min(link.top, tools.top) : link.top,
+            bottom: beside ? Math.max(link.bottom, tools.bottom) : link.bottom,
+        };
         const rule =
             strip.getBoundingClientRect().bottom -
             parseFloat(getComputedStyle(strip).borderBottomWidth);
@@ -1817,6 +1891,28 @@ test("hangs a site header's open list from its button where the button drops und
 /** The page's script, which attaches the strip's switch only once the test asks it to. */
 const ATTACH_STRIP = `import { attachThemeSwitch } from './controls.js';
 window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-strip-tools'));`;
+
+test("keeps the content still as the switch of the reference's strip shows, with no room kept for it", async ({
+    page,
+}) => {
+    const place = async () => Math.round((await box(page.locator('main'), 'the content')).y);
+    const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
+    for (const scale of [1, 2])
+        for (const width of [320, 390, 700, 768]) {
+            await page.setViewportSize({ width, height: 800 });
+            await servePage(page, {
+                title: 'Example',
+                body: `${renderToStaticMarkup(stripExample)}<main><h1>Example</h1></main>`,
+                script: ATTACH_STRIP,
+            });
+            await textSize(page, scale);
+            await expect(tools).toBeHidden();
+            const before = await place();
+            await attachTools(page);
+            await expect(tools).toBeVisible();
+            expect(await place(), `${String(width)}px at text ${String(scale)}`).toBe(before);
+        }
+});
 
 test("keeps a strip's collapsed switch on screen and the strip still as it comes, at 320 wide, twice the text size and the wider spacing in a wide font", async ({
     page,

@@ -10,10 +10,11 @@ import { textSize } from './text-size.js';
 
 /*
  * A row of page numbers written from pageWindow as the reference writes it: within three lines on
- * the narrowest phone at twice the text size up to 9,999 pages, on one line on a wide screen, whole
- * under the wider text spacing, each number a link named for its page and reached by Tab in order,
- * each gap passed over by Tab and read once by its own words, never as an ellipsis, and no audit
- * findings in either theme or with two rows on one page.
+ * the narrowest phone at twice the text size up to 9,999 pages, a middle page's on one line there
+ * at the usual size, on one line on a wide screen, whole under the wider text spacing, each number
+ * a link named for its page and reached by Tab in order, each gap passed over by Tab and read once
+ * by its own words, never as an ellipsis, and no audit findings in either theme or with two rows on
+ * one page.
  */
 
 /** The row for the current page of a total, as the reference's example writes it. */
@@ -95,6 +96,43 @@ test('keeps a row of page numbers on one line at 1280 wide, and whole under the 
     });
     expect(await cutOff(page, '.dk-page-numbers > *')).toEqual([]);
     expect(await sideways(page)).toBe(0);
+});
+
+test("keeps a middle page's numbers on one line at 320 wide, each at its target, closer than other buttons", async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Pages',
+        width: 320,
+        body:
+            `<main class="dk-page">${row(7, 72)}<div class="dk-actions">` +
+            '<a class="dk-button" href="#one">1</a><a class="dk-button" href="#two">2</a></div></main>',
+    });
+    expect((await linesOf(page)).lines).toBe(1);
+    const drawn = await page.locator('main').evaluate((main) => {
+        const target = document.createElement('div');
+        target.style.width = 'var(--dk-target)';
+        main.append(target);
+        const least = target.getBoundingClientRect().width;
+        target.remove();
+        const [first, second] = [...main.querySelectorAll('.dk-actions > a')].map((link) =>
+            link.getBoundingClientRect()
+        );
+        return {
+            least,
+            numbers: [...main.querySelectorAll('nav > a')].map((link) => {
+                const { width, height } = link.getBoundingClientRect();
+                return Math.min(width, height);
+            }),
+            actions: (second?.left ?? 0) - (first?.right ?? 0),
+            step: getComputedStyle(main.querySelector('nav') ?? main).rowGap,
+            beside: getComputedStyle(main.querySelector('nav') ?? main).columnGap,
+        };
+    });
+    for (const size of drawn.numbers) expect(size).toBeGreaterThanOrEqual(drawn.least);
+    // A row of actions keeps the step that stands between two lines of numbers.
+    expect(drawn.actions).toBeCloseTo(Number.parseFloat(drawn.step), 1);
+    expect(Number.parseFloat(drawn.beside)).toBeLessThan(drawn.actions);
 });
 
 test("names each number for its page, marks the open one and reaches the numbers by Tab in order, never a gap, in the reference's row", async ({

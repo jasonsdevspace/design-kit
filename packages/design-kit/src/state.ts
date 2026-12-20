@@ -62,7 +62,7 @@ if (typeof document !== 'undefined')
         sightChanges += 1;
     });
 
-/** The element the kit last handed focus back to as a piece closed or left, and when. */
+/** The element design-kit last handed focus back to as a piece closed or left, and when. */
 export const handed: { to: Element | null; at: number } = { to: null, at: 0 };
 
 /**
@@ -81,14 +81,14 @@ export type Checker = {
     readonly cleared: () => void;
 };
 
-/** A form the kit checks, with the attaches in it and the marks they set on fields not in error. */
+/** A form design-kit checks, with its attaches and the marks they set on fields not in error. */
 export type CheckedForm = {
     readonly checkers: Checker[];
     readonly marks: Set<Element>;
     readonly stop: () => void;
 };
 
-/** The forms the kit checks, each once however many of its parts are attached. */
+/** The forms design-kit checks, each once however many of its parts are attached. */
 export const checkedForms = new WeakMap<HTMLFormElement, CheckedForm>();
 
 /**

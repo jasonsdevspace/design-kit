@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-12-16",
-        "commit": "9d60c220",
+        "date": "2026-12-19",
+        "commit": "441b5e4b",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.16",
-    "size": 246108,
-    "sheets": 21499,
+    "version": "0.9.17",
+    "size": 203994,
+    "sheets": 22288,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -22,13 +22,13 @@
         },
         {
             "path": "dist/arrival-hook.d.ts",
-            "size": 2000,
-            "gzip": 937
+            "size": 2008,
+            "gzip": 940
         },
         {
             "path": "dist/arrival-hook.js",
-            "size": 5191,
-            "gzip": 1963
+            "size": 5199,
+            "gzip": 1971
         },
         {
             "path": "dist/arrival-presses.d.ts",
@@ -42,19 +42,18 @@
         },
         {
             "path": "dist/arrival.d.ts",
-            "size": 3706,
-            "gzip": 1537
+            "size": 3712,
+            "gzip": 1533
         },
         {
             "path": "dist/arrival.js",
-            "size": 9150,
-            "gzip": 3221
+            "size": 9156,
+            "gzip": 3218
         },
         {
             "path": "dist/base.css",
-            "size": 11419,
-            "gzip": 3818,
-            "stripped": 1290
+            "size": 5669,
+            "gzip": 1512
         },
         {
             "path": "dist/busy-hook.d.ts",
@@ -88,7 +87,7 @@
         },
         {
             "path": "dist/callout.d.ts",
-            "size": 2867,
+            "size": 2870,
             "gzip": 1207
         },
         {
@@ -108,8 +107,8 @@
         },
         {
             "path": "dist/chrome.d.ts",
-            "size": 6314,
-            "gzip": 2055
+            "size": 6319,
+            "gzip": 2070
         },
         {
             "path": "dist/chrome.js",
@@ -118,29 +117,28 @@
         },
         {
             "path": "dist/components.css",
-            "size": 290984,
-            "gzip": 56688,
-            "stripped": 18131
+            "size": 179401,
+            "gzip": 18623
         },
         {
             "path": "dist/contents.d.ts",
-            "size": 1201,
-            "gzip": 633
+            "size": 1417,
+            "gzip": 714
         },
         {
             "path": "dist/contents.js",
-            "size": 7968,
-            "gzip": 2978
+            "size": 11740,
+            "gzip": 4141
         },
         {
             "path": "dist/controls.d.ts",
-            "size": 1468,
-            "gzip": 475
+            "size": 1514,
+            "gzip": 484
         },
         {
             "path": "dist/controls.js",
-            "size": 3353,
-            "gzip": 1296
+            "size": 3491,
+            "gzip": 1334
         },
         {
             "path": "dist/copy.d.ts",
@@ -154,33 +152,33 @@
         },
         {
             "path": "dist/dialog.d.ts",
-            "size": 4183,
-            "gzip": 1672
+            "size": 4191,
+            "gzip": 1674
         },
         {
             "path": "dist/dialog.js",
-            "size": 15049,
-            "gzip": 5003
+            "size": 15057,
+            "gzip": 5004
         },
         {
             "path": "dist/fields.d.ts",
-            "size": 10074,
-            "gzip": 2987
+            "size": 10054,
+            "gzip": 2988
         },
         {
             "path": "dist/fields.js",
-            "size": 12311,
-            "gzip": 3723
+            "size": 12303,
+            "gzip": 3716
         },
         {
             "path": "dist/find.d.ts",
-            "size": 9873,
-            "gzip": 3272
+            "size": 9876,
+            "gzip": 3275
         },
         {
             "path": "dist/find.js",
-            "size": 16024,
-            "gzip": 5353
+            "size": 16027,
+            "gzip": 5355
         },
         {
             "path": "dist/focus-hook.d.ts",
@@ -194,43 +192,43 @@
         },
         {
             "path": "dist/focus.d.ts",
-            "size": 9495,
-            "gzip": 3164
+            "size": 9504,
+            "gzip": 3169
         },
         {
             "path": "dist/focus.js",
-            "size": 13964,
-            "gzip": 4632
+            "size": 13973,
+            "gzip": 4634
         },
         {
             "path": "dist/form-hook.d.ts",
-            "size": 2700,
-            "gzip": 1209
+            "size": 2703,
+            "gzip": 1213
         },
         {
             "path": "dist/form-hook.js",
-            "size": 5219,
-            "gzip": 1951
+            "size": 5222,
+            "gzip": 1955
         },
         {
             "path": "dist/form.d.ts",
-            "size": 6040,
-            "gzip": 2248
+            "size": 6061,
+            "gzip": 2252
         },
         {
             "path": "dist/form.js",
-            "size": 24890,
-            "gzip": 7776
+            "size": 24905,
+            "gzip": 7791
         },
         {
             "path": "dist/frames-held.d.ts",
-            "size": 1168,
-            "gzip": 520
+            "size": 1174,
+            "gzip": 524
         },
         {
             "path": "dist/frames-held.js",
-            "size": 3974,
-            "gzip": 1471
+            "size": 3977,
+            "gzip": 1474
         },
         {
             "path": "dist/hold-hook.d.ts",
@@ -244,23 +242,23 @@
         },
         {
             "path": "dist/hook-ref.d.ts",
-            "size": 1291,
-            "gzip": 625
+            "size": 1294,
+            "gzip": 626
         },
         {
             "path": "dist/hook-ref.js",
-            "size": 2053,
+            "size": 2056,
             "gzip": 824
         },
         {
             "path": "dist/hooks.d.ts",
-            "size": 509,
-            "gzip": 208
+            "size": 557,
+            "gzip": 217
         },
         {
             "path": "dist/hooks.js",
-            "size": 1810,
-            "gzip": 809
+            "size": 1858,
+            "gzip": 819
         },
         {
             "path": "dist/kept-hook.d.ts",
@@ -283,14 +281,24 @@
             "gzip": 5602
         },
         {
+            "path": "dist/leaving.d.ts",
+            "size": 846,
+            "gzip": 418
+        },
+        {
+            "path": "dist/leaving.js",
+            "size": 2597,
+            "gzip": 1078
+        },
+        {
             "path": "dist/line.d.ts",
-            "size": 5795,
-            "gzip": 2076
+            "size": 5810,
+            "gzip": 2088
         },
         {
             "path": "dist/line.js",
-            "size": 12949,
-            "gzip": 3992
+            "size": 12964,
+            "gzip": 4002
         },
         {
             "path": "dist/live-callout.d.ts",
@@ -334,23 +342,43 @@
         },
         {
             "path": "dist/panel.d.ts",
-            "size": 3630,
-            "gzip": 1470
+            "size": 3633,
+            "gzip": 1473
         },
         {
             "path": "dist/panel.js",
-            "size": 27029,
-            "gzip": 8247
+            "size": 27032,
+            "gzip": 8251
+        },
+        {
+            "path": "dist/popover-hook.d.ts",
+            "size": 213,
+            "gzip": 184
+        },
+        {
+            "path": "dist/popover-hook.js",
+            "size": 516,
+            "gzip": 294
+        },
+        {
+            "path": "dist/popover.d.ts",
+            "size": 685,
+            "gzip": 397
+        },
+        {
+            "path": "dist/popover.js",
+            "size": 2504,
+            "gzip": 1094
         },
         {
             "path": "dist/presses.d.ts",
-            "size": 2322,
-            "gzip": 1039
+            "size": 2331,
+            "gzip": 1046
         },
         {
             "path": "dist/presses.js",
-            "size": 17986,
-            "gzip": 5838
+            "size": 17995,
+            "gzip": 5856
         },
         {
             "path": "dist/progress-hook.d.ts",
@@ -394,23 +422,23 @@
         },
         {
             "path": "dist/react.d.ts",
-            "size": 1251,
-            "gzip": 454
+            "size": 1263,
+            "gzip": 460
         },
         {
             "path": "dist/react.js",
-            "size": 2006,
-            "gzip": 926
+            "size": 2018,
+            "gzip": 932
         },
         {
             "path": "dist/request.d.ts",
-            "size": 5486,
-            "gzip": 2067
+            "size": 5495,
+            "gzip": 2076
         },
         {
             "path": "dist/request.js",
-            "size": 9094,
-            "gzip": 3326
+            "size": 9103,
+            "gzip": 3337
         },
         {
             "path": "dist/roving-hook.d.ts",
@@ -424,13 +452,13 @@
         },
         {
             "path": "dist/roving.d.ts",
-            "size": 2940,
-            "gzip": 1256
+            "size": 2946,
+            "gzip": 1258
         },
         {
             "path": "dist/roving.js",
-            "size": 12276,
-            "gzip": 4149
+            "size": 12282,
+            "gzip": 4153
         },
         {
             "path": "dist/said-hook.d.ts",
@@ -444,13 +472,13 @@
         },
         {
             "path": "dist/site-header.d.ts",
-            "size": 756,
-            "gzip": 457
+            "size": 759,
+            "gzip": 460
         },
         {
             "path": "dist/site-header.js",
-            "size": 4069,
-            "gzip": 1692
+            "size": 4072,
+            "gzip": 1694
         },
         {
             "path": "dist/site-pages.d.ts",
@@ -459,18 +487,18 @@
         },
         {
             "path": "dist/site-pages.js",
-            "size": 4540,
-            "gzip": 1728
+            "size": 2743,
+            "gzip": 1173
         },
         {
             "path": "dist/state.d.ts",
-            "size": 3242,
-            "gzip": 1330
+            "size": 3245,
+            "gzip": 1331
         },
         {
             "path": "dist/state.js",
-            "size": 4392,
-            "gzip": 1759
+            "size": 4398,
+            "gzip": 1769
         },
         {
             "path": "dist/status-hooks.d.ts",
@@ -484,8 +512,8 @@
         },
         {
             "path": "dist/status-views.d.ts",
-            "size": 3725,
-            "gzip": 1314
+            "size": 3734,
+            "gzip": 1313
         },
         {
             "path": "dist/status-views.js",
@@ -504,22 +532,22 @@
         },
         {
             "path": "dist/stepper-field.d.ts",
-            "size": 2448,
-            "gzip": 1093
+            "size": 2451,
+            "gzip": 1091
         },
         {
             "path": "dist/stepper-field.js",
-            "size": 3001,
-            "gzip": 1165
+            "size": 3004,
+            "gzip": 1162
         },
         {
             "path": "dist/stepper.d.ts",
-            "size": 6986,
-            "gzip": 2637
+            "size": 6989,
+            "gzip": 2638
         },
         {
             "path": "dist/stepper.js",
-            "size": 31973,
+            "size": 31976,
             "gzip": 9466
         },
         {
@@ -544,8 +572,8 @@
         },
         {
             "path": "dist/theme-choice.d.ts",
-            "size": 2278,
-            "gzip": 1011
+            "size": 2284,
+            "gzip": 1013
         },
         {
             "path": "dist/theme-choice.js",
@@ -574,8 +602,8 @@
         },
         {
             "path": "dist/toast-view.d.ts",
-            "size": 955,
-            "gzip": 551
+            "size": 958,
+            "gzip": 550
         },
         {
             "path": "dist/toast-view.js",
@@ -594,24 +622,23 @@
         },
         {
             "path": "dist/tokens.css",
-            "size": 40499,
-            "gzip": 8810,
-            "stripped": 2945
+            "size": 24471,
+            "gzip": 3104
         },
         {
             "path": "dist/tokens.resolver.json",
-            "size": 32722,
-            "gzip": 2039
+            "size": 32720,
+            "gzip": 2033
         },
         {
             "path": "dist/vite.d.ts",
-            "size": 2331,
-            "gzip": 1083
+            "size": 2322,
+            "gzip": 1081
         },
         {
             "path": "dist/vite.js",
-            "size": 3121,
-            "gzip": 1390
+            "size": 3112,
+            "gzip": 1383
         },
         {
             "path": "dist/watches.d.ts",
@@ -625,13 +652,13 @@
         },
         {
             "path": "dist/words.d.ts",
-            "size": 1801,
-            "gzip": 876
+            "size": 1817,
+            "gzip": 887
         },
         {
             "path": "dist/words.js",
-            "size": 9001,
-            "gzip": 3382
+            "size": 9017,
+            "gzip": 3407
         },
         {
             "path": "LICENSE",
@@ -640,20 +667,20 @@
         },
         {
             "path": "package.json",
-            "size": 2519,
-            "gzip": 817
+            "size": 2541,
+            "gzip": 829
         },
         {
             "path": "README.md",
-            "size": 16334,
-            "gzip": 5704
+            "size": 16439,
+            "gzip": 5744
         }
     ],
     "since": {
-        "date": "2026-12-05",
-        "commit": "6a00adb1",
-        "version": "0.9.9",
-        "size": 205891,
-        "sheets": 15573
+        "date": "2026-12-16",
+        "commit": "9d60c220",
+        "version": "0.9.16",
+        "size": 246108,
+        "sheets": 21499
     }
 }

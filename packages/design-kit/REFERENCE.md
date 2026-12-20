@@ -1,14 +1,15 @@
 # @jasonsdevspace/design-kit reference
 
-The markup, the rules and the React props for every piece of the kit. The package README links it at
-each release's tag, so it matches the version a page installs. [The package README](README.md) says
-what the kit is and how to set it up, and [the site](https://design-kit.dev/) shows
-each piece live in both themes.
+The markup, the rules and the React props for every piece. The package README links it at each
+release's tag, so it matches the version a page installs. [The package README](README.md) says what
+design-kit is and how to set it up, and [the site](https://design-kit.dev/) shows each piece live in
+both themes.
 
 ## Contents
 
 - [The sheets](#the-sheets)
     - [A look of its own](#a-look-of-its-own)
+        - [A dark part of a page](#a-dark-part-of-a-page)
     - [Properties a page sets](#properties-a-page-sets)
     - [A widget in a shadow root](#a-widget-in-a-shadow-root)
 - [Layers and palettes](#layers-and-palettes)
@@ -43,11 +44,13 @@ each piece live in both themes.
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
+    - [A panel under its button](#a-panel-under-its-button)
     - [Callouts](#callouts)
         - [A failure with Try again](#a-failure-with-try-again)
     - [Toast](#toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
+    - [Badges](#badges)
     - [Tabs](#tabs)
         - [A tab row on its column's edges](#a-tab-row-on-its-columns-edges)
         - [A tab row on its container's rule](#a-tab-row-on-its-containers-rule)
@@ -102,6 +105,7 @@ each piece live in both themes.
         - [A row with a picture](#a-row-with-a-picture)
         - [Tiles](#tiles)
             - [Tiles in columns](#tiles-in-columns)
+            - [A picture beside the words that is not square](#a-picture-beside-the-words-that-is-not-square)
             - [Cards that lead nowhere](#cards-that-lead-nowhere)
             - [A tile with actions](#a-tile-with-actions)
             - [A card covered by one link](#a-card-covered-by-one-link)
@@ -127,18 +131,21 @@ each piece live in both themes.
 ## The sheets
 
 `base.css` and `components.css` load after `tokens.css`, since the tokens' first statement declares
-the kit's layer order. `base.css` draws selected text on the accent rather than on the browser's
-blue, since a page keeps one accent, and in the text the accent carries. It sets inline code a step
-smaller than the text around it and lets a long name break anywhere rather than push a narrow column
-wider. Inside a `pre` code takes the block's size, and inside a link it keeps the link's underline.
-The kit leaves the browser's underline on a link in running text, in a paragraph, a list, a callout,
-a panel, a dialog, a table, a toast, the strip or the footer, since the accent stands too close to
-the text around it to mark a link by its color alone, and a footer's link takes the footer's own
-muted color. A piece that is a link, such as a button, a pill, a tab, a row or a tab bar's link,
-takes the underline off in its own class, since its edge, its sign or its place in a row of links
-marks it instead, and the site header's brand stands at the header's start, where a link home is
-looked for. A text button puts the underline back, having no edge. The base also puts a pointer
-cursor on a `<summary>`, and on a checkbox or radio and the label around it.
+the order of the `dk` layers. `base.css` draws selected text on the accent rather than on the
+browser's blue, since a page keeps one accent, and in the text the accent carries. It sets inline
+code a step smaller than the text around it and lets a long name break anywhere rather than push a
+narrow column wider. Inside a `pre` code takes the block's size, and inside a link it keeps the
+link's underline. A link in running text keeps the browser's underline, in a paragraph, a list, a
+callout, a panel, a dialog, a table, a toast, the strip or the footer, since the accent stands too
+close to the text around it to mark a link by its color alone, and a footer's link takes the
+footer's own muted color. A piece that is a link, such as a button, a pill, a tab, a row or a tab
+bar's link, takes the underline off in its own class, since its edge, its sign or its place in a row
+of links marks it instead, and the site header's brand stands at the header's start, where a link
+home is looked for. A text button puts the underline back, having no edge. The base also puts a
+pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it. A field's
+`placeholder` is drawn in `--dk-muted`, so it follows a page's own palette, and in forced colors it
+keeps the browser's own color. Leave it off a field that is disabled or read-only, where it can be
+taken for a value.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
@@ -161,7 +168,7 @@ a link with no width. A link that should show where it stands once it is focused
 `dk-hidden-until-focus`.
 
 `dk-hidden-until-focus` keeps a link out of sight until it takes focus, from the keyboard or from a
-script, and then shows it where it stands, on a line of its own with the kit's ring, at a field's
+script, and then shows it where it stands, on a line of its own with the focus ring, at a field's
 height, and at a thumb's target on a phone and in an app. Showing it moves what follows down by that
 line, and hiding it again moves it back. Use it only for a link that repeats a way the page already
 shows, such as a link back to the contents at the end of a section, since a visitor with a mouse or
@@ -192,10 +199,10 @@ hides by `display: none !important`, so a display the page gives the piece, in i
 style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
 an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
 after those takes the flow's step rather than the shorter one. Write it after the first piece of
-its container, or inside an element of its own. The kit already leaves off paper the theme switch,
-the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so none of
-those needs the class. A page that keeps its own print rule, such as Tailwind's `print:hidden`,
-spaces as it did, with the end room on the hidden piece.
+its container, or inside an element of its own. `components.css` already leaves off paper the theme
+switch, the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so
+none of those needs the class. A page that keeps its own print rule, such as Tailwind's
+`print:hidden`, spaces as it did, with the end room on the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -264,10 +271,10 @@ page.
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
-| `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by the kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                                 |
+| `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by design-kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                              |
 | `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4`, or `--dk-app-side` on an app's page                                                                                                                                                                                             |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
-| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's                                                                                                                                                                                    |
+| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's. A page sets `--dk-ground` on [a dark part](#a-dark-part-of-a-page) alone                                                                                                          |
 | `--dk-card-inset`                                                                                 | how far a panel's and a tile's words stand in, `--dk-space-5`, and `--dk-space-4-held` at 48rem or less and in an app's frame, a tab bar's page and a dialog in or beside either                                                                                                                                                                                                                   |
 | `--dk-dialog-inset`                                                                               | how far a dialog's content stands in, which its corner Close is placed from, `--dk-space-5-held`, and `--dk-space-4-held` at 48rem or less, in an app's frame or a tab bar's page and beside either                                                                                                                                                                                                |
 
@@ -278,25 +285,27 @@ page.
 The base draws the page's ground and text on `body`, from `--dk-bg`, `--dk-fg`, `--dk-font-sans`,
 `--dk-text-body` and `--dk-leading-body`, and what the body holds inherits the values worked out
 there. Tokens set on a plain container reach the pieces inside it that read them, but not its own
-text, a link or a field that inherits its text, a ground behind them, or a value the kit works out
-from them, such as a band's sides. A container that wears `dk-look` takes the body's rule, so its
-ground and the text it holds follow the tokens set on it as the page's follow the page's, and works
-those values out again. A container that only changes a piece, such as a callout's accent, needs
-only the tokens. The page sets them on the container by a class of its own, each color in both
+text, a link or a field that inherits its text, a ground behind them, or a value design-kit works
+out from them, such as a band's sides. A container that wears `dk-look` takes the body's rule, so
+its ground and the text it holds follow the tokens set on it as the page's follow the page's, and
+works those values out again. A container that only changes a piece, such as a callout's accent,
+needs only the tokens. The page sets them on the container by a class of its own, each color in both
 themes in one `light-dark()`, and writes no rule over the base.
 
 A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
 or a dialog too, so a look sets `--dk-bg` and `--dk-surface` together, even one that only changes
-its type. A piece set apart in it, such as a code block or a tile, steps from its ground to its
+its type. [A dark part](#a-dark-part-of-a-page) is the exception, and sets its ground with
+`--dk-ground`. A piece set apart in it, such as a code block or a tile, steps from its ground to its
 `--dk-surface`, so a look that leaves the surface unset draws the page's card on its own ground. A
 look also starts its text again at `--dk-font-sans`, `--dk-text-body` and `--dk-leading-body`, as
 the page does, so a look inside smaller text, such as a caption, draws at the body size unless it
 sets them too. A look keeps the page's other roles, such as `--dk-muted`, `--dk-line` and
 `--dk-accent`, unless it sets them, and answers for their contrast on its ground, as [a page with
-its own palette](#layers-and-palettes) does.
+its own palette](#layers-and-palettes) does. A field's `placeholder` draws from `--dk-muted`, so a
+look that changes its ground and text sets that too.
 
-A look works out again each value the kit works out from its scale and its columns: the held steps,
-`--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
+A look works out again each value design-kit works out from its scale and its columns: the held
+steps, `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
 `--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` moves the sides of a band
 it holds, or its own where the page pads it by them, and a panel's inset follows the look's steps on
 a wide page, on a phone and in an app's frame, while the page outside keeps its own. A value the
@@ -316,11 +325,131 @@ page sets it on the look too.
 }
 ```
 
+#### A dark part of a page
+
+A part that is dark on any page, such as a header band over a light page, wears `dk-look-dark`
+beside `dk-look`. Every piece in it draws in its dark colors, its text, fields, lines and focus
+ring, and what opens from it, a `dialog` or an element with `popover`, draws in the page's own,
+since it lies over the page. A site header's pages and the choices of a collapsed theme switch do
+the same where they open. It holds with the theme the visitor chose and with the system's, and as
+either changes.
+
+```html
+<section class="dk-band dk-look dk-look-dark masthead">
+    <div class="dk-field">
+        <label class="dk-field-label" for="search">Search the products</label>
+        <input class="dk-input" type="search" id="search" name="q" />
+    </div>
+    <button type="button" class="dk-button" popovertarget="color">Color</button>
+    <div
+        class="dk-panel dk-popover"
+        id="color"
+        popover
+        role="group"
+        aria-label="Filter by color"
+        tabindex="-1"
+    >
+        <fieldset class="dk-field dk-choice-field">
+            <legend class="dk-field-label">Color</legend>
+            <div class="dk-choices">
+                <label class="dk-choice">
+                    <input type="checkbox" name="color" value="rust" />
+                    <span class="dk-choice-words">Rust</span>
+                </label>
+                <label class="dk-choice">
+                    <input type="checkbox" name="color" value="blue" />
+                    <span class="dk-choice-words">Blue</span>
+                </label>
+            </div>
+        </fieldset>
+    </div>
+</section>
+```
+
+```css
+.masthead {
+    --dk-ground: light-dark(var(--dk-bg), #171812);
+}
+```
+
+```js
+import { attachPopover } from '@jasonsdevspace/design-kit/controls';
+
+attachPopover(document.querySelector('[popovertarget="color"]'));
+```
+
+In React:
+
+```tsx
+import { Button, ChoiceField, InputField, usePopover } from '@jasonsdevspace/design-kit/react';
+
+const COLORS = [
+    { value: 'rust', label: 'Rust' },
+    { value: 'blue', label: 'Blue' },
+];
+
+export const Masthead = () => {
+    const button = usePopover();
+    return (
+        <section className="dk-band dk-look dk-look-dark masthead">
+            <InputField label="Search the products" type="search" name="q" />
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField type="checkbox" label="Color" name="color" choices={COLORS} />
+            </div>
+        </section>
+    );
+};
+```
+
+A `dialog` written inside the part, such as [design-kit's](#dialog), draws in the page's colors the
+same way, with no rule of the page's. One written outside the part is in them already.
+
+The part's ground is the dark theme's page ground until the page sets `--dk-ground` on it, by a
+class of its own. Only a dark part draws that property, so a plain look keeps to `--dk-bg`. A pinned
+site header, a tab bar and an app's bar draw on it too, inside the part or as the part itself. The
+page chooses a ground that holds 4.5 to 1 under the text, the muted text and the links it carries,
+and 3 to 1 under a control's edge and the focus ring, in their dark colors. Keep it darker than the
+dark value of `--dk-surface`, the ground a code block and a tile draw on, or they fade into the
+part. Write it with `light-dark()`, as above, since a popover of the page's own inherits the
+property and reads the value for the page's theme there. Set `--dk-bg` to one dark color instead and
+a field in a light dialog that opens from the part draws dark text on a dark ground.
+
+On paper the part draws in the light colors on the page's ground, and forced colors draw it as any
+other part.
+
+Its limits:
+
+- A page fixed to one theme says so with `data-theme="light"` or `data-theme="dark"` on its root.
+  With only a `color-scheme` of its own, what opens follows the system.
+- What opens means a `dialog` or a `popover`. A list drawn another way, such as a `div` placed over
+  the page, stays dark, and so does a select's own list, which belongs to the control.
+- A page's own popover that it draws in place on a wide screen, as a site header draws its pages,
+  sets `color-scheme: inherit` there, at those widths, to stay dark with the part.
+- `dk-only-light` and `dk-only-dark` follow the page and not the part.
+- It is not for use inside a widget, whose page may hold no design-kit root to take the scheme from.
+- A palette that gives a role one color has no dark value for the part, so the page sets `--dk-fg`,
+  `--dk-muted`, `--dk-accent` and `--dk-control` with `light-dark()` before it gives the part a dark
+  ground.
+- A page with a dark part takes its build target from `browserFloor()`. A build aimed below the
+  [browser floor](#jasonsdevspacedesign-kitvite) draws the part in the page's colors, its ground
+  included. Where only the page's own sheet is built that way and design-kit's are loaded as they
+  ship, the part loses the ground the page set, and its pale text stands on a light page.
+
 ### Properties a page sets
 
-The kit leaves these unset on the root, so each piece draws its default until a page sets one, on
-its root or on the piece by a class of its own. They are the one way a page changes how a piece
-draws, and a page writes no rule over a kit class for it, as [decision
+These are unset on the root, so each piece draws its default until a page sets one, on its root or
+on the piece by a class of its own. They are the one way a page changes how a piece draws, and a
+page writes no rule over a `dk-` class for it, as [decision
 0016](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0016-a-page-changes-how-a-piece-draws-only-through-the-properties-it-names.md)
 sets out. Where a property sets a ground, the page chooses a value that keeps what sits on it to its
 contrast, in both themes, which `light-dark()` writes in one value.
@@ -328,49 +457,53 @@ contrast, in both themes, which `light-dark()` writes in one value.
 A widget's container, `dk-widget`, sets each of these to `initial`, so one a host page sets never
 reaches a widget, as [a widget in a shadow root](#a-widget-in-a-shadow-root) sets out.
 
-A property whose name starts with `--_dk-` is the kit's own working value, such as a width a grid of
-buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
+A property whose name starts with `--_dk-` is design-kit's own working value, such as a width a grid
+of buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
 
-| Property                   | Default                                                                               | What it sets, and what it must hold                                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--dk-focus`               | the accent                                                                            | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                                                                                           |
-| `--dk-button-shadow`       | none                                                                                  | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                                                                                                             |
-| `--dk-button-press`        | none, so a held button does not move                                                  | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                                                                                                  |
-| `--dk-panel-shadow`        | the resting shadow                                                                    | A shadow under a raised panel                                                                                                                                                                                                                          |
-| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                    |
-| `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                  |
-| `--dk-row-picture-size`    | the target                                                                            | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                         |
-| `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                 |
-| `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                           |
-| `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                               |
-| `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                 |
-| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                  |
-| `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                 |
-| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                           |
-| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width                                                                                             |
-| `--dk-fields-least`        | 10rem                                                                                 | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                                                                                                       |
-| `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                           |
-| `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                     |
-| `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                              |
-| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                               |
-| `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                      |
-| `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                    |
-| `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                |
-| `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                            |
-| `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem |
-| `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                          |
-| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                      |
-| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
-| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
-| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                           |
+| Property                   | Default                                                                               | What it sets, and what it must hold                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dk-focus`               | the accent                                                                            | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                                                                                             |
+| `--dk-button-shadow`       | none                                                                                  | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                                                                                                               |
+| `--dk-button-press`        | none, so a held button does not move                                                  | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                                                                                                    |
+| `--dk-panel-shadow`        | the resting shadow                                                                    | A shadow under a raised panel                                                                                                                                                                                                                            |
+| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                      |
+| `--dk-tile-gap`            | `--dk-space-3`                                                                        | The gap between tiles, the same between rows and between columns. Keep it at `calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, since with less the next covered tile can draw over part of a focus ring                                      |
+| `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                    |
+| `--dk-row-picture-size`    | the target                                                                            | The width of a picture at a row's start, and its height where no ratio is set, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                |
+| `--dk-row-picture-ratio`   | 1, a square                                                                           | The shape of that picture, its width over its height, such as `2 / 1`. A picture over a tile's words does not read it                                                                                                                                    |
+| `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                   |
+| `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                             |
+| `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                 |
+| `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                   |
+| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                    |
+| `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                   |
+| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                             |
+| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width                                                                                               |
+| `--dk-fields-least`        | 10rem                                                                                 | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                                                                                                         |
+| `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                             |
+| `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                       |
+| `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                                |
+| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                                 |
+| `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                        |
+| `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                      |
+| `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                    |
+| `--dk-badge-text`          | `--dk-bg`, the page's ground                                                          | The text of a badge, at 4.5 to 1 on its ground in both themes                                                                                                                                                                                            |
+| `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                  |
+| `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                              |
+| `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem   |
+| `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                            |
+| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                        |
+| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                   |
+| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, one of the text roles, such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on design-kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's |
+| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                             |
 
 ### A widget in a shadow root
 
 A widget drawn on another site's page, inside a shadow root of its own, loads the three sheets into
 that root in the order a page loads them, as one constructed sheet in `adoptedStyleSheets` or as
 `<style>` or `<link rel="stylesheet">` elements in the root. Each tree keeps its own order of
-layers, so the tokens' first statement comes first there too. The kit's classes then match inside
+layers, so the tokens' first statement comes first there too. The `dk-` classes then match inside
 the root, open or closed, and the tokens are set on the root's host as well as on a page's root.
 
 ```js
@@ -397,20 +530,20 @@ host's direction, so a widget on a page that reads right to left reads that way 
 that reads one way whatever the page writes `dir` on its container. With `dk-look` beside it, the container takes the ground, the text and the font a page's body
 takes, as [a look of its own](#a-look-of-its-own) does, and paints its ground as an opaque block. The
 widget sets its own values on its container by a class of its own, as above, in its own rules in the
-root, which sit outside the kit's layers and so win over them there.
+root, which sit outside the `dk` layers and so win over them there.
 
 A widget whose container leaves out `dk-widget` lets its host page theme it on purpose. The tokens on
 the host keep the host page's own values on its root out, while a rule of the host page's on the
 host element itself, such as `#shelf { --dk-bg: #fdf8f0; }`, wins over them, and each property a
 page sets reaches the widget from the host page.
 
-The color scheme is the host page's. The kit sets it on the root alone, so a widget inherits it
+The color scheme is the host page's. The tokens set it on the root alone, so a widget inherits it
 through its host and draws its colors in the host page's theme, and in the light values where the
 host page names no scheme. The widget's build leaves `light-dark()` as written, by taking its target
-from the kit's `browserFloor()` or by loading the sheets as they ship, since a build that turns it
-into switches on the root draws no color inside a shadow root.
+from `browserFloor()` or by loading the sheets as they ship, since a build that turns it into
+switches on the root draws no color inside a shadow root.
 
-Some of the kit stays the page's, with no part inside a widget:
+Some of design-kit stays the page's, with no part inside a widget:
 
 - A length in rem follows the host page's root size, as everything in rem on the host page does. A
   widget that must keep its size whatever the host sets writes its steps again in em on its
@@ -422,8 +555,8 @@ Some of the kit stays the page's, with no part inside a widget:
   button's 6, as its steps shrink in the same way. A small text button is never under 24 pixels
   wide, whatever the root.
 - `--dk-covered-radius` is registered as a length by the page's sheet, and a shadow root's sheet
-  registers nothing, so in a widget on a page that loads no kit sheet a covered card's radius in em
-  is worked out at the corner that reads it rather than on the card.
+  registers nothing, so in a widget on a page that loads no design-kit sheet a covered card's radius
+  in em is worked out at the corner that reads it rather than on the card.
 - A picture for each theme, `dk-only-light` and `dk-only-dark`, is hidden in the other theme by
   rules that read the page's root, which a rule inside a shadow root never sees, so in a widget both
   show. A widget draws one picture that reads in both themes.
@@ -443,44 +576,46 @@ records why.
 
 The tokens declare three layers, `dk.tokens`, `dk.base` and `dk.components`, in that order, and each
 sheet fills its own. A page's own rule outside a layer, however little it weighs and wherever its
-sheet loads, wins over every rule of the kit's except the reduced-motion rule and the rule that
-hides a kit element marked `hidden`, or anything marked `hidden` inside one, as [decision
+sheet loads, wins over every design-kit rule except the reduced-motion rule and the rule that hides
+a `dk-` element marked `hidden`, or anything marked `hidden` inside one, as [decision
 0002](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0002-rules-sit-in-dk-layers.md)
-explains. A page shows a hidden kit element again by taking the attribute away.
+explains. A page shows a hidden `dk-` element again by taking the attribute away.
 
 A page with layers of its own names where `dk` goes, before any rule of its own. A layer takes its
-place where its name first appears, so a page whose layers come first without naming `dk` puts the
-kit's rules over its own.
+place where its name first appears, so a page whose layers come first without naming `dk` puts
+design-kit's rules over its own.
 
 Write one of these, never both, since only the first order written counts. To keep the page's layer
-over the kit's, before any rule of the page's layer:
+over `dk`, before any rule of the page's layer:
 
 ```css
 @layer dk, page;
 ```
 
-To put the kit's layer over the page's, before the kit's sheets load:
+To put `dk` over the page's layer, before the design-kit sheets load:
 
 ```css
 @layer page, dk;
 ```
 
 Each sheet declares the layer it fills, so a sheet a page imports into a layer of its own keeps its
-rules in the kit's layer nested inside that one. A page with a reset in a layer, as a framework's
-base is, has the reset win over the kit's components wherever its layer comes after `dk`, and a
-button loses its edge. Such a page puts the kit's layer first in its own order, then its reset's,
-then one for the components, and imports the components sheet into that one:
+rules in the `dk` layer nested inside that one. A page with a reset in a layer, as a framework's
+base is, has the reset win over design-kit's components wherever its layer comes after `dk`, and a
+button loses its edge. Such a page puts `dk` first in its own order, then its reset's, then one for
+the components, and imports the components sheet into that one:
 
 ```css
-@layer dk, reset, kit;
+@layer dk, reset, design-kit;
 @import '@jasonsdevspace/design-kit/tokens.css';
 @import '@jasonsdevspace/design-kit/base.css';
-@import '@jasonsdevspace/design-kit/components.css' layer(kit);
+@import '@jasonsdevspace/design-kit/components.css' layer(design-kit);
 ```
 
 The tokens and the base stay in `dk`, under the page's own rules, and the components draw over the
-reset. A reset outside any layer wins over every layer, the components' included, so a page keeps
-its reset in one.
+reset. In that order a hidden button that keeps its room, such as a copy button waiting for its
+script, keeps it beside a reset's important rule for `hidden` too, since the base holds that room. A
+reset outside any layer wins over every layer, the components' included, so a page keeps its reset
+in one.
 
 For a visitor who asks for less motion, the reduced-motion rule in `base.css` cuts every animation
 and transition to a hundredth of a millisecond, plays every animation once, and turns smooth
@@ -489,12 +624,12 @@ one as a timer, such as a waiting line shown only once a load has taken a moment
 staggers by delay come in sequence for this visitor, each at once, so a page that wants them
 together zeroes its own delays under the same query. The rule is held with `!important`, since it is
 the visitor's choice. It wins over every normal rule a page writes, and over an important one in a
-sheet, outside a layer or in a layer after the kit's. An important declaration in a `style`
-attribute still wins over it, as does an important rule in a layer the page orders before the kit's.
+sheet, outside a layer or in a layer after `dk`. An important declaration in a `style` attribute
+still wins over it, as does an important rule in a layer the page orders before `dk`.
 
 Each color role holds its light and its dark value in one `light-dark()`. A page with its own
 palette sets the roles again, with both values at once. Set on `:root`, outside a layer or in one
-after the kit's, they win whichever sheet loads first. Set on one container, they restyle the pieces
+after `dk`, they win whichever sheet loads first. Set on one container, they restyle the pieces
 inside it that read them, and a container that wears `dk-look` takes its ground and its text from
 them too, and works out its spacing from them, as [a look of its own](#a-look-of-its-own) sets out.
 A role set to one color draws that color in both themes.
@@ -507,7 +642,7 @@ A role set to one color draws that color in both themes.
 
 The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
 meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.16/docs/ACCESSIBILITY.md#how-it-is-checked)
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/docs/ACCESSIBILITY.md#how-it-is-checked)
 lists. A page that sets its own palette answers for its own pairings.
 
 ## Page chrome
@@ -614,7 +749,7 @@ and the section takes its name.
 <section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
 ```
 
-The room is the height of one row of the kit's buttons or fields, beside the links where they fit
+The room is the height of one row of design-kit's buttons or fields, beside the links where they fit
 and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
 a larger text size on a phone, would still move what is below them, so a demo hands the room the
 switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
@@ -670,7 +805,11 @@ On a wide screen the strip is one 2.5rem row over a 1px rule, in the small text,
 1.5rem apart and the switches on the right. At 48rem wide or less the text steps down to the caption
 size and the links close to 1rem apart and wrap where they must. The switches stay beside the links
 wherever both fit, and take a row of their own below them under 40rem or where the links leave them
-no room.
+no room. At 48rem or less the switches keep a small gap from the strip's edges, `--dk-space-1` above
+and below beside the links, and `--dk-space-2` under them on a row of their own under 40rem, so a
+select's edge never meets the strip's rule. Their section stands as tall as a control and that gap
+from the start, so nothing moves as a switch that waits hidden for its script shows, or as switches
+take the room kept for them.
 
 The footer's text holds to the measure, as prose does, while its rule runs the page's width. Every
 link in the strip and the footer keeps its underline, and in the footer's text the underline is what
@@ -795,9 +934,9 @@ The default `license` is `LICENSE` on the main branch of `source`, with any trai
 TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
 alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
 second line. A `notice` or an `aside` that draws nothing, as for `tools`, adds nothing, and a link
-of the demo's own whose `children` draw nothing is left out with its dot. The kit's links are marked
-through `current`, and a demo's own through its link's `current`, and the footer marks every link it
-is told to, so a page names one at most.
+of the demo's own whose `children` draw nothing is left out with its dot. The links from design-kit
+are marked through `current`, and a demo's own through its link's `current`, and the footer marks
+every link it is told to, so a page names one at most.
 
 The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
 their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
@@ -915,11 +1054,10 @@ on a phone or at a large text size the pages wrap onto a row of their own under 
 on the same edge, in the order written, so the keyboard still takes the brand and then the pages.
 The brand's name is at the body size and the strong weight, `--dk-space-2` from the mark, and the
 rows stand `--dk-space-3` apart and `--dk-space-5` across. The brand and each page are at least the
-target tall. The kit ships no component for it, since each site renders its links through its own
-router.
+target tall. There is no component for it, since each site renders its links through its own router.
 
 The nav starts with a `button class="dk-button dk-site-pages-button"` worded for the pages, Pages in
-the kit's words, whose `popovertarget` names the pills' list, and the list carries `popover` and
+design-kit's words, whose `popovertarget` names the pills' list, and the list carries `popover` and
 that id. Under 20rem, a phone with the text set larger, the header shows the button in the pills'
 place, and the list opens under it over the page with no script, and closes on Escape, a tap outside
 or a second press. While the list is open the button takes the pressed look, a button the page wraps
@@ -1032,7 +1170,7 @@ its start, and the room copy drops its button too, so the room it keeps is as ta
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
 room](#keeping-a-parts-room) describes, holding the name and a button with the choice word that
-draws widest in the page's font, System in the kit's words, which is not always the word with the
+draws widest in the page's font, System in design-kit's words, which is not always the word with the
 most letters, and no choices. The copy shares the switch's place and stays once the switch shows, as
 a sizer, so the section is one width before the script, after it and whatever word the button names,
 and nothing in the header moves. A switch worded by hand puts its own widest word on the copy's
@@ -1070,11 +1208,11 @@ language, and lets the header scroll with the page where it would cover more tha
 screen with the browser's bars put away, so it does not flip as a phone's address bar shows and
 hides. A page opened at a link to a part the header covers before the function runs has that part
 scrolled clear once, where the browser's jump left it rather than where the visitor or a restored
-scroll moved it. Until the function runs, and on a page that never calls it, the kit keeps the
-reference's header's room, two rows under 48rem and one from there, which a header with more pages,
-a longer brand or text spacing can pass, so a page with a pinned header calls it. The function
-returns the function that takes it down, after which the kit's own room applies again. A React page
-attaches it once the header is drawn, as it attaches the theme switch.
+scroll moved it. Until the function runs, and on a page that never calls it, design-kit keeps the
+room of the header under [Site header](#site-header), two rows under 48rem and one from there, which
+a header with more pages, a longer brand or text spacing can pass, so a page with a pinned header
+calls it. The function returns the function that takes it down, after which design-kit's own room
+applies again. A React page attaches it once the header is drawn, as it attaches the theme switch.
 
 ```tsx
 const header = useRef<HTMLElement>(null);
@@ -1090,7 +1228,7 @@ pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-to
 The header is a child of the element that holds the whole page, the body or an app's root, with no
 ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.
 A page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the
-header wins over the kit's, so a page that pinned its header itself drops those rules. Screen
+header wins over design-kit's, so a page that pinned its header itself drops those rules. Screen
 readers that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their
 own rules and may leave an item under the header. NVDA is untested with the pinned header.
 
@@ -1134,10 +1272,10 @@ one width whatever word the switch's button names.
 page asks with, the callouts and toast it answers with, and the pills, tabs, icons, eyebrows and
 breadcrumb that sit around them. The base sheet draws the disclosures, from `details` and `summary`
 alone. [The controls page](https://design-kit.dev/controls/) shows most of them in every state. A
-control's state is drawn from an attribute, never a class of the kit's. It is the native or ARIA
-attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, or a data
-attribute of the kit's where no such attribute says it, such as a busy button's `data-busy` or a
-toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight, so a state wins
+control's state is drawn from an attribute, never from a `dk-` class. It is the native or ARIA
+attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, or one of
+design-kit's data attributes where no such attribute says it, such as a busy button's `data-busy` or
+a toast's `data-shown` and `data-rows`. Every rule for these pieces adds no weight, so a state wins
 over the resting look by coming later in the sheet, and a page's own rule outside a layer wins over
 both, as [decision
 0006](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0006-a-control-state-is-an-attribute.md)
@@ -1323,16 +1461,16 @@ pointer.
 ```
 
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
-`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers keep one width per digit with
-the least padding beside them. `pageWindow(current, total)` from `./controls` gives the numbers to
-write, in order: up to six pages every one, and from seven the first, the last, the current page
-and one either side, with a pair, the first and the last page of the run, for each run of pages
-left out between them, a run of one page included. A list of one page, or none, gives nothing, and
-draws no row, since a row of one number leads nowhere. A total that is not a whole number of zero
-or more, or a current page outside it, throws a `RangeError` naming both. It reads no page and
-keeps no state, so it runs where the page writes its HTML, at build time, in a server render or in
-the browser, and the row needs no script to work. It works from the numbers it shows, so a total of
-a million pages costs what seven do.
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
+keep one width per digit with the least padding beside them. `pageWindow(current, total)` from
+`./controls` gives the numbers to write, in order: up to six pages every one, and from seven the
+first, the last, the current page and one either side, with a pair, the first and the last page of
+the run, for each run of pages left out between them, a run of one page included. A list of one
+page, or none, gives nothing, and draws no row, since a row of one number leads nowhere. A total
+that is not a whole number of zero or more, or a current page outside it, throws a `RangeError`
+naming both. It reads no page and keeps no state, so it runs where the page writes its HTML, at
+build time, in a server render or in the browser, and the row needs no script to work. It works from
+the numbers it shows, so a total of a million pages costs what seven do.
 
 Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
 over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
@@ -1370,14 +1508,15 @@ with `busy`. It is off at once, so a second press does nothing, but it keeps its
 wait at once. The wait is a delay rather than a motion, so it stands under reduced motion and in
 forced colors, where the button then takes `GrayText` as an off one does. Drawn off, it also shows a
 row of three dots centered at its foot, so a visitor who sees it can tell a button at work from one
-that cannot be pressed. The dots pulse, never fainter than 3:1 on the kit's grounds, and stand still
-under reduced motion and in forced colors. They take `--dk-fg`, the system's gray in forced colors,
-so a page that recolors a busy button's words, as on a dark band, sets `--dk-fg` there too. They sit
-in the band every button keeps below its words, so they never meet words that wrap or grow. They
-take no place in the row, so the button keeps its size, an icon alone or a text button included, and
-they hold no words, so its name stays as it was. Only a busy button marked off draws them, so markup
-that marks a button busy before an attach runs, or with no script, draws no dots on the accent's
-fill. A screen reader hears the off state at once, as it must for the press to be stopped.
+that cannot be pressed. The dots pulse, never fainter than 3:1 on design-kit's grounds, and stand
+still under reduced motion and in forced colors. They take `--dk-fg`, the system's gray in forced
+colors, so a page that recolors a busy button's words, as on a dark band, sets `--dk-fg` there too.
+They sit in the band every button keeps below its words, so they never meet words that wrap or grow.
+They take no place in the row, so the button keeps its size, an icon alone or a text button
+included, and they hold no words, so its name stays as it was. Only a busy button marked off draws
+them, so markup that marks a button busy before an attach runs, or with no script, draws no dots on
+the accent's fill. A screen reader hears the off state at once, as it must for the press to be
+stopped.
 
 `attachBusy(button, { status, signal })` from `./controls`, or `useBusy()` in React, which speaks on
 the screen's `StatusProvider`, marks a busy button `aria-disabled` where the page has not, and takes
@@ -1396,7 +1535,7 @@ the wait, and the button is drawn off at once, though its dots still wait.
 The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
 They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
 `height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
-page whose own rule draws something in a kit button's `::after` resets those it does not set
+page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
 itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
 page places absolutely inside it sits against the button while it is busy.
 
@@ -1452,12 +1591,12 @@ alone is as wide as the button is tall, and in forced colors its words take `But
 under a pointer and while held.
 
 A page with a look of its own for a button sets two custom properties and writes no rule over the
-kit's class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge
-that reads as something to press. `--dk-button-press` is how a button moves while it is held, as a
-whole `translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its
-shadow was. Neither is set by the kit, so a button has no shadow and is never moved. Set on a
-button's class, such as the accent's, a property gives that button a shadow of its own. The shadow
-takes no room, so a page leaves the gap under a row of buttons that it fills.
+`dk-` class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge that
+reads as something to press. `--dk-button-press` is how a button moves while it is held, as a whole
+`translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its shadow
+was. Neither is set by default, so a button has no shadow and is never moved. Set on a button's
+class, such as the accent's, a property gives that button a shadow of its own. The shadow takes no
+room, so a page leaves the gap under a row of buttons that it fills.
 
 A toggle that is on, and a button whose panel is open, rests where a held button lands, with its
 own inner edge in place of the shadow, and holding it down moves it no further. An off button and
@@ -1529,18 +1668,18 @@ than centered, and it resizes in height alone, since a wider one would push its 
 
 **`InputField`, `SelectField`, `TextareaField` and `ValueField` props**
 
-| `InputField`, `SelectField`, `TextareaField`, `ValueField` | Default         | What it does                                                                                        |
-| ---------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
-| `label`                                                    | required        | Names the control                                                                                   |
-| `hint`                                                     | none            | Drawn when it holds something, and read as a description                                            |
-| `error`                                                    | none            | Drawn when it holds something, and marks the control invalid                                        |
-| `id`                                                       | from `useId`    | The control's id. Set it when something else links to the field                                     |
-| `action`                                                   | none            | Drawn after the control in a `dk-field-action` row, on `InputField`, `SelectField` and `ValueField` |
-| `mark`                                                     | none            | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
-| `markWords`                                                | the kit's words | The mark's words in place of the kit's, as in another language                                      |
-| `measure`                                                  | none            | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
-| `readOnly`                                                 | `false`         | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
-| `rows`, `cols`, `readOnly`                                 | none            | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
+| `InputField`, `SelectField`, `TextareaField`, `ValueField` | Default            | What it does                                                                                        |
+| ---------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `label`                                                    | required           | Names the control                                                                                   |
+| `hint`                                                     | none               | Drawn when it holds something, and read as a description                                            |
+| `error`                                                    | none               | Drawn when it holds something, and marks the control invalid                                        |
+| `id`                                                       | from `useId`       | The control's id. Set it when something else links to the field                                     |
+| `action`                                                   | none               | Drawn after the control in a `dk-field-action` row, on `InputField`, `SelectField` and `ValueField` |
+| `mark`                                                     | none               | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
+| `markWords`                                                | design-kit's words | The mark's words in place of design-kit's, as in another language                                   |
+| `measure`                                                  | none               | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
+| `readOnly`                                                 | `false`            | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
+| `rows`, `cols`, `readOnly`                                 | none               | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
 
 Every other prop goes to the control, `ref` and `className` included, except `style`, `aria-invalid`
 and `action`, which the field draws beside the control. A select field's children are its options,
@@ -1552,9 +1691,9 @@ given `rows`. An `aria-describedby` of the page's own is listed after the hint a
 A field holds to the width of its column, so a word with no place to break, such as an email address
 in an error, breaks inside it rather than pushing the field past the column's edge. An error's words
 allow a break after each "@", by a `<wbr>`, so an address too long for its line breaks there rather
-than at whichever letter or stop the line runs out on, and the kit's own words keep punctuation away
-from the address they show. A page that puts an address in its own label or hint can add `<wbr>`
-after the "@" for the same break.
+than at whichever letter or stop the line runs out on, and design-kit's own words keep punctuation
+away from the address they show. A page that puts an address in its own label or hint can add
+`<wbr>` after the "@" for the same break.
 
 A frame that sizes itself by what it holds, such as a table cell, a float, an inline block, a
 popover or a grid track sized to its content, makes a field as wide as its longest word, a select's
@@ -1640,10 +1779,10 @@ fields are required marks the optional ones instead, and a form uses one kind of
 as the example shows each kind only to draw it. A set of choices keeps "(required)" in its legend's
 name, since not every screen reader says a group is required, and a set of radios is marked
 `aria-required` as well. A required set of checkboxes says in its hint how many to choose, such as
-"Choose at least one." The words are the kit's unless a page gives its own as `markWords`, as a page
-in another language does. The mark does no checking. `required` stays the native attribute, since
-the kit's check on submit reads it and it tells a screen reader a field is required where a form
-marks its optional fields. `attachForm` turns the browser's own check off. The field, select,
+"Choose at least one." The words are design-kit's unless a page gives its own as `markWords`, as a
+page in another language does. The mark does no checking. `required` stays the native attribute,
+since design-kit's check on submit reads it and it tells a screen reader a field is required where a
+form marks its optional fields. `attachForm` turns the browser's own check off. The field, select,
 textarea, stepper and set of choices all take `mark`. In forced colors the mark takes the text's
 color and is told apart by its words.
 
@@ -1754,16 +1893,16 @@ Ana deals, and Ben keeps the score</textarea>
 ```
 
 A value of words a visitor reads but cannot change, such as who deals this round, is a `ValueField`:
-a read-only textarea with `dk-value` and one row, which the kit sizes to its value. Words that run
-past the field's width wrap and show whole, at 320 wide with twice the text size and wider spacing
-too, where a read-only field of one line cuts them off. A value of one line stands as tall as a
-field beside it, its words level with the field's. It is drawn as every read-only field is, its edge
-clear and its text in the page's color, and it stays in the tab order with words that can be copied.
-A screen reader may call it a text area where it calls a field of one line a text field. It is read
-only for the page, with no `readOnly` to turn off, and Enter in it does not submit the form. A
-browser that cannot size a field to its content, Firefox before 152 and Safari before 26.2, draws it
-one field tall, and a long value scrolls inside it, and on a desktop browser it can be dragged
-taller by its handle.
+a read-only textarea with `dk-value` and one row, sized to its value. Words that run past the
+field's width wrap and show whole, at 320 wide with twice the text size and wider spacing too, where
+a read-only field of one line cuts them off. A value of one line stands as tall as a field beside
+it, its words level with the field's. It is drawn as every read-only field is, its edge clear and
+its text in the page's color, and it stays in the tab order with words that can be copied. A screen
+reader may call it a text area where it calls a field of one line a text field. It is read only for
+the page, with no `readOnly` to turn off, and Enter in it does not submit the form. A browser that
+cannot size a field to its content, Firefox before 152 and Safari before 26.2, draws it one field
+tall, and a long value scrolls inside it, and on a desktop browser it can be dragged taller by its
+handle.
 
 ```tsx
 <ValueField
@@ -1794,7 +1933,7 @@ A control with a button beside it, such as a search with the button that runs it
 `dk-field-action` under the field's label. The control takes the room the button leaves, and both
 stand one height, the taller of the two, at every width and text size. Where the button would leave
 the control too narrow to type in, as at a large text size on a phone, the button moves under it.
-The button is a kit button, and its words say what it does, as Search rather than Go.
+The button is a `dk-button`, and its words say what it does, as Search rather than Go.
 
 A page with React draws the same field from `InputField` or `SelectField` with an `action`, inside
 a form of its own. The field draws its label, hint and error as always, and puts the control and the
@@ -1833,12 +1972,12 @@ screen, and is named by its own words, not the field's label.
 </div>
 ```
 
-A file field is a kit button that holds the native file input, `label.dk-button.dk-file` with the
-input inside it. A visitor reaches it by Tab and opens the browser's own chooser by Space or Enter,
-as with any file input, and a click anywhere on the button opens it too. The input takes the field's
-label and the button's words as its name, "Products Choose a file". Any button class goes on the
-label, the accent and the large size included. The kit draws the ring on the button, since the input
-lies over it out of sight, and a disabled input draws the button off.
+A file field is a design-kit button that holds the native file input, `label.dk-button.dk-file` with
+the input inside it. A visitor reaches it by Tab and opens the browser's own chooser by Space or
+Enter, as with any file input, and a click anywhere on the button opens it too. The input takes the
+field's label and the button's words as its name, "Products Choose a file". Any button class goes on
+the label, the accent and the large size included. The sheet draws the ring on the button, since the
+input lies over it out of sight, and a disabled input draws the button off.
 
 The browser's own words for a chosen file are not drawn. A screen reader still reads the chosen
 file's name as the input's value, so a page that keeps the file for a form to send shows its name
@@ -1871,11 +2010,11 @@ page marks it with `data-over`, and its edge turns solid in the accent on the hi
 whose input is disabled is drawn off as a disabled field is, its edge in the line color, and keeps
 that look whatever the page marks.
 
-The kit draws the mark and adds no script, so the page's own handler sets it. The handler takes a
-drag only while it holds a file and the zone's input is not disabled, so selected text or a link
-dragged over the zone leaves it as it is. A drag that crosses the zone's words or its button fires
-a `dragleave` on the way, so the handler counts each `dragenter` and `dragleave`, which holds the
-mark wherever the drag enters, and takes it off at none or on a drop:
+The sheet draws the mark and design-kit adds no script, so the page's own handler sets it. The
+handler takes a drag only while it holds a file and the zone's input is not disabled, so selected
+text or a link dragged over the zone leaves it as it is. A drag that crosses the zone's words or its
+button fires a `dragleave` on the way, so the handler counts each `dragenter` and `dragleave`, which
+holds the mark wherever the drag enters, and takes it off at none or on a drop:
 
 ```js
 const zone = document.querySelector('.dk-drop');
@@ -1980,8 +2119,8 @@ ends where the fields and the callout around it end, and a page sets `none` on t
 column's width. A field in the row narrows by the same property, as a ZIP code's field with
 `--dk-field-measure: 6rem` does, and the others share the rest. The length a row sets for a stepper
 wider than 10rem, and for two fields on a screen 360 pixels wide, is under [a stepper in a
-row](#a-stepper-in-a-row). In a form with no class attribute the row is one of the kit's blocks, as
-[a plain form](#a-plain-form) spaces them. A page with React writes the `div` around the fields'
+row](#a-stepper-in-a-row). In a form with no class attribute the row is one of design-kit's blocks,
+as [a plain form](#a-plain-form) spaces them. A page with React writes the `div` around the fields'
 components.
 
 ```tsx
@@ -1994,35 +2133,35 @@ components.
 #### A refused form
 
 The browser's constraints decide what is valid, `required`, `type`, `pattern`, `min`, `max`,
-`minlength`, `maxlength` and `step`, and the kit, never the browser's bubble, draws the errors, as
-record 21 has it. An attached form takes `noValidate` from script, or the form around an attached
-part of one, so a page without script still gets the browser's own check. On a submit the kit reads
-the `validity` of each of the form's fields, the whole form even where a part of it is attached and
-fields tied to it from outside by `form` among them, before the page's handler, passing over a field
-marked off. Where any field fails it stops the submit, draws each failing field's error as the kit's
-field draws one, after its hint and marked as the kit's set of choices marks one, and refuses. An
-error the page already drew for the field takes the kit's words until the field passes. An attached
-stepper owns its error, so the form draws nothing on it and never marks it: as the form refuses, a
-stepper that fails shows its own error, for a blank or letters as for a value past its range, and
-takes back its own words not yet said, on its own line, on a page's and through a page's `say`, so
-the refusal is the one message said for a value typed past the range and submitted at once, by Enter
-or a press on the button. A form the kit does not check, and a stepper the check passes over, as one
-marked off, leave the stepper's own words said. An error the stepper said before that, as focus left
-it, has been heard, and the refusal follows it. Where every field passes, the page's handler runs as
-ever, for the checks the constraints cannot express, such as two fields that must match or a name
-already taken, and it draws those errors and refuses itself, clearing its own errors as it checks
-again. A button marked `formnovalidate` submits unchecked and clears the errors the kit drew. Errors
-the kit drew go once their fields pass on a later checked submit, or the form is reset, unless the
-page calls the reset off, which leaves a stepper's own error too. A reset that goes through after a
-refusal, with no passing submit or reset since, says "Form cleared." on the status line, whoever
-drew the errors, since focus stays on the button and the errors go out of hearing, and a reset with
-no refusal standing says nothing. Errors a page drew are its own to clear on a reset. A form's own
-attach checks it where a part of it was attached first, so its options are the ones the check takes,
-and a refusal the page calls looks only in the part it attached. Fields not in error are marked
-`aria-invalid="false"` as the form is attached, so a browser does not read an empty required field
-as invalid before anything is submitted.
+`minlength`, `maxlength` and `step`, and design-kit, never the browser's bubble, draws the errors,
+as record 21 has it. An attached form takes `noValidate` from script, or the form around an attached
+part of one, so a page without script still gets the browser's own check. On a submit design-kit
+reads the `validity` of each of the form's fields, the whole form even where a part of it is
+attached and fields tied to it from outside by `form` among them, before the page's handler, passing
+over a field marked off. Where any field fails it stops the submit, draws each failing field's error
+as a field draws its own, after its hint and marked as a set of choices marks one, and refuses. An
+error the page already drew for the field takes design-kit's words until the field passes. An
+attached stepper owns its error, so the form draws nothing on it and never marks it: as the form
+refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
+range, and takes back its own words not yet said, on its own line, on a page's and through a page's
+`say`, so the refusal is the one message said for a value typed past the range and submitted at
+once, by Enter or a press on the button. A form design-kit does not check, and a stepper the check
+passes over, as one marked off, leave the stepper's own words said. An error the stepper said before
+that, as focus left it, has been heard, and the refusal follows it. Where every field passes, the
+page's handler runs as ever, for the checks the constraints cannot express, such as two fields that
+must match or a name already taken, and it draws those errors and refuses itself, clearing its own
+errors as it checks again. A button marked `formnovalidate` submits unchecked and clears the errors
+design-kit drew. Those errors also go once their fields pass on a later checked submit, or the form
+is reset, unless the page calls the reset off, which leaves a stepper's own error too. A reset that
+goes through after a refusal, with no passing submit or reset since, says "Form cleared." on the
+status line, whoever drew the errors, since focus stays on the button and the errors go out of
+hearing, and a reset with no refusal standing says nothing. Errors a page drew are its own to clear
+on a reset. A form's own attach checks it where a part of it was attached first, so its options are
+the ones the check takes, and a refusal the page calls looks only in the part it attached. Fields
+not in error are marked `aria-invalid="false"` as the form is attached, so a browser does not read
+an empty required field as invalid before anything is submitted.
 
-The kit checks only on a submit, never while someone is typing or as they leave a field, and checks
+The check runs only on a submit, never while someone is typing or as they leave a field, and checks
 beyond the browser's constraints are the page's.
 
 `attachForm` draws into the markup it finds, so a page lets it draw errors only in markup nothing
@@ -2030,8 +2169,8 @@ will draw again, such as a page written by hand or the React components rendered
 attached from plain script. A form React still draws refuses through `useFormRefusal`, whose
 `invalid` hands the failures to the page to draw, since React writes a field's error, its id and the
 control's `aria-describedby` and `aria-invalid` again whenever the field's props change, and would
-find the kit's words and marks in what it holds as its own. `attachForm` drawing its own errors in a
-form React still draws, as from an effect, is not supported.
+find design-kit's words and marks in what it holds as its own. `attachForm` drawing its own errors
+in a form React still draws, as from an effect, is not supported.
 
 Each way a field fails takes words that say what to do: "Enter a value." for an empty field, "Choose
 an option." for an empty set or select and "Check the box to go on." for a box that stands alone, as
@@ -2059,24 +2198,24 @@ overnight, and a time in its gap takes "Enter a time between 10:00 PM and 6:00 A
 Safari and Firefox draw a month or week field as a text field, which has no limits to fail. A
 field's own words for a failure come first, as `data-error-value-missing="Enter your name."` on the
 control or on its set's fieldset, then the words a page gives the form as `errorWords`, as a page in
-another language gives them, then the kit's. Each attribute is the failure's `validity` name in
+another language gives them, then design-kit's. Each attribute is the failure's `validity` name in
 kebab case after `data-error-`, such as `data-error-pattern-mismatch` or `data-error-too-short`. A
-field with a `pattern` gives words of its own, since the kit cannot put a pattern in words, and
-without them it asks for the format its hint shows. In React, `useFormRefusal` asks for `invalid`,
-since the markup is the page's: the failures go to it, the page sets its errors from them, keyed by
-each failure's `field`, which is a set's fieldset for a set, and the refusal follows once they are
-drawn. An attached stepper whose own error shows is left out of the failures, whatever its failure,
-since the stepper owns that error, as in a form the kit draws, so `invalid` can be handed an empty
-list, where only such steppers fail, and the refusal still counts the stepper and names it. A page
-does not take an empty list for a pass, nor read the first failure as present. An error summary is
-built from the second list `invalid` is handed, `invalid(failures, shown)`, which holds every
-failure in the form's order, each with its `field`, its `control` and the words its field shows: the
-form's words for a failure in the first list, and a stepper's own error's words, without the
-"Error:" a screen reader alone is given, for one left out of it. A summary built from the first list
-would leave such a stepper out, with nothing said for it, since the summary takes focus and reads
-its own words. A page that takes one argument reads the first list alone, and `attachForm` given
-`invalid` hands both lists the same way. `invalid` is called only for a submit that fails, so the
-page's own submit handler clears the errors it set.
+field with a `pattern` gives words of its own, since a pattern cannot be put in words, and without
+words of its own it asks for the format its hint shows. In React, `useFormRefusal` asks for
+`invalid`, since the markup is the page's: the failures go to it, the page sets its errors from
+them, keyed by each failure's `field`, which is a set's fieldset for a set, and the refusal follows
+once they are drawn. An attached stepper whose own error shows is left out of the failures, whatever
+its failure, since the stepper owns that error, as in a form design-kit draws, so `invalid` can be
+handed an empty list, where only such steppers fail, and the refusal still counts the stepper and
+names it. A page does not take an empty list for a pass, nor read the first failure as present. An
+error summary is built from the second list `invalid` is handed, `invalid(failures, shown)`, which
+holds every failure in the form's order, each with its `field`, its `control` and the words its
+field shows: the form's words for a failure in the first list, and a stepper's own error's words,
+without the "Error:" a screen reader alone is given, for one left out of it. A summary built from
+the first list would leave such a stepper out, with nothing said for it, since the summary takes
+focus and reads its own words. A page that takes one argument reads the first list alone, and
+`attachForm` given `invalid` hands both lists the same way. `invalid` is called only for a submit
+that fails, so the page's own submit handler clears the errors it set.
 
 ```js
 import { attachForm } from '@jasonsdevspace/design-kit/controls';
@@ -2129,7 +2268,7 @@ has none, as a set's choices may.
 The error is not live, since a form that fails in several fields at once would speak over itself. On
 a submit that fails a check of the page's own, the page draws its errors and calls the function
 `attachForm(form, { status, summary })` from `./controls` returns, or the one `useFormRefusal({
-invalid })` returns in React, which speaks on the screen's `StatusProvider`, and the kit does the
+invalid })` returns in React, which speaks on the screen's `StatusProvider`, and design-kit does the
 same itself for the browser's constraints, as above. Once the errors are drawn, a frame after the
 call in a page without React, and in React a frame after the render that draws them commits, even
 where the page set them after an await, as a page that saves to the browser's storage first does,
@@ -2160,15 +2299,15 @@ not waited for. Refused with nothing wrong and no summary, focus stays where it 
 fields in error that none can take focus in, as one out of sight, focus stays too and the first
 field's name and error are said, with the count where more are wrong. In React, a form with no
 `StatusProvider` above it and no `say` throws, since its refusal would reach no one. A form is
-attached as it is drawn, never from its submit handler, since the kit's check and `noValidate` must
-already be in place when the first submit comes. A form the page attaches inside a frame of its own
-origin that it drives checks and refuses as it does on the page, and focus moves to the summary or
-the field in error in the frame.
+attached as it is drawn, never from its submit handler, since design-kit's check and `noValidate`
+must already be in place when the first submit comes. A form the page attaches inside a frame of its
+own origin that it drives checks and refuses as it does on the page, and focus moves to the summary
+or the field in error in the frame.
 
 `attachForm(form, { status, signal })` is taken down by its `signal`, as [Taking a control
 down](#taking-a-control-down) has it. Its listeners come off, a refusal not yet landed and a reset
 still waiting are called off, and the errors it drew go, so nothing is said after, not even "Form
-cleared.", and a refusal the page calls after does nothing. The form keeps the kit's check, its
+cleared.", and a refusal the page calls after does nothing. The form keeps design-kit's check, its
 `noValidate` and the `aria-invalid="false"` marks while any attach in it is still attached, and gets
 back its own `noValidate` and loses the marks once the last is taken down, so the browser checks it
 again. A signal already aborted leaves the form as its markup drew it.
@@ -2241,35 +2380,35 @@ A choice is the field's height, and a thumb's target on a phone and at every wid
 and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
 keyboard, as the ring does, so the whole word reads as one target with the ring on the control
 itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
-choice that holds its words in `.dk-choice-words`, as the kit's components and the markup above
-write them, sets its box beside the first line of its words instead: its control comes first, then
-its words, which keep the label's font family and size, then anything a page adds after them, such
-as a mark. A page that writes a choice by hand marks its words the same way to have its box set so.
-Words of one line sit in the middle of the choice with the control beside them, and words that wrap
-run down from beside the control, which stays in the middle of their first line whatever line height
-the words take. The box and the line it is set by take the label's type, so words given a font size
-of their own move the box off their line. The control, the words and anything after them stand on
-the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
-mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
-kit's, where it draws a space of no width that holds the box on the words' first line, so a page
-sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
-written without `.dk-choice-words` keeps the box in the middle of everything it holds, and holds its
-words in the span right after its control. A word with no place to break, such as a column name from
-a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a row of choices or a
-column of them, without `:has()` too, so the choice never reaches past its field. A frame that sizes
-the field by its content still makes the choice as wide as its longest word, so a short word stays
-whole there, and a count a page adds after the words keeps its own size, though a choice with a
-count or another piece after its words may then break a short word there, as below. A mark a page
-draws as the choice's own `::after` stands after the words too, but the kit cannot see it to have
-the words give way, so a word too long for the choice runs past it by the mark's width, and a page
-whose words may hold one writes the mark as an element after the words. The highlight reaches past
-the control by the choice's own padding, so the control stays in line with the legend, into the room
-around the field, which a container that clips must leave. A gloss is in the muted text at the
-caption size, and a choice whose control is disabled is in the muted text with no highlight. Every
-control of an invalid set draws a thin line in the danger color around it, and a dashed line in
-`CanvasText` in forced colors, each giving way to the ring. The theme switch's choice is the same
-label of a radio and its word, drawn by rules of its own as a pill word with the radio under it, as
-the Theme switch section says.
+choice that holds its words in `.dk-choice-words`, as the components and the markup above write
+them, sets its box beside the first line of its words instead: its control comes first, then its
+words, which keep the label's font family and size, then anything a page adds after them, such as a
+mark. A page that writes a choice by hand marks its words the same way to have its box set so. Words
+of one line sit in the middle of the choice with the control beside them, and words that wrap run
+down from beside the control, which stays in the middle of their first line whatever line height the
+words take. The box and the line it is set by take the label's type, so words given a font size of
+their own move the box off their line. The control, the words and anything after them stand on the
+first line's baseline, each a gap past the last however wide a field stretches the choice, so a mark
+taller than a line keeps the words and the box on its line. Such a choice's `::before` is
+design-kit's, where it draws a space of no width that holds the box on the words' first line, so a
+page sets no content there, and its display is design-kit's too, so a page sets none of its own on
+it. A choice written without `.dk-choice-words` keeps the box in the middle of everything it holds,
+and holds its words in the span right after its control. A word with no place to break, such as a
+column name from a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a
+row of choices or a column of them, without `:has()` too, so the choice never reaches past its
+field. A frame that sizes the field by its content still makes the choice as wide as its longest
+word, so a short word stays whole there, and a count a page adds after the words keeps its own size,
+though a choice with a count or another piece after its words may then break a short word there, as
+below. A mark a page draws as the choice's own `::after` stands after the words too, but design-kit
+cannot see it to have the words give way, so a word too long for the choice runs past it by the
+mark's width, and a page whose words may hold one writes the mark as an element after the words. The
+highlight reaches past the control by the choice's own padding, so the control stays in line with
+the legend, into the room around the field, which a container that clips must leave. A gloss is in
+the muted text at the caption size, and a choice whose control is disabled is in the muted text with
+no highlight. Every control of an invalid set draws a thin line in the danger color around it, and a
+dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's choice
+is the same label of a radio and its word, drawn by rules of its own as a pill word with the radio
+under it, as the Theme switch section says.
 
 </details>
 
@@ -2397,18 +2536,18 @@ value held, [a list of options](#a-list-of-options) fits instead.
 
 One setting a visitor turns on or off is a lone checkbox with its label and hint and no group around
 it: a `.dk-field` holding the box's `label.dk-choice` in a `div.dk-choices`, the list a set of
-choices holds its labels in, so every choice the kit draws sits in one and takes one set of rules.
-The list is a plain `div`, which adds nothing to the accessible tree. A label written straight in
-the field, as the kit wrote it before, still draws as it did, its hint under its words and a long
-code inside the field, though a short word may break where a frame sizes the field by its content,
-and the kit keeps drawing it so through 0.9.x. The label wraps the box and points at it with
-`for`, so the box and its words are one target and the words are the box's name. The error sits
-before the list, above the box, and the hint after it, under the words, and both describe the box
-through its `aria-describedby`, the hint before the error, so a screen reader reads both on the box.
-The box carries `aria-invalid="true"` while an error is drawn, and `aria-required="true"` where the
-field is marked required. A form's refusal counts a checkbox field as its own field wherever it
-stands, either shape of it, so a page's own section of settings in a `fieldset` never takes its
-boxes for one set, and each box's error goes above that box alone.
+choices holds its labels in, so every choice design-kit draws sits in one and takes one set of
+rules. The list is a plain `div`, which adds nothing to the accessible tree. A label written
+straight in the field, as design-kit wrote it before, still draws as it did, its hint under its
+words and a long code inside the field, though a short word may break where a frame sizes the field
+by its content, and design-kit keeps drawing it so through 0.9.x. The label wraps the box and points
+at it with `for`, so the box and its words are one target and the words are the box's name. The
+error sits before the list, above the box, and the hint after it, under the words, and both describe
+the box through its `aria-describedby`, the hint before the error, so a screen reader reads both on
+the box. The box carries `aria-invalid="true"` while an error is drawn, and `aria-required="true"`
+where the field is marked required. A form's refusal counts a checkbox field as its own field
+wherever it stands, either shape of it, so a page's own section of settings in a `fieldset` never
+takes its boxes for one set, and each box's error goes above that box alone.
 
 A required box is for a visitor's consent, such as agreeing to terms, since a setting has a default
 rather than a choice the visitor must make. What a consent box asks the visitor to agree to is
@@ -2563,34 +2702,34 @@ import { attachStepper } from '@jasonsdevspace/design-kit/controls';
 attachStepper(document.querySelector('.dk-stepper'));
 ```
 
-It is the kit's field, so its label, hint and error work as every field's do, around a native `input
-type="number"` that says its value to a screen reader. Most screen readers do not say a number
-field's limits, so once attached the field is described by its range in words, such as "From 2 to
-8.", after any description the page gives it, from a span out of sight with `dk-stepper-limits`,
-which the attach function fills and follows as the limits change, or "Only 3." where the least and
-the greatest are one value. A page no longer states the range in its hint, which would read it
-twice. While the stepper's error shows, the error, which names the range, describes the field in its
-place. The buttons are hidden until `attachStepper(element)` shows them, so without script it is a
-number field alone, and they are named for what they do and to which field, "Lower the number of
-players" and "Raise the number of players". A status line out of sight says the value a press sets,
-since focus stays on the button, and that it is the least or the most where a press lands on a
-limit, as "8, the most", or on the last value a step reaches short of the greatest, so a press that
-does nothing next is expected. The line is emptied once the value is typed over, its form is reset
-or the stepper is taken down, by the function `attachStepper(element, { signal })` returns or by its
-`signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby` naming
-the label's id, so the place focus may land has a name. A stepper taken down while one of its
+It is a design-kit field, so its label, hint and error work as every field's do, around a native
+`input type="number"` that says its value to a screen reader. Most screen readers do not say a
+number field's limits, so once attached the field is described by its range in words, such as "From
+2 to 8.", after any description the page gives it, from a span out of sight with
+`dk-stepper-limits`, which the attach function fills and follows as the limits change, or "Only 3."
+where the least and the greatest are one value. A page no longer states the range in its hint, which
+would read it twice. While the stepper's error shows, the error, which names the range, describes
+the field in its place. The buttons are hidden until `attachStepper(element)` shows them, so without
+script it is a number field alone, and they are named for what they do and to which field, "Lower
+the number of players" and "Raise the number of players". A status line out of sight says the value
+a press sets, since focus stays on the button, and that it is the least or the most where a press
+lands on a limit, as "8, the most", or on the last value a step reaches short of the greatest, so a
+press that does nothing next is expected. The line is emptied once the value is typed over, its form
+is reset or the stepper is taken down, by the function `attachStepper(element, { signal })` returns
+or by its `signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby`
+naming the label's id, so the place focus may land has a name. A stepper taken down while one of its
 buttons has focus hands focus to the value where the value is read only and enabled, and otherwise,
 or where the value refuses focus, to the box, so a keyboard user keeps their place and an editable
-value does not open a phone's keyboard. Where the box has no tabindex, the kit gives it one of -1 as
-focus goes to it, and leaves it there, so a script can focus the box while the tab order passes it
-by. A tabindex the page gave the box is kept, and the box draws the kit's focus ring where the
-browser shows focus. Where the box refuses focus too, the tabindex it was given goes again at once,
-and focus goes on to the app frame's body or the page's main content, as it does from a toast, a
-dialog or a panel. A stepper the page attaches inside a frame of its own origin that it drives,
-other than one held inside a frame of another origin, as [Where focus can
-be](#where-focus-can-be) has it, reads focus there as it does on the page, so a button that has focus as its value turns read only stays
-until focus leaves it, and a takedown hands focus to the value or the box in the frame, and where
-both refuse it, to the frame's own app frame body or main content.
+value does not open a phone's keyboard. Where the box has no tabindex, design-kit gives it one of -1
+as focus goes to it, and leaves it there, so a script can focus the box while the tab order passes
+it by. A tabindex the page gave the box is kept, and the box draws the focus ring where the browser
+shows focus. Where the box refuses focus too, the tabindex it was given goes again at once, and
+focus goes on to the app frame's body or the page's main content, as it does from a toast, a dialog
+or a panel. A stepper the page attaches inside a frame of its own origin that it drives, other than
+one held inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it,
+reads focus there as it does on the page, so a button that has focus as its value turns read only
+stays until focus leaves it, and a takedown hands focus to the value or the box in the frame, and
+where both refuse it, to the frame's own app frame body or main content.
 
 A page that says something of its own after each press, such as how many tricks are still to enter,
 gives `attachStepper` its words as `words`, a function of the value read as the message is put on
@@ -2660,7 +2799,7 @@ React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React 
 a ref. `StepperStep` types the detail, and the event is named in `HTMLElementEventMap`, so a
 listener on the field needs no cast. [Decision record
 0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
-gives why the event has the kit's own name.
+gives why the event has design-kit's own name.
 
 ```js
 const say = attachStatus(document.querySelector('#page-status'));
@@ -2737,27 +2876,27 @@ keyboard shows it at once. An error put right as the value is typed clears at on
 press. A field that is disabled or read only, or that shows an error of the page's, shows no error
 for the letters, and focus that stays on the value, as when the window is switched, reports nothing.
 A value typed past the range in a field that already shows an error of the page's shows both, the
-page's until the page clears it. As its error clears, a stepper in a form the kit checks is marked
-`aria-invalid="false"`, as every field not in error is there, and one outside such a form loses the
-mark. A stepper taken down once its field has left the page has every form the kit checks that held
-the field let go of it and takes its mark away, so a stepper drawn again and again in one form
-leaves no field held, while a field still in the page keeps its mark until its form is let go. An
-error that shows follows `required` and `step` as a script changes them, as it does its limits. A
-refusal the page sets of its own with `setCustomValidity` is left to the page, and a stepper that
-fails it and its range at once shows its range error alone, with the page's words at the next submit
-once the value is in range, since one error shows at a time and a value the field cannot hold comes
-first. A value drawn outside the limits or between steps shows the error as the stepper is attached,
-and again when a form's reset brings it back, with nothing said, so a page that draws that state
-writes no code of its own for it. A field drawn blank shows none, and a required one none until it
-is changed, so a stepper attached again, as on a remount, shows the error for a value past its
-limits but not for a field left blank. A field that is disabled or read only shows none, since no
-one can put it right, and where the page draws its own error in the field, the page's error is the
-one shown as the page loads. The error is cleared as soon as the value is right again, and the
-attach function adds and takes away only its own error, so an error or a hint the page draws keeps
-its place. A page that draws the field again, as React does when the page's own error comes or goes,
-rewrites the field's description and its invalid mark, and the attach function puts its shown error
-back in both at once. It takes the stepper or its field, attaches each stepper once whichever it is
-given, and returns what takes it down again.
+page's until the page clears it. As its error clears, a stepper in a form design-kit checks is
+marked `aria-invalid="false"`, as every field not in error is there, and one outside such a form
+loses the mark. A stepper taken down once its field has left the page has every form design-kit
+checks that held the field let go of it and takes its mark away, so a stepper drawn again and again
+in one form leaves no field held, while a field still in the page keeps its mark until its form is
+let go. An error that shows follows `required` and `step` as a script changes them, as it does its
+limits. A refusal the page sets of its own with `setCustomValidity` is left to the page, and a
+stepper that fails it and its range at once shows its range error alone, with the page's words at
+the next submit once the value is in range, since one error shows at a time and a value the field
+cannot hold comes first. A value drawn outside the limits or between steps shows the error as the
+stepper is attached, and again when a form's reset brings it back, with nothing said, so a page that
+draws that state writes no code of its own for it. A field drawn blank shows none, and a required
+one none until it is changed, so a stepper attached again, as on a remount, shows the error for a
+value past its limits but not for a field left blank. A field that is disabled or read only shows
+none, since no one can put it right, and where the page draws its own error in the field, the page's
+error is the one shown as the page loads. The error is cleared as soon as the value is right again,
+and the attach function adds and takes away only its own error, so an error or a hint the page draws
+keeps its place. A page that draws the field again, as React does when the page's own error comes or
+goes, rewrites the field's description and its invalid mark, and the attach function puts its shown
+error back in both at once. It takes the stepper or its field, attaches each stepper once whichever
+it is given, and returns what takes it down again.
 
 **`StepperField` props**
 
@@ -2891,10 +3030,10 @@ focus first, and a dialog meant to open on a field gives its title no `tabindex`
 With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads everything
 in it three times, its title, fields and buttons, before it says what has focus. It does so wherever
 focus lands, however late it moves and with the dialog's animation removed, for a modal or modeless
-`<dialog>` with none of the kit's sheets or script, named by its title or with no name and with no
-description, and for a `<div role="dialog" aria-modal="true">`, while the same text without the
-dialog role is read once. The kit keeps the role, which is what tells a screen reader a dialog has
-opened, so the repeat is a limit of that pairing, not one a page can work around.
+`<dialog>` with none of design-kit's sheets or script, named by its title or with no name and with
+no description, and for a `<div role="dialog" aria-modal="true">`, while the same text without the
+dialog role is read once. The dialog keeps the role, which is what tells a screen reader a dialog
+has opened, so the repeat is a limit of that pairing, not one a page can work around.
 
 `attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
 goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
@@ -2931,15 +3070,15 @@ a page that needs the whole view held opens the dialog on the page.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
 phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
-from version 134. Chrome 125 to 133, at the kit's floor, lets a page refuse a close once and closes
-the dialog on a second Escape or Back, so a page there treats a dialog that must be answered as one
-that can be dismissed too. Attaching a dialog again with options replaces them, by the rule for
-whose options apply that the section linked below sets out, and attaching it again with none leaves
-them as they were, so a dialog attached to stay still stays, and either returns the same function,
-an open dialog staying open. Options with no key but `signal` given a value, as `{}`, `{ signal }`
-or `{ stay: undefined }`, count as none, so a dialog attached through a ref made afresh on every
-render, or with props that leave `stay` undefined, keeps `stay`, and a page that means it to be
-dismissed again attaches it with `{ stay: false }`. Its listeners are on the dialog, so a dialog
+from version 134. Chrome 125 to 133, at design-kit's floor, lets a page refuse a close once and
+closes the dialog on a second Escape or Back, so a page there treats a dialog that must be answered
+as one that can be dismissed too. Attaching a dialog again with options replaces them, by the rule
+for whose options apply that the section linked below sets out, and attaching it again with none
+leaves them as they were, so a dialog attached to stay still stays, and either returns the same
+function, an open dialog staying open. Options with no key but `signal` given a value, as `{}`, `{
+signal }` or `{ stay: undefined }`, count as none, so a dialog attached through a ref made afresh on
+every render, or with props that leave `stay` undefined, keeps `stay`, and a page that means it to
+be dismissed again attaches it with `{ stay: false }`. Its listeners are on the dialog, so a dialog
 taken from the page takes them with it. Taken down by its `signal`, as [Taking a control
 down](#taking-a-control-down) has it, an open dialog closes, with focus handed back to what opened
 it where focus is in the dialog, inside a shadow tree within it too, has fallen to the body or is
@@ -2960,8 +3099,8 @@ body beside a wrapper that holds the frame, carries `dk-dialog-app` to take them
 <dialog class="dk-dialog dk-dialog-app" aria-labelledby="rename-title">...</dialog>
 ```
 
-The kit's app takes an action at once and offers Undo in a toast rather than asking first, so it
-asks in a dialog only where nothing could undo the answer.
+In an app, take an action at once and offer Undo in a toast rather than asking first, so a dialog
+asks only where nothing could undo the answer.
 
 <details>
 <summary>How a dialog is drawn</summary>
@@ -3075,8 +3214,8 @@ line](#status-line) sets out, so a quick run of choices is heard once. What is s
 closes, such as the count once Show results is pressed, goes on the page's own line, since the
 panel's line leaves with it.
 
-The kit writes no `aria-expanded` on the button that opens the panel, since that button is on the
-inert page behind the panel for as long as it is open.
+`attachDialog` writes no `aria-expanded` on the button that opens a side panel, since that button is
+on the inert page behind the panel for as long as it is open.
 
 <details>
 <summary>How a side panel is drawn</summary>
@@ -3173,8 +3312,8 @@ would not hold it, and one with no hidden × of its own keeps the ring around it
 `dk-close` and a toast's close need no class.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
-name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
-`aria-expanded` whether it starts open, is attached by its button:
+name of its own. A panel a button opens in place, pushing the page down, the button naming it in
+`aria-controls` and saying in `aria-expanded` whether it starts open, is attached by its button:
 
 ```js
 import { attachPanel } from '@jasonsdevspace/design-kit/controls';
@@ -3201,30 +3340,31 @@ an open popover inside the panel, and one on a search with words in it or on a c
 whose list or menu is open. Those checks read where the key was pressed, inside a page's own
 component where the component's shadow root is open, and the component's host among them, so a
 component that marks its host as an open combobox keeps its Escape. Inside a closed shadow root the
-page sees only the host, so the kit listens on a closed root a button sits in as well, and the panel
-opens, closes and hands focus back to its button there, as [Where focus can be](#where-focus-can-be)
-has it. A button's panel is looked for by the id its `aria-controls` names, in the button's own root
-and then in each root around it, out through the hosts to the document, as a focus request finds an
-id, so a widget's panel beside its button inside a shadow root opens there, and a page's panel opens
-from a button inside a widget. The root is looked for as the button is attached and kept, so a panel
-the page draws later in another root is never found, and a page attaches the button once its panel
-is drawn. Each panel's state is kept by the root that holds it, so a widget's panel and the page's
-with the same id stay apart, and an element of one root that shares a panel's id in another closes
-nothing. Keep a panel in the same root as its button. A button that names a panel in a root around
-it still opens it, but a screen reader hears only its expanded state, and an accessibility check
-reports the id as missing while it is open. A panel's id must be the only one in its root, so a page
-that shows markup its visitors wrote prefixes or strips the ids in it. A panel whose button the page
-attaches inside a frame of its own origin that it drives, other than one held inside a frame of
-another origin, as [Where focus can be](#where-focus-can-be) has it, works in that frame's document
-as it does on the page, and the button stays in the document it was attached in, so a page that
-moves it into another takes it down and attaches it again.
+page sees only the host, so design-kit listens on a closed root a button sits in as well, and the
+panel opens, closes and hands focus back to its button there, as [Where focus can
+be](#where-focus-can-be) has it. A button's panel is looked for by the id its `aria-controls` names,
+in the button's own root and then in each root around it, out through the hosts to the document, as
+a focus request finds an id, so a widget's panel beside its button inside a shadow root opens there,
+and a page's panel opens from a button inside a widget. The root is looked for as the button is
+attached and kept, so a panel the page draws later in another root is never found, and a page
+attaches the button once its panel is drawn. Each panel's state is kept by the root that holds it,
+so a widget's panel and the page's with the same id stay apart, and an element of one root that
+shares a panel's id in another closes nothing. Keep a panel in the same root as its button. A button
+that names a panel in a root around it still opens it, but a screen reader hears only its expanded
+state, and an accessibility check reports the id as missing while it is open. A panel's id must be
+the only one in its root, so a page that shows markup its visitors wrote prefixes or strips the ids
+in it. A panel whose button the page attaches inside a frame of its own origin that it drives, other
+than one held inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it,
+works in that frame's document as it does on the page, and the button stays in the document it was
+attached in, so a page that moves it into another takes it down and attaches it again.
 
 `attachPanel(button, { signal })` takes the button down when `signal` aborts, as `detach` does and
 as [Taking a control down](#taking-a-control-down) has it, and a signal already aborted attaches
-nothing. A button taken from the page without being taken down stays held by the kit until it is, so
-a page takes a button down before it removes it. An open panel stays the kit's while an attached
-button names it. Once the button that opened it is taken down, Escape and its Close both still close
-it, and focus goes back to the first attached button in the page that names it, as [decision
+nothing. A button taken from the page without being taken down stays held by design-kit until it is,
+so a page takes a button down before it removes it. An open panel stays design-kit's while an
+attached button names it. Once the button that opened it is taken down, Escape and its Close both
+still close it, and focus goes back to the first attached button in the page that names it, as
+[decision
 0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
 has it. A button taken down, by its signal or `detach`, takes `aria-expanded="false"`, since it no
 longer follows the panel and would otherwise go on saying the panel is open after another button
@@ -3249,7 +3389,7 @@ Tab, in the order the page draws it, so a control slotted into a widget after it
 a following widget's open shadow root, a following frame and a custom element whose closed shadow
 root takes focus for it come in their turn, past the host of a shadow root the panel sits in to the
 page after it too, else the app frame's body or the page's main content. Safari
-focuses a pressed button only where it has a tabindex, so the kit writes `tabindex="0"` on an
+focuses a pressed button only where it has a tabindex, so design-kit writes `tabindex="0"` on an
 attached button and the corner Close, and `tabindex="-1"` on the panel, so a press anywhere in it
 leaves focus in it, and on the place a link sends focus to, each where the page set none, and keeps
 a tabindex the page set. A panel the page draws again while it is open takes them as a press in it
@@ -3257,6 +3397,198 @@ begins. A page closes a panel from a press's `click`, since a close from its `po
 before the browser moves focus for the press. A panel no button opens is closed by the page's own
 script, which moves focus to what comes after the panel, or to the heading before it where nothing
 follows.
+
+### A panel under its button
+
+A panel that opens under the button that asked for it, over the page rather than in it, such as one
+filter's choices in a store, a set of display settings or a short form. The page stays usable beside
+it, so results can change while it is open.
+
+```html
+<button type="button" class="dk-button" popovertarget="color">Color</button>
+<div
+    class="dk-panel dk-popover"
+    id="color"
+    popover
+    role="group"
+    aria-label="Filter by color"
+    tabindex="-1"
+>
+    <fieldset class="dk-field dk-choice-field">
+        <legend class="dk-field-label">Color</legend>
+        <div class="dk-choices">
+            <label class="dk-choice">
+                <input type="checkbox" name="color" value="rust" />
+                <span class="dk-choice-words">Rust</span>
+            </label>
+            <label class="dk-choice">
+                <input type="checkbox" name="color" value="blue" />
+                <span class="dk-choice-words">Blue</span>
+            </label>
+        </div>
+    </fieldset>
+    <div class="dk-dialog-actions">
+        <button type="button" class="dk-button dk-button-text">Clear</button>
+        <button type="button" class="dk-button" popovertarget="color" popovertargetaction="hide">
+            Done
+        </button>
+    </div>
+</div>
+```
+
+```js
+import { attachPopover } from '@jasonsdevspace/design-kit/controls';
+
+attachPopover(document.querySelector('[popovertarget="color"]'));
+```
+
+In React, `usePopover()` gives the ref for the button:
+
+```tsx
+import { Button, type Choice, ChoiceField, usePopover } from '@jasonsdevspace/design-kit/react';
+
+type ColorFilterProps = {
+    readonly choices: readonly Choice[];
+    readonly clear: () => void;
+};
+
+export const ColorFilter = ({ choices, clear }: ColorFilterProps) => {
+    const button = usePopover();
+    return (
+        <>
+            <Button ref={button} popoverTarget="color">
+                Color
+            </Button>
+            <div
+                className="dk-panel dk-popover"
+                id="color"
+                popover=""
+                role="group"
+                aria-label="Filter by color"
+                tabIndex={-1}
+            >
+                <ChoiceField type="checkbox" label="Color" name="color" choices={choices} />
+                <div className="dk-dialog-actions">
+                    <Button text onClick={clear}>
+                        Clear
+                    </Button>
+                    <Button popoverTarget="color" popoverTargetAction="hide">
+                        Done
+                    </Button>
+                </div>
+            </div>
+        </>
+    );
+};
+```
+
+The page keeps which boxes are on. Each of `choices` carries its `value`, its `label` and the box's
+own `checked` and `onChange`, and `clear` turns every box off.
+
+| Name                                | What it does                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| `dk-panel`                          | Gives the edge and the spacing of what it holds, as any panel              |
+| `dk-popover`                        | Places it, pads it by 16 pixels, sets the raised ground, scrolls it inside |
+| `dk-popover-end`                    | Beside `dk-popover`, lines it up with the button's end edge                |
+| `dk-dialog-actions`                 | The foot, the panel's last child, as a dialog has                          |
+| `attachPopover(button, { signal })` | Closes it as focus leaves, and returns what takes it down                  |
+| `usePopover()`                      | Returns the ref for the button, which does the same                        |
+
+The browser opens and closes the panel, on a press of its button, on Escape and on a press outside,
+and opens one at a time, so a press on another panel's button closes the first and opens the second.
+`attachPopover(button)` adds what the browser leaves out. The panel closes as focus moves to
+something outside both, a frame in the page included, and a button or a box in it takes focus as it
+is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
+pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
+moves no focus. Closing it from inside hands focus back to the button, and a press outside leaves
+focus where the browser puts it for that press. It stays open as the window loses focus, as a press
+lands on its own words and as a page draws what it holds again.
+
+Attach the button once it is in the page. The panel is found at each event, so it can be drawn
+again. A page that draws the button again takes the old one down and attaches the new one, which
+`usePopover()` does for itself. The function returns what takes the button down, as its `signal`
+does, as [Taking a control down](#taking-a-control-down) has it.
+
+The panel comes right after its button, so Tab and a screen reader meet it in order and the button,
+unless it is a text button, takes the pressed look while it is open. Elsewhere it works without that
+look. `tabindex="-1"` on the panel is part of the piece: a press on plain words then leaves focus in
+the panel, and without it focus goes to whatever holds the panel, such as a `main` with a tabindex,
+which counts as leaving and closes it. The button takes no `aria-expanded`, since the browser says
+whether the panel is open.
+
+Name the panel for what it is for, such as Filter by color, and not with the label of the one field
+in it, which a screen reader would read twice, nor by its button, whose words may change. Keep the
+field's legend in sight, since where the panel slides over its button only the legend names it. A
+button may show how many choices are on, or the one chosen. Its first word stays the same and starts
+its name, and the count is in words for a screen reader, with no comma, which would be read:
+
+```html
+<button type="button" class="dk-button" popovertarget="color">
+    <span class="dk-button-label">
+        Color<span class="dk-visually-hidden">1 on</span> <span aria-hidden="true">1</span>
+    </span>
+</button>
+```
+
+A button whose words change keeps the panel at its start edge, since with `dk-popover-end` the panel
+would move under the pointer as the button grows.
+
+Done goes at the end of the foot with Clear before it, since a press outside is hard to make with a
+screen reader on a phone. Clear is a text button and Done a plain one, not the accent, since each
+choice has already taken effect. design-kit gives Clear no action, so the page's own listener on it
+turns the choices off. Keep the words to Clear, since the foot keeps room for one row. The foot is a
+`div`, since the dialog's `form method="dialog"` would close a dialog around the panel. A page that
+has no Clear to offer once nothing is on turns it off with `aria-disabled="true"`, or `off` in
+React, rather than take it away with the focus it holds.
+
+A page closes the panel with `panel.hidePopover()`, as a store does when a category is chosen,
+before it draws the new results, and focus goes back to the button. Where a redraw keeps the focused
+control, as React does for a box whose key is stable, focus stays on it. Where a redraw replaces
+that control, the page gives the panel [`keepFocus`](#when-a-later-change-takes-the-control-away) as
+both the part and the target, so focus lands on the panel:
+
+```js
+import { keepFocus } from '@jasonsdevspace/design-kit/controls';
+
+const panel = document.querySelector('#color');
+keepFocus(panel, () => panel);
+```
+
+It is not a menu, so it takes no `menu` role and no arrow keys of its own. A part of the page that
+opens in place and pushes the page down is [a panel a button opens in
+place](#a-close-in-the-corner), and a question that must be answered, or a view that takes over, is
+a [dialog](#dialog). On a panel inside a dialog, Escape closes the panel and leaves the dialog open,
+except in Safari 26, and probably earlier, where it closes the dialog too. A press on the dialog's
+scrim closes both in every browser. Don't put a panel in a dialog where closing it would lose what a
+visitor typed.
+
+<details>
+<summary>Where a panel under its button opens</summary>
+
+It opens under the button from its start edge, or its end edge with `dk-popover-end`, `--dk-space-2`
+away, so the button's ring never touches it. The button that names it is its anchor, so a page
+writes no anchor name, and it stays with a button in a pinned bar as the page scrolls. Near a side
+edge of the window it lines up with the button's other edge. Near the window's foot it opens above,
+once the room below, less `--dk-space-2` at each end, is under 6rem, or 9rem where its foot stays in
+sight. Where neither side has that, it slides over the button and stays inside the window. A panel
+too wide for either side of its button is centered under it, or above it, and keeps 16 pixels from
+the window's edges. It is as wide as what it holds, up to 24rem, and `--dk-panel-shadow` does not
+reach it, since it casts `--dk-shadow-raised`.
+
+A panel taller than its room is held to that room and scrolls inside, and its foot stays in sight
+under a line of its own. What has focus is scrolled clear of the foot. In a window under 30rem tall,
+as a phone at twice the text size is, the foot scrolls with the rest. A long panel with little room
+below opens below and scrolls, even where there is more room above. It opens and closes with no
+movement.
+
+A browser without anchor positioning, which Firefox to 146, Safari to 18 and Chrome to 128 are,
+draws the panel in the middle of the window. Firefox 144 was tried, and the panel is usable there.
+Chrome 129 to 132 probably draws it at the window's top start, which is known from its support data
+rather than tried. WebKit 26.0, which Safari 26.0 is built on, was tried too. On a page that scrolls
+it opens a panel below a button at the window's foot, past the window's edge, so a visitor scrolls
+the page to reach it. WebKit 26.5 opens it above.
+
+</details>
 
 ### Callouts
 
@@ -3690,7 +4022,7 @@ attached after that takes the mark off as it is dismissed. A picture of a frame 
 
 | `Toast`     | Default | What it does                                               |
 | ----------- | ------- | ---------------------------------------------------------- |
-| `className` | none    | A page's class, after the kit's                            |
+| `className` | none    | A page's class, after design-kit's                         |
 | `ref`       | none    | The toast drawn, for a page that hands it to `attachToast` |
 
 <details>
@@ -3715,15 +4047,15 @@ toast does not print.
 A disclosure is a `details` and its `summary`, the browser's own, which shows or hides what it holds
 when the summary is pressed, by a click, a tap, Enter or Space. A screen reader says the summary's
 words and whether it is expanded. The base sheet gives every summary the pointer, the focus ring and
-room above and below its words, so it stands at least `--dk-target` tall at any text size, the kit's
-target for anything pressed, with the browser's marker level with its words. It is the target wide
-at least, even where a parent shrinks it to its words. A summary that wraps takes that room once and
-stands taller by each line it adds. A page's own padding for its summary still wins, in rules
-outside any layer or in a layer after the kit's.
+room above and below its words, so it stands at least `--dk-target` tall at any text size,
+design-kit's target for anything pressed, with the browser's marker level with its words. It is the
+target wide at least, even where a parent shrinks it to its words. A summary that wraps takes that
+room once and stands taller by each line it adds. A page's own padding for its summary still wins,
+in rules outside any layer or in a layer after `dk`.
 
 A callout can hold one, such as the details of a failure under its message, as the
-[callout](#callouts) example does with "What the store returned". The kit draws a heading that is a
-summary's child inline, so the browser's marker stays on its line rather than on a line of its own
+[callout](#callouts) example does with "What the store returned". A heading that is a summary's
+child is drawn inline, so the browser's marker stays on its line rather than on a line of its own
 above it.
 
 ### Pills
@@ -3751,14 +4083,14 @@ above it.
 
 A pill is a chip that names something, or a link among others in a row, both `.dk-pill` in a
 `.dk-pills` list. A chip has a faint edge in the line color and no states, so it never reads as a
-control, and it is no target. A link has no edge and steps back in the muted text as the strip's
-links do, and the one that is the current page carries `aria-current` and stands on the highlight at
-the heading's weight, which forced colors keep. A link pill is the field height, and a thumb's on a
-phone. The list keeps room for the focus ring at its sides, its text still on the column's line, and
-no margin above or below, so a container's step stands it from what is around it. It keeps
-`role="list"`, since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row
-that switches what one part of a page shows, or pages or toggles underlined where chosen, is tabs,
-below.
+control, and it is no target. A word or two that marks one thing, such as New, is a
+[badge](#badges). A link has no edge and steps back in the muted text as the strip's links do, and
+the one that is the current page carries `aria-current` and stands on the highlight at the heading's
+weight, which forced colors keep. A link pill is the field height, and a thumb's on a phone. The
+list keeps room for the focus ring at its sides, its text still on the column's line, and no margin
+above or below, so a container's step stands it from what is around it. It keeps `role="list"`,
+since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row that switches
+what one part of a page shows, or pages or toggles underlined where chosen, is tabs, below.
 
 A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
 name in a chip, breaks inside the pill, and a chip with such a word wraps onto more lines inside its
@@ -3849,6 +4181,62 @@ as "12 results", which a results page already says after any filter change, so t
 region of its own. Where focus lands on the heading, a page whose status line would repeat the
 heading's words may leave that message out.
 
+### Badges
+
+<!-- example: badge -->
+
+```html
+<p>
+    Version 2.4.0
+    <span class="dk-badge">Latest</span>
+</p>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+    <li>
+        <a class="dk-row" href="/mugs/harbor/">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor mug</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-badge">New</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Holds 12 ounces</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+A badge is a small filled label, `dk-badge` on a `span`, that marks one thing with a word or two,
+such as New or Sale. It is plain text with no states, so it is never made a link or a button, and it
+stays out of a group of buttons. A pill is the right piece for a set of names, a link among others
+or a filter that can be removed.
+
+In a line of text it makes the line no taller, and moves to the next line whole where it does not
+fit. In a tile it stands on a line of its own between the title and the detail, or on the detail's
+line where it is written inside the detail. It is as wide as its words, alone on a line too. Its
+words say what it means, never its color or an icon alone, so it reads the same in forced colors,
+which draw it as an edge around the words.
+
+In a link tile it goes after the title, with a hidden comma on each side that has words, so a screen
+reader pauses there. Its words are part of the link's name, as "Harbor mug, New, Holds 12 ounces".
+In a card covered by one link it goes after the heading, outside the link, so it is read with the
+card and is not part of the link's name. On a line of its own it needs no commas there, since the
+heading and the paragraphs are read apart. Inside a paragraph it takes the hidden comma between it
+and the words beside it.
+
+Its ground is the page's text color and its text the page's ground, which hold 4.5 to 1 in both
+themes. A page sets others with `--dk-badge-ground` and `--dk-badge-text`, on one badge or a part of
+the page by a class of its own. A page that sets the ground sets the text too, and keeps them at 4.5
+to 1 in both themes, such as with `light-dark()`, here for a `<span class="dk-badge sale">`:
+
+```css
+.sale {
+    --dk-badge-ground: light-dark(#a3123a, #ffb3c4);
+    --dk-badge-text: light-dark(#fff, #3d0014);
+}
+```
+
 ### Tabs
 
 <!-- example: tabs -->
@@ -3930,14 +4318,15 @@ the theme switch draws its choices.
 A row with `role="tablist"` takes the tabs pattern's keys from `attachRoving(row, { onMove })` in
 `./controls`, or `useRoving()` in React: one tab in the tab order, the chosen one, and the left and
 right arrows, Home and End moving focus along the row, wrapping from one end to the other, with up
-and down left alone. A tab marked off is reached, to hear why, but never handed to `onMove`. The kit
-moves focus and the page chooses, as it owns the panels: a page that chooses a tab as focus reaches
-it does so in `onMove`, and one whose panel is slow to draw leaves the choice to Enter or Space.
-`aria-controls` names each tab's panel. The base sheet keeps the focus ring on a tab given a
-tabindex of -1, so the ring follows the arrow keys. A row attached while it is drawn at no size, in
-a closed `details`, under `hidden` or `display: none`, or in a dialog not yet open, places its stop
-as it comes into sight, so a page can attach it as the page loads. A row under `inert`, or hidden in
-a way that keeps its size, places its stop as its cells next change or are reached.
+and down left alone. A tab marked off is reached, to hear why, but never handed to `onMove`.
+`attachRoving` moves focus and the page chooses, since the page owns the panels: a page that chooses
+a tab as focus reaches it does so in `onMove`, and one whose panel is slow to draw leaves the choice
+to Enter or Space. `aria-controls` names each tab's panel. The base sheet keeps the focus ring on a
+tab given a tabindex of -1, so the ring follows the arrow keys. A row attached while it is drawn at
+no size, in a closed `details`, under `hidden` or `display: none`, or in a dialog not yet open,
+places its stop as it comes into sight, so a page can attach it as the page loads. A row under
+`inert`, or hidden in a way that keeps its size, places its stop as its cells next change or are
+reached.
 
 ```js
 import { attachRoving } from '@jasonsdevspace/design-kit/controls';
@@ -4004,8 +4393,8 @@ and 8px in at twice, as they do on a phone past twice the text.
 Where the row sits at the foot of a container that draws a rule of its own, such as a masthead,
 `dk-tabs-on-rule` beside `dk-tabs` draws no rule and stands a pixel lower, so the chosen tab's line
 lies over the container's rule and the resting tabs' edges lie on it, rather than two rules
-stacking. The container draws its rule as a border of the kit's 1px line. A container that pads its
-foot sets `--dk-tabs-rule-inset` to that padding, on itself or the row, and the row reaches down
+stacking. The container draws its rule as a border of design-kit's 1px line. A container that pads
+its foot sets `--dk-tabs-rule-inset` to that padding, on itself or the row, and the row reaches down
 through it to the rule. Without it the row stands that far above the rule. Write the value with its
 unit, such as `0px`, never a bare `0`, which leaves the row off the rule. The property passes down,
 so where another row on a rule nests deeper in that container, the page sets it on that row itself.
@@ -4046,11 +4435,11 @@ in a 24 unit box holds its weight at a small size. Forced colors redraw it with 
 system's text or link color. A mark drawn in fill, such as a brand's, writes `fill="currentColor"`
 on its path, so it takes the text's color too, and the sheet leaves it with no outline. The sheet
 reaches only paths written inside the icon, so a page draws them there rather than through a `use`
-of a sprite, whose paths keep a stroke that scales. The kit ships no icons, so a page draws the few
-it needs in a helper of its own. A button whose face is an icon alone, such as the star above, adds
-`dk-button-icon`, which draws its icon at 1.25rem rather than at the button's small text, so it
-reads in a square the target wide and still grows with the text. A tab bar's icons are drawn at
-1.5rem. Both are sized by `--dk-icon-size` and stroked at two in twenty four of it,
+of a sprite, whose paths keep a stroke that scales. No icons ship with design-kit, so a page draws
+the few it needs in a helper of its own. A button whose face is an icon alone, such as the star
+above, adds `dk-button-icon`, which draws its icon at 1.25rem rather than at the button's small
+text, so it reads in a square the target wide and still grows with the text. A tab bar's icons are
+drawn at 1.5rem. Both are sized by `--dk-icon-size` and stroked at two in twenty four of it,
 `max(1.5px, var(--dk-icon-size) / 12)`, so an icon weighs no more than the words beside it.
 
 The words beside an icon go in a `dk-button-label` span, so a word too long for the screen breaks
@@ -4088,8 +4477,8 @@ names that heading.
 
 An eyebrow draws in the face around it and the muted text, and a page sets `--dk-eyebrow-font` and
 `--dk-eyebrow-color` for others, such as the mono face and the accent, on a part of the page by a
-class of its own or on `:root, .dk-look` for every eyebrow. The color is a kit text role, such as
-`--dk-accent`, which holds 4.5 to 1 on the kit's own grounds, the page's, the card's, a raised
+class of its own or on `:root, .dk-look` for every eyebrow. The color is one of the text roles, such
+as `--dk-accent`, which holds 4.5 to 1 on design-kit's own grounds, the page's, the card's, a raised
 panel's and a callout's, in both themes, and forced colors draw it in the system's text color. On a
 ground a page sets, such as a tile's or a band's own, and with an accent a page sets, holding it is
 the page's. A page sets a value that names a token on a look as well as the root, as `tokens.css`
@@ -4154,9 +4543,9 @@ as the mono face its eyebrows take, since a trail stands in an eyebrow's place o
 
 ## Theme switch and copy button
 
-Two of the kit's controls that do something in the browser: a switch for the theme a visitor saves,
-and a button that copies a block's text. Each is markup the components draw, or a page writes by
-hand, and a function from `@jasonsdevspace/design-kit/controls` that a page calls on it, which
+Two of design-kit's controls that do something in the browser: a switch for the theme a visitor
+saves, and a button that copies a block's text. Each is markup the components draw, or a page writes
+by hand, and a function from `@jasonsdevspace/design-kit/controls` that a page calls on it, which
 returns a function that takes it down again. The markup is hidden until it is attached, so a visitor
 without script meets no control that does nothing, and the functions set no style, so a page's
 policy can refuse every style it did not serve. Nothing runs when the module is imported. One
@@ -4297,7 +4686,7 @@ not `light`, `dark` or `system` is ignored.
 | `name`        | the id                      | The radios' name, unique on a page                                        |
 | `note`        | where the choice is saved   | What the group is described by                                            |
 | `noscript`    | a sentence about the switch | The line a visitor without script reads after the group. Empty draws none |
-| `className`   | none                        | A page's class, after the kit's                                           |
+| `className`   | none                        | A page's class, after design-kit's                                        |
 | `ref`         | none                        | The switch drawn                                                          |
 
 #### A picture for each theme
@@ -4306,8 +4695,8 @@ A picture drawn in a light and a dark version, such as a diagram, shows each in 
 `dk-only-light` and `dk-only-dark`. The one for the other theme is gone, out of the accessibility
 tree as well, so a screen reader finds one picture. Each follows the theme on the root as the switch
 changes it, the system's scheme where the root names no theme, and the light one alone on paper.
-The kit hides the other picture rather than show this one, so the shown picture keeps its own
-display, and the rule is important in the kit's layer, so a page's own display rule on a picture
+The sheet hides the other picture rather than show this one, so the shown picture keeps its own
+display, and the rule is important in the `dk` layer, so a page's own display rule on a picture
 never shows both.
 
 <!-- example: themePictures -->
@@ -4335,9 +4724,8 @@ change with the theme. A picture marked `loading="lazy"` is fetched when its the
 or as the page is printed for the light one, in Chromium and Firefox. Safari fetches both at once.
 
 A picture for the other theme is a piece out of sight, so the flow takes no step from it. The flow
-reads the theme the root names, which the kit's theme script always sets, on paper as on screen.
-Writing the pair inside an element of its own, such as the `p` above, avoids each of these support
-limits:
+reads the theme the root names, which the theme script always sets, on paper as on screen. Writing
+the pair inside an element of its own, such as the `p` above, avoids each of these support limits:
 
 - With no theme on the root, on a page without the theme script, the hidden picture counts as a
   piece, so the shown one written after it, first in what holds it, stands a step low.
@@ -4387,12 +4775,12 @@ React, `CopyButton` writes the mark when given `waits`:
 
 **`CopyButton` props**
 
-| `CopyButton` | Default  | What it does                    |
-| ------------ | -------- | ------------------------------- |
-| `name`       | required | What it copies, read after Copy |
-| `className`  | none     | A page's class, after the kit's |
-| `ref`        | none     | The button drawn                |
-| `waits`      | `false`  | Keeps its room while it waits   |
+| `CopyButton` | Default  | What it does                       |
+| ------------ | -------- | ---------------------------------- |
+| `name`       | required | What it copies, read after Copy    |
+| `className`  | none     | A page's class, after design-kit's |
+| `ref`        | none     | The button drawn                   |
+| `waits`      | `false`  | Keeps its room while it waits      |
 
 `CopyStatus` takes `className` and `ref` the same way, its ref the line drawn, for a page that hands
 it to a copy button's attach function.
@@ -4403,7 +4791,7 @@ it to a copy button's attach function.
 
 ```html
 <div class="dk-code-head">
-    <p class="dk-code-title" id="install-title">Install the kit</p>
+    <p class="dk-code-title" id="install-title">Install design-kit</p>
     <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
         <span class="dk-copy-words">
             <span>Copy</span>
@@ -4523,8 +4911,8 @@ the page chooses a tab on a click as well as in `onMove`. The copy button's `sou
 chosen panel's block, read at each press, so it copies what the visitor sees, and wherever the page
 chooses a tab it attaches the button again, which puts a Copied or Selected still showing for the
 last block back to Copy. A page may also rename the button's hidden words for the chosen tab, as the
-kit's site does. Tabs need the page's script, so a page that may run without it writes each block
-under a head of its own and builds the tabs in its script, as the kit's site does.
+design-kit site does. Tabs need the page's script, so a page that may run without it writes each
+block under a head of its own and builds the tabs in its script, as that site does.
 
 #### A copy button beside a command
 
@@ -4582,10 +4970,10 @@ empty state under [Rows](#rows).
 <div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
 ```
 
-A line written before 0.9.9, `<p class="dk-visually-hidden" role="status">`, still works. The kit
-sets `aria-atomic="false"` on a `role="status"` line that has no `aria-atomic` of its own, so each
-message added is read alone, and it leaves the role as the page wrote it. The markup above is the
-one to use.
+A line written before 0.9.9, `<p class="dk-visually-hidden" role="status">`, still works. On a
+`role="status"` line that has no `aria-atomic` of its own, design-kit sets `aria-atomic="false"`, so
+each message added is read alone, and it leaves the role as the page wrote it. The markup above is
+the one to use.
 
 A status line is what a screen reader hears a message on without focus moving, such as a seat's new
 place in a list, a name saved or a copy button's result. It is out of sight, and it is on the page
@@ -4826,10 +5214,10 @@ Focus a visitor has moved since the request is left where they put it: focus is 
 is where it was when asked, inside a frame of the page's own origin too, or on the page's body, as
 it is once the control that had it is removed, or on the body of a frame focus was in, or on the
 page's body where Chromium drops focus from a frame the page hides while a request asked inside it
-waits, or where the kit has handed it back since, as a toast, a dialog or a panel does as it closes
-and a stepper as it is taken down, or on what the browser hands it to as a dialog closes, until the
-dialog's close is handled, or where a watched part moved it, until the visitor's next key or pointer
-press or for one second, as [When a later change takes the control
+waits, or where design-kit has handed it back since, as a toast, a dialog or a panel does as it
+closes and a stepper as it is taken down, or on what the browser hands it to as a dialog closes,
+until the dialog's close is handled, or where a watched part moved it, until the visitor's next key
+or pointer press or for one second, as [When a later change takes the control
 away](#when-a-later-change-takes-the-control-away) has it.
 
 A request made while the page is out of sight, or before it goes, is dropped, so focus does not jump
@@ -4949,10 +5337,10 @@ Back and Forward bring no focus, as the accessibility notes say.
 Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
 removes the control pressed, or the heading that took focus for that press. A control that leaves
 first, as a button a status line replaces at once, keeps the five-second limit, since a view a poll
-draws later looks the same to the kit. Once that heading leaves with no view drawn in its place, no
-later view takes focus. Give the status line a heading with `useArrivalFocus`, so the view drawn in
-its place takes focus at any delay, or say the result on the status line. A page without React that
-removes the control before it calls `focusOnArrival` passes that control as `from`.
+draws later looks the same to design-kit. Once that heading leaves with no view drawn in its place,
+no later view takes focus. Give the status line a heading with `useArrivalFocus`, so the view drawn
+in its place takes focus at any delay, or say the result on the status line. A page without React
+that removes the control before it calls `focusOnArrival` passes that control as `from`.
 
 A view that can take longer than five seconds to arrive also says its arrival on the status line,
 since after that it takes focus only where its own drawing removes the control pressed, or the
@@ -4970,12 +5358,12 @@ title is heard before a section of it. They are ordered as the page draws them, 
 roots, so where one of them sits inside a shadow root and another outside it, the first in the page
 takes focus in every engine. Focus a view placed itself as it drew, as a field with autofocus does,
 is never taken. Where focus was is read inside an open shadow root too, so a press on a widget's own
-button there brings focus to the heading, and a press inside a closed one does once the kit has read
-focus there, as [Where focus can be](#where-focus-can-be) has it.
+button there brings focus to the heading, and a press inside a closed one does once design-kit has
+read focus there, as [Where focus can be](#where-focus-can-be) has it.
 
-The presses and keys heard are the page's, those inside each closed shadow root the kit has read
+The presses and keys heard are the page's, those inside each closed shadow root design-kit has read
 focus in, a submit or a file chosen inside each open shadow root focus has entered, a key or a click
-has passed through or the kit reads focus through a node in, and those inside each frame of the
+has passed through or design-kit reads focus through a node in, and those inside each frame of the
 page's own origin that holds a piece, and each frame around it out to the page, for as long as the
 piece is attached, as React Aria hears a frame only once a component asks from it. A piece holds its
 frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control
@@ -5065,9 +5453,10 @@ for it, as record 52's one check has it, so a `moveFocus`, a `useFocusAfterDraw`
 arrival for the same change lands first, an arrival asked from the effect of a transition's render
 among them. A visitor who moved focus keeps it where they put it, whether they left the part before
 the change or moved during the wait. The focus it lands stands in for a later request until the
-visitor's next key or pointer press, or for one second. A kit request asked by then still takes it,
-so an arrival whose effect comes later still reaches its heading, and a reader who reads on without
-moving focus, in browse mode or by swiping, is never pulled back by a request that comes long after.
+visitor's next key or pointer press, or for one second. A design-kit request asked by then still
+takes it, so an arrival whose effect comes later still reaches its heading, and a reader who reads
+on without moving focus, in browse mode or by swiping, is never pulled back by a request that comes
+long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
@@ -5188,7 +5577,7 @@ The rest are rarer:
   holding focus, with the window still away, lands on the places of the parts around it. Chromium,
   Firefox and WebKit do not behave this way.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
-  158 crash the page on that move with or without the kit on it.
+  158 crash the page on that move with or without design-kit on it.
 
 ### Where focus can be
 
@@ -5221,13 +5610,13 @@ So a visitor who moves to another control in the same closed root before one of 
 there. A target given as an id or a function reads focus as the host, as does focus inside another
 closed root or one nested in the widget's own, so a move made there before the request lands is read
 as no move. A toast on the page hands focus back to the host, which takes no focus, so focus goes on
-to the main content. A press inside the root is heard once the kit has read focus there, as a piece
-in it does when it opens, closes or is asked for focus, a hook does when it asks, and
+to the main content. A press inside the root is heard once design-kit has read focus there, as a
+piece in it does when it opens, closes or is asked for focus, a hook does when it asks, and
 `useArrivalFocus` does as its heading is drawn. A view that press draws for the first time reads
 where focus was through the control pressed, so its `useArrivalFocus` heading takes focus and a
-visitor who moves on first is left where they went. The first press in a widget the kit has not read
-focus in yet reaches the page as a press on its host, which is no control, so the view it brings
-takes no focus.
+visitor who moves on first is left where they went. The first press in a widget design-kit has not
+read focus in yet reaches the page as a press on its host, which is no control, so the view it
+brings takes no focus.
 
 A page sees nothing inside a frame of another origin. A dialog or a toast hands focus back to the
 frame rather than to the control in it, and Firefox, which will not focus such a frame from a key,
@@ -5258,16 +5647,17 @@ shim for it, and a page that needs to know exactly what is drawn tests it in a b
 Where the window has no `ResizeObserver`, as in jsdom, the roving group, the toast, the site header,
 the pages list and the contents list attach and work without a stub, and watch no size. Where it has
 no `IntersectionObserver`, as in jsdom too, the contents list attaches without a stub and marks no
-section from scrolling. Under jsdom a control hears no size change, so the site header measures once
-as it attaches, the pages list does not close as its button stops being drawn, and a roving group
-attached out of sight takes its stop only once a cell is clicked or focused, which leaves Tab
-passing over the group until then.
+section from scrolling. jsdom opens no popover, so a panel under its button attaches and never opens
+there. Under jsdom a control hears no size change, so the site header measures once as it attaches,
+the pages list does not close as its button stops being drawn, and a roving group attached out of
+sight takes its stop only once a cell is clicked or focused, which leaves Tab passing over the group
+until then.
 
 A form control named after a property of the DOM, such as `children`, `matches`, `elements` or
 `parentNode`, takes the place of the form's own property of that name, as the HTML standard warns.
-The kit does not support such a form, except that no walk up the page from a control inside it
-hangs. An element the document names after one of its own properties, such as `activeElement` or
-`nodeType`, can still make the kit throw or misplace focus, but never makes it hang.
+Such a form is not supported, except that no walk up the page from a control inside it hangs. An
+element the document names after one of its own properties, such as `activeElement` or `nodeType`,
+can still make design-kit throw or misplace focus, but never makes it hang.
 
 ### A part of the page that is loading
 
@@ -5409,9 +5799,9 @@ records why.
 A screen reader hears or reads each line once. One that reads a page into a view of its own as the
 page loads may read a line shown by then in place, rather than say it as it shows.
 
-The statuses need the kit's `components.css` in the tree they sit in, and inside a shadow root its
-three sheets, as [a widget in a shadow root](#a-widget-in-a-shadow-root) loads them. A host page
-that loads no kit sheet draws the lines at once and keeps them with scripts off, so a widget's
+The statuses need `components.css` in the tree they sit in, and inside a shadow root all three
+sheets, as [a widget in a shadow root](#a-widget-in-a-shadow-root) loads them. A host page that
+loads no design-kit sheet draws the lines at once and keeps them with scripts off, so a widget's
 snippet for another site's page writes words that read right in both. A waiting status never sits
 inside an `aria-busy` part, which keeps it out of the tree, so it would never be heard.
 
@@ -5496,7 +5886,7 @@ export const Importing = ({ done, total }: { readonly done: number; readonly tot
 | `max`       | `1`                     | The whole amount                                                                                    |
 | `words`     | required with a `value` | Words that say the amount, such as "12 of 40", drawn under the bar and read as its description      |
 | `id`        | from `useId`            | The bar's id, and what the words' id starts with                                                    |
-| `className` | none                    | A page's class, after the kit's, on the field that holds the bar                                    |
+| `className` | none                    | A page's class, after design-kit's, on the field that holds the bar                                 |
 | `ref`       | none                    | The bar, for a page that hands it to `useProgress` or `attachProgress`                              |
 
 A run that fails partway takes the bar's `value` away, so it says no more, and puts a live danger
@@ -5507,7 +5897,8 @@ status line says nothing of it and the failure is heard once. A run that works s
 ## Content pages
 
 A content page, such as a landing page or an about page, is a `dk-page` on its main content: its
-title, its lead, its one action and its sections, spaced by the kit with no rule of the page's own.
+title, its lead, its one action and its sections, spaced by design-kit with no rule of the page's
+own.
 
 <!-- example: contentPage -->
 
@@ -5627,13 +6018,14 @@ shows under the root's `scroll-padding-block-start`, so under a pinned header th
 the visitor sees, and it follows the header as the header grows or lets go, whichever was attached
 first. The mark stays between two sections, clears above the first, and moves to the last link once
 what follows the page, such as the footer after the page or after the `main` that holds it, is
-wholly in sight, so a short last section still takes it. It marks only while the list sticks beside
-the column, so on a phone nothing is marked, and it brings the marked link into the list's own
-scroll without moving the page. Only the top-level links are marked, the first where two name one
-section, and a mark a page sets on a link itself is left alone. Without script the list draws in
-both forms with nothing marked. The function returns what takes it down, and so does its `signal`,
-as [Taking a control down](#taking-a-control-down) has it. A React page attaches it in a ref, as a
-table is:
+wholly in sight, so a short last section still takes it. A link a visitor presses is marked at once
+and stays marked until they next scroll, however short its section, and a press in a section's group
+marks that section's link. The function marks only while the list sticks beside the column, so on a
+phone nothing is marked, and it brings the marked link into the list's own scroll without moving the
+page. Only the top-level links are marked, the first where two name one section, and a mark a page
+sets on a link itself is left alone. Without script the list draws in both forms with nothing
+marked. The function returns what takes it down, and so does its `signal`, as [Taking a control
+down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
 
 ```tsx
 const contents = useCallback((nav: HTMLElement | null) => {
@@ -5660,6 +6052,11 @@ after the page, marks the last link only once that piece crosses the line. Insid
 marking works, but the browser does not scroll to a fragment there, so the links do not move the
 page. A screen reader hears "current location" on reaching the marked link, never as the page
 scrolls. NVDA is untested with the list.
+
+On a page whose root sets `scroll-behavior: smooth`, Chrome drops the place Back or Forward leads to
+when either is pressed before a scroll to a section, or back from one, has ended. The address
+changes, and the page goes on to where that scroll was going, so the visitor is not where they asked
+to be. Leave smooth scrolling off on a page that links to its own sections.
 
 ### Bands and groups of sections
 
@@ -5714,7 +6111,10 @@ title size and `--dk-space-3` over its text, and its prose held to the measure. 
 section's step from what comes before it, or the flow's step under the heading that names it, so a
 group and a section under it read as one page. The first piece in sight after a group or a band's
 section stands the same step from it, so a row that follows reads as the band's own. A heading out
-of sight adds no step, so a group under one starts where a group with no heading does.
+of sight adds no step, so a group under one starts where a group with no heading does. A section's
+heading at the title size, in a group, in a band, on a content page or in an explainer, draws a
+little smaller on a screen too narrow for the visitor's text size, as at twice the size on a 320px
+phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -5802,7 +6202,7 @@ a look with a face of its own would otherwise keep the root's:
 ```html
 <div class="dk-band-hero">
     <div class="dk-stack">
-        <h1>Design kit</h1>
+        <h1>design-kit</h1>
         <p class="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
         <p><a class="dk-button dk-button-accent" href="/start/">Get started</a></p>
     </div>
@@ -5810,7 +6210,7 @@ a look with a face of its own would otherwise keep the root's:
         src="controls.png"
         width="880"
         height="660"
-        alt="Buttons, fields and switches of the kit in the light theme"
+        alt="Buttons, fields and switches from design-kit in the light theme"
     />
     <div class="dk-command">
         <span id="hero-install-name" hidden="">The install command</span>
@@ -5901,7 +6301,7 @@ root does not name, a dialog, which the browser draws out of the flow unless an 
 picture](#app-frame) draws it in place, or a popover, open or closed, which the browser draws in the
 top layer or not at all. One marked `hidden="until-found"` is in sight and takes its step, since a
 browser that reads the value draws it as a box. Firefox before 139 and Safari before 26.2 hide a
-paragraph marked so while the kit still counts it, as the accessibility notes say. A dialog or a
+paragraph marked so while design-kit still counts it, as the accessibility notes say. A dialog or a
 popover takes no step either, so a modal opens in the middle of the screen wherever it is written,
 and a popover stands in the middle of the screen or where its anchor places it. A popover taller
 than the screen is held to it and scrolls inside, so it starts at the screen's top, while one
@@ -5951,7 +6351,7 @@ two do not fit, with `--dk-space-3` between them on one line. What it holds keep
 own, and each piece breaks a word too long for the line, so a long name holds on a 320px phone
 rather than push the page sideways. `dk-note` is the muted text at the small size and the normal
 weight, so one beside a label's words reads as a note rather than at the label's weight, and it
-holds 4.5 to 1 on every ground the kit draws, so a note adds no color to check. `dk-muted` is the
+holds 4.5 to 1 on every ground design-kit draws, so a note adds no color to check. `dk-muted` is the
 same muted color and nothing else, so a line at the body size, a lead or a section's paragraph
 written with it keeps its own size and weight, and a link inside keeps the accent and the browser's
 underline, so a page that takes the underline away gives the link a cue other than its color. Write
@@ -6170,12 +6570,11 @@ level, an `h2` under the screen's `h1`, so a screen reader moving by headings re
 to pick up again. It sits on `--dk-raised`, a step above the card ground in both themes, where a
 plain panel would match a page's cards. In the light theme the raised ground is the page's own, so
 its edge and its shadow draw the panel there. A page with a shadow of its own for it sets
-`--dk-panel-shadow`, or `none` for no shadow, and writes no rule over the kit's class. With none
-set, a raised panel casts the kit's resting shadow, `--dk-shadow-resting`, which a page's own
-replaces. It keeps the panel's edge, its corners and its padding, and stays a block with no role. A
-pinned column or a code block inside it takes grounds of its own that stand apart from the raised
-one. A raised panel belongs on a page or in an app's body, since a dialog is drawn on the raised
-ground already.
+`--dk-panel-shadow`, or `none` for no shadow, and writes no rule over the `dk-` class. With none
+set, a raised panel casts the resting shadow, `--dk-shadow-resting`, which a page's own replaces. It
+keeps the panel's edge, its corners and its padding, and stays a block with no role. A pinned column
+or a code block inside it takes grounds of its own that stand apart from the raised one. A raised
+panel belongs on a page or in an app's body, since a dialog is drawn on the raised ground already.
 
 ### Tables
 
@@ -6234,11 +6633,11 @@ scrolls in its frame instead. A header gives its unit in words a screen reader s
 
 A table reads the way its frame does. A page sets `dir` on the frame or on an element above it, not
 on the table, its head or body, a row or a cell. A table or a part of it whose `dir` differs from
-its frame's is outside what the kit supports, since the frame's shades and the edge it opens at
+its frame's is outside what design-kit supports, since the frame's shades and the edge it opens at
 follow the frame, not the table. Words in a cell that read the other way go in a `<bdi>`, as HTML
 advises, or in a `<span>` with their own `dir` where the words alone do not show it, so the cell
 keeps the frame's direction and its place. A table already set the other way keeps the drawing it
-has, which the kit neither specifies nor extends.
+has, which design-kit neither specifies nor extends.
 
 ```html
 <th scope="row"><bdi>سارة</bdi></th>
@@ -6265,7 +6664,7 @@ table of a word and two figures under headers of two words fits a 320px phone. O
 cell stays on one line, hyphens and spaces alike, so a token's name never breaks after `--dk-`, and
 a long expression scrolls the frame as a wide table does. On paper a table up to the paper's width
 shows whole, its figures and code wrapping. A table still wider than the paper, such as one of many
-rounds, loses its last columns when printed, since the kit does not scale it down to fit. A page
+rounds, loses its last columns when printed, since design-kit does not scale it down to fit. A page
 that holds one can suggest printing it landscape, or leave it to be read on screen, where it scrolls
 in its frame. The frame's scroll padding keeps a target's room at its end edge, which a browser
 counts as out of view. Words in a cell hidden with `dk-visually-hidden` take no width where they
@@ -6339,8 +6738,8 @@ with `dk-note` in the cell, on a line of its own at the normal weight in the mut
 of one width as every cell's are. A visually hidden comma before it makes a screen reader pause
 between the words and the detail. A bare figure takes hidden words that say what it is, as " in all"
 does in the example, so the header reads as "Ana, 212 in all" rather than "Ana, 212". A cell that
-steps back, such as Out, takes `dk-muted`. Both hold 4.5 to 1 on the kit's own grounds, the page, a
-panel and a dialog, in both themes, and a page that sets `--dk-table-ground` checks its own. Keep
+steps back, such as Out, takes `dk-muted`. Both hold 4.5 to 1 on design-kit's own grounds, the page,
+a panel and a dialog, in both themes, and a page that sets `--dk-table-ground` checks its own. Keep
 the detail short in a pinned column, since it widens the column as a long name does.
 
 <!-- example: tableDetails -->
@@ -6489,10 +6888,10 @@ heading. The bar has room for a mark before the title and one action after it. T
 page's `main`, and the one part that scrolls, so the bar and the dock stay in view. It stands what
 it holds `--dk-space-4` apart, as an explainer does, and its padding puts the first of it that far
 under the bar. It has `tabindex="0"` on every screen, so the keyboard reaches it and the arrow keys
-scroll it whatever it holds, as a frame that scrolls always does in the kit. The dock is a `section`
-named for what it holds, so a screen reader moving by landmark finds the screen's main button after
-the body. It holds that button at the larger target, and a second one below it, or a compact one
-beside it in a row, where a screen has two.
+scroll it whatever it holds, as a frame that scrolls always does in design-kit. The dock is a
+`section` named for what it holds, so a screen reader moving by landmark finds the screen's main
+button after the body. It holds that button at the larger target, and a second one below it, or a
+compact one beside it in a row, where a screen has two.
 
 `dk-app-toast` is a toast's place, above the dock, and `dk-app-tabs` is a tab bar's, at the bottom
 edge. A screen leaves out any part it does not have, the dock included, and its row closes to
@@ -6516,14 +6915,14 @@ ends in a tab bar does the same, as does a dialog written inside either, or befo
 its sibling, or one that carries `dk-dialog-app`, and so do a theme switch, pills and tabs there,
 and a button in a toast. A dialog set apart from the frame with no such class, such as one inside a
 wrapper of its own, is drawn as a content page's is. A demo's strip and footer stay as they are on
-every page. A page that shows a picture of a screen, such as a page of a kit's pieces, gives
-`dk-picture` to the picture's wrapper or to the frame itself and makes it `inert`, so the keyboard
-and a screen reader pass it by. A frame, a page that ends in a tab bar or a shown toast is a picture
-when it carries `dk-picture` or sits inside an element with the class, and the page around a picture
-keeps its column, its dialogs and its foot as a content page does. A pictured toast sits in its
-place rather than over the foot of the page. A pictured frame or page that ends in a tab bar is as
-tall as what it holds, its bars in their places in it rather than held to the screen, and the page
-draws the edge, the corners and the room around it.
+every page. A page that shows a picture of a screen, such as a page of a design system's pieces,
+gives `dk-picture` to the picture's wrapper or to the frame itself and makes it `inert`, so the
+keyboard and a screen reader pass it by. A frame, a page that ends in a tab bar or a shown toast is
+a picture when it carries `dk-picture` or sits inside an element with the class, and the page around
+a picture keeps its column, its dialogs and its foot as a content page does. A pictured toast sits
+in its place rather than over the foot of the page. A pictured frame or page that ends in a tab bar
+is as tall as what it holds, its bars in their places in it rather than held to the screen, and the
+page draws the edge, the corners and the room around it.
 
 An inert picture draws the pieces a page would open or a script would attach as they stand once
 opened or attached, by the sheet alone, since no script attaches a picture. A `dk-dialog` in an
@@ -6775,22 +7174,22 @@ alone, since the cells' state is the page's.
 ```
 
 The grid is a `role="group"` named for what it holds, by `aria-labelledby` where the screen shows
-that name already, and each cell is a kit button, never an accent one, since a filled cell reads as
+that name already, and each cell is a `dk-button`, never an accent one, since a filled cell reads as
 a toggle that is on. A toggle carries `aria-pressed`, so a screen reader says whether it is on, and
 acts at once, so it is never a checkbox in a form. A plain key carries no pressed state, and is
-named for what it enters, with a name out of sight where its face is a mark, which it draws as the
-kit's icon in an icon button, as Delete is above. A grid where only one can be on is a choice field.
+named for what it enters, with a name out of sight where its face is a mark, which it draws as an
+icon in an icon button, as Delete is above. A grid where only one can be on is a choice field.
 
 A cell marked `aria-disabled` keeps its place in the tab order and still fires its click, so the
-page's handler ignores it, as the kit's `Button` does when it is off. Each cell is a stop for the
-Tab key. A page with many cells gives the group one stop instead with
-`attachRoving(grid, { signal })` in `./controls`, or `useRoving()` in React, so the arrow keys move
-between cells and Home and End reach the ends. Up and down move to the nearest cell in the row above
-or below as the grid is drawn, so it holds at any count of columns, left and right follow the page's
-reading direction, and an arrow held with Alt, Control or Command is left to the browser. A cell
-marked off keeps its place, a cell that is disabled or out of sight is passed over and never the
-stop, and where the cell that had focus is taken out, focus goes to the next cell still there, or
-the one before, on a page whose body a visitor can type in too. A grid the page attaches inside a frame of its own origin
+page's handler ignores it, as the `Button` component does when it is off. Each cell is a stop for
+the Tab key. A page with many cells gives the group one stop instead with `attachRoving(grid, {
+signal })` in `./controls`, or `useRoving()` in React, so the arrow keys move between cells and Home
+and End reach the ends. Up and down move to the nearest cell in the row above or below as the grid
+is drawn, so it holds at any count of columns, left and right follow the page's reading direction,
+and an arrow held with Alt, Control or Command is left to the browser. A cell marked off keeps its
+place, a cell that is disabled or out of sight is passed over and never the stop, and where the cell
+that had focus is taken out, focus goes to the next cell still there, or the one before, on a page
+whose body a visitor can type in too. A grid the page attaches inside a frame of its own origin
 keeps its one stop, its arrows and that hand on in the frame as on the page. A grid attached while
 it is drawn at no size, as in a closed `details` or under `hidden`, places its stop as it comes into
 sight, and a cell a page's rule hides as it resizes the grid hands the stop on. A grid with the
@@ -6910,10 +7309,10 @@ tap on a phone, while [a list of options](#a-list-of-options) writes its rows wi
 row a visitor cannot use takes `disabled` and is drawn off, as a button is. A row with an action of
 its own, such as removing it, is a `div.dk-row` with the button at its end, named for what it does
 and to which row, with the row's name out of sight where the button's face says only the action. An
-action that removes a row acts at once with a toast that offers Undo, as the kit's app does in place
-of asking first. A figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose
-figures line up down the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals)
-beside `dk-row-detail`.
+action that removes a row acts at once with a toast that offers Undo, in place of asking first. A
+figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down
+the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
+`dk-row-detail`.
 
 <details>
 <summary>How the rows are drawn</summary>
@@ -6930,12 +7329,12 @@ direction taken from `dir` on the frame or what holds it, not from CSS `directio
 words in the first cell stand in from the header's by the room the ring takes. Any container that
 pads its content, such as a panel, a band, a callout, a dialog or anything marked `dk-padded`, loses
 its reach on that side when written in an outer cell. A block of the page's own that scrolls
-sideways is the page's to pad by that room, since the kit cannot tell it from the column. A button
-at its end sits in the middle of its height. The rule between rows is in the line color, which
-forced colors keep as an edge, and a row takes no ground of its own, so a list sits on a page or a
-panel alike. The end sits on the line of the title's first line, so a long title wraps and the row
-grows with its end still beside where the title starts, and a row of one line sits in the middle of
-its height.
+sideways is the page's to pad by that room, since design-kit cannot tell it from the column. A
+button at its end sits in the middle of its height. The rule between rows is in the line color,
+which forced colors keep as an edge, and a row takes no ground of its own, so a list sits on a page
+or a panel alike. The end sits on the line of the title's first line, so a long title wraps and the
+row grows with its end still beside where the title starts, and a row of one line sits in the middle
+of its height.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
@@ -6945,7 +7344,7 @@ with figures of one width, so a column of them lines up.
 
 A page whose own column pads its content, such as a store's results in its own `main`, marks that
 column `dk-padded`, so the rows, an empty state and a theme switch in it start on the column's line
-as they do in the kit's containers. The class draws nothing, no padding, margin or ground, so the
+as they do in design-kit's containers. The class draws nothing, no padding, margin or ground, so the
 page pads the column in its own sheet, on each side and at every width, by at least the ring's room,
 `--dk-ring-width` and `--dk-ring-offset` together, 4px. The rows and an empty state reach past the
 column at any depth, so the page marks the column whose padding stands beside them. They reach past
@@ -7152,17 +7551,19 @@ places down the list, and a press of it that moved the seat to the top keeps foc
 
 A `dk-row-picture` as a row's first child, such as a player's face, sits at the row's start in a
 column of its own, so every title in the list starts on one line. It is `--dk-target` wide and tall
-and cropped to fill that square, or the size a page sets with `--dk-row-picture-size`, with the
-kit's corners, and never more than a quarter of the screen's width, so the text keeps its room on a
-phone. Beside the picture the text keeps room seven times its own size wide, enough for a word of
-about ten letters at a tile's title size, with the sign beside it. Where the row is narrower, as on
-a phone at a large text size, the picture moves above the text, at its start, and where the text and
-the sign don't fit on one line, the sign ends the row on the line under it. Beside a figure or a
-group of buttons the text keeps twelve characters instead, and where it would have less the figure
-or the group moves under the words, a figure with the sign after it. Rows of one kind, those that
-end in a sign alone, in a figure or in a group of buttons, make the same choice at the same width.
-The title names the link, so the picture has empty alt text, and the link's name starts with its
-title. It sits inside the room the row keeps for its focus ring, so the ring never covers it.
+and cropped to fill that square, or the size a page sets with `--dk-row-picture-size`, with
+design-kit's corners, and never more than a quarter of the screen's width, so the text keeps its
+room on a phone. [A picture that is not square](#a-picture-beside-the-words-that-is-not-square) sets
+its shape too. Beside the picture the text keeps room seven times its own size wide, enough for a
+word of about ten letters at a tile's title size, with the sign beside it. Where the row is
+narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
+where the text and the sign don't fit on one line, the sign ends the row on the line under it.
+Beside a figure or a group of buttons the text keeps twelve characters instead, and where it would
+have less the figure or the group moves under the words, a figure with the sign after it. Rows of
+one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
+at the same width. The title names the link, so the picture has empty alt text, and the link's name
+starts with its title. It sits inside the room the row keeps for its focus ring, so the ring never
+covers it.
 
 #### Tiles
 
@@ -7198,7 +7599,7 @@ the ground with `--dk-tile-ground` by a class of its own on the row, never a sty
 a strict `style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5
 to 1, and the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds
 the title can still leave the detail or the sign faint, so the page checks each. The focus ring sits
-outside the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a
+outside the tile, on the ground design-kit holds it to, so a tile's ground asks nothing of it. In a
 table's first or last cell, found by the table's `dir`, the list keeps that room on the frame's
 side, so the ring is never cut, and the tile there stands in from the column's line by it. A tile
 keeps what a link row has: the sign that says it leads somewhere on a phone, where nothing hovers,
@@ -7246,20 +7647,20 @@ tile there sets its title at the body size, and its picture across its top at th
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
 the line under it. A page that wants every picture one height, or draws one in markup, which has no
 shape of its own, sets `--dk-tile-picture-height` on the list it sizes, in rem so it grows with the
-text, since set higher up it reaches every list of tiles in columns inside, as the kit's other
+text, since set higher up it reaches every list of tiles in columns inside, as design-kit's other
 properties do. An `img` or a `video` with `dk-row-picture` fills that height cropped rather than
 stretched. An inline `svg` takes the box and keeps its whole drawing in it, where its
 `preserveAspectRatio` places it, and a `picture` element's image is not sized to the box, whichever
 of the two holds the class. A single column just under two tiles' width is wide, so at 5rem an image
 there is cut to a strip, and a picture with words or figures in it, which the crop could cut, keeps
-its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` instead. A
-figure at a tile's end, such as a price, keeps twelve characters of the text beside it, as a row's
-group of buttons does, and where the tile is narrower it moves under the words to the tile's end,
-with the sign after it. The tiles on one line end together, and a short tile beside a tall one
-starts its picture and title at its top, level with the tall one's, with the room it gains under its
-text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
-places is not one link tile. Where one of them is the card's own, it is a card covered by one link,
-below, and where none is, a tile with actions.
+its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` and
+`--dk-row-picture-ratio` instead. A figure at a tile's end, such as a price, keeps twelve characters
+of the text beside it, as a row's group of buttons does, and where the tile is narrower it moves
+under the words to the tile's end, with the sign after it. The tiles on one line end together, and a
+short tile beside a tall one starts its picture and title at its top, level with the tall one's,
+with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A
+card that leads to several places is not one link tile. Where one of them is the card's own, it is a
+card covered by one link, below, and where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
@@ -7298,11 +7699,80 @@ Beside a figure or a group of buttons the text keeps twelve characters instead, 
 have less the figure or the group moves under the words, a figure with the sign after it. Rows of
 one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
 at the same width. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
-sets it, and beside the words its top is level with the title's first line, so a tile is no taller
-than its words ask. The sign stays at the tile's end, a group of buttons at its end moves under the
-words where the tile is narrow, as a row's does, and the picture keeps to the start in either
-direction of writing. Without the class the picture stays across the top, which suits a preview of a
-page.
+sets it, or the shape `--dk-row-picture-ratio` gives, and beside the words its top is level with the
+title's first line, so a tile is no taller than its words or its picture asks. The sign stays at the
+tile's end, a group of buttons at its end moves under the words where the tile is narrow, as a row's
+does, and the picture keeps to the start in either direction of writing. Without the class the
+picture stays across the top, which suits a preview of a page.
+
+A picture that should reach the tile's edges, as a shop's or a gallery's often does, takes
+`dk-rows-pictures-flush` on the list.
+
+<!-- example: tilePicturesFlush -->
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints" role="list">
+    <li>
+        <a class="dk-row" href="/prints/harbor/">
+            <img
+                class="dk-row-picture"
+                src="/prints/harbor.jpg"
+                alt=""
+                width="480"
+                height="240"
+                loading="lazy"
+            />
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Photograph</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>
+        <a class="dk-row" href="/prints/dunes/">
+            <svg
+                class="dk-row-picture"
+                viewBox="0 0 2 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                <path fill="#f2b880" d="M0 0h2v1H0z"></path>
+                <path fill="#c8553d" d="M0 .7 2 .4V1H0z"></path>
+            </svg>
+            <span class="dk-row-text">
+                <span class="dk-row-title">Dunes</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Screen print</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.prints {
+    --dk-tile-picture-height: 8rem;
+}
+```
+
+With `dk-rows-pictures-flush` beside `dk-rows-columns` each picture runs to its tile's top and both
+sides, over the tile's padding and inside its edge, with the tile's own corners at its top. The
+words keep the tile's padding, and so does a tile with no picture in the same list. The focus ring
+stays whole around the tile. The class needs `dk-rows-columns`, and never goes with
+`dk-rows-pictures-beside`, which puts the picture somewhere else. The picture is the first thing in
+its tile, so a card with one holds no `dk-row-mark`, which is also written first.
+
+The picture keeps its own shape, so it stands a little taller than without the class, or takes the
+height a page sets with `--dk-tile-picture-height`, which an `img` or a `video` fills cropped. An
+inline `svg` with a `viewBox` keeps that shape at every width, such as 2 to 1 for
+`viewBox="0 0 2 1"`, and one without needs the height set. It takes `aria-hidden="true"`, since the
+title names the tile. To fill a height the page sets it takes `preserveAspectRatio="none"` as well,
+which stretches the drawing, so it suits fields of color and not a logo or words. A `picture`
+element is not supported, as across any tile's top.
 
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the
@@ -7312,14 +7782,14 @@ the keyboard out of the order the eye reads.
 
 A page whose count of tiles leaves one alone at the widths its readers use most sets
 `--dk-tile-least` on its list by a class of its own, so more stand on a line. A line holds as many
-tiles as fit at the least width with a `--dk-space-3` gap between each two, so in a content page's
-column of 70rem, at the default text size, five tiles fit at a least width up to 13.4rem and six up
+tiles as fit at the least width with the list's gap between each two, so in a content page's column
+of 70rem, at the default gap and text size, five tiles fit at a least width up to 13.4rem and six up
 to about 11rem. A value at that edge drops a tile onto the next line at a larger text size or in a
 panel, which is narrower by its padding, so a page leaves some room under it. Five tiles at 13.25rem
 stand on one line at 1280 pixels wide and wider, and four over one at 1024, as on a tablet held
-sideways. The value is worked out for one count of tiles, so a list whose count changes works it out
-again. The default of 15rem is the width a name of a few words fits, so a page that goes below it
-keeps its tiles' names short.
+sideways. The value is worked out for one count of tiles and one gap, so a list whose count or gap
+changes works it out again. The default of 15rem is the width a name of a few words fits, so a page
+that goes below it keeps its tiles' names short.
 
 ```css
 .game-list {
@@ -7327,22 +7797,77 @@ keeps its tiles' names short.
 }
 ```
 
+A page that wants more or less room between its tiles sets `--dk-tile-gap` on its list by a class of
+its own. One value stands between the rows and between the columns, and the columns that fit are
+worked out with it. It moves nothing else, so the padding in a tile stays. Set higher up, it reaches
+every list of tiles inside, one in a single column included. Keep it at
+`calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, the room a focus ring takes, since
+with less the next covered tile can draw over part of the ring.
+
+```css
+.prints {
+    --dk-tile-gap: var(--dk-space-5);
+}
+```
+
 <details>
 <summary>How the tiles are drawn</summary>
 
 A tile's title is at the lead size, since a tile is a place to go that stands alone, and at the body
-size in an explainer, as a panel's title there is. Tiles stand `--dk-space-3` apart, each with an
-edge in the line color and large corners, in place of the rule between rows. Each is at least
-`--dk-target-large` tall, padded `--dk-space-3` above and below and `--dk-card-inset` at its sides,
-as a panel is, so its words start on a raised panel's line, and its detail wraps within it at any
-text size. With no ground set, a tile sits on the ground its container steps to, `--dk-ground-step`,
-`--dk-surface` on a page, and casts no shadow. A tile stays inside the column in an explainer, a
-content page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded`,
-where a row reaches past it, since its edge, not its words, lines up with the column. In forced
-colors the edge stays, in the system's color, and the ground and any shadow give way to the
-system's.
+size in an explainer, as a panel's title there is. Tiles stand `--dk-space-3` apart, or
+`--dk-tile-gap` where a page sets it, each with an edge in the line color and large corners, in
+place of the rule between rows. Each is at least `--dk-target-large` tall, padded `--dk-space-3`
+above and below and `--dk-card-inset` at its sides, as a panel is, so its words start on a raised
+panel's line, and its detail wraps within it at any text size. With no ground set, a tile sits on
+the ground its container steps to, `--dk-ground-step`, `--dk-surface` on a page, and casts no
+shadow. A tile stays inside the column in an explainer, a content page, a band, a panel, a callout,
+an app's body, a dialog or a column marked `dk-padded`, where a row reaches past it, since its edge,
+not its words, lines up with the column. In forced colors the edge stays, in the system's color, and
+the ground and any shadow give way to the system's.
 
 </details>
+
+##### A picture beside the words that is not square
+
+Beside the words, an `svg` wider than it is tall, such as a field of a product's colors, sits in the
+middle of its square with blank above and below it, and makes its row taller, and an `img` is
+cropped to the square. `--dk-row-picture-ratio` on the list gives either a shape of its own, the
+width over the height, written as CSS writes a ratio:
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-beside products" role="list">
+    <li>
+        <a class="dk-row" href="/products/harbor-mug/">
+            <svg class="dk-row-picture" viewBox="0 0 2 1" aria-hidden="true">
+                <path fill="#2f5d62" d="M0 0h2v1H0z"></path>
+                <path fill="#dfc9a8" d="M0 .6 2 .3V1H0z"></path>
+            </svg>
+            <span class="dk-row-text">
+                <span class="dk-row-title">Harbor mug</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">Stoneware</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.products {
+    --dk-tile-least: 24rem;
+    --dk-row-picture-size: 9rem;
+    --dk-row-picture-ratio: 2 / 1;
+}
+```
+
+`--dk-row-picture-size` is then the picture's width, and its height follows, so it keeps its shape
+where a quarter of the screen makes it smaller and where it moves above the words. An `img` fills
+the shape cropped, with room kept for it before it loads. A tile as narrow as the default 15rem has
+no room for a picture this wide beside its words, so the list sets a wider `--dk-tile-least`. It
+works in a plain row too, with the classes for tiles left out. A picture over a tile's words keeps
+its own shape, or the height `--dk-tile-picture-height` gives.
 
 ##### Cards that lead nowhere
 
@@ -7488,11 +8013,11 @@ The card takes `dk-covered`, its one main link `dk-cover`, and the link's box re
 so a press anywhere on it follows the link. The link's words alone name it, so a screen reader hears
 the destination, not the card's whole text. Put the link in the card's heading.
 
-After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
-offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners. The kit rounds the card from `--dk-covered-radius`, and the press area with it,
-so a page rounds the card with the property, never with a `border-radius` of its own, which rounds
-the card and leaves the press area square. The property takes one length, such as
+After the keyboard the ring is drawn around the card, in the focus color at design-kit's ring width
+and offset. A browser without `:has()` draws the link's own ring instead. The ring follows the
+covered card's own corners. The sheet rounds the card from `--dk-covered-radius`, and the press area
+with it, so a page rounds the card with the property, never with a `border-radius` of its own, which
+rounds the card and leaves the press area square. The property takes one length, such as
 `var(--dk-radius-large)`, since the forms of `border-radius` with several parts or a percentage do
 not carry over. A tile keeps its own corners. On a card with an edge the press area follows the
 card's outer curve inside the edge, which leaves a crescent under a third of the edge's width inside
@@ -7512,9 +8037,9 @@ Nothing between the card and its link may be positioned, since the cover reaches
 positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
 given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
 
-The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
-picture is rounded the page sets the figure's `--dk-covered-radius` to match, and the ring and the
-press area follow it.
+The same classes cover a figure with its caption's link. No design-kit rule rounds a figure, so
+where its picture is rounded the page sets the figure's `--dk-covered-radius` to match, and the ring
+and the press area follow it.
 
 Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
 card holding any control, a button included, a card holding a menu or a list that opens over its
@@ -7553,15 +8078,16 @@ same markup and gets the same behavior.
 
 ## Taking a control down
 
-The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, the
-stepper, a table's frame, a group the arrow keys move through, a busy button, progress and the
-dialog take an `AbortSignal` as `signal` in their options, as `addEventListener` does. `moveFocus`
-and `focusOnArrival` take one too, which calls off a request not yet landed, as the function each
-returns does, and the rest of this section covers the attaches. The status line, the toast, a form's
-check and the dialog return what says, shows, refuses or opens rather than what takes them down, so
-the signal alone takes them down: the line is let go, the toast's message is dismissed as its Close
-dismisses it, and an open dialog closes with focus handed back to what opened it, and what each
-returned does nothing after. The others return a function that takes them down.
+The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, a
+panel under its button, the stepper, a table's frame, a group the arrow keys move through, a busy
+button, progress and the dialog take an `AbortSignal` as `signal` in their options, as
+`addEventListener` does. `moveFocus` and `focusOnArrival` take one too, which calls off a request
+not yet landed, as the function each returns does, and the rest of this section covers the attaches.
+The status line, the toast, a form's check and the dialog return what says, shows, refuses or opens
+rather than what takes them down, so the signal alone takes them down: the line is let go, the
+toast's message is dismissed as its Close dismisses it, and an open dialog closes with focus handed
+back to what opened it, and what each returned does nothing after. The others return a function that
+takes them down.
 
 Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
 and calling that function or aborting a signal again does nothing.
@@ -7601,8 +8127,8 @@ needs.
 
 ### Handing focus back
 
-The kit hands focus back as a toast, a dialog, a panel or a stepper is taken down. A toast, a dialog
-or a panel hands it back only where focus is in it, inside a shadow tree within it too, such as on a
+A toast, a dialog, a panel or a stepper hands focus back as it is taken down. A toast, a dialog or a
+panel hands it back only where focus is in it, inside a shadow tree within it too, such as on a
 page's own button component in a toast or a dialog's form, or where focus is on the body or nowhere
 and the piece had it as it left, and a dialog also where focus is still on what the browser handed
 it to as the dialog closed. A stepper hands it back only where focus is on one of the buttons it
@@ -7623,7 +8149,7 @@ control marked off with `aria-disabled` still takes focus, so it is passed over 
 checks for it, as a panel does for its buttons. The toast and the dialog hand focus to it, though a
 toast does not follow a frame on to a control marked off inside it.
 
-As the kit hands focus back, it tries each place in turn and counts one as taken where focus moves
+As a piece hands focus back, it tries each place in turn and counts one as taken where focus moves
 onto it or inside it, in a shadow tree it holds or on a control slotted into it too, as a host that
 delegates focus hands it on, or where it has focus already. One that refuses focus is passed over
 though focus is inside it, as a section with no tabindex is. Where a page's own listener moves focus
@@ -7685,7 +8211,7 @@ Import each entry by the package name and the entry's own, such as
 ### `@jasonsdevspace/design-kit/tokens.css`
 
 The layer order and every named value, each under the `--dk-` prefix, set on the root, on a shadow
-root's host and on `dk-widget`, and the values the kit works out for itself under `--_dk-`.
+root's host and on `dk-widget`, and the values design-kit works out for itself under `--_dk-`.
 
 ### `@jasonsdevspace/design-kit/tokens.resolver.json`
 
@@ -7695,9 +8221,10 @@ tool that reads that format, with light and dark as the theme's two contexts.
 ### `@jasonsdevspace/design-kit/base.css`
 
 Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
-videos held to their column, form controls in the page's type, tables, ticked boxes and dots in the
-accent, a pointer on what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
-`.dk-hidden-until-focus` and the reduced-motion rule.
+videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
+ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
+ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, the room a waiting copy button and a
+stepper's hidden button keep, and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
@@ -7712,22 +8239,23 @@ under its own heading in [the contents](#contents).
 
 `attachThemeSwitch()`, `attachCopyButton()`, `attachStepper()`, `attachToast()`, `attachDialog()`,
 `attachPanel()`, `attachTable()`, `attachStatus()` and `chooseTheme()`, which make the controls
-work, `moveFocus()`, which moves focus once a change is drawn, `activeOf()`, which reads what has
-focus inside a shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a
-press brought, `keepFocus()`, which moves focus once a later change takes away the control that had
-it inside a part, `attachRoving()`, which moves among a group's cells by the arrow keys,
-`attachContents()`, which marks the section in view in a page's contents, `attachForm()`, which
-checks a form against the browser's constraints on submit, draws the errors and refuses it,
-`attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
-steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
-list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what
-scrolls into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of
-page numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, which carries the
-`signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
-`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
-`SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
-`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions`, `ProgressOptions` and `PageGap`.
+work, `attachPopover()`, which closes a panel under its button as focus leaves both, `moveFocus()`,
+which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside a shadow
+root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
+`keepFocus()`, which moves focus once a later change takes away the control that had it inside a
+part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
+which marks the section in view in a page's contents, `attachForm()`, which checks a form against
+the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
+busy button's wait, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
+closes a site header's pages when focus leaves the button and the list, the button goes out of sight
+or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
+header, `pageWindow()`, which gives the numbers a [row of page numbers](#a-row-of-page-numbers)
+shows, and the types `AttachOptions`, which carries the `signal` that holds a control,
+`CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
+`PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`, `SayOptions`, `FocusTarget`,
+`MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
+`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions`, `ProgressOptions`
+and `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 
@@ -7736,11 +8264,11 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names, `Progress`, `Toast` and
 `StatusProvider`, a props type for each named after it, such as `ButtonProps`, the hooks
 `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useKeptFocus()`,
-`useRoving()`, `useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and
-`ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone
-with, the `DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
-`PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the
-chrome does not link and a page can link itself.
+`useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and `useProgress()`, the
+`FocusAfterDraw` and `ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes
+a choice or a tone with, the `DemoFooterLink` type it writes a footer's own link with, and the
+portfolio's addresses, `PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and
+`GITHUB_PROFILE_URL`, which the chrome does not link and a page can link itself.
 
 ### `@jasonsdevspace/design-kit/vite`
 
@@ -7767,11 +8295,12 @@ and when the browser restores the page from its back and forward cache. Storage 
 origin, so only a page on the portfolio's origin reads the visitor's choice, and anywhere else
 follows the system. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
-layer sets them back to light in print too. On paper a callout and a code block keep an edge in the
-line color, a code block and a scrolling table show whole, up to the paper's width, with their code
-and figures wrapping, and an app's frame, or a page that ends in a tab bar, is as long as what it
-holds. What does nothing on paper does not print: the theme switch, the copy button, the skip link,
-a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
+layer sets them back to light in print too. On paper a badge keeps its ground, since its words are
+the page's ground color, a callout and a code block keep an edge in the line color, a code block and
+a scrolling table show whole, up to the paper's width, with their code and figures wrapping, and an
+app's frame, or a page that ends in a tab bar, is as long as what it holds. What does nothing on
+paper does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
+strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the

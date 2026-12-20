@@ -132,19 +132,26 @@ describe('the browser floor', () => {
     });
 
     /** A page's sheet as Vite builds it, with the floor taken from the kit as the README shows. */
-    const built = async (transformer: 'postcss' | 'lightningcss') => {
+    const built = async (
+        transformer: 'postcss' | 'lightningcss',
+        css = ':root { --ground: light-dark(#ffffff, #121212); }',
+        floor = true
+    ) => {
         const root = mkdtempSync(join(tmpdir(), 'floor-'));
         writeFileSync(join(root, 'index.html'), '<link rel="stylesheet" href="./page.css">');
-        writeFileSync(join(root, 'page.css'), ':root { --ground: light-dark(#ffffff, #121212); }');
+        writeFileSync(join(root, 'page.css'), css);
         await build({
             root,
             logLevel: 'silent',
             configFile: false,
             css:
                 transformer === 'lightningcss'
-                    ? { transformer, lightningcss: { targets: lightningcssFloor() } }
+                    ? {
+                          transformer,
+                          ...(floor ? { lightningcss: { targets: lightningcssFloor() } } : {}),
+                      }
                     : { transformer },
-            build: { target: browserFloor(), outDir: 'dist' },
+            build: { ...(floor ? { target: browserFloor() } : {}), outDir: 'dist' },
         });
         const assets = join(root, 'dist', 'assets');
         const sheet = readdirSync(assets).find((file) => file.endsWith('.css')) ?? '';
@@ -155,6 +162,61 @@ describe('the browser floor', () => {
         'keeps each light-dark() as written in a build with the %s transformer',
         async (transformer) => {
             expect(await built(transformer)).toContain('light-dark(#fff,#121212)');
+        },
+        30_000
+    );
+
+    /** design-kit's sheets as Vite builds them, at the floor or with Vite's own lower target. */
+    const sheetsBuilt = async (transformer: 'postcss' | 'lightningcss', floor: boolean, own = '') =>
+        built(
+            transformer,
+            [
+                ...['tokens', 'base'].map((name) =>
+                    readFileSync(new URL(`${name}.css`, import.meta.url), 'utf8')
+                ),
+                own,
+            ].join('\n'),
+            floor
+        );
+
+    it.each(['postcss', 'lightningcss'] as const)(
+        "keeps the page's scheme for what opens from a dark part in a build with the %s transformer",
+        async (transformer) => {
+            const css = await sheetsBuilt(transformer, true);
+            // The part takes its scheme from a name that holds dark.
+            expect(css).toMatch(/:where\(\.dk-look-dark\)\{[^}]*--_dk-dark:\s*dark/);
+            expect(css).toMatch(/:where\(\.dk-look-dark\)\{[^}]*color-scheme:var\(--_dk-dark\)/);
+            expect(css).toContain('color-scheme:var(--_dk-opens)');
+            expect(css).not.toContain('--lightningcss-light');
+        },
+        30_000
+    );
+
+    it("keeps the page's colors in a build aimed below the floor, whose switches need the root's plain scheme", async () => {
+        const css = await sheetsBuilt('postcss', false);
+        // The switches each color is rewritten into, set on the root for each theme.
+        expect(css).toMatch(/var\(--lightningcss-light,\s*#fff\)/);
+        for (const root of [':root', ':root[data-theme=light]', ':root[data-theme=dark]']) {
+            const rules = css.split(`:where(${root}){`).slice(1);
+            expect(
+                rules.some((rule) => rule.split('}')[0]?.includes('--lightningcss-light:')),
+                root
+            ).toBe(true);
+        }
+    }, 30_000);
+
+    it.each(['postcss', 'lightningcss'] as const)(
+        "leaves a dark part's ground to the page's theme, as its text is, in a build aimed below the floor with the %s transformer",
+        async (transformer) => {
+            const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+            const [, section = ''] = reference.split('#### A dark part of a page\n');
+            const [, own = ''] = /```css\n([\s\S]*?)```/.exec(section) ?? [];
+            const css = await sheetsBuilt(transformer, false, own);
+            // The ground the reference sets is rewritten into the switches the part inherits.
+            expect(css).toMatch(/\.masthead\{--dk-ground:\s*var\(--lightningcss-light/);
+            const part = css.split(':where(.dk-look-dark){').slice(1);
+            expect(part).not.toEqual([]);
+            for (const rule of part) expect(rule.split('}')[0]).not.toContain('--lightningcss-');
         },
         30_000
     );

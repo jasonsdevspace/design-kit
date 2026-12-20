@@ -38,12 +38,12 @@ const fallenFrom = (from: Element | null): boolean => {
 };
 
 /**
- * The control the visitor's standing press was made on, inside a closed shadow root the kit hears
- * too, or none, so a view that press draws for the first time reads where focus was through it
- * before anything in the view can take focus. A press stands while no input has come since, made in
- * a document whose window shows no other, so a press in a frame that has since gone on to another
- * page brings no focus, as the visitor is on that page now, while one in a frame the press took
- * from the page still does.
+ * The control the visitor's standing press was made on, inside a closed shadow root design-kit
+ * hears too, or none, so a view that press draws for the first time reads where focus was through
+ * it before anything in the view can take focus. A press stands while no input has come since, made
+ * in a document whose window shows no other, so a press in a frame that has since gone on to
+ * another page brings no focus, as the visitor is on that page now, while one in a frame the press
+ * took from the page still does.
  */
 export const pressedNear = (): Element | null => {
     const { on } = press;
@@ -115,17 +115,17 @@ let arriving: {
  * on the page or inside a frame of its own origin, on a button or a link, a submit, a file chosen
  * in a field the view removes or files dropped, that no view has taken focus for, and returns what
  * calls it off. The press stands while no input has come since and focus is still free against
- * where it was at the press: on the control pressed, on the page's body, or where the kit handed it
- * back, so focus the visitor or a script moved while the view loaded stays where it is. It stands
- * for five seconds with focus on a control, as a reading cursor moves without moving focus, and at
- * any delay with focus fallen to the body for a view drawn in place of the control pressed, one
- * that began with it still on the page. A view drawn as the page first draws takes nothing, nor one
- * drawn after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press
- * on nothing, on a control that is off or in a row of tabs, or long after the press, as one a poll
- * brings. Views drawn for the same press land together in one frame, and the one first in the page
- * takes focus, so a view's title is heard before a section of it. The press then goes on to where
- * focus landed, so a view drawn in place of one that took focus, as results drawn in place of a
- * loading view, takes focus once focus falls from there to the body, at any delay, where it began
+ * where it was at the press: on the control pressed, on the page's body, or where design-kit handed
+ * it back, so focus the visitor or a script moved while the view loaded stays where it is. It
+ * stands for five seconds with focus on a control, as a reading cursor moves without moving focus,
+ * and at any delay with focus fallen to the body for a view drawn in place of the control pressed,
+ * one that began with it still on the page. A view drawn as the page first draws takes nothing, nor
+ * one drawn after a key that moves or types, such as Tab or an arrow along a row of tabs, after a
+ * press on nothing, on a control that is off or in a row of tabs, or long after the press, as one a
+ * poll brings. Views drawn for the same press land together in one frame, and the one first in the
+ * page takes focus, so a view's title is heard before a section of it. The press then goes on to
+ * where focus landed, so a view drawn in place of one that took focus, as results drawn in place of
+ * a loading view, takes focus once focus falls from there to the body, at any delay, where it began
  * with that place still on the page, while one drawn beside it, as a section that loads into a
  * panel, leaves focus on the panel's heading. A request called off before it lands hands its press
  * back where no input has come since, so a view asked for again, as React asks again in

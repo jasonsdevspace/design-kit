@@ -170,7 +170,7 @@ describe('the pages', () => {
             'Releases, page 2 of 3',
             'Releases, page 3 of 3',
         ]);
-        expect(pages[1]?.title).toBe('Releases, page 2 of 3 · The design kit');
+        expect(pages[1]?.title).toBe('Releases, page 2 of 3 · design-kit');
         expect(pages[0]?.lead).toContain('Versions 1.0.20 to 1.0.11, newest first.');
         expect(pages[0]?.description).toContain('Versions 1.0.20 to 1.0.11, newest first.');
         expect(pages[2]?.lead).toContain(`Version ${OLDEST}, newest first.`);
@@ -188,7 +188,7 @@ describe('the pages', () => {
             );
             expect(pages, String(count)).toHaveLength(1);
             expect(pages[0]?.heading).toBe('Releases');
-            expect(pages[0]?.title).toBe('Releases · The design kit');
+            expect(pages[0]?.title).toBe('Releases · design-kit');
             expect(pages[0]?.total).toBe(1);
         }
     });

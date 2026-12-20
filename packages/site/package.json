@@ -1,7 +1,7 @@
 {
     "name": "@jasonsdevspace/design-kit-site",
     "private": true,
-    "description": "The site at design-kit.dev that shows the kit at work.",
+    "description": "The site at design-kit.dev that shows design-kit at work.",
     "license": "MIT",
     "type": "module",
     "scripts": {
@@ -10,6 +10,6 @@
     },
     "dependencies": {
         "@plausible-analytics/tracker": "0.4.7",
-        "design-kit-release": "npm:@jasonsdevspace/design-kit@0.9.16"
+        "design-kit-release": "npm:@jasonsdevspace/design-kit@0.9.17"
     }
 }
