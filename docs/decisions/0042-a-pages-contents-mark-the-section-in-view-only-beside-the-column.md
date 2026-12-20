@@ -1,6 +1,6 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.17 and 0.9.18
 
 ## Context
 
@@ -81,6 +81,33 @@ A page whose script holds the browser for longer than a tenth of a second in the
 scroll can end the press there, and the line marks from then on. A page opened on a hash has had no
 press, so the line and the page's end mark it.
 
+Back or Forward during a smooth scroll is left to the browser. In Chrome 159 the address changes
+while the page goes on to where the scroll was going, with the list or with no script at all, and it
+does so only where the page sets smooth scrolling. In Firefox and WebKit, Back during a link's
+scroll returns the visitor to where they were. Corrections were tried in `attachContents` or on a
+plain page, and each was turned down:
+
+- Reading the scroll position as the hash changes sets Chromium right, it seems only if it comes
+  before the scroll's next frame, and two in a hundred runs of Back and Forward still ended in the
+  wrong place.
+  A read on `popstate`, or on the Navigation API's `currententrychange` or `navigatesuccess`, missed
+  every run in Chromium, and stopping the scroll on `popstate` or `navigate` missed about half of
+  them or more.
+- Taking the scroll over through the Navigation API's `intercept` sent Forward, and Back to a place
+  partway down the page, to the top in Chromium.
+- Noting where each history entry was left, and putting the page there in the next frame, set Back
+  and Forward right in Chromium, to a place partway down the page too. After a reload nothing is
+  noted, and Back while the visitor's own wheel still scrolled the page went to a section's heading
+  in Firefox and WebKit, which by themselves return to where the visitor was reading. Chromium did
+  not show it.
+- Noting only the places the page stood still at holds the reload, but leaves to the browser an
+  entry left before its first scroll had ended. With either way of noting, Back, Forward and Back in
+  quick succession end in the wrong place in Chromium, and in the right one with no correction.
+
+So the reference says to leave smooth scrolling off on a page that links to its own sections, since
+without it there is no scroll for Back to land in. Chrome correcting it would close the question,
+and a page that needs the glide would open it again.
+
 The list in the gutter takes `overflow-anchor: none`. It spans the page from its top to its end, so
 a browser that keeps the reader's place by what is in sight would keep it by the list, which moves
 nowhere, and what the visitor reads would jump as a picture above it loads.
@@ -112,18 +139,18 @@ the flow in an app's frame, the list in the flow on wide paper with the links ba
 both widths, a link back written in the page itself after the list out of sight until focus, adding
 nodes to a long page with a list costing no more than a few times what the same markup costs outside
 a content page, a link pressed marked for a section shorter than the line and for the one before the
-last with the footer in sight, at once and by a smooth scroll, until a wheel, a key, Back or a
-scroll alone moves the page, the mark kept through Tab, a key that scrolls nothing and a press on
-plain words in the middle of a smooth scroll and gone where the scrollbar, Back or another link
-takes that scroll over, kept as the list scrolls within itself, as a ticker scrolls and as a picture
-arrives above the section, gone as a scroller inside a shadow root moves the page, a second link to
-a section and a press in a group marking its section, a press that opens elsewhere marking nothing,
-the reader's place held beside the list as something above it loads, and the audit at both widths.
-`contents.test.ts` holds the refusal without a `nav`, a signal already aborted, one takedown for two
-attaches, the marks following the page's order and a section's first link in a list written in
-another order, the mark cleared on abort with the page's own marks left alone, and a link whose hash
-does not decode or that names a section outside the page passed over. `scope.test.ts` holds the new
-rules to the sheet's rules.
+last with the footer in sight, at once and by a smooth scroll, until a wheel, a key or a scroll
+alone moves the page, or Back does on a page with no smooth scrolling, the mark kept through Tab, a
+key that scrolls nothing and a press on plain words in the middle of a smooth scroll and gone where
+the scrollbar or another link takes that scroll over, kept as the list scrolls within itself, as a
+ticker scrolls and as a picture arrives above the section, gone as a scroller inside a shadow root
+moves the page, a second link to a section and a press in a group marking its section, a press that
+opens elsewhere marking nothing, the reader's place held beside the list as something above it
+loads, and the audit at both widths. `contents.test.ts` holds the refusal without a `nav`, a signal
+already aborted, one takedown for two attaches, the marks following the page's order and a section's
+first link in a list written in another order, the mark cleared on abort with the page's own marks
+left alone, and a link whose hash does not decode or that names a section outside the page passed
+over. `scope.test.ts` holds the new rules to the sheet's rules.
 
 ## Amendments
 
@@ -131,3 +158,5 @@ rules to the sheet's rules.
   `:has()` on the page.
 - 0.9.17: for a link pressed, which stays marked until the visitor next scrolls, and for the
   reader's place held beside the list as something above it loads.
+- 0.9.18: for Back and Forward during a smooth scroll, which are left to the browser, and for the
+  browser test of Back there, taken out since it waited on Chrome's fault.

@@ -6040,6 +6040,11 @@ marking works, but the browser does not scroll to a fragment there, so the links
 page. A screen reader hears "current location" on reaching the marked link, never as the page
 scrolls. NVDA is untested with the list.
 
+On a page whose root sets `scroll-behavior: smooth`, Chrome drops the place Back or Forward leads to
+when either is pressed before a scroll to a section, or back from one, has ended. The address
+changes, and the page goes on to where that scroll was going, so the visitor is not where they asked
+to be. Leave smooth scrolling off on a page that links to its own sections.
+
 ### Bands and groups of sections
 
 A landing page that runs in bands the width of the screen, each on a ground of its own, draws each
