@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+import { SAID_FOR } from '../src/line.js';
+import { PUT_IN_AFTER } from '../src/put-in.js';
 import { bundle } from './bundle.js';
-import { hear, heardWhereWritten, hearing, servePage } from './page.js';
+import { hear, heardWhereWritten, hearing, servePage, stillClock } from './page.js';
 
 /*
  * A side panel of filters, drawn with React, whose count is said on a line of its own while the
@@ -66,4 +68,41 @@ test("hears useSaid's words on the open panel's own line, under the panel's prov
     expect(await said(page)).toEqual({ heard: ['Loaded.'], inside: ['9 results.'] });
     await heardWhereWritten(page, 'inside');
     await heardWhereWritten(page);
+});
+
+test("keeps the page's words on its line for as long as any words stay while the panel speaks", async ({
+    page,
+}) => {
+    // On a clock that stands still, so the page's words are on its line when the panel speaks,
+    // however slow the runner, and each read below falls at a time the test sets.
+    await stillClock(page.clock);
+    await servePage(page, { title: 'Status', body: '<div id="root"></div>', script: app });
+    const line = page.locator('#outer > [role="log"]');
+    // React may run the first effect, which says the page's words, in a task after the page loads,
+    // so the clock steps a millisecond at a time until they are in, and counts from there.
+    for (let waited = 0; waited < SAID_FOR && (await line.textContent()) !== 'Loaded.'; waited += 1)
+        await page.clock.runFor(1);
+    await expect(line).toHaveText('Loaded.');
+    await page.locator('#filters-button').click();
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    const panelLine = page.locator('#filters > [role="log"]');
+    // How long the clock has run since the page's words went in.
+    let since = 0;
+    const step = async (ms: number) => {
+        await page.clock.runFor(ms);
+        since += ms;
+    };
+    await page.evaluate(() => {
+        (window as unknown as SaidPage).said.panel.words('9 results.');
+    });
+    // Likewise until the panel's words are in, short of the page's time.
+    await step(PUT_IN_AFTER);
+    while (since < SAID_FOR - 1 && (await panelLine.textContent()) !== '9 results.') await step(1);
+    await expect(panelLine).toHaveText('9 results.');
+    await expect(line).toHaveText('Loaded.');
+    // Still there a millisecond before the page's words have been in for SAID_FOR, and gone at it.
+    await step(SAID_FOR - 1 - since);
+    await expect(line).toHaveText('Loaded.');
+    await step(1);
+    await expect(line).toHaveText('');
 });
