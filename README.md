@@ -155,7 +155,7 @@ loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and g
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
-content within 1.2 seconds with nothing jumping as it loads, and downloads 41.9 to 66.1 KB in four
+content within 1.2 seconds with nothing jumping as it loads, and downloads 43.2 to 69.0 KB in four
 to six requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
 takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
 script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
