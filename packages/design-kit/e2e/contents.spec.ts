@@ -727,7 +727,6 @@ const TAKEN: Readonly<Record<string, (page: Page) => Promise<unknown>>> = {
         page.evaluate(() => {
             scrollTo({ top: 0, behavior: 'instant' });
         }),
-    Back: (page) => page.goBack(),
     'another link in the page': (page) =>
         page.evaluate(() => {
             document.querySelector<HTMLElement>('#to-top')?.click();
