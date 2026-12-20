@@ -233,7 +233,12 @@ test.beforeAll(async () => {
 
 const draw = async (page: import('@playwright/test').Page) => {
     await servePage(page, { title: 'Status', body: '<div id="root"></div>', script: app });
-    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
+    // The first words leave the line two seconds after they are put in, as all words on a status
+    // line do, so a first look that comes later, as from a worker still starting, finds it empty.
+    // The words the line was given are kept by the hearing from the page's start, and read here.
+    await expect
+        .poll(() => page.evaluate(() => (window as unknown as Drawn).heard))
+        .toEqual(['Loaded.']);
 };
 
 /** The page drawn on a clock that stands still, stepped until its first words are put in. */
