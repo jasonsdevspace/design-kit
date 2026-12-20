@@ -21,7 +21,7 @@ export interface Budget {
 const KB = 1024;
 
 /** The script every page loads but the behavior page, which loads its own examples' code too. */
-export const SCRIPT_BUDGET = 17.75 * KB;
+export const SCRIPT_BUDGET = 18.75 * KB;
 
 /**
  * The behavior page's script: every page's, the code of the examples it alone shows, and the kit's

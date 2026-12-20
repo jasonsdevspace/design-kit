@@ -6012,7 +6012,10 @@ phone nothing is marked, and it brings the marked link into the list's own scrol
 page. Only the top-level links are marked, the first where two name one section, and a mark a page
 sets on a link itself is left alone. Without script the list draws in both forms with nothing
 marked. The function returns what takes it down, and so does its `signal`, as [Taking a control
-down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
+down](#taking-a-control-down) has it. On a page that sets `scroll-behavior: smooth`, it also puts
+the page back where the visitor was when Back or Forward lands during the scroll, which Chrome does
+not do by itself, so a page that sets it and has no contents list keeps that fault. A React page
+attaches it in a ref, as a table is:
 
 ```tsx
 const contents = useCallback((nav: HTMLElement | null) => {

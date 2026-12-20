@@ -1,6 +1,6 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.17 and 0.9.18
 
 ## Context
 
@@ -81,6 +81,19 @@ A page whose script holds the browser for longer than a tenth of a second in the
 scroll can end the press there, and the line marks from then on. A page opened on a hash has had no
 press, so the line and the page's end mark it.
 
+Back or Forward during a smooth scroll puts the page where the visitor was. Chrome means to, but the
+scroll's next frame takes the page over and the place is dropped, with a list or without one, so the
+address goes back while the page scrolls on to the section pressed. The function notes where each
+history entry was left, and where one of them lands while the page is moving it waits for that
+frame, puts the page there at once and lets the link pressed go. An entry left before the scroll to
+it had ended goes to what its hash names, since the visitor never stopped anywhere on the way. A
+page that sets `history.scrollRestoration` to `manual` is left to its own script. A read of the
+scroll position as the hash changes was turned down, since it has to come before the frame and
+missed about two times in a hundred, and so was taking the scroll over through the Navigation API's
+`intercept`, which sent Forward, and Back to a place partway down, to the top. The contents list
+holds this, and not a function of its own, since its links are what start such a scroll. A page with
+smooth scrolling and no list keeps the fault, which the reference says.
+
 The list in the gutter takes `overflow-anchor: none`. It spans the page from its top to its end, so
 a browser that keeps the reader's place by what is in sight would keep it by the list, which moves
 nowhere, and what the visitor reads would jump as a picture above it loads.
@@ -88,7 +101,9 @@ nowhere, and what the visitor reads would jump as a picture above it loads.
 ## Consequences
 
 - `components.css` grows by about 1,140 bytes gzipped, the link back of record 44 among them, and
-  the controls by about 800, and by 391 more for a link pressed, within the budgets record 13 sets.
+  the controls by about 800, by 391 more for a link pressed and by 218 for Back during a smooth
+  scroll, within the budgets record 13 sets. The last takes the script of the site's ordinary pages
+  past 17.75 KB, so its budget rises to 18.75 KB by the rule in `packages/site/src/budgets.ts`.
 - The site can drop its contents rules, its page class and its marking script once its pin moves.
 - Nothing is marked on a phone, where the list has scrolled away and a mark would mean nothing, as
   on the site before.
@@ -125,9 +140,17 @@ another order, the mark cleared on abort with the page's own marks left alone, a
 does not decode or that names a section outside the page passed over. `scope.test.ts` holds the new
 rules to the sheet's rules.
 
+`contents-history.spec.ts`, in Chromium with Playwright's trace off, since the trace measures the
+page and so sets Chrome right, holds the page where the visitor was as Back lands during a smooth
+scroll, from the top, from partway down and from where a wheel had it, at the section as Forward
+lands during the scroll back, at the section before after a second press, and the mark following a
+scroll by hand just after Back. It holds Back after the scroll has ended, a page with no smooth
+scrolling, reduced motion, a page that restores its own scroll and a list taken down as they were.
+
 ## Amendments
 
 - 0.9.12: accepted, and amended to find record 44's link back from the list rather than by a
   `:has()` on the page.
 - 0.9.17: for a link pressed, which stays marked until the visitor next scrolls, and for the
   reader's place held beside the list as something above it loads.
+- 0.9.18: for Back and Forward during a smooth scroll, which put the page where the visitor was.

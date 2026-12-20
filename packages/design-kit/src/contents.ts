@@ -85,6 +85,51 @@ const paddingOf = (document: Document): number =>
 const STILL = 100;
 
 /**
+ * Puts the page where Back or Forward returns to when one lands in the middle of a scroll. Chrome
+ * drops that place as the next frame of a smooth scroll takes the page over, so the page is put
+ * there in the frame after, at once. Where the visitor left each entry is noted as they leave it,
+ * wherever they had scrolled to, but an entry left while the page was still on its way there goes
+ * to what its hash names. A page that restores its own scroll is left to it. It calls `put` once
+ * the page is there, so the link pressed lets go.
+ */
+const holdPlaces = (view: Window, put: () => void, signal: AbortSignal) => {
+    const { document, history } = view;
+    // Typed as always there, but an older browser and jsdom have none.
+    const navigation = view.navigation as Navigation | undefined;
+    const left = new Map<string | undefined, number>();
+    let moving = false;
+    let arriving = false;
+    // An element's own scroll never bubbles, so only the page's reaches the window.
+    for (const type of ['scroll', 'scrollend'])
+        view.addEventListener(
+            type,
+            () => {
+                moving = type === 'scroll';
+                arriving &&= moving;
+            },
+            { signal }
+        );
+    navigation?.addEventListener(
+        'currententrychange',
+        ({ navigationType, from }) => {
+            const top = left.get(navigation.currentEntry?.key);
+            if (moving && arriving) left.delete(from.key);
+            else left.set(from.key, view.scrollY);
+            arriving = true;
+            if (moving && navigationType === 'traverse' && history.scrollRestoration === 'auto')
+                view.requestAnimationFrame(() => {
+                    if (signal.aborted) return;
+                    if (top === undefined)
+                        document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' });
+                    else view.scrollTo({ top, behavior: 'instant' });
+                    put();
+                });
+        },
+        { signal }
+    );
+};
+
+/**
  * Marks the link to the section in view with `aria-current="location"`, while the list sticks
  * beside the column, which the sheet decides from 64rem, so on a phone nothing is marked. The
  * section in view is the last whose top has passed a line a third of the way down what the window
@@ -252,6 +297,7 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
             },
             { capture: true, passive: true, signal: down.signal }
         );
+    if (view) holdPlaces(view, release, down.signal);
     // Marked again as the layout turns, as the list starts or stops sticking.
     const sized = sizeWatch(mark);
     sized?.observe(list);
