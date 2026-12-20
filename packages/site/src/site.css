@@ -1306,6 +1306,17 @@ section:has(> .site-roles) {
     --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
 }
 
+/* The same page's list of prints, its pictures' height and the gap between its tiles. */
+.prints {
+    --dk-tile-picture-height: 6rem;
+    --dk-tile-gap: var(--dk-space-5);
+}
+
+/* The ground of the layouts page's dark part, by the rule its state shows a reader. */
+.masthead {
+    --dk-ground: light-dark(var(--dk-bg), #171812);
+}
+
 /*
  * A landing page pictured in bands runs to the frame's edges and its foot, as a band runs the
  * width of the screen, so a band on a ground of its own shows where it starts and ends.

@@ -58,9 +58,9 @@ export const ROUTES = [
         path: `${BASE}controls/`,
         title: 'Controls · design-kit',
         nav: 'Controls',
-        card: 'Buttons, fields, checkboxes, steppers, dialogs, callouts, toasts, loading, progress, the theme switch, copy button, pills, tabs and eyebrows.',
+        card: 'Buttons, fields, checkboxes, steppers, dialogs, panels under a button, callouts, toasts, loading, progress, the theme switch, copy button, pills, badges, tabs and eyebrows.',
         description:
-            'The design-kit buttons, fields, checkbox fields, steppers, dialogs, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, tabs and eyebrows in every state, with the code behind each.',
+            'The design-kit buttons, fields, checkbox fields, steppers, dialogs, a panel that opens under its button, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, badges, tabs and eyebrows in every state, with the code behind each.',
     },
     {
         file: 'app-pieces/index.html',
@@ -76,9 +76,9 @@ export const ROUTES = [
         path: `${BASE}layouts/`,
         title: 'Layouts · design-kit',
         nav: 'Layouts',
-        card: 'Pages of words, landing pages in bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
+        card: 'Pages of words, landing pages in bands with a hero, a part that stays dark, sections side by side, stacks, and split rows with notes and numerals.',
         description:
-            'How design-kit lays out a page of words, a landing page in bands with a hero, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
+            'How design-kit lays out a page of words, a landing page in bands with a hero, a part that stays dark on a light page, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
     },
     {
         file: 'page-chrome/index.html',

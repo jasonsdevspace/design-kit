@@ -3,6 +3,7 @@ import {
     attachCopyButton,
     attachDialog,
     attachPanel,
+    attachPopover,
     attachRoving,
     attachSitePages,
     attachStatus,
@@ -17,14 +18,15 @@ import { countVisit } from './analytics.js';
 /*
  * The site's own script, which attaches the kit's theme switch and Pages button in the header, puts
  * a copy button beside each block of code, attaches the kit's contents list, steppers, dialogs,
- * panels, toast and arrow keys where a page shows them, and adds what the kit does not ship: tabs
- * drawn where a state's code has two blocks, the live copies of the states a reader can change, and
- * the note a tap on a preview or on a picture's button brings, said on the kit's status line. The
- * theme script the kit puts inline has already drawn the theme before this runs, so the switch
- * shows the choice, and saves and draws a new one. A choice is saved for the origin, so it holds on
- * every page of design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`,
- * which that page alone loads, so no other page downloads their code. Each page also counts its own
- * view, as `analytics.ts` says, on the live address only.
+ * panels, the panels that open under a button, toast and arrow keys where a page shows them, and
+ * adds what the kit does not ship: tabs drawn where a state's code has two blocks, the live copies
+ * of the states a reader can change, and the note a tap on a preview or on a picture's button
+ * brings, said on the kit's status line. The theme script the kit puts inline has already drawn the
+ * theme before this runs, so the switch shows the choice, and saves and draws a new one. A choice
+ * is saved for the origin, so it holds on every page of design-kit.dev. The behavior page's
+ * examples are attached by `behavior-script.ts`, which that page alone loads, so no other page
+ * downloads their code. Each page also counts its own view, as `analytics.ts` says, on the live
+ * address only.
  */
 void countVisit();
 
@@ -380,6 +382,23 @@ for (const opener of document.querySelectorAll<HTMLButtonElement>(
     'main .site-copy:not([inert]) button[aria-expanded][aria-controls]:not(.dk-theme-switch-button)'
 )) {
     if (opener.getAttribute('aria-controls')?.trim()) attachPanel(opener);
+}
+
+/*
+ * The live copy of each panel that opens under its button, which design-kit closes as focus leaves
+ * both. Clear turns the panel's choices off, as a page's own listener does, and the status line
+ * says so, since the boxes it changes are not where focus is.
+ */
+for (const opener of document.querySelectorAll<HTMLButtonElement>(
+    `${LIVE} button[popovertarget]:not([popovertargetaction])`
+)) {
+    attachPopover(opener);
+    const panel = opener.popoverTargetElement;
+    panel?.querySelector('.dk-dialog-actions > .dk-button-text')?.addEventListener('click', () => {
+        for (const box of panel.querySelectorAll<HTMLInputElement>('input:checked'))
+            box.checked = false;
+        say('No colors chosen.');
+    });
 }
 
 /*
