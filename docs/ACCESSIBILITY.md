@@ -84,8 +84,8 @@ guide](hand-checks/README.md).
 
 A piece's file is made with its first walk kept, so a piece in the guide that links to no file has
 no walk kept. [A panel under its button](hand-checks/README.md#a-panel-under-its-button) is one: it
-was walked with VoiceOver on an iPhone, VoiceOver in Safari on a Mac and TalkBack on a Pixel, with
-no log kept.
+was walked with VoiceOver on an iPhone and TalkBack on a Pixel before 0.9.17, and with VoiceOver in
+Safari on a Mac, with no log kept.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one

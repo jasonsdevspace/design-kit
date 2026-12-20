@@ -3510,6 +3510,18 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         await expect(panel).toBeHidden();
     });
 
+    test('says under the panel what a page adds to the code shown, and leads to the reference at the version the site pins', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const note = page.locator('section:has(> h2#panel-under-its-button) > .site-lead');
+        await expect(note).toContainText('design-kit gives it no action');
+        await expect(note.getByRole('link', { name: 'A panel under its button' })).toHaveAttribute(
+            'href',
+            `${SOURCE}/blob/design-kit-v${PINNED}/packages/design-kit/REFERENCE.md#a-panel-under-its-button`
+        );
+    });
+
     test('keeps the open panel over the page inside the window, at each width and twice the text size', async ({
         page,
     }) => {
@@ -4285,6 +4297,11 @@ test.describe('the layouts page', () => {
             await expect(panel).toBeVisible();
             expect(await panel.evaluate(dark), colorScheme).toBe(colorScheme === 'dark');
             await page.keyboard.press('Escape');
+            await expect(button).toBeFocused();
+            // Done at its end closes it too, for a visitor who cannot press outside it.
+            await page.keyboard.press('Enter');
+            await panel.getByRole('button', { name: 'Done' }).click();
+            await expect(panel).toBeHidden();
             await expect(button).toBeFocused();
         }
     });

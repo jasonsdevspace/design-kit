@@ -1153,6 +1153,9 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 /** The toast's control, by the name its heading, its id, its tests and its note go by. */
 const TOAST = 'Toast';
 
+/** The panel's control, by the name its heading, its id, its tests and its note go by. */
+const PANEL = 'Panel under its button';
+
 /**
  * A note after the lead of each control on the controls page whose errors are written into this
  * page, saying so and leading to the form design-kit clears one in.
@@ -1185,13 +1188,28 @@ const errorNotes = (version: string) => {
 
 /**
  * Each note on the controls page, after its control's lead: the ones that lead from a picture to
- * its working copy, the ones that say the errors under a control are written into this page, and the
- * toast's, which names the button that shows one, says how long each kind stays and the key that
- * reaches its action, and leads to the toast in an app's frame.
+ * its working copy, the ones that say the errors under a control are written into this page, the
+ * panel's, which says what a page adds to the code shown, and the toast's, which names the button
+ * that shows one, says how long each kind stays and the key that reaches its action, and leads to
+ * the toast in an app's frame.
  */
 const controlNotes = (version: string) => ({
     ...picturedNotes(version),
     ...errorNotes(version),
+    [PANEL]: (
+        <>
+            Clear works here by a script of this page&rsquo;s own. design-kit gives it no action, so
+            your page turns the choices off. To close the panel as focus leaves it, attach its
+            button with <code>attachPopover</code>, or <code>usePopover</code> in React, as the
+            reference shows under{' '}
+            <a
+                href={`${SOURCE}/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md#a-panel-under-its-button`}
+            >
+                A panel under its button
+            </a>
+            .
+        </>
+    ),
     [TOAST]: (
         <>
             Press Save round 3 to show one. A toast with Undo stays until you press Undo or close
@@ -1519,8 +1537,9 @@ export const Together = ({ build }: { readonly build: Build }) => (
 
 /**
  * A content page, bands with a hero and a group of sections as pictures, each the column's full
- * width, as a band runs the width of the screen, and the stacks, split rows, notes and numerals
- * any of them holds, live, each in the order the layouts list them, as the list of sections is.
+ * width, as a band runs the width of the screen, and a band that stays dark, the stacks, split
+ * rows, notes and numerals, live, each in the order the layouts list them, as the list of sections
+ * is.
  */
 export const Layouts = ({ build }: { readonly build: Build }) => (
     <Page
@@ -1530,20 +1549,20 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
         lead={
             <>
                 Layouts set out a page and the parts inside it: a content page for a page of words,
-                bands with a hero for a landing page, a part that stays dark on a light page, groups
-                of sections side by side, and the stacks, split rows, notes and numerals that go
-                inside any of them. Each spaces what it holds, so a page needs no spacing rules of
-                its own.
+                bands with a hero for a landing page, groups of sections side by side, and the
+                stacks, split rows, notes and numerals that go inside any of them. Each spaces what
+                it holds, so a page needs no spacing rules of its own. A dark part changes only the
+                colors, and keeps a band or another part dark on a light page.
             </>
         }
         intro={
             <StatesIntro
                 own={
                     <>
-                        The content page, the bands and the groups of sections are pictures in both
-                        themes instead, since a live copy would give this page a second main
-                        heading. Each picture fits this column, though on a real page a band runs
-                        the full width of the screen.
+                        The content page, the bands with a hero and the groups of sections are
+                        pictures in both themes instead, since a live copy would give this page a
+                        second main heading. Each picture fits this column, and so does the live
+                        dark band, though on a real page a band runs the full width of the screen.
                     </>
                 }
             />

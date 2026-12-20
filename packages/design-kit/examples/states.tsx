@@ -1270,7 +1270,7 @@ export const Tricks = () => {
     },
     {
         name: 'Panel under its button',
-        lead: 'A panel under its button opens over the page from the button that asked for it, such as one filter’s choices, and the page stays in reach beside it. Use a dialog instead for a question a visitor must answer before going on.',
+        lead: 'A panel under its button opens over the page, such as one filter’s choices, and leaves the page usable beside it until Escape or a press outside closes it. Use a dialog instead for a question a visitor must answer before going on.',
         laidOut: true,
         states: [
             {
@@ -1697,7 +1697,7 @@ export const Install = () => {
     },
     {
         name: 'Badges',
-        lead: 'A badge marks one thing with a word or two, such as New, in a line of text or on a tile. Use a pill instead for a set of names, a link among others or a filter that can be taken away.',
+        lead: 'A badge marks one thing with a word or two, such as New, in a line of text or on a tile. Use a pill instead for a set of names, a link among others or a filter that can be removed.',
         laidOut: true,
         states: [
             {
@@ -1713,7 +1713,7 @@ export const Install = () => {
                 ),
             },
             {
-                name: 'A badge on a tile',
+                name: 'A badge on a tile that leads nowhere',
                 attribute: 'class="dk-badge"',
                 // Each title is a heading a level under the state's own, and the badge is on a line
                 // of its own, so it needs no hidden comma, as the title and the detail are read

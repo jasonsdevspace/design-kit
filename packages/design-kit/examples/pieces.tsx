@@ -1033,7 +1033,7 @@ export const APP: readonly Control[] = [
                 ),
             },
             {
-                name: 'Pictures to each tile’s edges, with a wider gap between tiles',
+                name: 'Pictures that reach each tile’s top and sides, with a wider gap between tiles',
                 attribute:
                     'class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-flush prints"',
                 css: PRINTS_SHEET,
@@ -1344,9 +1344,9 @@ export const APP: readonly Control[] = [
 
 /**
  * A page's layouts: a content page, a landing page in bands with a hero and a group of sections,
- * as pictures, since a live copy would give the page a second main and a second h1, and the
- * stacks, the split row, the note and the numeral that work inside any of them, live. Each picture
- * is written in the main a page writes it in, which a page that shows it draws as a div.
+ * as pictures, since a live copy would give the page a second main and a second h1, and a band that
+ * stays dark, the stacks, the split row, the note and the numeral, live. Each picture is written in
+ * the main a page writes it in, which a page that shows it draws as a div.
  */
 export const LAYOUTS: readonly Control[] = [
     {
@@ -1425,7 +1425,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Dark part',
-        lead: 'A dark part stays dark on a light page, such as a band across its top, and every piece in it draws in its dark colors. What opens from it, such as a panel or a dialog, draws in the page’s own.',
+        lead: 'A dark part stays dark on a light page, such as a band across its top, and every piece in it draws in its dark colors. What opens from it, such as a panel or a dialog, draws in the page’s own colors.',
         laidOut: true,
         states: [
             {
@@ -1461,6 +1461,11 @@ export const Masthead = () => {
                         { value: 'blue', label: 'Blue' },
                     ]}
                 />
+                <div className="dk-dialog-actions">
+                    <Button popoverTarget="color" popoverTargetAction="hide">
+                        Done
+                    </Button>
+                </div>
             </div>
         </section>
     );
@@ -1492,6 +1497,11 @@ export const Masthead = () => {
                                     { value: 'blue', label: 'Blue' },
                                 ]}
                             />
+                            <div className="dk-dialog-actions">
+                                <Button popoverTarget={id('color')} popoverTargetAction="hide">
+                                    Done
+                                </Button>
+                            </div>
                         </div>
                     </section>
                 ),

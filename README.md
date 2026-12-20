@@ -52,8 +52,8 @@ says what it counts of a visit, and how a browser turns the count off.
 - **[Tokens and theme](https://design-kit.dev/tokens/)** shows every color role in
   both themes and the contrast of each pairing it is meant for.
 - **[Controls](https://design-kit.dev/controls/)** shows buttons, fields, steppers,
-  callouts, dialogs, the panel that opens under its button and badges in every state, with the code
-  that draws each.
+  callouts, dialogs, badges and the panel that opens under its button in every state, with the
+  code that draws each.
 - **[App pieces](https://design-kit.dev/app-pieces/)** shows the frame, dock, tab
   bar, grids, rows and tables of a phone app.
 - **[Layouts](https://design-kit.dev/layouts/)** shows the content page, bands with a
