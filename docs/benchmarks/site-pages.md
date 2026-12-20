@@ -6,23 +6,23 @@ Each page of design-kit.dev, built and served locally, on a first visit as Light
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-16 | `34120f31` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-19 | `59e4103b` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.16 of the kit. Since the record on 2026-12-05 at `a5b039d3`, when the site drew from version 0.9.9 of the kit, the pages download 655.8 KB together where they downloaded 457.8 KB.
+Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.17 of the kit. Since the record on 2026-12-16 at `34120f31`, when the site drew from version 0.9.16 of the kit, the pages download 677.5 KB together where they downloaded 655.8 KB.
 
 | Page               | Accessibility | Performance | Largest paint | Layout shift | Downloads | Requests |
 | ------------------ | ------------- | ----------- | ------------- | ------------ | --------- | -------- |
-| /                  | 100           | 100         | 903 ms        | 0.000        | 43.5 KB   | 4        |
-| /tokens/           | 100           | 100         | 903 ms        | 0.000        | 46.5 KB   | 4        |
-| /controls/         | 100           | 100         | 902 ms        | 0.000        | 66.1 KB   | 6        |
-| /app-pieces/       | 100           | 100         | 1103 ms       | 0.000        | 49.6 KB   | 4        |
-| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 45.4 KB   | 5        |
-| /page-chrome/      | 100           | 100         | 903 ms        | 0.000        | 46.7 KB   | 4        |
-| /explainer-pieces/ | 100           | 100         | 903 ms        | 0.000        | 44.6 KB   | 4        |
-| /behavior/         | 100           | 100         | 903 ms        | 0.000        | 53.2 KB   | 5        |
-| /together/         | 100           | 100         | 903 ms        | 0.000        | 42.8 KB   | 4        |
-| /own-palette/      | 100           | 100         | 903 ms        | 0.000        | 46.5 KB   | 5        |
-| /how-it-works/     | 100           | 100         | 903 ms        | 0.000        | 44.4 KB   | 4        |
-| /privacy/          | 100           | 100         | 902 ms        | 0.000        | 42.5 KB   | 4        |
-| /releases/         | 100           | 100         | 1071 ms       | 0.000        | 42.1 KB   | 4        |
-| /releases/6/       | 100           | 100         | 903 ms        | 0.000        | 41.9 KB   | 4        |
+| /                  | 100           | 100         | 903 ms        | 0.000        | 44.8 KB   | 4        |
+| /tokens/           | 100           | 100         | 903 ms        | 0.000        | 47.8 KB   | 4        |
+| /controls/         | 100           | 100         | 902 ms        | 0.000        | 69.0 KB   | 6        |
+| /app-pieces/       | 100           | 100         | 903 ms        | 0.000        | 51.5 KB   | 4        |
+| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 48.0 KB   | 5        |
+| /page-chrome/      | 100           | 100         | 903 ms        | 0.000        | 48.0 KB   | 4        |
+| /explainer-pieces/ | 100           | 100         | 1097 ms       | 0.000        | 45.8 KB   | 4        |
+| /behavior/         | 100           | 100         | 903 ms        | 0.000        | 54.5 KB   | 5        |
+| /together/         | 100           | 100         | 1071 ms       | 0.000        | 44.1 KB   | 4        |
+| /own-palette/      | 100           | 100         | 1100 ms       | 0.000        | 47.9 KB   | 5        |
+| /how-it-works/     | 100           | 100         | 1075 ms       | 0.000        | 45.6 KB   | 4        |
+| /privacy/          | 100           | 100         | 902 ms        | 0.000        | 43.8 KB   | 4        |
+| /releases/         | 100           | 100         | 903 ms        | 0.000        | 43.5 KB   | 4        |
+| /releases/6/       | 100           | 100         | 903 ms        | 0.000        | 43.2 KB   | 4        |
