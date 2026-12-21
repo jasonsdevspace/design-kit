@@ -2261,9 +2261,10 @@
      * 6.75em wide in a heavy face, across a phone's column, the screen less its two 1rem side
      * steps, as at twice the text size on the narrowest phone. A longer word still breaks in the
      * column. A band's heading takes --dk-band-heading-size where a page sets it, and the heading
-     * size otherwise. A section's heading gives way to the screen's width only where its text is so
-     * large for the screen that a long word would break, as at twice the text size on the
-     * narrowest phone.
+     * size otherwise. It and a section's heading give way to the column a step further, at a word
+     * 8em wide, so where the title gives way they stand under it, a section's heading over the
+     * body text by its weight. At the kit's own sizes none of the three changes at the usual text
+     * size, or from 768 pixels wide at twice the text size.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);
@@ -2275,11 +2276,11 @@
     :where(.dk-band > h2, .dk-band-split > .dk-stack > h2) {
         font-family: var(--dk-display-font, inherit);
         font-weight: var(--dk-display-weight, var(--dk-weight-strong));
-        font-size: var(--dk-band-heading-size, var(--dk-text-heading));
+        font-size: min(var(--dk-band-heading-size, var(--dk-text-heading)), (100vw - 2rem) / 8);
     }
 
     :where(:is(.dk-page, .dk-band) > section > h2, .dk-sections > section > :is(h2, h3)) {
-        font-size: min(var(--dk-text-title), 11.5vw);
+        font-size: min(var(--dk-text-title), (100vw - 2rem) / 8);
     }
 
     /*
@@ -2716,10 +2717,11 @@
     /*
      * A jump to a section's heading stops short of it by the number's line, the space over it and a
      * short step more, so the number and the section's rule stay in sight above it. The heading
-     * gives way on a screen too narrow for the text size, as a content page's section's does.
+     * gives way on a screen too narrow for the text size, as a content page's section's does, and
+     * stands under the title there.
      */
     :where(.dk-explainer > section > h2) {
-        font-size: min(var(--dk-text-title), 11.5vw);
+        font-size: min(var(--dk-text-title), (100vw - 2rem) / 8);
         scroll-margin-top: calc(
             var(--dk-text-caption) * var(--dk-leading-body) + var(--dk-space-1) +
                 var(--dk-space-6) + var(--dk-space-2)
