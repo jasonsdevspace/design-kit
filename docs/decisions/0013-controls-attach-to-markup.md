@@ -897,9 +897,10 @@ figure and the room the 0.9.16 paragraph gives.
 In 0.9.18, on Jason's call of 2026-12-21, the limit of `components.css` rose to 18 KiB ahead of a
 row's figure moving under its words where the row is narrow ([#1441]) and a page title that keeps a
 long word whole on a narrow phone ([#1480]). Measured by size-limit over main's build after a
-picture beside its facts ([#1454]), the sheet is 18,139 bytes, and each of the two alone takes it
-past 17.75 KiB, the figure's rows to 18,191. The first step that holds both leaves room for the
-smaller fixes of the same release. It rose in a pull request of its own ahead of them, so neither
+picture beside its facts ([#1454]), the sheet is 18,139 bytes. The figure's rows alone take it to
+18,191, past 17.75 KiB, the page title alone to 18,170, and the two merged together to 18,221. The
+first step that holds both leaves 211 to spare, over the median piece of 183 bytes, for the smaller
+fixes of the same release. It rose in a pull request of its own ahead of them, so neither
 fails on size whatever order they merge in, and each gives its own size before and after.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
