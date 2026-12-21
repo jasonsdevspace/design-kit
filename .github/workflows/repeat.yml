@@ -1,0 +1,128 @@
+name: Repeat a test
+
+# One spec, or one test in it, run again and again in one engine on the runner and worker count that
+# engine's CI shards use, with retries off, so a pass means every repeat passed. It shows whether a
+# fix to a test that fails only on CI's runners holds there, without waiting for the test to fail in
+# an unrelated pull request. Started by hand from the Actions tab alone, so it adds nothing to a
+# push or a pull request.
+on:
+    workflow_dispatch:
+        inputs:
+            engine:
+                description: The engine, on the runner its CI shards use
+                type: choice
+                options: [chromium, webkit, firefox]
+                default: webkit
+                required: true
+            spec:
+                description: The spec's path, such as packages/design-kit/e2e/status-heard.spec.tsx
+                type: string
+                required: true
+            title:
+                description: The test's title or part of it, as written, or empty for the whole spec
+                type: string
+                required: false
+                default: ''
+            repeats:
+                description: How many times each test runs, from 1 to 20
+                type: number
+                required: true
+                default: 20
+
+run-name: Repeat ${{ inputs.spec }} in ${{ inputs.engine }}
+
+permissions:
+    contents: read
+
+# The job reads the cache of installed dependencies as CI's do, and the dependencies workflow alone
+# writes it.
+cache-mode: read
+
+jobs:
+    repeat:
+        name: Repeat in ${{ inputs.engine }}
+        # WebKit on a Mac and the other engines on Ubuntu, as their CI shards run.
+        runs-on: ${{ inputs.engine == 'webkit' && 'macos-26' || 'ubuntu-26.04' }}
+        # A WebKit shard runs about 400 tests in under four minutes, so 30 minutes holds about 3000
+        # runs, a spec of 150 tests repeated 20 times. A larger spec takes a title or fewer repeats,
+        # since a longer hold on a Mac runner keeps a pull request's WebKit shards waiting.
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            # Refused before anything is installed or run. The messages never print an input, so a
+            # typed value cannot pass the runner a command of its own.
+            - name: Check the inputs
+              env:
+                  ENGINE: ${{ inputs.engine }}
+                  SPEC: ${{ inputs.spec }}
+                  REPEATS: ${{ inputs.repeats }}
+                  TITLE: ${{ inputs.title }}
+              run: |
+                  case "$ENGINE" in
+                      chromium | webkit | firefox) ;;
+                      *)
+                          echo "::error::The engine must be chromium, webkit or firefox."
+                          exit 1
+                          ;;
+                  esac
+                  if [[ ! "$SPEC" =~ ^packages/[a-z0-9-]+/e2e/[A-Za-z0-9_][A-Za-z0-9._-]*\.spec\.tsx?$ ]] || [ ! -f "$SPEC" ]; then
+                      echo "::error::The spec must be a spec in a package's e2e folder, such as packages/design-kit/e2e/status-heard.spec.tsx."
+                      exit 1
+                  fi
+                  if [[ ! "$REPEATS" =~ ^[1-9][0-9]?$ ]] || [ "$REPEATS" -gt 20 ]; then
+                      echo "::error::The repeats must be a whole number from 1 to 20."
+                      exit 1
+                  fi
+                  # npm prints the command it runs, so a title over two lines would start a log line
+                  # of its own. No test's title holds a control character.
+                  if [[ "$TITLE" == *[[:cntrl:]]* ]]; then
+                      echo "::error::The title must be one line of text."
+                      exit 1
+                  fi
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            # Only the browser is downloaded, not the system libraries, and started once, so a
+            # browser that cannot start fails this step rather than a test.
+            - name: Install the browser
+              timeout-minutes: 3
+              env:
+                  ENGINE: ${{ inputs.engine }}
+              run: |
+                  npx --no-install playwright install "$ENGINE"
+                  node -e "require('@playwright/test')[process.env.ENGINE].launch({ timeout: 30_000 }).then((b) => b.close())"
+
+            # Playwright reads the spec and the title as patterns, so each is escaped to match only
+            # as written, and the spec is held to the end of the path. The engine's quarantine
+            # project runs beside its own, so a quarantined test can be repeated too, and the two
+            # never run the same test. Playwright gives each repeat a worker of its own, so with a
+            # title that picks one test, every repeat runs first in a new worker, as the test does
+            # first in a shard. The list reporter prints a line for every repeat. Two workers in
+            # WebKit, as its shards have, and Playwright's default in the others, as theirs take.
+            - name: Repeat the test
+              env:
+                  ENGINE: ${{ inputs.engine }}
+                  SPEC: ${{ inputs.spec }}
+                  TITLE: ${{ inputs.title }}
+                  REPEATS: ${{ inputs.repeats }}
+                  WORKERS: ${{ inputs.engine == 'webkit' && '2' || '' }}
+              run: |
+                  escape() {
+                      node -e 'process.stdout.write(process.argv[1].replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"))' -- "$1"
+                  }
+                  file="$(escape "/$SPEC")\$"
+                  title="$(escape "$TITLE")"
+                  npm run e2e -- "$file" --project "$ENGINE" --project "$ENGINE-quarantine" --retries 0 --repeat-each "$REPEATS" ${WORKERS:+--workers "$WORKERS"} ${TITLE:+"--grep=$title"}
+
+            - name: Keep the report of a failed run
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report-repeat-${{ inputs.engine }}
+                  path: playwright-report
+                  retention-days: 7

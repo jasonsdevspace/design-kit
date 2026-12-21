@@ -2527,6 +2527,64 @@
     }
 
     /*
+     * A subject: a picture beside its facts, such as a product's, a game's or a place's, the
+     * picture first in the markup and on the screen. Where the subject is wider than 48rem the two
+     * take half the row each, lined up at their tops. Where it is not, the picture stands over the
+     * facts at its own size, no wider than --dk-subject-picture, 28rem until a page sets it, and no
+     * taller than half the screen's height, so on a laptop or a phone held on its side at a large
+     * text size the title starts on the first screen. Its width is automatic there, so a browser
+     * scales a capped height back into its width and never stretches it. The line is a query on the
+     * subject's own width, so every rule switches at the same width at every text size, and an
+     * app's frame or a narrow column on a wide screen keeps one column. A query container takes no
+     * width from what it holds, so the subject stretches across a grid's track or a flex line, a
+     * centered one too, with its margins kept, and where what holds it asks its content for a
+     * width, as a float or an auto track does, it answers with a width narrower than a phone at
+     * twice the text size and draws one column there. Facts with no picture take the whole row. An
+     * image, a video, an inline svg or a picture element rounds its corners as a tile does.
+     */
+    :where(.dk-subject) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--dk-space-4) var(--dk-space-6);
+        flex-grow: 1;
+        place-self: stretch;
+        min-width: 0;
+        container-type: inline-size;
+        contain-intrinsic-inline-size: min(20rem, 100vw - 4rem);
+    }
+
+    :where(.dk-subject > *) {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    :where(.dk-subject > :is(img, video, svg, picture)) {
+        flex: 0 1 auto;
+        max-width: var(--dk-subject-picture, 28rem);
+    }
+
+    :where(.dk-subject > :is(img, video, svg, picture), .dk-subject > picture > img) {
+        display: block;
+        width: auto;
+        height: auto;
+        max-height: 50svh;
+        border-radius: var(--dk-radius-large);
+    }
+
+    @container (width > 48rem) {
+        :where(.dk-subject > *) {
+            flex: 1 1 0;
+        }
+
+        :where(.dk-subject > :is(img, video, svg, picture), .dk-subject > picture > img) {
+            width: 100%;
+            max-width: none;
+            max-height: none;
+        }
+    }
+
+    /*
      * A split row: a title at the start and a figure or a control at the end, on one line where
      * they fit and the end under the start where they do not, lined up on their first line's
      * baseline. What it holds keeps no room of its own, so the row's gaps are the only space in it,
@@ -2669,10 +2727,15 @@
      * the step before. The arrow is a span hidden from a screen reader, since a selector in this
      * sheet takes no pseudo-element after its :where() but the parts of a browser's own element and
      * a busy button's dots, and a pseudo-element cannot sit inside one. The list keeps role="list"
-     * in its markup, since a browser can drop a list's meaning when its markers are gone.
+     * in its markup, since a browser can drop a list's meaning when its markers are gone. Its
+     * column keeps its longest word as its least width, as a frame that sizes the list by its
+     * content needs, but never more than the list's own width, so a word too long for a step, such
+     * as a web address, breaks inside it. Each step breaks the word itself, as the base sheet's
+     * body does, so a page without the base sheet keeps it inside too.
      */
     :where(.dk-steps) {
         display: grid;
+        grid-template-columns: minmax(auto, 100%);
         gap: var(--dk-space-5);
         padding: 0;
         list-style: none;
@@ -2684,6 +2747,7 @@
         border: 1px solid var(--dk-line);
         border-radius: var(--dk-radius-large);
         font-size: var(--dk-text-small);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-steps-arrow) {
@@ -6657,12 +6721,12 @@
     }
 
     /*
-     * A hero, a group of sections, a split row and a band's heading row space what they hold by
-     * their own gaps, so written on a band, a content page or a stack, as well as inside one, the
-     * flow's step never stands one of their pieces lower than the others. This comes after the flow
-     * so it wins.
+     * A hero, a group of sections, a split row, a band's heading row and a subject space what they
+     * hold by their own gaps, so written on a band, a content page or a stack, as well as inside
+     * one, the flow's step never stands one of their pieces lower than the others. This comes after
+     * the flow so it wins.
      */
-    :where(:is(.dk-band-hero, .dk-sections, .dk-split, .dk-band-split) > *) {
+    :where(:is(.dk-band-hero, .dk-sections, .dk-split, .dk-band-split, .dk-subject) > *) {
         margin-block: 0;
     }
 

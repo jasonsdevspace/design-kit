@@ -86,6 +86,7 @@ both themes.
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
     - [Description lists](#description-lists)
+    - [A picture beside its facts](#a-picture-beside-its-facts)
 - [Explainer pages](#explainer-pages)
     - [Page layout](#page-layout)
     - [Steps](#steps)
@@ -485,6 +486,7 @@ may change in any release.
 | `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                       |
 | `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                                |
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                                 |
+| `--dk-subject-picture`     | 28rem, never past half the screen's height                                            | The widest a subject's picture stands over its facts in one column                                                                                                                                                                                       |
 | `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                        |
 | `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                      |
 | `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                    |
@@ -6410,6 +6412,89 @@ or a stack it holds to the measure with the prose around it. In a panel or a dia
 width. A screen reader reads each term before its descriptions. Browsers and screen readers count a
 list's pairs and parts differently, so the number of items one says is not promised.
 
+### A picture beside its facts
+
+A page about one thing, such as a product, a game or a place, opens with a `dk-subject` holding the
+thing's picture and then its facts in a `dk-stack`, so the picture comes first on the screen and in
+the markup:
+
+<!-- example: subject -->
+
+```html
+<div class="dk-subject">
+    <img src="hearts.jpg" width="880" height="1008" alt="Four hands of cards fanned on a table" />
+    <div class="dk-stack">
+        <h1>Hearts</h1>
+        <p class="dk-lead">A trick-taking game for four, where every heart counts against you.</p>
+        <dl class="dk-terms">
+            <div>
+                <dt>Players</dt>
+                <dd>4</dd>
+            </div>
+            <div>
+                <dt>A round takes</dt>
+                <dd>About 10 minutes</dd>
+            </div>
+        </dl>
+        <p><a class="dk-button dk-button-accent" href="/app/">Start a game</a></p>
+    </div>
+</div>
+```
+
+The picture is an `img`, a `video`, an inline `svg` or a `picture` element written straight in the
+subject. The facts are a stack, so a title, a price, a [description list](#description-lists) and a
+button space themselves as they do anywhere else, and anything more, such as a caption or a note,
+goes in the stack. Where the subject is wider than 48rem, the picture and the facts take half the
+row each, lined up at their tops and `--dk-space-6` apart. Where it is not, the picture stands
+`--dk-space-4` over the facts in its own shape, no wider than `--dk-subject-picture`, 28rem until a
+page sets it, and no taller than half the screen's height, so on a laptop or a phone held on its
+side at a large text size the title still starts on the first screen, under a tall photo too. A
+picture smaller than that keeps its own size. The line is the subject's own width rather than the
+screen's, so in an app's frame or a narrow column on a wide screen it keeps one column. The subject
+is a query container, so an unnamed `@container` rule inside its facts measures the subject. A query
+container takes no width from what it holds, so the subject stretches across a grid's track or a
+flex line, a centered one too, with its own margins kept. In a float or an `auto` track, which ask
+what they hold for a width, it draws one column 20rem wide, or narrower where the screen is. Right
+to left, the picture stands at the start, on the right. The picture's corners round as a tile's do,
+so a product's page matches the card a visitor pressed to reach it. Give an image or a video the
+width and height it was made at, so it holds its room while it loads, and give a video `controls`,
+which the keyboard reaches before the facts' links. The subject draws no edge, ground or color of
+its own, its title is the stack's `h1` at a page title's size, and what it holds keeps no margin of
+its own, so the flow's step never stands the facts lower than the picture.
+
+A drawing takes its shape from its `viewBox`. Hide it from a screen reader with `aria-hidden="true"`
+only where the facts say everything it shows, as they do here, and otherwise give it `role="img"`
+and an `aria-label` that says what it shows:
+
+<!-- example: subjectDrawing -->
+
+```html
+<div class="dk-subject">
+    <svg viewBox="0 0 4 3" aria-hidden="true">
+        <rect width="3" height="3" fill="#2f4f4f"></rect>
+        <rect x="3" width="1" height="3" fill="#c9a227"></rect>
+    </svg>
+    <div class="dk-stack">
+        <h1>Trail jacket</h1>
+        <p>$129</p>
+        <p>Comes in slate and mustard.</p>
+    </div>
+</div>
+```
+
+A subject with no picture, or with its picture hidden, gives its facts the whole row:
+
+<!-- example: subjectFacts -->
+
+```html
+<div class="dk-subject">
+    <div class="dk-stack">
+        <h1>Trail jacket</h1>
+        <p>$129</p>
+    </div>
+</div>
+```
+
 ## Explainer pages
 
 An explainer is the page that says how a demo works, the one the strip's "How it works" link leads
@@ -6513,6 +6598,8 @@ color and large corners, in the small text. A step's title is at medium weight, 
 muted text on a line below. Every step after the first opens with an arrow, hidden from a screen
 reader. The list keeps `role="list"`, since WebKit with VoiceOver drops a list's meaning when its
 markers are gone. The list carries no margin of its own, so it takes room only from what holds it.
+A word too long for a step breaks inside it, and a web address may break anywhere, so put `<wbr>`
+after its dots and slashes to choose where it does.
 
 ### Panels
 

@@ -173,6 +173,10 @@ export default defineConfig({
                 'design-kit/e2e/empty.spec.tsx',
                 // A heading broken between words only, by each engine's line breaks.
                 'design-kit/e2e/hero.spec.ts',
+                // A picture beside its facts or over them, by each engine's wrapping of a flex row,
+                // and a video's controls reached by the keyboard, which each engine draws its own
+                // way.
+                'design-kit/e2e/subject.spec.ts',
                 // A content page's room at its end, matched with a band's, in each engine's
                 // layout.
                 'design-kit/e2e/bands.spec.ts',
