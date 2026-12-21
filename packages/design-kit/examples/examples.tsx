@@ -747,6 +747,71 @@ export const terms: ReactElement = (
     </dl>
 );
 
+/**
+ * A game's page: its picture, then its facts in a stack, its title, its lead, its facts as a
+ * description list and its one action, side by side where the subject is wider than 48rem and the
+ * picture over the facts where it is not.
+ */
+export const subject: ReactElement = (
+    <div className="dk-subject">
+        <img
+            src="hearts.jpg"
+            width="880"
+            height="1008"
+            alt="Four hands of cards fanned on a table"
+        />
+        <div className="dk-stack">
+            <h1>Hearts</h1>
+            <p className="dk-lead">
+                A trick-taking game for four, where every heart counts against you.
+            </p>
+            <dl className="dk-terms">
+                <div>
+                    <dt>Players</dt>
+                    <dd>4</dd>
+                </div>
+                <div>
+                    <dt>A round takes</dt>
+                    <dd>About 10 minutes</dd>
+                </div>
+            </dl>
+            <p>
+                <a className="dk-button dk-button-accent" href="/app/">
+                    Start a game
+                </a>
+            </p>
+        </div>
+    </div>
+);
+
+/**
+ * A product drawn rather than photographed, its shape from its viewBox, which a screen reader
+ * skips, since its facts say all it shows.
+ */
+export const subjectDrawing: ReactElement = (
+    <div className="dk-subject">
+        <svg viewBox="0 0 4 3" aria-hidden="true">
+            <rect width="3" height="3" fill="#2f4f4f" />
+            <rect x="3" width="1" height="3" fill="#c9a227" />
+        </svg>
+        <div className="dk-stack">
+            <h1>Trail jacket</h1>
+            <p>$129</p>
+            <p>Comes in slate and mustard.</p>
+        </div>
+    </div>
+);
+
+/** A subject with no picture, whose facts take the whole row. */
+export const subjectFacts: ReactElement = (
+    <div className="dk-subject">
+        <div className="dk-stack">
+            <h1>Trail jacket</h1>
+            <p>$129</p>
+        </div>
+    </div>
+);
+
 /** An explainer page, with the parts a demo fills in left as an ellipsis. */
 export const explainerPage: ReactElement = (
     <>
@@ -1999,6 +2064,9 @@ export const EXAMPLES = {
     stacks,
     splitRow,
     terms,
+    subject,
+    subjectDrawing,
+    subjectFacts,
     explainerPage,
     steps,
     panel,
