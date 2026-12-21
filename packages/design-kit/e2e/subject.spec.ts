@@ -20,8 +20,9 @@ import { doubled } from './text-size.js';
 /*
  * A subject, a picture beside its facts: the picture first, then the facts' stack, side by side in
  * equal halves lined up at their tops where the subject is wider than 48rem, and the picture over
- * the facts where it is not, no wider than --dk-subject-picture or half the screen's height. The
- * line is the subject's own width, so an app's frame on a wide screen keeps one column. Facts with
+ * the facts where it is not, in its own shape, no wider than --dk-subject-picture or half the
+ * screen's height and no taller than half the screen's height. The line is a query on the subject's
+ * own width, so an app's frame on a wide screen keeps one column. Facts with
  * no picture take the whole row. Drawn from the reference's examples, and measured by how the boxes
  * stand to each other.
  */
@@ -125,6 +126,7 @@ const draw = async (
 for (const [kind, body] of Object.entries(PICTURES))
     test(`stands the picture beside its facts on a wide page and over them on a phone, for ${kind === 'image' ? 'an image' : `a ${kind}`}`, async ({
         page,
+        browserName,
     }) => {
         await draw(page, 1280, { body });
         {
@@ -141,6 +143,23 @@ for (const [kind, body] of Object.entries(PICTURES))
             expect(picture.y + picture.height, 'the picture over the facts').toBeLessThan(facts.y);
             expect(picture.width, 'the picture across the column').toBeCloseTo(whole.width, 0);
             expect(picture.height, 'the picture drawn').toBeGreaterThan(0);
+        }
+        // At twice the text size a 1600 by 900 screen gives a content page's subject exactly
+        // 48rem, which is not wider than the line, so the picture stands over the facts.
+        await draw(page, 1600, { body });
+        await doubled(page, browserName);
+        {
+            const { subject: whole, picture, facts } = await boxes(page);
+            expect(whole.width, 'a subject of 48rem').toBeCloseTo(await lengthOf(page, '48rem'), 0);
+            expect(picture.y + picture.height, 'over the facts at 48rem').toBeLessThan(facts.y);
+        }
+        // A subject past 48rem by a fraction of a pixel, as a zoom or a column in fractions of a
+        // pixel gives it, stands the two in equal halves.
+        await draw(page, 1280, { body, css: '.dk-subject { width: calc(48rem + 0.5px); }' });
+        {
+            const { picture, facts } = await boxes(page);
+            expect(picture.x + picture.width, 'beside the facts past 48rem').toBeLessThan(facts.x);
+            expect(picture.width, 'equal halves past 48rem').toBeCloseTo(facts.width, 0);
         }
     });
 
@@ -282,33 +301,62 @@ test('prints the picture over its facts no wider than 28rem', async ({ page }) =
     expect(picture.width).toBeLessThanOrEqual((await lengthOf(page, '28rem')) + 0.5);
 });
 
-for (const [name, width, height] of [
-    ['a 1280 by 720 laptop at twice the text size', 1280, 720],
-    ['a phone held on its side', 667, 375],
+/** A portrait photo made at 900 by 1600, as a phone takes one, in place of the reference's file. */
+const PORTRAIT = IMAGE.replace(
+    IMG,
+    `<img src="${
+        'data:image/svg+xml,' +
+        encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1600"><rect width="900" height="1600" fill="#c84"/></svg>'
+        )
+    }" width="900" height="1600" alt="Four hands of cards fanned on a table" />`
+);
+
+for (const [shape, picture] of [
+    ['square', IMAGE],
+    ['portrait', PORTRAIT],
 ] as const)
-    test(`starts the title on the first screen of ${name}`, async ({ page, browserName }) => {
-        await draw(page, width, {
-            height,
-            body: `<p><a href="#games">Back to the games</a></p>${IMAGE}`,
+    for (const [name, width, height] of [
+        ['a 1280 by 720 laptop at twice the text size', 1280, 720],
+        ['a phone held on its side', 667, 375],
+    ] as const)
+        test(`starts the title on the first screen of ${name}, under a ${shape} picture`, async ({
+            page,
+            browserName,
+        }) => {
+            await draw(page, width, {
+                height,
+                body: `<p><a href="#games">Back to the games</a></p>${picture}`,
+            });
+            if (width === 1280) await doubled(page, browserName);
+            const { picture: drawn, facts } = await boxes(page);
+            expect(drawn.y + drawn.height, 'one column').toBeLessThan(facts.y);
+            expect(
+                drawn.width,
+                'the picture no wider than half the screen’s height'
+            ).toBeLessThanOrEqual(height / 2 + 0.5);
+            if (shape === 'portrait') {
+                expect(
+                    drawn.height,
+                    'the picture no taller than half the screen’s height'
+                ).toBeLessThanOrEqual(height / 2 + 0.5);
+                expect(drawn.height / drawn.width, 'the picture in its own shape').toBeCloseTo(
+                    1600 / 900,
+                    1
+                );
+            }
+            const title = await box(parts(page).title);
+            expect(title.y + title.height, 'the title inside the first screen').toBeLessThanOrEqual(
+                height
+            );
         });
-        if (width === 1280) await doubled(page, browserName);
-        const { picture, facts } = await boxes(page);
-        expect(picture.y + picture.height, 'one column').toBeLessThan(facts.y);
-        expect(
-            picture.width,
-            'the picture no wider than half the screen’s height'
-        ).toBeLessThanOrEqual(height / 2 + 0.5);
-        const title = await box(parts(page).title);
-        expect(title.y + title.height, 'the title inside the first screen').toBeLessThanOrEqual(
-            height
-        );
-    });
 
 test('reads the image and the drawing examples as their facts, the picture first', async ({
     page,
 }) => {
     await draw(page, 1280);
     await expect(parts(page).subject).toMatchAriaSnapshot(`
+      - /children: equal
       - img "Four hands of cards fanned on a table"
       - heading "Hearts" [level=1]
       - paragraph: A trick-taking game for four, where every heart counts against you.
@@ -321,6 +369,7 @@ test('reads the image and the drawing examples as their facts, the picture first
     `);
     await draw(page, 1280, { body: PICTURES.drawing });
     await expect(parts(page).subject).toMatchAriaSnapshot(`
+      - /children: equal
       - heading "Trail jacket" [level=1]
       - paragraph: $129
       - paragraph: Comes in slate and mustard.

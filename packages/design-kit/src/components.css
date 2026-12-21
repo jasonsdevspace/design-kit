@@ -2529,34 +2529,53 @@
     /*
      * A subject: a picture beside its facts, such as a product's, a game's or a place's, the
      * picture first in the markup and on the screen. Where the subject is wider than 48rem the two
-     * take half the row each, lined up at their tops, and where it is not, the picture stands over
-     * the facts, no wider than --dk-subject-picture, 28rem until a page sets it, nor than half the
-     * screen's height, so on a tablet or a laptop at a large text size the name stays near it. The
-     * line is the subject's own width, so in an app's frame or a narrow column on a wide screen it
-     * keeps one column. Facts with no picture take the whole row. An image, a video, an inline svg
-     * or a picture element keeps its shape at the tile's corners.
+     * take half the row each, lined up at their tops. Where it is not, the picture stands over the
+     * facts at its own size, no wider than --dk-subject-picture, 28rem until a page sets it, nor
+     * than half the screen's height, and no taller than half the screen's height, so on a tablet
+     * or a laptop at a large text size the name stays near it. Its width is automatic there, so a
+     * browser scales a capped height back into its width and never stretches it. The line is a
+     * query on the subject's own width, so every rule switches at the same width at every text
+     * size, and an app's frame or a narrow column on a wide screen keeps one column. A query
+     * container takes no size from what it holds, so a subject is written where its width comes
+     * from what holds it. Facts with no picture take the whole row. An image, a video, an inline
+     * svg or a picture element keeps its shape at the tile's corners.
      */
     :where(.dk-subject) {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
         gap: var(--dk-space-4) var(--dk-space-6);
+        container-type: inline-size;
     }
 
     :where(.dk-subject > *) {
-        flex: 1 1 calc((48rem + 1px - 100%) * 999);
+        flex: 1 1 100%;
         min-width: 0;
     }
 
     :where(.dk-subject > :is(img, video, svg, picture)) {
-        max-width: max(min(var(--dk-subject-picture, 28rem), 50svh), (100% - 48rem) * 999);
+        flex: 0 1 auto;
+        max-width: min(var(--dk-subject-picture, 28rem), 50svh);
     }
 
     :where(.dk-subject > :is(img, video, svg, picture), .dk-subject > picture > img) {
         display: block;
-        width: 100%;
+        width: auto;
         height: auto;
+        max-height: 50svh;
         border-radius: var(--dk-radius-large);
+    }
+
+    @container (width > 48rem) {
+        :where(.dk-subject > *) {
+            flex: 1 1 0;
+        }
+
+        :where(.dk-subject > :is(img, video, svg, picture), .dk-subject > picture > img) {
+            width: 100%;
+            max-width: none;
+            max-height: none;
+        }
     }
 
     /*

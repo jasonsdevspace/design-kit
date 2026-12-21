@@ -6433,10 +6433,13 @@ subject. The facts are a stack, so a title, a price, a [description list](#descr
 button space themselves as they do anywhere else, and anything more, such as a caption or a note,
 goes in the stack. Where the subject is wider than 48rem, the picture and the facts take half the
 row each, lined up at their tops and `--dk-space-6` apart. Where it is not, the picture stands
-`--dk-space-4` over the facts, no wider than `--dk-subject-picture`, 28rem until a page sets it, and
-no wider than half the screen's height, so on a laptop or a phone held on its side at a large text
-size the title still starts on the first screen. The line is the subject's own width rather than the
-screen's, so in an app's frame or a narrow column on a wide screen it keeps one column. Right to
+`--dk-space-4` over the facts in its own shape, no wider than `--dk-subject-picture`, 28rem until a
+page sets it, and neither wider nor taller than half the screen's height, so on a laptop or a phone
+held on its side at a large text size the title still starts on the first screen, under a tall photo
+too. A picture smaller than that keeps its own size. The line is the subject's own width rather than
+the screen's, so in an app's frame or a narrow column on a wide screen it keeps one column. The
+subject takes its width from what holds it and never from what it holds, so write it in a page, a
+band, a stack, a panel or an app's body, not in a piece sized by its content. Right to
 left, the picture stands at the start, on the right. The picture keeps its shape, at a tile's
 corners, so a product's page matches the card a visitor pressed to reach it. Give an image or a
 video the width and height it was made at, so it holds its room while it loads, and give a video
