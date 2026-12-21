@@ -894,6 +894,14 @@ for the dark part and 6 for the picture's shape. Every function of the controls 
 from 22,028, 391 of it the pressed link and 157 the panel. Every other entry of 0.9.16's keeps the
 figure and the room the 0.9.16 paragraph gives.
 
+In 0.9.18, on Jason's call of 2026-12-21, the limit of `components.css` rose to 18 KiB ahead of a
+row's figure moving under its words where the row is narrow ([#1441]) and a page title that keeps a
+long word whole on a narrow phone ([#1480]). Measured by size-limit over main's build after a
+picture beside its facts ([#1454]), the sheet is 18,139 bytes, and each of the two alone takes it
+past 17.75 KiB, the figure's rows to 18,191. The first step that holds both leaves room for the
+smaller fixes of the same release. It rose in a pull request of its own ahead of them, so neither
+fails on size whatever order they merge in, and each gives its own size before and after.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -904,9 +912,12 @@ figure and the room the 0.9.16 paragraph gives.
 [#1435]: https://github.com/jasonsdevspace/design-kit/issues/1435
 [#1436]: https://github.com/jasonsdevspace/design-kit/issues/1436
 [#1440]: https://github.com/jasonsdevspace/design-kit/issues/1440
+[#1441]: https://github.com/jasonsdevspace/design-kit/issues/1441
 [#1447]: https://github.com/jasonsdevspace/design-kit/issues/1447
 [#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
+[#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
+[#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
