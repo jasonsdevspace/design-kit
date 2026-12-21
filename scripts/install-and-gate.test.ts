@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -8,7 +9,9 @@ import { parse } from 'yaml';
  * Promises no workflow linter checks: the kit runs nothing of its own when it is installed, the
  * required Browser tests job waits on every job that runs browser tests, in each engine and over
  * the site, and fails when any of them did, so a browser job added to CI cannot pass a pull request
- * unseen, and the deploy puts only the commit at the head of main on Pages.
+ * unseen, and the deploy puts only the commit at the head of main on Pages. No workflow writes an
+ * expression into a shell line, and the run that repeats a test by hand runs on its engine's CI
+ * runner and worker count and refuses an input outside its bounds.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -24,6 +27,7 @@ interface Step {
 
 interface Job {
     readonly name?: string;
+    readonly 'runs-on'?: string;
     readonly needs?: string | readonly string[];
     readonly if?: string;
     readonly uses?: string;
@@ -35,6 +39,7 @@ interface Job {
 
 interface Workflow {
     readonly on: Record<string, unknown>;
+    readonly permissions?: Record<string, string>;
     readonly concurrency?: Record<string, unknown>;
     readonly jobs: Record<string, Job>;
 }
@@ -162,5 +167,191 @@ describe('the deploy', () => {
     it('checks nothing out in the job that holds the token that deploys', () => {
         expect(steps.length).toBeGreaterThan(0);
         expect(steps.filter((step) => /^actions\/checkout@/.test(step.uses ?? ''))).toEqual([]);
+    });
+});
+
+describe('every workflow', () => {
+    // An expression in a shell line is pasted into the script before the shell reads it, so a
+    // typed input or an event's text could run as a command. A value reaches a script through
+    // `env:` instead, where the shell reads it as data.
+    it.each(readdirSync(new URL('../.github/workflows/', import.meta.url)))(
+        '%s writes no expression into a shell line',
+        (file) => {
+            const { jobs } = parse(read(`.github/workflows/${file}`)) as Workflow;
+            const pasted = Object.values(jobs)
+                .flatMap(({ steps }) => steps ?? [])
+                .filter(({ run }) => (run ?? '').includes('${{'))
+                .map(({ name }) => name);
+            expect(pasted).toEqual([]);
+        }
+    );
+});
+
+describe('the run that repeats a test', () => {
+    const { on, permissions, jobs } = workflow('repeat');
+    const ci = workflow('ci').jobs;
+    const job = jobs['repeat'] ?? {};
+    const steps = job.steps ?? [];
+    const step = (name: string): Step => {
+        const found = steps.find((s) => s.name === name);
+        if (found === undefined) throw new Error(`repeat.yml has no step named ${name}`);
+        return found;
+    };
+    const inputs = (on['workflow_dispatch'] as { inputs: Record<string, Record<string, unknown>> })
+        .inputs;
+    const engines = ['chromium', 'webkit', 'firefox'] as const;
+
+    /** Runs a step's script with bash, as the runner does, in the checkout's root. */
+    const runStep = (name: string, env: Record<string, string>, before = '') =>
+        execFileSync('bash', ['-e', '-c', `${before}\n${step(name).run ?? ''}`], {
+            cwd: new URL('..', import.meta.url),
+            env: { ...process.env, ...env },
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+
+    it('is started by hand alone, with the engine, the spec, a title and the repeats', () => {
+        expect(Object.keys(on)).toEqual(['workflow_dispatch']);
+        expect(permissions).toEqual({ contents: 'read' });
+        expect(inputs['engine']).toMatchObject({ type: 'choice', options: [...engines] });
+        expect(inputs['spec']).toMatchObject({ type: 'string', required: true });
+        expect(inputs['title']).toMatchObject({ type: 'string', required: false });
+        expect(inputs['repeats']).toMatchObject({ type: 'number', required: true });
+        // Every engine it offers has shards of its own in CI.
+        for (const engine of engines) expect(ci[engine]?.steps).toBeDefined();
+    });
+
+    it("runs on each engine's CI runner and worker count, with retries off", () => {
+        const workers = (engine: string) =>
+            /--workers (\d+)/.exec(
+                (ci[engine]?.steps ?? []).map(({ run }) => run ?? '').join('\n')
+            )?.[1] ?? '';
+        expect(ci['firefox']?.['runs-on']).toBe(ci['chromium']?.['runs-on']);
+        expect(workers('chromium')).toBe('');
+        expect(workers('firefox')).toBe('');
+        const mac = ci['webkit']?.['runs-on'] ?? '';
+        const ubuntu = ci['chromium']?.['runs-on'] ?? '';
+        expect(job['runs-on']).toBe(`\${{ inputs.engine == 'webkit' && '${mac}' || '${ubuntu}' }}`);
+        expect(step('Repeat the test').env?.['WORKERS']).toBe(
+            `\${{ inputs.engine == 'webkit' && '${workers('webkit')}' || '' }}`
+        );
+        expect(step('Repeat the test').run).toMatch(
+            /npm run e2e -- .*--retries 0 --repeat-each "\$REPEATS"/
+        );
+    });
+
+    it('hands every input to a script through its environment, under its own name', () => {
+        for (const { env } of steps) {
+            for (const [name, value] of Object.entries(env ?? {})) {
+                const input = /^\$\{\{ inputs\.(\w+) \}\}$/.exec(value)?.[1];
+                if (input !== undefined) expect(name).toBe(input.toUpperCase());
+            }
+        }
+        expect(Object.keys(step('Repeat the test').env ?? {}).sort()).toEqual(
+            ['ENGINE', 'REPEATS', 'SPEC', 'TITLE', 'WORKERS'].sort()
+        );
+    });
+
+    it('keeps the report of a failed run as a CI shard does', () => {
+        const kept = ({
+            uses,
+            if: when,
+            with: given,
+        }: Step & { with?: Record<string, unknown> }) => ({
+            uses,
+            when,
+            path: given?.['path'],
+            retention: given?.['retention-days'],
+        });
+        const shard = (ci['webkit']?.steps ?? []).find(
+            (s) => s.name === 'Keep the report of a failed run'
+        );
+        expect(shard).toBeDefined();
+        expect(kept(step('Keep the report of a failed run'))).toEqual(kept(shard ?? {}));
+        expect(steps.at(-1)?.name).toBe('Keep the report of a failed run');
+    });
+
+    it('checks the inputs before anything is installed', () => {
+        const names = steps.map(({ name }) => name);
+        expect(names.indexOf('Check the inputs')).toBeLessThan(
+            names.indexOf('Set up Node and the dependencies')
+        );
+        expect(names.indexOf('Check the inputs')).toBeGreaterThan(-1);
+    });
+
+    const ok = {
+        ENGINE: 'webkit',
+        SPEC: 'packages/design-kit/e2e/status-heard.spec.tsx',
+        REPEATS: '20',
+    };
+
+    it.each([
+        ['one repeat', { REPEATS: '1' }],
+        ['twenty repeats', { REPEATS: '20' }],
+        [
+            'a site spec in Chromium',
+            { ENGINE: 'chromium', SPEC: 'packages/site/e2e/install.spec.ts' },
+        ],
+    ])('takes %s', (_name, change) => {
+        expect(() => runStep('Check the inputs', { ...ok, ...change })).not.toThrow();
+    });
+
+    it.each([
+        ['an engine it does not offer', { ENGINE: 'safari' }],
+        ['no repeats', { REPEATS: '0' }],
+        ['21 repeats', { REPEATS: '21' }],
+        ['a fraction', { REPEATS: '2.5' }],
+        ['a negative count', { REPEATS: '-1' }],
+        ['an empty count', { REPEATS: '' }],
+        ['a file outside a spec folder', { SPEC: 'packages/design-kit/src/kept.ts' }],
+        ['a spec that does not exist', { SPEC: 'packages/design-kit/e2e/missing.spec.ts' }],
+        ['a path that climbs out', { SPEC: 'packages/design-kit/e2e/../../../package.spec.ts' }],
+        ['a command', { SPEC: 'packages/design-kit/e2e/$(touch x).spec.ts' }],
+        [
+            'a spec behind a leading dash',
+            { SPEC: '-packages/design-kit/e2e/status-heard.spec.tsx' },
+        ],
+    ])('refuses %s', (_name, change) => {
+        expect(() => runStep('Check the inputs', { ...ok, ...change })).toThrow();
+    });
+
+    /** The arguments the repeat step hands Playwright, with npm standing in to print them. */
+    const args = (env: Record<string, string>) =>
+        runStep('Repeat the test', env, 'npm() { printf "%s\\n" "$@"; }').trimEnd().split('\n');
+
+    it('matches the spec and the title only as written', () => {
+        const title = "-a (title) with [every] .* sign? {1} ^and$ | back\\slash /or/ 'quote'";
+        const given = args({ ...ok, TITLE: title, WORKERS: '2' });
+        const file = new RegExp(given[3] ?? '', 'gi');
+        expect(file.test('/home/runner/work/packages/design-kit/e2e/status-heard.spec.tsx')).toBe(
+            true
+        );
+        for (const other of [
+            '/w/packages/design-kit/e2e/status-heard.spec.tsx.orig',
+            '/w/packages/design-kit/e2e/status-heardXspec.tsx',
+            '/w/otherpackages/design-kit/e2e/status-heard.spec.tsx',
+        ]) {
+            file.lastIndex = 0;
+            expect(file.test(other), other).toBe(false);
+        }
+        const grep = given.find((arg) => arg.startsWith('--grep='))?.slice('--grep='.length);
+        expect(new RegExp(grep ?? '', 'i').test(` webkit status-heard.spec.tsx ${title}`)).toBe(
+            true
+        );
+        expect(new RegExp(grep ?? '', 'i').test('-a title with every sign')).toBe(false);
+        expect(given).toContain('--retries');
+        expect(given.slice(given.indexOf('--workers'), given.indexOf('--workers') + 2)).toEqual([
+            '--workers',
+            '2',
+        ]);
+    });
+
+    it('runs the whole spec without a title, on the default workers outside WebKit', () => {
+        const given = args({ ...ok, ENGINE: 'chromium', TITLE: '', WORKERS: '' });
+        expect(given.some((arg) => arg.startsWith('--grep'))).toBe(false);
+        expect(given).not.toContain('--workers');
+        expect(given).toEqual(
+            expect.arrayContaining(['--project', 'chromium', 'chromium-quarantine'])
+        );
     });
 });
