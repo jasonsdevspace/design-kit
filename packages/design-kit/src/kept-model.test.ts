@@ -390,11 +390,12 @@ type Due = {
      */
     readonly attached?: true;
     /**
-     * Whether the kit never heard focus reach the control, which a script focused while the window
-     * was away in an engine that fires nothing then. Record 48 writes that such a move is not
-     * owed, so the order does not rank the loss, though a landing may still answer it.
+     * Where the kit never heard focus reach the control, which a script focused while the window
+     * was away in an engine that fires nothing then, the running watches around the parts that
+     * kept the control it last heard focus on. Record 48 writes that the kit may land for that
+     * control's loss then, so the order takes the first place of either.
      */
-    readonly unheard?: true;
+    readonly heardBy?: ReadonlySet<Part>;
 };
 
 /** The page, the watches and what the model reads of them. */
@@ -974,7 +975,7 @@ const pushDue = (
     real: Real,
     by: Set<Part>,
     kept: readonly Chain[],
-    { attached, unheard }: { readonly attached: boolean; readonly unheard: boolean }
+    { attached, heardBy }: { readonly attached: boolean; readonly heardBy?: ReadonlySet<Part> }
 ) => {
     const owed = owedFrom(kept);
     real.dues.push({
@@ -983,7 +984,7 @@ const pushDue = (
         ...(owed ? { owed } : {}),
         disturbed: attached,
         ...(attached ? { attached } : {}),
-        ...(unheard ? { unheard } : {}),
+        ...(heardBy?.size ? { heardBy } : {}),
     });
 };
 
@@ -1003,16 +1004,19 @@ const oweFor = (
         kept,
         attached,
         earlier,
+        heardBy,
     }: {
         readonly by: Set<Part>;
         readonly kept: readonly Chain[];
         readonly attached: boolean;
         readonly earlier: ReadonlySet<Due>;
+        /** The running watches around the parts that kept the control the kit last heard. */
+        readonly heardBy: ReadonlySet<Part>;
     }
 ) => {
     if (ahead.keeper && !running(real, ahead.keeper)) return;
     if (ahead.heard) real.dues = real.dues.filter((due) => !earlier.has(due));
-    pushDue(real, by, kept, { attached, unheard: !ahead.heard });
+    pushDue(real, by, kept, { attached, ...(ahead.heard ? {} : { heardBy }) });
 };
 
 /**
@@ -1046,7 +1050,15 @@ const change = async (real: Real, act: () => void, attached = false, on?: Elemen
     hostLost(real, control);
     keepHost(real, control, ahead, holders);
     if (control && ahead && by.size && !canHold(control))
-        oweFor(real, ahead, { by, kept, attached, earlier });
+        oweFor(real, ahead, {
+            by,
+            kept,
+            attached,
+            earlier,
+            heardBy: new Set(
+                unheard.flatMap((one) => [...one.by].filter((part) => running(real, part)))
+            ),
+        });
     if (control && ahead && after.length && !canHold(control))
         real.losses.push(factsOf(real, control, ahead));
     await fixup(real);
@@ -1201,10 +1213,14 @@ const checkMove = (real: Real, to: Element) => {
     );
     const answered = real.dues.filter(({ by }) => [...by].some((part) => running(real, part)));
     expect(answered.length > 0, `focus moved to ${to.id} with no loss of a control that had focus`);
+    const ranked = answered.filter(({ attached }) => !attached);
     // A loss of a control focus reached unheard is not owed, as record 48 writes, so the kit may
-    // land for the control it last heard focus on, and the order ranks only the losses it heard.
-    const ranked = answered.filter(({ attached, unheard }) => !attached && !unheard);
-    const firsts = ranked.map((due) => orderFor(real, due).find((place) => canHold(place)));
+    // land for the control it last heard focus on instead, by that control's order.
+    const firsts = ranked.flatMap(({ heardBy, ...due }) =>
+        [due, ...(heardBy ? [{ at: due.at, by: heardBy, disturbed: false }] : [])].map((one) =>
+            orderFor(real, one).find((place) => canHold(place))
+        )
+    );
     const named = firsts.flatMap((one) => (one ? [one.id] : []));
     // The order takes a landing first for any loss it answered, one with a watch attached in its
     // task among them, which the order alone does not hold.
@@ -2701,7 +2717,7 @@ describe('kept focus in the order record 48 writes', () => {
         );
     });
 
-    it("ranks no loss of a control a script focused unheard while the window was away, so a landing on the outer part's place for the control the kit last heard is in order, in Chromium", () =>
+    it("takes the order of the control the kit last heard focus on for the loss of one a script focused unheard while the window was away, so a landing on the outer part's place is in order, in Chromium", () =>
         runSteps(
             CHROMIUM,
             [
@@ -2711,6 +2727,20 @@ describe('kept focus in the order record 48 writes', () => {
                 attribute('outer', 'inert', true),
                 sameTask(toggle('outer', 'inert', false), besideFocus('outer-place'), true),
                 settle,
+            ],
+            keepFocus,
+            false
+        ));
+
+    it("keeps the order of a control a script focused unheard in the task that removed the one before, which the kit read as that task's check ran, so a landing on the middle part's place is in order, in Chromium", () =>
+        runSteps(
+            CHROMIUM,
+            [
+                focusOn('outer-place', 'key'),
+                windowAway,
+                sameTask(removal('outer-place'), besideFocus('middle-control'), false),
+                removeOne('middle-control'),
+                waitStandIn,
             ],
             keepFocus,
             false

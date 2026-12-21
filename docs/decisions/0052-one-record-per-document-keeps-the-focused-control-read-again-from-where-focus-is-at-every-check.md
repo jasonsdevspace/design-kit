@@ -281,10 +281,13 @@ The paths are in `packages/design-kit`.
   first control by a stopped inner watch. The comparison has tests of its own: a landing of the
   kit's alone fails unless the order takes it or a limit names it, a step where main broke a rule is
   held to the model alone, and main played against itself fails where it breaks the order rule.
-  The order ranks no loss of a control a script focused while the window was away under the
-  Chromium profile, since the kit never heard focus reach it and record 48 writes that such a move
-  is not owed, so a landing for the control the kit last heard focus on is in order, which a plain
-  test holds where the page made a part around both controls inert and let it go again.
+  For the loss of a control a script focused while the window was away under the Chromium
+  profile, which the kit never heard, the order takes the first place of the control the kit last
+  heard focus on as well as that control's own, since record 48 writes that such a move is not owed
+  and the kit may land for the control it heard. A plain test holds it where the page made a part
+  around both controls inert and let it go again, and another holds that control's own order where
+  the script focused it in the task that removed the one before, which the kit read as that task's
+  check ran.
 - `src/kept-model.test.ts` writes record 48's closed-root limit as a rule of its own, held by a
   guard: after focus moved inside the root with the watch of the part in it stopped and the control
   it left was taken away, the root's host removed lands on the outer part's place, as it does with
