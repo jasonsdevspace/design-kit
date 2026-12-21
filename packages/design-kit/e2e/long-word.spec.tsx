@@ -3,22 +3,23 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button, Callout, CheckboxField, ChoiceField } from '../src/react.js';
-import { lengthOf, ringByKeyboard, servePage, sheet, sideways, withoutHas } from './page.js';
+import { KIT, lengthOf, ringByKeyboard, servePage, sheet, sideways, withoutHas } from './page.js';
+import { SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
 /*
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
  * a row of choices, a checkbox field, a choice that does not mark its words, a callout, and a
  * button, a link button, a button with an icon, a pill, a link pill, a tab, a tab link and a dock's
- * main action with their words in a label, and a badge in a line and in a tile, each drawn alone at
- * 320 wide and at once and twice the text size, left to right and right to left. The choices are
- * drawn without :has() as well, and every choice and callout on a page that loads the components
- * without the base sheet. The word breaks inside its piece, so its words stay inside the piece and
+ * main action with their words in a label, a badge in a line and in a tile, and a web address in a
+ * step's title and in its note, each drawn alone at 320 wide and at once and twice the text size,
+ * left to right and right to left, and the steps under WCAG text spacing as well. The choices are drawn without :has() as well, and every choice,
+ * callout and step on a page that loads the components without the base sheet. The word breaks inside its piece, so its words stay inside the piece and
  * the box around it, a choice reaches past its field by no more than its highlight's padding, and
  * the page never scrolls sideways. The ring of a button in a panel and a tab in its row, held to
  * what holds them, is drawn whole, and a labeled chip in a narrow column on a wide screen wraps
- * inside the column with its corners the target's half. A short word stays whole in a callout in
- * each frame or row that sizes it by its content, in a choice that does not mark its words in each
+ * inside the column with its corners the target's half. A short word stays whole in a callout and
+ * in steps in each frame or row that sizes them by their content, in a choice that does not mark its words in each
  * frame that sizes its field by content, as the field width spec has design-kit's own choices, and
  * in a button's, a pill's and a tab's label and in a badge in each of those frames and in a page's
  * own column. A count after a choice's words keeps its size beside a long word, and a choice with a
@@ -29,6 +30,13 @@ import { doubled } from './text-size.js';
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
 
+/** A web address, which has no place to break either. */
+const ADDRESS = 'gametabletally.com/install/instructions-for-every-phone-and-every-browser';
+
+/** Steps with the words given in the first step's title and note. */
+const steps = (title: string, note: string): string =>
+    `<ol class="dk-steps" role="list"><li><strong class="dk-steps-title">${title}</strong><span class="dk-steps-note">${note}</span></li><li><span class="dk-steps-arrow" aria-hidden="true">↓</span><strong class="dk-steps-title">It waits its turn.</strong><span class="dk-steps-note">Behind any order.</span></li></ol>`;
+
 /** A tile with a badge after its title, or inside its detail. */
 const badgedTile = (words: string, inDetail = false): string => {
     const mark = `<span class="dk-badge">${words}</span>`;
@@ -37,6 +45,18 @@ const badgedTile = (words: string, inDetail = false): string => {
 
 /** Each piece, the box its words must keep inside, and the words themselves. */
 const PIECES: readonly (readonly [string, ReactElement | string, string, string])[] = [
+    [
+        "a step's title",
+        steps(`Open ${ADDRESS} in Safari.`, 'It says how to add it.'),
+        '.dk-steps > li',
+        '.dk-steps-title',
+    ],
+    [
+        "a step's note",
+        steps('Open the page in Safari.', `It is at ${ADDRESS}.`),
+        '.dk-steps > li',
+        '.dk-steps-note',
+    ],
     [
         'a column of choices',
         <ChoiceField
@@ -173,7 +193,13 @@ const LABELED = [
 const CHOICES = ['a column of choices', 'a row of choices', 'a checkbox field'];
 
 /** The pieces that promise to draw on a page that loads the kit's components without its base. */
-const BARE = [...CHOICES, 'a choice that does not mark its words', 'a callout'];
+const BARE = [
+    ...CHOICES,
+    'a choice that does not mark its words',
+    'a callout',
+    "a step's title",
+    "a step's note",
+];
 
 /** The page around a piece, its sheets given whole where the kit's three are not wanted. */
 const draw = async (
@@ -302,6 +328,24 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 }
             );
     }
+}
+
+/** The steps, which a visitor's wider text spacing widens past the screen where they cannot break. */
+const SPACED_PIECES = PIECES.filter(([name]) => name.startsWith("a step's"));
+
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const [name, piece, holder, words] of SPACED_PIECES)
+        // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks it in
+        // Chromium's fonts.
+        test(
+            `breaks a long word inside ${name} at 320 wide under WCAG text spacing, ${way}, with nothing pushed sideways`,
+            { tag: '@no-firefox' },
+            async ({ page }) => {
+                await draw(page, piece, { dir, sheets: `${KIT}${SPACED}` });
+                await inside(page, holder, words);
+            }
+        );
 }
 
 /**
@@ -605,6 +649,25 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 await framed(page, around(SHORT), { width, dir });
                 if (scale === 2) await doubled(page, browserName);
                 expect(await brokenWords(page, '.dk-callout'), frame).toEqual([]);
+            }
+        });
+    }
+}
+
+/** Steps whose words all fit, as the reference writes them. */
+const SHORT_STEPS = steps('The order names a product.', 'It says how many it wants.');
+
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const scale of [1, 2] as const) {
+        test(`keeps a short word whole in steps in every frame or row that sizes them by their content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+            page,
+            browserName,
+        }) => {
+            for (const [frame, width, around] of SIZED) {
+                await framed(page, around(SHORT_STEPS), { width, dir });
+                if (scale === 2) await doubled(page, browserName);
+                expect(await brokenWords(page, '.dk-steps'), frame).toEqual([]);
             }
         });
     }
