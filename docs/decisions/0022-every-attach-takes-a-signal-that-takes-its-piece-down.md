@@ -1,6 +1,6 @@
 # 22. Every attach takes a signal that takes its piece down
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -236,5 +236,5 @@ The paths are in `packages/design-kit`.
   aborted, for `focusOnArrival`, which reads the signal its options name, and by record 27, for the
   mark a toast's takedown takes off its app's frame.
 - 0.9.14: for a kept part's landing started as its hook lets go, which the teardown leaves running.
-- 0.9.17: by record 52, for a kept watch's teardown, which reads the kept record again a microtask
+- 0.9.18: by record 52, for a kept watch's teardown, which reads the kept record again a microtask
   after every stop.

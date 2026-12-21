@@ -1,6 +1,6 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -159,7 +159,7 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **It lands late, and only on a free body.** A task after the second frame, so a page's own
   request, a `useFocusAfterDraw` request and a view's arrival for the same change land first, one
   asked from the effect of a transition's render among them. It lands only where focus is still
-  free, so a visitor who moved on keeps their place. Since 0.9.17 every landing, a hook's and a
+  free, so a visitor who moved on keeps their place. Since 0.9.18 every landing, a hook's and a
   part's own alike, makes the one check record 52 writes, on the owner's call of 2026-12-16: focus
   on the blank body, or, while the part is still on the page, on the place the kit's last landing
   still stands in on, on the place the kit handed focus back to since the loss, or where a closing
@@ -182,7 +182,7 @@ export const useKeptFocus: <Part extends HTMLElement>(
   the part's document set that time back to zero at the next press, where the kit has handed focus
   nowhere since, and come off, as a timer takes them off too. This changes how every kit request
   judges free focus, which is why it has a record of its own.
-- **The innermost watched part keeps the control.** Since 0.9.17 one record per document keeps it,
+- **The innermost watched part keeps the control.** Since 0.9.18 one record per document keeps it,
   as record 52 has it, read again from where focus is at every check, and the innermost running
   watched part on the control's line to the page is the one that keeps it. Each `focusin` is read
   once, by the first watch to hear it, which is the innermost, and the outer ones return.
@@ -235,7 +235,7 @@ export const useKeptFocus: <Part extends HTMLElement>(
   inside moves nothing: a move that drops focus lets the control go, and one that keeps it, as
   `moveBefore` does, keeps the control and the next look reads the part where it is now. A watch the
   page stops moves nothing, whether the part was still on the page or gone, while a landing a hook
-  starts or takes over as its part goes outlives the watch's teardown. Since 0.9.17 a watch stopped
+  starts or takes over as its part goes outlives the watch's teardown. Since 0.9.18 a watch stopped
   before focus lands is skipped in every landing, a hook's too, on the owner's call of 2026-12-16.
 - **The watch's one observer runs only while focus is inside, on the kept control's line to the
   page.** It observes the control for the `hidden`, `inert` and `disabled` attributes, and each node
@@ -259,7 +259,7 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **One look starts one landing.** Only the innermost keeper's observer is connected, so a change is
   delivered once, and the look starts a landing from the innermost part whose node it sees lost,
   outward. So a watched part in a closed shadow root inside another moves focus once, and a later
-  loss in the outer part still lands on the outer part's places. Before 0.9.17 each watch looked,
+  loss in the outer part still lands on the outer part's places. Before 0.9.18 each watch looked,
   and a count of turns told a landing on its way that already held the part.
 - **The hook's options are read as the control goes,** the same object the page gave, so
   fallbacks and `preventScroll` a later render changes apply.
@@ -335,7 +335,7 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   so nothing moves for it, and a pointer visitor never sees the page scroll to a heading they did
   not ask for.
 - Closed shadow roots are supported where a watched part sits or has sat, on the owner's call of
-  2026-12-15. Before 0.9.17 two watches each kept a control across a closed root, the inner one the
+  2026-12-15. Before 0.9.18 two watches each kept a control across a closed root, the inner one the
   control and the outer one the root's host, and record 52's one record per document ends that.
   Every read of the record, whatever asks it, reads focus on into such a root, and the kit keeps
   reading it there for the life of its host, so a watch attached outside the root while focus is
@@ -448,7 +448,7 @@ The paths are in `packages/design-kit`.
   control, or an element around it, hidden by a class moves nothing on a later change. An inner part
   whose outer watch stopped before the page removed an element around it passes over the outer
   part's target. A watched part in a closed shadow root inside another lands once on the inner
-  part's places, in either order of attach. Since 0.9.17, an outer part that goes with a watched
+  part's places, in either order of attach. Since 0.9.18, an outer part that goes with a watched
   part in a closed root inside it lands on the page's main content, and on the new one where a route
   change replaces the main content around both, the root's host made inert with focus beside that
   part lands on the outer part's target, also after the part was watched again, and a visitor's key
@@ -486,7 +486,7 @@ The paths are in `packages/design-kit`.
   control, while the window is away leaves the part's removal after the window comes back and a
   click on a blank area moving nothing. There too, a guard holds that a control a script focuses
   inside the part while the window is away, removed after the window comes back, lands on the
-  target. Since 0.9.17, a watch attached there around a focused control while the window is away, or
+  target. Since 0.9.18, a watch attached there around a focused control while the window is away, or
   given it by `moveBefore` then, lands on the target once the window is back and the control is
   removed, and moves nothing where a script moved focus, the window came back and a blank area was
   clicked first. A control hidden while the window is away lands on the target whether it had focus
@@ -610,7 +610,7 @@ walks above heard and what follows:
   inside, or an element around it, lands from places read while it was on the page, and for [#1336],
   when a window losing focus keeps the control and its observer, and focus is read again as the
   window comes back, the owner's call of 2026-12-15.
-- 0.9.17: by record 52, for [#1350], when one record per document keeps the control, read again from
+- 0.9.18: by record 52, for [#1350], when one record per document keeps the control, read again from
   where focus is at every check, closed shadow roots are read where a watched part sits or has sat,
   a stopped inner watch's control passes to the watch around it, a watch attached while the window
   is away reads focus again as it comes back, and every landing follows record 52's one landing

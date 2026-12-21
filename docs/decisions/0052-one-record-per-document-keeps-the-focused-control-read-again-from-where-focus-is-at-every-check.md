@@ -4,7 +4,7 @@
 
 ## Context
 
-Up to 0.9.16, each watch `keepFocus` starts held the control it kept, its line to the page, where a
+Up to 0.9.17, each watch `keepFocus` starts held the control it kept, its line to the page, where a
 landing from it would walk and its own observer, and copied them to another watch as the control
 moved between them. An outer watch let its control go to an inner one whose part an event's path
 showed, an attach took the control from every watch around its part, and a look counted turns to
@@ -31,7 +31,7 @@ removed, so that state goes stale where a loss comes.
 
 ## Options
 
-**A. A record and an observer in each watch, handed on as the control moves.** What 0.9.16 had.
+**A. A record and an observer in each watch, handed on as the control moves.** What 0.9.17 had.
 Rejected, since it is the state the hand-overs copy, and fixing each hand-over where it sat found
 the next.
 
@@ -186,7 +186,7 @@ Option D, in `src/kept.ts`.
 
 ## Consequences
 
-- A page sees these changes in 0.9.17. A watched part in a closed shadow root inside another part
+- A page sees these changes in 0.9.18. A watched part in a closed shadow root inside another part
   lands as one in an open root does, and an outer part that loses the host of that root lands on its
   own root's homes, the page's main content among them. A control in a closed root beside the part
   in it, removed, lets the watch go with nothing moved, so a later removal of the outer part moves
@@ -202,10 +202,10 @@ Option D, in `src/kept.ts`.
   whose part has gone lands only on the blank body, as a part's own does once its part has gone. A
   plain part around a hook's part whose watch the page stops before focus lands is skipped, as a
   part's own landing skipped it. A control in a closed root the kit never held, removed with the
-  root's host hidden in the same task, lands in every engine, where 0.9.16 moved nothing in
+  root's host hidden in the same task, lands in every engine, where 0.9.17 moved nothing in
   Chromium, since the look no longer reads a `focusout` heard or the document's focus to judge that
   the control had left first. A control a script focused in the task that removed the one before,
-  then lost in a part whose watch the page stops before focus lands, moves nothing, where 0.9.16
+  then lost in a part whose watch the page stops before focus lands, moves nothing, where 0.9.17
   landed on the places of the part around it in Chromium and WebKit.
 - In Chromium, a control a script blurred while the window is away and that the page then removes,
   hides, disables or makes inert lands. Chromium blurs a control as one of the three attributes is
@@ -331,12 +331,12 @@ The paths are in `packages/design-kit`.
   stopped in the same task moves nothing. Each fails without the landing rule, and
   `src/kept-model.test.ts` replays the closed root's removal, the script's focus and the outer part
   watched again under the model.
-- Every test of kept focus before 0.9.17 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
+- Every test of kept focus before 0.9.18 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
   `src/teardown.test.ts` holds the record unchanged.
 
 ## Amendments
 
-- 0.9.17: accepted for [#1350], amending records 48 and 22, with closed shadow roots read where a
+- 0.9.18: accepted for [#1350], amending records 48 and 22, with closed shadow roots read where a
   watched part sits or has sat, a stopped inner watch's control passed to the watch around it and
   one landing rule for every landing, the owner's calls of 2026-12-15 and 2026-12-16.
 

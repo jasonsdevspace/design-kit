@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -894,7 +894,7 @@ for the dark part and 6 for the picture's shape. Every function of the controls 
 from 22,028, 391 of it the pressed link and 157 the panel. Every other entry of 0.9.16's keeps the
 figure and the room the 0.9.16 paragraph gives.
 
-In 0.9.17, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
+In 0.9.18, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
 kept-focus record per document ([#1350]), with the two fixes the daily model job's first run called
 for. Measured by size-limit over its build and over main's, it takes `useKeptFocus` alone from 4,038
 bytes to 4,380, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 228 to spare.
@@ -1153,5 +1153,6 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   entry of `pageWindow` alone, with the figures as 0.9.16 released them.
 - 0.9.17: for the limits of `tokens.css`, `base.css` and `components.css`, with a sheet measured as
   it ships, without its comments, for [#1406], for the limit of `components.css` raised for a panel
-  under its button ([#1432]), for the size entry of `attachPopover` alone, with the figures as
-  0.9.17 released them, and for the limit of `useKeptFocus` alone, for [#1350].
+  under its button ([#1432]), and for the size entry of `attachPopover` alone, with the figures as
+  0.9.17 released them.
+- 0.9.18: for the limit of `useKeptFocus` alone, for [#1350].
