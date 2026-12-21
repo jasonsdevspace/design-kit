@@ -17,7 +17,7 @@ import {
     writePage,
 } from './page.js';
 import { brokenWords, cutOff } from './spacing.js';
-import { textSize } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * A landing page's bands and a group of sections: every title and a band's heading in the face,
@@ -29,8 +29,8 @@ import { textSize } from './text-size.js';
  * group of sections side by side on a wide page and one to a row on a phone, each section with a
  * page section's heading and steps, the group a section's step from what comes before it, a
  * section's subheading sized and spaced as an explainer's, a band set apart painted on the card's
- * ground with its words in contrast, a long word of a section's heading whole on a narrow phone at
- * twice the text size, and no audit findings.
+ * ground with its words in contrast, a long word of a section's heading or a page's title whole on
+ * a narrow phone at twice the text size, and no audit findings.
  */
 
 const BODY = `<main id="main-content">
@@ -1170,5 +1170,125 @@ for (const [where, markup] of Object.entries(HEADED))
         await writePage(page, { title: 'Skills', width: 320, body, css });
         await textSize(page, 2);
         expect(await brokenWords(page, 'section > :is(h2, h3)')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+    });
+
+/** Words of ten to twelve letters, each a page's whole title. */
+const TITLE_WORDS = ['Backgammon', 'Scorekeeper', 'Weatherproof'] as const;
+
+/** A page's title in each place the kit draws one, by the word it holds. */
+const TITLED = {
+    'a content page': (word: string) => `<div class="dk-page"><h1>${word}</h1></div>`,
+    'a stack in a band': (word: string) =>
+        `<section class="dk-band" aria-label="Game"><div class="dk-stack"><h1>${word}</h1><p>Keep the score.</p></div></section>`,
+    'a hero': (word: string) =>
+        `<section class="dk-band" aria-label="Game"><div class="dk-band-hero"><div class="dk-stack"><h1>${word}</h1></div><div>A picture of the table.</div></div></section>`,
+} as const;
+
+/** A face whose widths match on every machine, so a word's width is the same in every run. */
+const TITLE_FACE = ":root { --dk-font-sans: Arial, 'Liberation Sans', sans-serif }";
+
+/**
+ * A font size the page resolves, read as a font size, since an engine that rounds a length to its
+ * layout units would read a size through a margin a fraction away from the text's.
+ */
+const fontSizeOf = (page: Page, value: string): Promise<number> =>
+    page.evaluate((size) => {
+        const probe = document.body.appendChild(document.createElement('span'));
+        probe.style.fontSize = size;
+        if (!probe.style.fontSize) throw new Error(`expected a font size, got ${size}`);
+        const resolved = Number.parseFloat(getComputedStyle(probe).fontSize);
+        probe.remove();
+        return resolved;
+    }, value);
+
+/**
+ * The size a page's title draws at where nothing gives way: a hero's wide size where the screen is
+ * at least 48rem, as the media query reads the text size, and the page title's size otherwise.
+ */
+const titleSize = async (page: Page, where: string, own = false): Promise<number> => {
+    const wide = await page.evaluate(() => matchMedia('(width >= 48rem)').matches);
+    if (where !== 'a hero')
+        return fontSizeOf(page, own ? 'var(--dk-page-title-size)' : 'var(--dk-text-display)');
+    if (own) return fontSizeOf(page, 'var(--dk-hero-title-size)');
+    return fontSizeOf(page, wide ? 'var(--dk-text-hero)' : 'var(--dk-text-display)');
+};
+
+/**
+ * A page's title at the size it draws at today at the usual text size from 320 wide up and at
+ * twice the text size from 768 wide up, read against the page's own size where it sets one, and
+ * then on a 320px phone at twice the text size, where the size gives way, with each word whole,
+ * no smaller than a section's heading beside it, and nothing sideways.
+ */
+const keepsWhole = async (
+    page: Page,
+    browserName: string,
+    { where, body, css, own = false }: { where: string; body: string; css: string; own?: boolean }
+): Promise<void> => {
+    const title = page.locator('h1');
+    for (const [width, scale] of [
+        [320, 1],
+        [390, 1],
+        [1280, 1],
+        [768, 2],
+    ] as const) {
+        await writePage(page, { title: 'Titles', width, body, css });
+        if (scale === 2) await doubled(page, browserName);
+        expect(await read(title, 'font-size'), `${String(width)} wide at ${String(scale)}x`).toBe(
+            await titleSize(page, where, own)
+        );
+    }
+    await writePage(page, { title: 'Titles', width: 320, body, css });
+    await doubled(page, browserName);
+    expect(await brokenWords(page, 'h1')).toEqual([]);
+    expect(await read(title, 'font-size')).toBeGreaterThanOrEqual(
+        await fontSizeOf(page, 'min(var(--dk-text-title), 11.5vw)')
+    );
+    expect(await sideways(page)).toBe(0);
+};
+
+for (const [where, markup] of Object.entries(TITLED))
+    for (const word of TITLE_WORDS)
+        test(`keeps "${word}" whole as the title of ${where} at 320 wide and twice the text size, and at its size wherever that fits`, async ({
+            page,
+            browserName,
+        }) => {
+            await keepsWhole(page, browserName, {
+                where,
+                body: `<main>${markup(word)}</main>`,
+                css: TITLE_FACE,
+            });
+        });
+
+for (const [where, markup] of Object.entries(TITLED))
+    test(`keeps a page's own title size for the title of ${where} wherever a long word fits`, async ({
+        page,
+        browserName,
+    }) => {
+        // Sizes a page with a display face of its own might set, each of which fits a long word at
+        // the usual text size on the narrowest phone.
+        const own = `:root { --dk-page-title-size: clamp(2rem, 1.6rem + 2vw, 3rem); --dk-hero-title-size: clamp(2.25rem, 1.5rem + 3.75vw, 4.5rem) }`;
+        await keepsWhole(page, browserName, {
+            where,
+            body: `<main>${markup('Weatherproof')}</main>`,
+            css: `${TITLE_FACE}${own}`,
+            own: true,
+        });
+    });
+
+for (const [where, markup] of Object.entries(TITLED))
+    test(`breaks a word too long for any size inside the title of ${where}, with nothing sideways`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, {
+            title: 'Titles',
+            width: 320,
+            body: `<main>${markup('Incomprehensibilities')}</main>`,
+            css: TITLE_FACE,
+        });
+        await doubled(page, browserName);
+        expect(await brokenWords(page, 'h1')).toEqual(['Incomprehensibilities']);
+        expect(await cutOff(page, 'h1')).toEqual([]);
         expect(await sideways(page)).toBe(0);
     });

@@ -2256,15 +2256,19 @@
      * the page, between what it holds, so a reader's own sheet that adds room under a paragraph
      * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
      * --dk-display-weight and --dk-page-title-size where a page sets them, and otherwise the face
-     * around it, the heading's weight and the display size, and its lines are balanced. A band's
-     * heading takes --dk-band-heading-size where a page sets it, and the heading size otherwise. A
-     * section's heading gives way to the screen's width only where its text is so large for the
-     * screen that a long word would break, as at twice the text size on the narrowest phone.
+     * around it, the heading's weight and the display size, and its lines are balanced. It gives
+     * way to the screen's width only where its size would break a word of twelve letters, about
+     * 6.75em wide in a heavy face, across a phone's column, the screen less its two 1rem side
+     * steps, as at twice the text size on the narrowest phone. A longer word still breaks in the
+     * column. A band's heading takes --dk-band-heading-size where a page sets it, and the heading
+     * size otherwise. A section's heading gives way to the screen's width only where its text is so
+     * large for the screen that a long word would break, as at twice the text size on the
+     * narrowest phone.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);
         font-weight: var(--dk-display-weight, var(--dk-weight-strong));
-        font-size: var(--dk-page-title-size, var(--dk-text-display));
+        font-size: min(var(--dk-page-title-size, var(--dk-text-display)), (100vw - 2rem) / 6.75);
         text-wrap: balance;
     }
 
@@ -2312,7 +2316,8 @@
      * picture's empty column, the lead still held to the measure. A link hidden until focused is
      * never counted there, so focusing it does not narrow the words. Its title takes
      * --dk-hero-title-size at every width once a page sets it, and until then a page title on a
-     * phone and the larger of --dk-text-hero and a page title from 48rem.
+     * phone and the larger of --dk-text-hero and a page title from 48rem. On a phone it gives way
+     * as a page title does, where its size would break a word of twelve letters.
      */
     :where(.dk-band-hero) {
         display: grid;
@@ -2322,7 +2327,10 @@
     }
 
     :where(.dk-band-hero h1) {
-        font-size: var(--dk-hero-title-size, var(--dk-page-title-size, var(--dk-text-display)));
+        font-size: min(
+            var(--dk-hero-title-size, var(--dk-page-title-size, var(--dk-text-display))),
+            (100vw - 2rem) / 6.75
+        );
     }
 
     :where(.dk-band-hero > * + *) {

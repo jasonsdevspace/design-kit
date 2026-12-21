@@ -6170,10 +6170,11 @@ display face of its own sets `--dk-display-font`, `--dk-display-weight`, `--dk-p
 `--dk-hero-title-size` on its root, or on the part of the site that wears it by a class of its own,
 and `--dk-band-heading-size` for a band's heading, which keeps the heading size until a page sets
 it. It ends the face with a generic family, keeps a rem term in a `clamp()` so the title grows with
-the text size, and keeps each title's and heading's longest word inside 320 wide at twice the text
-size. A `@font-face` and its fallback stay the page's. It sets a value that names a token on a look
-as well as the root, as `tokens.css` sets its own, since a value is worked out where it is set, and
-a look with a face of its own would otherwise keep the root's:
+the text size, and keeps each heading's longest word inside 320 wide at twice the text size. A title
+gives way there on its own, to the size that keeps a word of twelve letters whole, and keeps the
+page's size wherever that is smaller. A `@font-face` and its fallback stay the page's. It sets a
+value that names a token on a look as well as the root, as `tokens.css` sets its own, since a value
+is worked out where it is set, and a look with a face of its own would otherwise keep the root's:
 
 ```css
 :root,
