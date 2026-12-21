@@ -6438,17 +6438,16 @@ page sets it, and no taller than half the screen's height, so on a laptop or a p
 side at a large text size the title still starts on the first screen, under a tall photo too. A
 picture smaller than that keeps its own size. The line is the subject's own width rather than the
 screen's, so in an app's frame or a narrow column on a wide screen it keeps one column. The subject
-is a query container, so an unnamed `@container` rule inside its facts measures the subject. A
-query container takes no width from what it holds, so the subject stretches across a grid's track
-or a flex line, a centered one too, with its own margins kept. In a float or an `auto` track, which
-ask what they hold for a width, it draws one column 20rem wide, or narrower where the screen is.
-Right to
-left, the picture stands at the start, on the right. The picture keeps its shape, at a tile's
-corners, so a product's page matches the card a visitor pressed to reach it. Give an image or a
-video the width and height it was made at, so it holds its room while it loads, and give a video
-`controls`, which the keyboard reaches before the facts' links. The subject draws no edge, ground or
-color of its own, its title is the stack's `h1` at a page title's size, and what it holds keeps no
-margin of its own, so the flow's step never stands the facts lower than the picture.
+is a query container, so an unnamed `@container` rule inside its facts measures the subject. A query
+container takes no width from what it holds, so the subject stretches across a grid's track or a
+flex line, a centered one too, with its own margins kept. In a float or an `auto` track, which ask
+what they hold for a width, it draws one column 20rem wide, or narrower where the screen is. Right
+to left, the picture stands at the start, on the right. The picture's corners round as a tile's do,
+so a product's page matches the card a visitor pressed to reach it. Give an image or a video the
+width and height it was made at, so it holds its room while it loads, and give a video `controls`,
+which the keyboard reaches before the facts' links. The subject draws no edge, ground or color of
+its own, its title is the stack's `h1` at a page title's size, and what it holds keeps no margin of
+its own, so the flow's step never stands the facts lower than the picture.
 
 A drawing takes its shape from its `viewBox`. Hide it from a screen reader with `aria-hidden="true"`
 only where the facts say everything it shows, as they do here, and otherwise give it `role="img"`

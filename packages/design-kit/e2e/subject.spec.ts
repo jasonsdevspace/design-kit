@@ -20,11 +20,10 @@ import { doubled } from './text-size.js';
 /*
  * A subject, a picture beside its facts: the picture first, then the facts' stack, side by side in
  * equal halves lined up at their tops where the subject is wider than 48rem, and the picture over
- * the facts where it is not, in its own shape, no wider than --dk-subject-picture or half the
- * screen's height and no taller than half the screen's height. The line is a query on the subject's
- * own width, so an app's frame on a wide screen keeps one column. Facts with
- * no picture take the whole row. Drawn from the reference's examples, and measured by how the boxes
- * stand to each other.
+ * the facts where it is not, in its own shape, no wider than --dk-subject-picture and no taller
+ * than half the screen's height. The line is a query on the subject's own width, so an app's frame
+ * on a wide screen keeps one column. Facts with no picture take the whole row. Drawn from the
+ * reference's examples, and measured by how the boxes stand to each other.
  */
 
 /** A photo made at 880 by 1008, drawn in a flat color, in place of the reference's file. */

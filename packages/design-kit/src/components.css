@@ -2531,16 +2531,16 @@
      * picture first in the markup and on the screen. Where the subject is wider than 48rem the two
      * take half the row each, lined up at their tops. Where it is not, the picture stands over the
      * facts at its own size, no wider than --dk-subject-picture, 28rem until a page sets it, and no
-     * taller than half the screen's height, so on a tablet or a laptop at a large text size the
-     * name stays near it. Its width is automatic there, so a browser scales a capped height back
-     * into its width and never stretches it. The line is a query on the subject's own width, so
-     * every rule switches at the same width at every text size, and an app's frame or a narrow
-     * column on a wide screen keeps one column. A query container takes no width from what it
-     * holds, so the subject stretches across a grid's track or a flex line, a centered one too,
-     * with its margins kept, and where what holds it asks its content for a width, as a float or
-     * an auto track does, it answers with a width narrower than a phone at twice the text size and
-     * draws one column there. Facts with no picture take the whole row. An image, a video, an
-     * inline svg or a picture element keeps its shape at the tile's corners.
+     * taller than half the screen's height, so on a laptop or a phone held on its side at a large
+     * text size the title starts on the first screen. Its width is automatic there, so a browser
+     * scales a capped height back into its width and never stretches it. The line is a query on the
+     * subject's own width, so every rule switches at the same width at every text size, and an
+     * app's frame or a narrow column on a wide screen keeps one column. A query container takes no
+     * width from what it holds, so the subject stretches across a grid's track or a flex line, a
+     * centered one too, with its margins kept, and where what holds it asks its content for a
+     * width, as a float or an auto track does, it answers with a width narrower than a phone at
+     * twice the text size and draws one column there. Facts with no picture take the whole row. An
+     * image, a video, an inline svg or a picture element rounds its corners as a tile does.
      */
     :where(.dk-subject) {
         display: flex;
