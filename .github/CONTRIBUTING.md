@@ -61,6 +61,19 @@ that holds the parked findings and quarantined tests. A quarantined test is sett
 pass by widening a tolerance, a timeout or a retry. On its end date it leaves quarantine, fixed with
 its assertions, tolerances and timeouts as they were, or with an issue of its own.
 
+### Repeating a test on CI's runners
+
+A test that fails only in CI, most often WebKit on the Mac runners, can be run again and again there
+to show a fix holds. In the Actions tab, open Repeat a test, choose Run workflow, and give the
+engine, the spec's path from the repository's root, such as
+`packages/design-kit/e2e/status-heard.spec.tsx`, the test's title or part of it to run one test
+rather than the whole spec, and a count from 1 to 20. The run uses the runner and worker count of
+that engine's CI shards, with retries off, so it passes only where every repeat passed, and a test
+quarantined in that engine runs too. Its log lists each repeat's result, and a failed run keeps its
+Playwright report and traces as a shard does. It runs from the branch chosen, and refuses a spec
+outside a package's `e2e` folder or a count outside 1 to 20 before it installs anything. A large
+spec repeated 20 times can outrun the 30 minute limit, so give it a title or fewer repeats.
+
 ## Writing
 
 Every file is held to one style, which the prose check enforces: no em dashes, no semicolons joining
