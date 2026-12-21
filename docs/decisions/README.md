@@ -192,3 +192,8 @@ costs, and the test behind it.
     scheme](0054-a-dark-part-is-a-look-the-root-hands-its-scheme-to.md): a class beside `dk-look`
     and the page's scheme kept in a private property for what opens, over the root taking its own
     scheme from it, the theme rules written twice and a class of its own.
+55) [A piece that switches its columns queries its own
+    width](0055-a-piece-that-switches-its-columns-queries-its-own-width.md): the subject as its own
+    query container, stretched in a grid or a flex line and given a fallback width in a float or an
+    `auto` track, over a calc whose lines match, a cap keyed to the screen and a wrapper the page
+    supplies.

@@ -351,6 +351,99 @@ for (const [shape, picture] of [
             );
         });
 
+test('draws a landscape photo over its facts at its height cap on a phone held on its side, the title on the first screen', async ({
+    page,
+}) => {
+    const photo =
+        'data:image/svg+xml,' +
+        encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#c84"/></svg>'
+        );
+    await draw(page, 667, {
+        height: 375,
+        body: IMAGE.replace(
+            IMG,
+            `<img src="${photo}" width="1600" height="900" alt="Four hands of cards fanned on a table" />`
+        ),
+    });
+    const { picture, facts } = await boxes(page);
+    expect(picture.y + picture.height, 'one column').toBeLessThan(facts.y);
+    // Its height reaches half the screen's, so it is wider than that, in its own shape.
+    expect(picture.height).toBeCloseTo(375 / 2, 0);
+    expect(picture.width).toBeGreaterThan(375 / 2);
+    expect(picture.height / picture.width).toBeCloseTo(900 / 1600, 1);
+    const title = await box(parts(page).title);
+    expect(title.y + title.height, 'the title inside the first screen').toBeLessThanOrEqual(375);
+});
+
+/**
+ * What holds a subject in a page's own layout: a grid or a flex line it stretches across, or a
+ * float or an auto track that asks it for a width, and the element beside it, if any.
+ */
+const HOLDERS = [
+    [
+        'a centered grid',
+        'stretches',
+        '<div id="holder" style="display: grid; justify-items: center">',
+        '',
+    ],
+    [
+        'a flex row beside an aside',
+        'stretches',
+        '<div id="holder" style="display: flex; flex-wrap: wrap; gap: 1rem">',
+        '<aside id="beside" style="flex: 0 1 16rem">Related games</aside>',
+    ],
+    [
+        'a centered flex column',
+        'stretches',
+        '<div id="holder" style="display: flex; flex-direction: column; align-items: center">',
+        '',
+    ],
+    ['a float', 'falls back', '<div id="holder">', '<p>Words that run beside it.</p>'],
+    [
+        'an auto track beside a 1fr track',
+        'falls back',
+        '<div id="holder" style="display: grid; grid-template-columns: auto 1fr; gap: 1rem">',
+        '<p id="beside">Words beside it.</p>',
+    ],
+] as const;
+
+for (const [name, how, open, after] of HOLDERS)
+    test(`draws a subject in ${name}, ${how === 'stretches' ? 'across its line' : 'one column at its fallback width'}, with nothing sideways`, async ({
+        page,
+        browserName,
+    }) => {
+        const subjectIn = IMAGE.replace(
+            '<div class="dk-subject">',
+            name === 'a float'
+                ? '<div class="dk-subject" style="float: inline-start">'
+                : '<div class="dk-subject">'
+        );
+        const body = `${open}${subjectIn}${after}</div>`;
+        await draw(page, 1280, { body });
+        const holder = await box(page.locator('#holder'));
+        const { subject: whole, picture, facts } = await boxes(page);
+        if (how === 'stretches') {
+            const beside = after === '' ? null : await box(page.locator('#beside'));
+            const gap = beside === null ? 0 : await lengthOf(page, '1rem');
+            expect(whole.width, 'across its line').toBeCloseTo(
+                holder.width - (beside === null ? 0 : beside.width + gap),
+                0
+            );
+        } else {
+            expect(whole.width, 'at its fallback width').toBeCloseTo(
+                await lengthOf(page, 'min(20rem, 100vw - 4rem)'),
+                0
+            );
+            expect(picture.y + picture.height, 'one column').toBeLessThan(facts.y);
+        }
+        expect(await sideways(page)).toBe(0);
+        await draw(page, 320, { body });
+        await doubled(page, browserName);
+        expect((await box(parts(page).subject)).width, 'drawn on a phone').toBeGreaterThan(0);
+        expect(await sideways(page), 'on a phone at twice the text size').toBe(0);
+    });
+
 test('reads the image and the drawing examples as their facts, the picture first', async ({
     page,
 }) => {
