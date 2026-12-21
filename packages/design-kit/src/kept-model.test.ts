@@ -34,8 +34,10 @@ import { type Asked, askedNow, freeFor } from './request.js';
  * the same place. Where main's landing in a step answered a loss no written limit on the list below
  * names, the kit under test has to land on the same place in the same step. Where main moved
  * nothing, the kit may land only where the model's order takes it or a written limit names every
- * loss it answered. Run `git fetch origin main` first on a machine of your own, since a stale
- * `origin/main` is a stale baseline.
+ * loss it answered. Where the kit under test's `kept.ts` is main's word for word, as on main once a
+ * branch merges, a rule main breaks excuses nothing, so a run against itself is held to the model
+ * alone. Run `git fetch origin main` first on a machine of your own, since a stale `origin/main` is
+ * a stale baseline.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -387,6 +389,12 @@ type Due = {
      * holds it.
      */
     readonly attached?: true;
+    /**
+     * Whether the kit never heard focus reach the control, which a script focused while the window
+     * was away in an engine that fires nothing then. Record 48 writes that such a move is not
+     * owed, so the order does not rank the loss, though a landing may still answer it.
+     */
+    readonly unheard?: true;
 };
 
 /** The page, the watches and what the model reads of them. */
@@ -962,7 +970,12 @@ const lossBy = (
         : new Set([...holders, ...attached]);
 
 /** Records a loss the model owes a move for, from the chains of the keepers still running. */
-const pushDue = (real: Real, by: Set<Part>, kept: readonly Chain[], attached: boolean) => {
+const pushDue = (
+    real: Real,
+    by: Set<Part>,
+    kept: readonly Chain[],
+    { attached, unheard }: { readonly attached: boolean; readonly unheard: boolean }
+) => {
     const owed = owedFrom(kept);
     real.dues.push({
         at: performance.now(),
@@ -970,6 +983,7 @@ const pushDue = (real: Real, by: Set<Part>, kept: readonly Chain[], attached: bo
         ...(owed ? { owed } : {}),
         disturbed: attached,
         ...(attached ? { attached } : {}),
+        ...(unheard ? { unheard } : {}),
     });
 };
 
@@ -998,7 +1012,7 @@ const oweFor = (
 ) => {
     if (ahead.keeper && !running(real, ahead.keeper)) return;
     if (ahead.heard) real.dues = real.dues.filter((due) => !earlier.has(due));
-    pushDue(real, by, kept, attached);
+    pushDue(real, by, kept, { attached, unheard: !ahead.heard });
 };
 
 /**
@@ -1187,7 +1201,9 @@ const checkMove = (real: Real, to: Element) => {
     );
     const answered = real.dues.filter(({ by }) => [...by].some((part) => running(real, part)));
     expect(answered.length > 0, `focus moved to ${to.id} with no loss of a control that had focus`);
-    const ranked = answered.filter(({ attached }) => !attached);
+    // A loss of a control focus reached unheard is not owed, as record 48 writes, so the kit may
+    // land for the control it last heard focus on, and the order ranks only the losses it heard.
+    const ranked = answered.filter(({ attached, unheard }) => !attached && !unheard);
     const firsts = ranked.map((due) => orderFor(real, due).find((place) => canHold(place)));
     const named = firsts.flatMap((one) => (one ? [one.id] : []));
     // The order takes a landing first for any loss it answered, one with a watch attached in its
@@ -1727,6 +1743,17 @@ let mainKit: typeof keepFocus | undefined;
 /** The folder main's sources are written to, taken away after the last run. */
 let mainFolder: string | undefined;
 
+/** Whether the kit under test's `kept.ts` reads as main's does, word for word. */
+let keptAsMain = false;
+
+/**
+ * Whether a kit runs main's own code: main's copy, or the kit under test where its `kept.ts` is
+ * main's. A rule main breaks excuses nothing then, since main broke it in the same code, so a run
+ * after the merge, or main played against itself, is held to the model alone.
+ */
+const asMain = (kit: typeof keepFocus): boolean =>
+    kit === mainKit || (kit === keepFocus && keptAsMain);
+
 /**
  * Reads main's sources of the package from git into a folder of their own and imports its
  * `kept.ts` from there, so main's copy runs with main's own modules around it and shares no state
@@ -1750,6 +1777,9 @@ const loadMain = async (): Promise<typeof keepFocus> => {
         );
     }
     execFileSync('tar', ['-x', '-f', archive, '-C', mainFolder]);
+    keptAsMain =
+        readFileSync(join(HERE, 'kept.ts'), 'utf8') ===
+        readFileSync(join(mainFolder, 'kept.ts'), 'utf8');
     const kept = (await import(/* @vite-ignore */ join(mainFolder, 'kept.ts'))) as {
         readonly keepFocus: typeof keepFocus;
     };
@@ -1821,7 +1851,7 @@ const playBoth = async (
         if (started++ % COLLECT_EVERY === 0) await collect();
         // The copy keeps main's run off the steps' own marks of what ran, which a failure prints.
         const main = replay ? await play(profile, fc.cloneIfNeeded(steps), mainKit!, true) : null;
-        const played = await play(profile, steps, kit, false, main);
+        const played = await play(profile, steps, kit, false, asMain(kit) ? null : main);
         const mismatch = main && compare(main.trace, played.trace, main.broke);
         if (mismatch)
             throw new Error(
@@ -2532,9 +2562,10 @@ describe('the landing rule of record 52', () => {
 });
 
 describe('the replay against main', () => {
-    // Main played as the kit under test breaks each rule main breaks, in the same step, so a run
-    // fails only where the kit breaks a rule main keeps.
-    for (const [name, steps] of [
+    // Main played as the kit under test runs main's own code, so a rule main breaks excuses
+    // nothing, and the run fails for it as the model has it. A nightly run after the merge plays
+    // main against main the same way.
+    for (const [name, steps, rule] of [
         [
             'two removals before one lands',
             [
@@ -2544,17 +2575,7 @@ describe('the replay against main', () => {
                 loseFocused('remove', 0),
                 waitStandIn,
             ],
-        ],
-        [
-            'two removals while the window is away',
-            [
-                focusOn('inner-place', 'key'),
-                loseFocused('remove', 0),
-                windowAway,
-                focusOn('outer-place', 'script'),
-                loseFocused('remove', 0),
-                waitStandIn,
-            ],
+            'focus landed on home, though inner-place came first and takes focus',
         ],
         [
             "a closed root's host made inert after a removal",
@@ -2566,11 +2587,12 @@ describe('the replay against main', () => {
                 loseFocused('inert', 2),
                 removeOne('outer-place'),
             ],
+            'focus landed on inner-place, though home came first and takes focus',
         ],
     ] as const)
-        it(`passes main against itself where main breaks a rule, on ${name}`, async () => {
+        it(`fails main against itself where main breaks the order rule, on ${name}`, async () => {
             const words = await failureOf(CHROMIUM, steps, mainKit!);
-            expect(!words, `the run failed with: ${words}`);
+            expect(words.includes(rule), `the run failed with: ${words || 'nothing'}`);
         });
 
     it('fails a run where main lands and a kit that never moves does not', async () => {
@@ -2678,6 +2700,21 @@ describe('kept focus in the order record 48 writes', () => {
             `the run failed with: ${words}`
         );
     });
+
+    it("ranks no loss of a control a script focused unheard while the window was away, so a landing on the outer part's place for the control the kit last heard is in order, in Chromium", () =>
+        runSteps(
+            CHROMIUM,
+            [
+                focusOn('closed-control', 'key'),
+                windowAway,
+                focusOn('shadow-place', 'script'),
+                attribute('outer', 'inert', true),
+                sameTask(toggle('outer', 'inert', false), besideFocus('outer-place'), true),
+                settle,
+            ],
+            keepFocus,
+            false
+        ));
 
     it("fails a run that lands on the page's main content for a part in a closed root, whose places refuse focus", async () => {
         const words = await failureOf(FIREFOX_AND_WEBKIT, SHADOW_HOME, shadowHomeKit, false);

@@ -91,7 +91,9 @@ Option D, in `src/kept.ts`.
   limit record 48 writes, or the first or second step of the landing rule, names every loss it
   answered. A rule main broke excuses the kit only while every step so far, the current one
   included, began with focus where main's did, and once the two runs split the kit is held to the
-  model alone. A rule main breaks too is a limit in record 48.
+  model alone. Where the kit's `kept.ts` is main's word for word, as on main once this merges, a
+  rule main broke excuses nothing, since the same code broke it, so the daily run on main can still
+  fail. A rule main breaks too is a limit in record 48.
 - **One record for each document,** kept in a `WeakMap` by document and made as the first part in it
   is read. Every read takes the part's document as it is then, so a part watched in a template's
   content or a parsed document and then put on the page moves to the page's record. It holds the
@@ -242,7 +244,8 @@ The paths are in `packages/design-kit`.
   played first against `kept.ts` as `origin/main` has it, or the ref `KEPT_MODEL_MAIN` names, under
   the same model, which notes each rule main breaks. A rule the kit breaks fails the run unless main
   broke it in the same step while every step so far began with focus where main's did, and a step
-  where main broke a rule is held to the model alone. Where main moved nothing and the kit lands,
+  where main broke a rule is held to the model alone. Where the kit's `kept.ts` reads as main's,
+  word for word, nothing is excused. Where main moved nothing and the kit lands,
   the run fails unless the model's order takes the landing, or a limit record 48 writes, or the
   first or second step of this record's landing rule, names every loss it answered. Where main lands
   and the kit does not, the run fails, unless one of those limits names the loss main answered. So
@@ -277,7 +280,11 @@ The paths are in `packages/design-kit`.
   and lets the first loss land for an outer part that lost its closed root's host or was handed the
   first control by a stopped inner watch. The comparison has tests of its own: a landing of the
   kit's alone fails unless the order takes it or a limit names it, a step where main broke a rule is
-  held to the model alone, and main played against itself passes where it breaks a rule.
+  held to the model alone, and main played against itself fails where it breaks the order rule.
+  The order ranks no loss of a control a script focused while the window was away under the
+  Chromium profile, since the kit never heard focus reach it and record 48 writes that such a move
+  is not owed, so a landing for the control the kit last heard focus on is in order, which a plain
+  test holds where the page made a part around both controls inert and let it go again.
 - `src/kept-model.test.ts` writes record 48's closed-root limit as a rule of its own, held by a
   guard: after focus moved inside the root with the watch of the part in it stopped and the control
   it left was taken away, the root's host removed lands on the outer part's place, as it does with
