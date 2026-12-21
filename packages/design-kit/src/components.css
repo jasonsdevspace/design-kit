@@ -5597,7 +5597,7 @@
      * alt text, so the link's name starts with its title. Where the row leaves the text beside it
      * less than seven times its size, or twelve characters beside an end, the picture moves up.
      */
-    :where(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row:has(> .dk-row-figure)) {
+    :where(.dk-row:has(> .dk-row-picture, > .dk-row-figure)) {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -5639,18 +5639,35 @@
         flex: 999 1 12ch;
     }
 
+    /*
+     * Any other row with a figure measures its own width rather than its words, so every row of a
+     * list switches at once and a title never decides it. Narrower than 12 times the text size, as
+     * at twice the text size on a phone, the words take the whole line and the figure moves under
+     * them to the row's end, its sign with it, so the figures still line up down the list. Wider,
+     * the basis comes to nothing and the row draws as a grid row would, the words taking what the
+     * figure leaves. The sum switches one value, so it needs no container query, and a row a
+     * fraction of a pixel under the line keeps its figure beside the words. At the usual text size
+     * the line is under a tile's width in a panel on a 320 pixel phone, so no row moves there.
+     */
     :where(
-        :is(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row)
-            > .dk-row-figure:has(+ .dk-row-sign)
+        .dk-row:has(> .dk-row-figure):not(
+                :has(> .dk-row-picture, > .dk-row-actions),
+                .dk-rows-columns *
+            )
+            > .dk-row-text
     ) {
+        flex-basis: calc((12rem - 100%) * 999);
+    }
+
+    /*
+     * The figure keeps room for the sign after it and the sign takes none of its own, so a line
+     * that holds the figure holds the sign too and the two never part.
+     */
+    :where(.dk-row > .dk-row-figure:has(+ .dk-row-sign)) {
         margin-inline-end: calc(1em + var(--dk-space-3));
     }
 
-    :where(
-        :is(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row)
-            > .dk-row-figure
-            + .dk-row-sign
-    ) {
+    :where(.dk-row > .dk-row-figure + .dk-row-sign) {
         margin-inline-start: calc(-1em - var(--dk-space-3));
     }
 
@@ -5726,7 +5743,9 @@
      * A list of options: rows that each act at once, such as a category to go to or a rule to
      * open, with no rule between them, in the accent at the small size, as a text button is. A
      * row's title is underlined after the keyboard as well as under a pointer, so it reads as a
-     * link however it is reached, and a figure at its end keeps the muted color.
+     * link however it is reached, and a figure at its end keeps the muted color. A figure moved
+     * under its words sits right under them, with no gap, since no rule runs between options to
+     * say which row it belongs to.
      */
     :where(.dk-rows-options > li) {
         border-top: 0;
@@ -5744,6 +5763,13 @@
 
     :where(.dk-rows-options .dk-row-figure) {
         color: var(--dk-muted);
+    }
+
+    :where(
+        .dk-rows-options
+            .dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture, > .dk-row-actions))
+    ) {
+        row-gap: 0;
     }
 
     /*
