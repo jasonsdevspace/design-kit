@@ -302,6 +302,8 @@ describe('the run that repeats a test', () => {
         ['21 repeats', { REPEATS: '21' }],
         ['a fraction', { REPEATS: '2.5' }],
         ['a negative count', { REPEATS: '-1' }],
+        ['a title over two lines', { TITLE: 'a\n::warning::b' }],
+        ['a title with a tab', { TITLE: 'a\tb' }],
         ['an empty count', { REPEATS: '' }],
         ['a file outside a spec folder', { SPEC: 'packages/design-kit/src/kept.ts' }],
         ['a spec that does not exist', { SPEC: 'packages/design-kit/e2e/missing.spec.ts' }],

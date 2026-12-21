@@ -60,6 +60,7 @@ jobs:
                   ENGINE: ${{ inputs.engine }}
                   SPEC: ${{ inputs.spec }}
                   REPEATS: ${{ inputs.repeats }}
+                  TITLE: ${{ inputs.title }}
               run: |
                   case "$ENGINE" in
                       chromium | webkit | firefox) ;;
@@ -74,6 +75,12 @@ jobs:
                   fi
                   if [[ ! "$REPEATS" =~ ^[1-9][0-9]?$ ]] || [ "$REPEATS" -gt 20 ]; then
                       echo "::error::The repeats must be a whole number from 1 to 20."
+                      exit 1
+                  fi
+                  # npm prints the command it runs, so a title over two lines would start a log line
+                  # of its own. No test's title holds a control character.
+                  if [[ "$TITLE" == *[[:cntrl:]]* ]]; then
+                      echo "::error::The title must be one line of text."
                       exit 1
                   fi
 
@@ -93,8 +100,10 @@ jobs:
             # Playwright reads the spec and the title as patterns, so each is escaped to match only
             # as written, and the spec is held to the end of the path. The engine's quarantine
             # project runs beside its own, so a quarantined test can be repeated too, and the two
-            # never run the same test. The list reporter prints a line for every repeat. Two workers
-            # in WebKit, as its shards have, and Playwright's default in the others, as theirs take.
+            # never run the same test. Playwright gives each repeat a worker of its own, so with a
+            # title that picks one test, every repeat runs first in a new worker, as the test does
+            # first in a shard. The list reporter prints a line for every repeat. Two workers in
+            # WebKit, as its shards have, and Playwright's default in the others, as theirs take.
             - name: Repeat the test
               env:
                   ENGINE: ${{ inputs.engine }}
