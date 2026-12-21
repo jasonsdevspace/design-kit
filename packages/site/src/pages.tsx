@@ -2111,6 +2111,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-band-room': 'The room above and below a band, inside its ground',
     '--dk-sections-least': 'The least width of a section in a group of sections, 20rem unless set',
     '--dk-band-hero-picture': 'The width of a hero’s picture beside its words',
+    '--dk-subject-picture':
+        'The widest a subject’s picture stands over its facts in one column, never past half the screen’s height, 28rem unless set',
     '--dk-tabs-rule-inset':
         'The padding a container keeps at its foot under a tab row on its rule, none unless set',
     '--dk-pill-font':
