@@ -632,7 +632,9 @@ const partsInside = (
             const bottom = edge(within, 'bottom') ?? window.innerHeight;
             const inside = (part: Element | null | undefined) => {
                 const drawn = part?.getBoundingClientRect();
-                return !!drawn && drawn.top >= top && drawn.bottom <= bottom;
+                // A browser scrolls to a whole pixel, so a box at a fraction of one may stand
+                // less than a pixel past the edge it was scrolled to.
+                return !!drawn && drawn.top > top - 1 && drawn.bottom < bottom + 1;
             };
             return { name: inside(name), error: inside(error), control: inside(control) };
         },
@@ -721,22 +723,24 @@ test.describe('a refused field in view', () => {
         page,
     }) => {
         await openForms(page, 'attachForm');
-        // The last form is on the screen and the first far above it.
-        await page.getByRole('button', { name: 'Save size' }).scrollIntoViewIfNeeded();
-        await page.getByRole('button', { name: 'Save title' }).evaluate((button) => {
+        // The first form is on the screen and the last far below it, so the error drawn there moves
+        // nothing on the screen.
+        await page.getByRole('button', { name: 'Save title' }).scrollIntoViewIfNeeded();
+        await page.getByRole('button', { name: 'Save size' }).evaluate((button) => {
             (button as HTMLElement).focus({ preventScroll: true });
         });
         const before = await page.evaluate(() => window.scrollY);
         // The submit and the visitor's move in one task, before the frame the refusal waits.
         await page.evaluate(() => {
-            document.querySelector<HTMLFormElement>('#title-form')?.requestSubmit();
-            const elsewhere = [...document.querySelectorAll('button')].at(-1);
-            elsewhere?.focus({ preventScroll: true });
+            document.querySelector<HTMLFormElement>('#size-form')?.requestSubmit();
+            document
+                .querySelector<HTMLElement>('#title-form button')
+                ?.focus({ preventScroll: true });
         });
-        await expect(page.locator('#title-form .dk-field-error')).toHaveCount(1);
+        await expect(page.locator('#size-form .dk-field-error')).toHaveCount(1);
         // Past the frame the refusal waits, with frames to spare for a scroll that comes late.
         await frames(page, 6);
-        await expect(page.getByRole('button', { name: 'Save size' })).toBeFocused();
+        await expect(page.getByRole('button', { name: 'Save title' })).toBeFocused();
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 
