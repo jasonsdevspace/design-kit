@@ -17,8 +17,9 @@ import { teardown } from './teardown.js';
  * A page's requests to move focus once a change is drawn, which land in a frame where focus is
  * still free, and drop where the page went out of sight: `moveFocus` here, and the landing
  * `focusOnArrival` shares, which the arrival module holds with the presses it answers. The form
- * refuses through `moveFocus` too. No entry of the package names this module, so a page imports it
- * only through `./controls` or a hook.
+ * refuses through that landing too, in a frame of its own, since it scrolls a field into view
+ * itself. No entry of the package names this module, so a page imports it only through
+ * `./controls` or a hook.
  */
 
 /** The walk a request finds an id by, given again for the React hooks, which import this module. */
@@ -166,25 +167,24 @@ export const land = (
 };
 
 /**
- * Moves focus to a control once a change is drawn, such as the field a refusal points at or the
- * next player's entry, and returns what calls it off before it lands, as its `signal` does a
- * microtask after it aborts, which is still before the frame the request waits for. It waits for
- * the next frame, so a page that draws the control in answer to the same press or key has drawn it,
- * and finds an id then. A change React draws later, in a transition or behind a suspense, asks from
- * an effect once it is drawn. Where the target is gone from the page, hidden, inert, disabled or
- * off, focus goes to the first fallback that takes it, and then to the app frame's body or the
- * page's main content, by the walk a closing panel hands focus back by, so it does not fall to the
- * page. Focus a visitor has moved since the request is left where they put it: focus is free only
- * while it is where it was when asked, inside a frame of the page's own origin too, on the page's
- * body, on the page's body around a frame the page hides while a request asked inside it waits, or
- * where design-kit has handed it back since, as a toast, a dialog or a panel does as it closes and
- * a stepper as it is taken down, or on what the browser hands it to as a dialog closes, until the
- * dialog's close is handled. A request made while the page is out of sight, or before it goes, is
- * dropped, so focus does not jump when the visitor comes back, and so is one whose frame comes more
- * than ten seconds late, while one a long render holds on a page in sight for less still lands.
- * Each request is new, so a control asked for twice is focused twice. Focus scrolls into view where
- * it lands, unless `preventScroll` asks it not to, for the target and every fallback, or for the
- * fallbacks alone.
+ * Moves focus to a control once a change is drawn, such as the next player's entry, and returns
+ * what calls it off before it lands, as its `signal` does a microtask after it aborts, which is
+ * still before the frame the request waits for. It waits for the next frame, so a page that draws
+ * the control in answer to the same press or key has drawn it, and finds an id then. A change React
+ * draws later, in a transition or behind a suspense, asks from an effect once it is drawn. Where
+ * the target is gone from the page, hidden, inert, disabled or off, focus goes to the first
+ * fallback that takes it, and then to the app frame's body or the page's main content, by the walk
+ * a closing panel hands focus back by, so it does not fall to the page. Focus a visitor has moved
+ * since the request is left where they put it: focus is free only while it is where it was when
+ * asked, inside a frame of the page's own origin too, on the page's body, on the page's body around
+ * a frame the page hides while a request asked inside it waits, or where design-kit has handed it
+ * back since, as a toast, a dialog or a panel does as it closes and a stepper as it is taken down,
+ * or on what the browser hands it to as a dialog closes, until the dialog's close is handled. A
+ * request made while the page is out of sight, or before it goes, is dropped, so focus does not
+ * jump when the visitor comes back, and so is one whose frame comes more than ten seconds late,
+ * while one a long render holds on a page in sight for less still lands. Each request is new, so a
+ * control asked for twice is focused twice. Focus scrolls into view where it lands, unless
+ * `preventScroll` asks it not to, for the target and every fallback, or for the fallbacks alone.
  */
 export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) => {
     // Aborting calls off a request that has not landed, as the function it returns does, and one
