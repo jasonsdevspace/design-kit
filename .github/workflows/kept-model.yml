@@ -4,12 +4,6 @@ name: Kept focus model
 # fixed seed in CI, which blocks, and this run looks for cases that seed never reaches. It blocks
 # nothing, since no pull request runs it and nothing waits on it. Run by hand on a branch, it tests
 # that branch's kit.
-#
-# A schedule runs only on the default branch, so the repository variable KEPT_MODEL_BRANCH names a
-# branch the nightly run tests as well as main. With it set, each night runs the model on main and
-# on that branch, each on a seed of its own. With it empty, the nightly run tests main alone. The
-# variable is set in the repository's settings while a branch needs daily runs, and cleared once the
-# branch merges. A run dispatched by hand ignores the variable and tests the ref it was dispatched on.
 on:
     schedule:
         - cron: '17 6 * * *'
@@ -29,7 +23,7 @@ jobs:
     model:
         name: Kept focus model on ${{ github.ref_name }} on a random seed
         runs-on: ubuntu-26.04
-        # A group for each ref, so main's run and the named branch's run never wait on each other.
+        # A group for each ref, so a run on main and one by hand on a branch never wait on each other.
         concurrency:
             group: kept-model-${{ github.ref }}
             cancel-in-progress: false
@@ -56,38 +50,6 @@ jobs:
                   RUN_ATTEMPT: ${{ github.run_attempt }}
               run: |
                   export KEPT_MODEL_SEED=$(( (RUN_ID * 10 + RUN_ATTEMPT) % 2147483647 ))
-                  export KEPT_MODEL_RUNS=2000
-                  echo "KEPT_MODEL_SEED=$KEPT_MODEL_SEED KEPT_MODEL_RUNS=$KEPT_MODEL_RUNS"
-                  npx --no-install vitest run packages/design-kit/src/kept-model.test.ts
-
-    # The same model test on the branch KEPT_MODEL_BRANCH names, on the nightly run alone. The branch
-    # reaches the checkout as its ref input and no shell line reads it. Its seed adds half the
-    # modulus to the formula main's run uses, so the two runs of one night test different seeds.
-    model-branch:
-        name: Kept focus model on ${{ vars.KEPT_MODEL_BRANCH }} on a random seed
-        if: github.event_name == 'schedule' && vars.KEPT_MODEL_BRANCH != ''
-        runs-on: ubuntu-26.04
-        concurrency:
-            group: kept-model-refs/heads/${{ vars.KEPT_MODEL_BRANCH }}
-            cancel-in-progress: false
-        # The same limit as main's run, for the reasons above.
-        timeout-minutes: 6
-        steps:
-            - name: Checkout
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ vars.KEPT_MODEL_BRANCH }}
-                  persist-credentials: false
-
-            - name: Set up Node and the dependencies
-              uses: $/.github/actions/setup
-
-            - name: Model test on a random seed
-              env:
-                  RUN_ID: ${{ github.run_id }}
-                  RUN_ATTEMPT: ${{ github.run_attempt }}
-              run: |
-                  export KEPT_MODEL_SEED=$(( (RUN_ID * 10 + RUN_ATTEMPT + 1073741823) % 2147483647 ))
                   export KEPT_MODEL_RUNS=2000
                   echo "KEPT_MODEL_SEED=$KEPT_MODEL_SEED KEPT_MODEL_RUNS=$KEPT_MODEL_RUNS"
                   npx --no-install vitest run packages/design-kit/src/kept-model.test.ts
