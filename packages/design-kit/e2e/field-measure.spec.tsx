@@ -207,23 +207,46 @@ for (const [where, hold] of Object.entries(CONTAINERS))
             expect(await sideways(page)).toBe(0);
         });
 
-test("keeps a short field's button beside its control in a row of fields beside a short field, at 1280 wide", async ({
-    page,
-}) => {
-    await writePage(page, {
-        width: 1280,
-        title: 'Order',
-        body: `<main class="dk-page"><div class="dk-fields">${drawn('short', 'seats')}${ordered('quantity')}</div></main>`,
+/**
+ * A row of fields as a page writes it, a plain field for a name and a short one with a button,
+ * with the class on the short field or on what holds the row, and so on the name too.
+ */
+const ROWS: Readonly<Record<string, { readonly row: string; readonly nameShort: boolean }>> = {
+    'the class on the field': {
+        row: `<div class="dk-fields" id="row">${renderToStaticMarkup(<InputField id="name" label="Name" />)}${ordered('quantity')}</div>`,
+        nameShort: false,
+    },
+    'the class on what holds the row': {
+        row: `<div class="dk-field-short"><div class="dk-fields" id="row">${renderToStaticMarkup(<InputField id="name" label="Name" />)}${ordered('quantity', false)}</div></div>`,
+        nameShort: true,
+    },
+};
+
+for (const [where, { row, nameShort }] of Object.entries(ROWS))
+    test(`leaves a short field with a button in a row of fields as it was, and the plain field beside it, by ${where}, at 1280 wide`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Order',
+            body: `<main class="dk-page">${row}</main>`,
+        });
+        const short = await lengthOf(page, '8rem');
+        const gap = await lengthOf(page, 'var(--dk-space-4)');
+        const rowBox = await box(page.locator('#row'), 'the row');
+        const field = await box(page.locator('.dk-field:has(#quantity)'), 'the short field');
+        const name = await box(page.locator('.dk-field:has(> #name)'), 'the plain field');
+        // The short field holds to 8rem, its button under its control.
+        expect(Math.round(field.width)).toBe(Math.round(short));
+        const { control, button } = await controlAndButton(page, 'quantity');
+        expect(button.y, 'the button under the control').toBeGreaterThanOrEqual(
+            control.y + control.height
+        );
+        // The name takes the rest of the row's line, or holds to 8rem where the class on what
+        // holds the row reaches it too.
+        const expected = nameShort ? short : rowBox.width - short - gap;
+        expect(Math.abs(name.width - expected)).toBeLessThanOrEqual(1);
     });
-    await beside(page, 'quantity');
-    const short = Math.round(await lengthOf(page, '8rem'));
-    expect(await widthOf(page, '.dk-field:has(> #seats)')).toBe(short);
-    const { control } = await controlAndButton(page, 'quantity');
-    expect(Math.round(control.width)).toBe(short);
-    // The two fields still share one line.
-    const seats = await box(page.locator('#seats'), 'the neighbor');
-    expect(Math.round(seats.y)).toBe(Math.round(control.y));
-});
 
 test("moves a short field's button under its control at 320 wide and twice the text size", async ({
     page,
