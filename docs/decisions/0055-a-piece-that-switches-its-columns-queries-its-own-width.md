@@ -61,10 +61,11 @@ writes them.
 Option D. `dk-subject` sets `container-type: inline-size`, and `@container (width > 48rem)` switches
 each part's basis, the picture's width and both of its caps together. A container query measures in
 the root's rem, so the line moves with the visitor's text size, and its one comparison holds at a
-width in fractions of a pixel. Over the facts the picture has an automatic width, no wider than
-`--dk-subject-picture` and no taller than half the screen's height, so a browser scales a capped
-height back into its width and the picture is never cropped, stretched or boxed. Beside them it
-takes half the row with neither cap.
+width in fractions of a pixel. Over the facts the picture is no wider than `--dk-subject-picture`
+and no taller than half the screen's height, at an automatic width, which a browser scales a capped
+height back into, or at one worked out from its attributes to stay under that cap, so a picture in
+the shape its attributes name is never cropped, stretched or boxed. Beside them it takes half the
+row with neither cap.
 
 Record 25 turned a container query down for a row of fields, for a narrower reason: a container
 query cannot read a custom property for its threshold, and a page moves that row's line by
@@ -84,9 +85,23 @@ width, which a property inside the query reads as well as outside it.
   width. The value sets both its least and its widest content width, so it stays under the
   one-column cap of 28rem and, at 192 pixels on a 320 pixel phone at twice the text size, inside the
   page's column there.
+- A picture still loading has no size of its own for a browser to scale, so over the facts a browser
+  drew it at none or at a size of its own until its file arrived, and the facts moved: an image in
+  Chromium, a `picture` element's image in every engine and a video with a poster in Firefox. Over
+  the facts the picture's width is therefore also worked out from its `width` and `height`
+  attributes, with `attr()`: the smaller of the width they name and the width their shape gives half
+  the screen's height. A width of 100% or the attribute's own width held the room but stretched a
+  picture whose height was capped, since a browser scales a capped height back only into an
+  automatic width. A picture draws no wider than its `width` attribute there, and one without the
+  two attributes, a drawing with a `viewBox` alone among them, keeps the automatic width, as it does
+  in a browser that reads no number from an attribute, which Chrome does from 133, Firefox from 155
+  and Safari from 27.3. A `picture` element whose `source` carries a `width` of its own keeps the
+  automatic width as well, since the file it draws may not have the shape its `img` names, and a
+  width worked out from the `img` stretched it.
 - An unnamed `@container` rule inside the facts measures the subject rather than a container a page
   set further out. The reference says so, and a page that means its own container names it.
-- `components.css` grows by 162 bytes gzipped for the subject, within the limits record 13 sets.
+- `components.css` grows by 230 bytes gzipped for the subject, 68 of them the width worked out from
+  the attributes and its exception for a `picture` element, within the limits record 13 sets.
 - A browser without size container queries draws one column at every width. Every engine at the
   floor reads them.
 
@@ -98,9 +113,13 @@ reference's examples. It finds the picture beside its facts in equal halves at 1
 image, a drawing, a video and a `picture` element. It finds the title on the first screen under a
 square and a portrait photo at 1280 by 720 at twice the text size and at 667 by 375, a portrait
 photo no taller than half the screen in its own shape, and a landscape one at its height cap and
-wider than that. It draws the subject in a centered grid, a flex row beside an aside and a centered
-flex column, each as wide as its line, and in a float and an `auto` track, one column at the
-fallback width, with nothing sideways at 1280 or at 320 at twice the text size.
+wider than that. It holds back the file of an image, a video's poster and a `picture` element's
+image at 360 by 640 and at 1280 by 800, and finds the title and the picture's box where they started
+once it arrives. It draws a `picture` element whose source for a phone has a size and a shape of its
+own, and finds the file drawn in its own shape at 360 by 640. It draws the subject in a centered
+grid, a flex row beside an aside and a centered flex column, each as wide as its line, and in a
+float and an `auto` track, one column at the fallback width, with nothing sideways at 1280 or at 320
+at twice the text size.
 
 ## Sources
 
@@ -113,4 +132,5 @@ fallback width, with nothing sideways at 1280 or at 320 at twice the text size.
 
 ## Amendments
 
-- 0.9.18: accepted.
+- 0.9.18: accepted, and amended to work the picture's width over its facts out from its `width` and
+  `height` attributes, so its room is held while its file loads.

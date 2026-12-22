@@ -211,6 +211,11 @@ README shows.
   keyboard. That leaves Macs kept on macOS 12, whose last Safari is 17.6, and iPads kept on
   iPadOS 17. The class is for a link that repeats a way the page already shows, so nothing on the
   page goes out of reach.
+- Chrome and Edge 125 to 132, Firefox before 155 and Safari before 27.3 read no number from an
+  attribute, so there a [subject's](../packages/design-kit/REFERENCE.md#a-picture-beside-its-facts)
+  picture over its facts takes an automatic width and keeps no room while its file loads, an image
+  in Chrome and Edge and a `picture` element or a video with a poster in the others, and the facts
+  move down once the file arrives. Beside its facts the picture holds its room in each of them.
 - Chrome 125 to 133 lets a page refuse a dialog's close only once, so a dialog attached to stay
   closes on a second Escape or Back there. Chrome 134 and later keep it open by its `closedby`
   attribute.

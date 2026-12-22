@@ -71,7 +71,7 @@ jobs:
             group: kept-model-refs/heads/${{ vars.KEPT_MODEL_BRANCH }}
             cancel-in-progress: false
         # The same limit as main's run, for the reasons above.
-        timeout-minutes: 8
+        timeout-minutes: 6
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
