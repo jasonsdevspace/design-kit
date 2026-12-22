@@ -1,9 +1,9 @@
 name: Kept focus model
 
-# The model test of kept focus on random seeds, once a day and by hand, each run replayed against
-# main's kept.ts. The unit tests run it on one fixed seed in CI, which blocks, and this run looks
-# for cases that seed never reaches. It blocks nothing, since no pull request runs it and nothing
-# waits on it. Run by hand on a branch, it replays that branch's kit against main.
+# The model test of kept focus on random seeds, once a day and by hand. The unit tests run it on one
+# fixed seed in CI, which blocks, and this run looks for cases that seed never reaches. It blocks
+# nothing, since no pull request runs it and nothing waits on it. Run by hand on a branch, it tests
+# that branch's kit.
 #
 # A schedule runs only on the default branch, so the repository variable KEPT_MODEL_BRANCH names a
 # branch the nightly run tests as well as main. With it set, each night runs the model on main and
@@ -23,9 +23,9 @@ permissions:
 cache-mode: read
 
 jobs:
-    # A seed from the run's number and attempt, printed before the run. The job fails only on a
-    # failure not on the test file's known list, which it prints as the environment variables that
-    # run that case again on any machine.
+    # A seed from the run's number and attempt, printed before the run. The job fails on any
+    # failure, which it prints as the environment variables that run that case again on any
+    # machine.
     model:
         name: Kept focus model on ${{ github.ref_name }} on a random seed
         runs-on: ubuntu-26.04
@@ -49,10 +49,6 @@ jobs:
 
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
-
-            # The checkout holds one commit, and the replay reads main's kept.ts from git.
-            - name: Fetch main for the replay
-              run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 
             - name: Model test on a random seed
               env:
@@ -85,10 +81,6 @@ jobs:
 
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
-
-            # The checkout holds one commit, and the replay reads main's kept.ts from git.
-            - name: Fetch main for the replay
-              run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 
             - name: Model test on a random seed
               env:
