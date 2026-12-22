@@ -41,9 +41,9 @@ const STAND_IN = 1000;
 const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 
 /**
- * What the kit keeps of each watched part: the part, what gives its newest options, its observer,
- * and the document whose record last connected that observer, which the observer and the teardown
- * read, since the page may have moved the part into another document since.
+ * What design-kit keeps of each watched part: the part, what gives its newest options, its
+ * observer, and the document whose record last connected that observer, which the observer and the
+ * teardown read, since the page may have moved the part into another document since.
  */
 type Entry = {
     readonly part: Element;
@@ -310,7 +310,7 @@ const standIn = (doc: Document, place: Element | null, by?: Element) => {
     end.signal.addEventListener(
         'abort',
         () => {
-            // Only while the kit's own hand-over is still the last, so a piece that handed focus
+            // Only while design-kit's own hand-over is still the last, so a piece that handed focus
             // back there since keeps its own.
             if (handed.to === place && handed.at === until) handed.at = 0;
             window.clearTimeout(after);
@@ -508,7 +508,9 @@ export const keepFocus = (
         !!kept &&
         isFocused(kept) &&
         (lineOf(kept)[0].includes(part) || !lineOf(inside)[0].includes(part));
-    check(doc, still ? kept : inside);
+    // Asked to be sure, so a control whose loss the queued changes just read is not kept again
+    // where the engine has yet to move focus off it.
+    check(doc, still ? kept : inside, true);
     return handle;
 };
 

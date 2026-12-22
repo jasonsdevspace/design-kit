@@ -5,18 +5,19 @@
 ## Context
 
 `keepFocus` and `useKeptFocus` land focus on a part's nearest place when a page takes the focused
-control away, as [record 48](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md)
-has it. Until now the kit promised every loss its observer could see, and tracked focus through
+control away, as [record
+48](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md)
+has it. Until now design-kit promised every loss its observer could see, and tracked focus through
 every event to know whether the place it was about to land on was still free. Events go missing in
-ways the kit cannot see: Firefox and WebKit fire nothing as a focused control is removed, Chromium
-fires nothing for a script's move while the window is in the background, and a listener outside a
-closed shadow root hears its host. Each gap left the kit's state stale, and each fix added more.
-The randomized model test that judges the landing grew a special case for each, and a draft that
-followed every one, with a record 52 of its own, was never accepted.
+ways design-kit cannot see: Firefox and WebKit fire nothing as a focused control is removed,
+Chromium fires nothing for a script's move while the window is in the background, and a listener
+outside a closed shadow root hears its host. Each gap left design-kit's state stale, and each fix
+added more. The randomized model test that judges the landing grew a special case for each, and a
+draft that followed every one, with a record 52 of its own, was never accepted.
 
-A review on 2026-12-21 compared the kit with React Aria, Radix, focus-trap, Headless UI, the
-WAI-ARIA patterns and the proposed `focusreset` event, and found that design-kit promised more than
-any of them and more than a visitor meets.
+A review on 2026-12-21 compared design-kit's kept focus with React Aria, Radix, focus-trap, Headless
+UI, the WAI-ARIA patterns and the proposed `focusreset` event, and found that design-kit promised
+more than any of them and more than a visitor meets.
 
 ## Options
 
@@ -72,9 +73,9 @@ Option A, in `src/kept.ts`.
   and the walks with screen readers.
 - **What is not watched.** Focus inside a closed shadow root that holds no watched part, a part or
   frame moved to another document, a change inside a host's shadow tree the part is slotted through,
-  a control hidden by a class or a style, and a move that takes the control out and puts it back are
-  not watched, and focus stays where the browser leaves it. A loss while the window lacks focus
-  moves focus as the window comes back.
+  a control hidden by a class or a style, an `inert` set outside the shadow root the control is in,
+  and a move that takes the control out and puts it back are not watched, and focus stays where the
+  browser leaves it. A loss while the window lacks focus moves focus as the window comes back.
 - **It supersedes record 52's landing rule,** which only the draft held and which was never
   accepted.
 
@@ -88,19 +89,19 @@ Option A, in `src/kept.ts`.
 - A script that focuses the place design-kit landed on, as a page that hands focus back does, keeps
   it there, since a focus event came since the loss.
 - An `inert` set outside the shadow root the control is in does not reach the control's own root,
-  so the control still holds focus as the kit reads it and nothing moves, as before.
+  so the control still holds focus as design-kit reads it and nothing moves, as before.
 - A part outside a closed root hears focus inside it as the host. A loss inside the root, such as a
   control there removed, is not seen by that part, and where Chromium's `focusout` for the removal
   lets the host go, the part's own later loss moves nothing in Chromium and lands in Firefox and
   WebKit, which fire none.
 - A part in a closed root whose own places and the root's main content are gone leaves focus on the
   body, since the homes come from the innermost part's root alone.
-- The kit relies on engine facts that a probe holds in all three engines: focus is on the body by
+- design-kit relies on engine facts that a probe holds in all three engines: focus is on the body by
   the second frame after each change, the observer delivers before the microtask a `focusout`
   queues, only Chromium fires `focusout` for a removal, and `composedPath()[0]` is the control in an
   open root and the host outside a closed one. In Chromium the observer does not deliver before the
-  `focusout` itself, which fires as the attribute is set or the node removed, so the kit reads focus
-  a microtask after it.
+  `focusout` itself, which fires as the attribute is set or the node removed, so design-kit reads
+  focus a microtask after it.
 - Sizes stay within their limits. `keepFocus` alone is 3,605 bytes of 4,096, `useKeptFocus` alone
   3,989 of 4,352 and every function of the controls 22,897 of 23,040.
 
@@ -120,8 +121,8 @@ The paths are in `packages/design-kit`.
   as the window comes back, and still does more than ten seconds later. Every landing over the
   change, the root and the places fails on a build that never lands and on one that always lands on
   the main content.
-- The same file's engine probe, on a bare page in Chromium, Firefox and WebKit, fails where an engine
-  fact above is untrue, and where `focusreset` fires.
+- The same file's engine probe, on a bare page in Chromium, Firefox and WebKit, fails where an
+  engine fact above is untrue, and where `focusreset` fires.
 - `src/kept-model.test.ts` plays random changes in jsdom under four profiles of engine behavior and
   checks only rules that are always true: one move for a change, none while the window is away,
   none off an element a person or a script focused, none onto a stopped watch's place, only onto a

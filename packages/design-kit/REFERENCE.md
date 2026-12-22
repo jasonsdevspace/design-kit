@@ -5458,10 +5458,11 @@ focus is still on the page's body, with no focus moved, no pointer pressed and t
 sight since the change. So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the
 same change lands first, an arrival asked from the effect of a transition's render among them. A
 visitor who moved focus keeps it where they put it, whether they left the part before the change or
-moved during the wait, and one who clicks a blank area during the wait stays on the body. The focus it lands stands in for a later request until the visitor's next key or
-pointer press, or for one second. A design-kit request asked by then still takes it, so an arrival
-whose effect comes later still reaches its heading, and a reader who reads on without moving focus,
-in browse mode or by swiping, is never pulled back by a request that comes long after.
+moved during the wait, and one who clicks a blank area during the wait stays on the body. The focus
+it lands stands in for a later request until the visitor's next key or pointer press, or for one
+second. A design-kit request asked by then still takes it, so an arrival whose effect comes later
+still reaches its heading, and a reader who reads on without moving focus, in browse mode or by
+swiping, is never pulled back by a request that comes long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
@@ -5517,11 +5518,12 @@ the main content as it is when focus moves. Name a fallback outside the part. A 
 dialog makes for the same change lands first, and the part's own then moves nothing. A loss while
 the visitor is in another window, with the page still in sight, lands as the window comes back.
 
-Some changes are not watched. Focus inside a closed shadow root that holds no watched part, a part or
-frame moved to another document, a change inside a host's shadow tree the part is slotted through, a
-control hidden by a class or a style, and a move that takes the control out and puts it back are not
-watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves
-focus as the window comes back. A page most often meets two cases.
+Some changes are not watched. Focus inside a closed shadow root that holds no watched part, a part
+or frame moved to another document, a change inside a host's shadow tree the part is slotted
+through, a control hidden by a class or a style, an `inert` set outside the shadow root the control
+is in, and a move that takes the control out and puts it back are not watched, and focus stays where
+the browser leaves it. A loss while the window lacks focus moves focus as the window comes back. A
+page most often meets two cases.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the

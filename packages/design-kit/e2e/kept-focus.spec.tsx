@@ -2231,7 +2231,7 @@ test.describe('the engine under kept focus', () => {
                         type,
                         () => {
                             order.push(type);
-                            // Where a listener's microtask falls, as the kit reads focus again in
+                            // Where a listener's microtask falls, as design-kit reads focus again in
                             // one.
                             if (type === 'focusout')
                                 queueMicrotask(() => order.push('after focusout'));
@@ -2803,7 +2803,6 @@ test.describe('a part that keeps focus around a closed shadow root', () => {
 
     test("moves focus at most once, onto the outer part's target, as the outer part goes after a control beside the part in the root was removed", async ({
         page,
-        browserName,
     }) => {
         await openClosed(page);
         await focusInRoot(page, 'beside');
@@ -2817,10 +2816,12 @@ test.describe('a part that keeps focus around a closed shadow root', () => {
         });
         await pastLanding(page);
         await pastLanding(page);
-        // The page reads focus beside the part as the root's host. Chromium's focusout from the
-        // removal tells the kit focus left the host, and the other engines fire none, so the host
-        // stays kept, and its loss with the outer part lands on the body's next place.
-        expect(await movesIn(page)).toEqual(browserName === 'chromium' ? [] : ['results-heading']);
+        // The page reads focus beside the part as the root's host, and whether the host is still
+        // kept as the outer part goes is each engine's, by whether it fires focusout for the
+        // removal. Either way focus moves at most once, and only to the outer part's target.
+        const moves = await movesIn(page);
+        expect(moves.length).toBeLessThanOrEqual(1);
+        for (const move of moves) expect(move).toBe('results-heading');
     });
 });
 
@@ -2848,6 +2849,47 @@ test.describe('a part that keeps focus where a script moved focus first', () => 
         await pastLanding(page);
         expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(
             ['outside']
+        );
+    });
+});
+
+test.describe('a part watched in the task of a loss', () => {
+    test('keeps nothing whose loss was read, so a control hidden as a part inside is watched moves focus once, even as it is removed during the stand-in', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { moves: string[] };
+            // Each read of the target names the next heading, so a second landing shows.
+            const headings = ['results-heading', 'widget-heading'];
+            let read = 0;
+            kept.keepFocus(kept.$('#filters'), () => kept.$(`#${headings[read++] ?? 'main'}`));
+            kept.$('#blue').focus();
+            kept.moves = [];
+            document.addEventListener('focusin', (event) => {
+                kept.moves.push((event.target as Element).id);
+            });
+            // No part hears the focusout of the hide, as where an engine fires none, so nothing
+            // reads focus again after the task. WebKit and Firefox move focus off the hidden
+            // control only at the next frame, so the attach finds it still focused.
+            document.addEventListener(
+                'focusout',
+                (event) => {
+                    event.stopPropagation();
+                },
+                { capture: true }
+            );
+            kept.$('#blue').hidden = true;
+            kept.keepFocus(kept.$('#inner'), 'missing');
+        });
+        await pastLanding(page);
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#blue').remove();
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(
+            ['results-heading']
         );
     });
 });

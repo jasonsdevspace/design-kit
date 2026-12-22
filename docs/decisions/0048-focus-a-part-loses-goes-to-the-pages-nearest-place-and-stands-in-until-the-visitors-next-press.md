@@ -286,10 +286,10 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   of every function of the controls.
 - What is not watched is record 56's sentence: focus inside a closed shadow root that holds no
   watched part, a part or frame moved to another document, a change inside a host's shadow tree the
-  part is slotted through, a control hidden by a class or a style, and a move that takes the control
-  out and puts it back are not watched, and focus stays where the browser leaves it. A loss while
-  the window lacks focus moves focus as the window comes back. It takes the place of the limits
-  this record wrote case by case.
+  part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow
+  root the control is in, and a move that takes the control out and puts it back are not watched,
+  and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as
+  the window comes back. It takes the place of the limits this record wrote case by case.
 - A control a click leaves unfocused, as Safari and Firefox on macOS leave a button, was never kept,
   so nothing moves for it, and a pointer visitor never sees the page scroll to a heading they did
   not ask for.
@@ -379,12 +379,13 @@ The paths are in `packages/design-kit`.
   in WebKit, Firefox and Chromium's headless shell, so those tests dispatch the event. In Chromium's
   own build, run headless the new way, focus emulation turned off and a second page brought to front
   blur the window for real, and a part removed then leaves focus on the body while the window is
-  away and lands on its fallback as the window comes back, also more than ten seconds later. There, a script that moves focus to a control outside, or blurs the
-  control, while the window is away leaves the part's removal after the window comes back and a
-  click on a blank area moving nothing. There too, a guard holds that a control a script focuses
-  inside the part while the window is away, removed after the window comes back, lands on the
-  target. A guard holds that a part in a frame of the page's own origin moves nothing where focus
-  moves to a field in the host page and the part is removed later.
+  away and lands on its fallback as the window comes back, also more than ten seconds later. There,
+  a script that moves focus to a control outside, or blurs the control, while the window is away
+  leaves the part's removal after the window comes back and a click on a blank area moving nothing.
+  There too, a guard holds that a control a script focuses inside the part while the window is away,
+  removed after the window comes back, lands on the target. A guard holds that a part in a frame of
+  the page's own origin moves nothing where focus moves to a field in the host page and the part is
+  removed later.
 - `e2e/kept-focus.spec.tsx` with React: a part a hook holds lands on its fallback as its component
   unmounts with focus inside, in production and under `StrictMode`, and as an ancestor unmounts, and
   leaves focus on the body where no place outside is named. Nested parts that unmount together land

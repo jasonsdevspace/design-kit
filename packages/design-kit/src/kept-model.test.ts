@@ -14,19 +14,19 @@ import { keepFocus } from './kept.js';
  * on one fixed page and checked after every step. jsdom stands in for the browser, with what it
  * leaves out added by the driver: focus refused to an element inside an inert one, focus dropped
  * from a control that stops holding it, as the browser does at its next frame, and the window going
- * away and coming back. The engines differ in two ways the kit reads, so each profile sets them as
- * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
- * alone fires `focusout` as a focused control is removed. Each run is one command list from its
- * own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets how many
- * runs each profile makes. A failure is shrunk and printed as the values of `KEPT_MODEL_SEED`,
- * `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it again, with its commands
- * and its error.
+ * away and coming back. The engines differ in two ways design-kit reads, so each profile sets them
+ * as flags: Chromium fires no focus events for a script's moves while the window is away, and
+ * Chromium alone fires `focusout` as a focused control is removed. Each run is one command list
+ * from its own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets
+ * how many runs each profile makes. A failure is shrunk and printed as the values of
+ * `KEPT_MODEL_SEED`, `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it
+ * again, with its commands and its error.
  *
- * Every run is held to rules that hold with no excuse: one move for each loss the kit reads, no
+ * Every run is held to rules that hold with no excuse: one move for each loss design-kit reads, no
  * move while the window is away, none off an element a person or a script focused, none onto a
  * stopped watch's place and only onto a running watch's place or a home, and nothing left once the
- * last watch stops. Beside them, the owed check holds the cases the kit promises, read by the
- * trigger's own words: where the control the kit keeps is removed or can no longer hold focus by
+ * last watch stops. Beside them, the owed check holds the cases design-kit promises, read by the
+ * trigger's own words: where the control design-kit keeps is removed or can no longer hold focus by
  * an attribute on its line, and nothing has moved focus or pressed since, a place the loss owes
  * that takes focus has to have taken it, and the first of them in the order of record 48.
  */
@@ -52,7 +52,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  */
 const LANDS_WITHIN = 64;
 
-/** How long the focus a landing put down stands in: the kit's own second, from the landing. */
+/** How long the focus a landing put down stands in: design-kit's own second, from the landing. */
 const STAND_IN = 1000 + LANDS_WITHIN;
 
 const PARTS = ['outer', 'middle', 'inner', 'shadow-part'] as const;
@@ -140,7 +140,7 @@ const canHold = (element: Element): boolean => {
 };
 
 /**
- * Whether a kept node can no longer hold focus as the kit is written to see it: gone, hidden
+ * Whether a kept node can no longer hold focus as design-kit is written to see it: gone, hidden
  * through every host, made inert inside its own root, or disabled. An `inert` set outside the
  * node's root lets the control go without a move, as record 48 writes as a limit.
  */
@@ -154,17 +154,20 @@ const lostForKit = (node: Element): boolean => {
 type Profile = { readonly silentAway: boolean; readonly removalFocusout: boolean };
 
 /**
- * A loss of the control the kit keeps, kept until the move or until a landing's time has passed.
- * One made while the window is away is timed from its return, as the kit reads it then.
+ * A loss of the control design-kit keeps, kept until the move or until a landing's time has passed.
+ * One made while the window is away is timed from its return, as design-kit reads it then.
  */
 type Due = {
     at: number;
-    /** The running watches whose parts held the control, any of which may land, less any stopped. */
+    /**
+     * The running watches whose parts held the control, any of which may land, less any stopped
+     * since.
+     */
     readonly by: Set<Part>;
     /**
      * Where a move must land where focus stays on the body: the places of the watches running
      * around each part that kept the control, and the main content for a part in the page's own
-     * root. Absent where the kit is not held to land, as for a watch attached in the task.
+     * root. Absent where design-kit is not held to land, as for a watch attached in the task.
      */
     readonly owed?: { readonly parts: Set<Part>; readonly main: boolean };
     /** Whether the driver has changed the page or focus since, so the owed move is not checked. */
@@ -180,7 +183,7 @@ type Due = {
 /** The page, the watches and what the model reads of them. */
 type Real = {
     readonly profile: Profile;
-    /** The `keepFocus` the run watches with: the kit under test's, or a check's own. */
+    /** The `keepFocus` the run watches with: the `keepFocus` under test's, or a check's own. */
     readonly kit: typeof keepFocus;
     readonly element: (name: Name) => Element;
     readonly part: (name: Part) => Element;
@@ -195,12 +198,12 @@ type Real = {
     readonly deep: () => Element | null;
     away: boolean;
     /**
-     * The node the kit keeps, by the innermost running part around it, as the kit last heard it:
-     * from a focus event it hears, and read again as the window comes back.
+     * The node design-kit keeps, by the innermost running part around it, as design-kit last heard
+     * it: from a focus event it hears, and read again as the window comes back.
      */
     keepers: Map<Part, Element>;
     dues: Due[];
-    /** The kit's focus moves in the current run of time steps, with where each landed. */
+    /** design-kit's focus moves in the current run of time steps, with where each landed. */
     moves: Element[];
     /** Whether the steps since the last driver step only let time pass. */
     timeRun: boolean;
@@ -208,10 +211,10 @@ type Real = {
     timeFrom: Element | null;
     /** Where focus was at the last focus event the driver heard, so one move counts once. */
     seen: Element | null;
-    /** When the kit's first move in the current run of time steps landed. */
+    /** When design-kit's first move in the current run of time steps landed. */
     movedAt: number;
     /**
-     * The place the kit's last move landed on, until a person or a script focuses anything, so a
+     * The place design-kit's last move landed on, until a person or a script focuses anything, so a
      * move off any other element is a move off focus someone put there.
      */
     kitPlace: Element | null;
@@ -221,7 +224,7 @@ type Real = {
     readonly trail: string[];
 };
 
-/** A listener the kit added and has not taken off, and what the driver handed the DOM for it. */
+/** A listener design-kit added and has not taken off, and what the driver handed the DOM for it. */
 type Listening = {
     readonly target: EventTarget;
     readonly type: string;
@@ -230,7 +233,7 @@ type Listening = {
     readonly called: EventListenerOrEventListenerObject;
 };
 
-/** The listeners the kit adds that are still on, and the observers still connected. */
+/** The listeners design-kit adds that are still on, and the observers still connected. */
 const listening = new Set<Listening>();
 const connected = new Set<MutationObserver>();
 
@@ -244,7 +247,7 @@ const methodOf = <Method>(object: object, key: string): Method =>
 const add = methodOf<Add>(EventTarget.prototype, 'addEventListener');
 const remove = methodOf<Remove>(EventTarget.prototype, 'removeEventListener');
 // The window's own pair, which jsdom gives the window itself rather than its prototype, and which
-// the kit reaches through the document's view.
+// design-kit reaches through the document's view.
 const view = document.defaultView!;
 const viewAdd = methodOf<Add>(view, 'addEventListener');
 const viewRemove = methodOf<Remove>(view, 'removeEventListener');
@@ -253,12 +256,12 @@ const focus = methodOf<(this: HTMLElement, options?: FocusOptions) => void>(
     'focus'
 );
 
-/** Lets every microtask the kit queues run, the observer's and `focusout`'s among them. */
+/** Lets every microtask design-kit queues run, the observer's and `focusout`'s among them. */
 const settled = async () => {
     for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
 };
 
-/** Adds a listener the driver keeps, which the count of the kit's listeners leaves out. */
+/** Adds a listener the driver keeps, which the count of design-kit's listeners leaves out. */
 const listen = (target: EventTarget, ...rest: Parameters<Add>) =>
     (target === view ? viewAdd : add).call(target, ...rest);
 
@@ -438,12 +441,11 @@ const pageFor = (profile: Profile, kit: typeof keepFocus): Real => {
 };
 
 /**
- * The driver's own listeners, kept apart from the kit's: one that notes each move focus makes while
- * time passes, and one that holds back every focus event of
- * an element while the window is away, in the Chromium profile. Both sit on each shadow root as
- * well as the window, since jsdom delivers a focus event inside a shadow root to listeners there
- * that a stop at the window does not hold back, and a move within the root reaches no listener
- * outside it.
+ * The driver's own listeners, kept apart from design-kit's: one that notes each move focus makes
+ * while time passes, and one that holds back every focus event of an element while the window is
+ * away, in the Chromium profile. Both sit on each shadow root as well as the window, since jsdom
+ * delivers a focus event inside a shadow root to listeners there that a stop at the window does not
+ * hold back, and a move within the root reaches no listener outside it.
  */
 const driverListeners = (real: Real): (() => void) => {
     const off = new AbortController();
@@ -528,8 +530,8 @@ const expect = (held: boolean, what: string) => {
 };
 
 /**
- * Whether the kit reads focus again on a `focusout` from the element given: one that was inside a
- * running part, still on the page or removed in a profile that fires it then, while the node the
+ * Whether design-kit reads focus again on a `focusout` from the element given: one that was inside
+ * a running part, still on the page or removed in a profile that fires it then, while the node the
  * kit keeps is still on the page.
  */
 const heardOut = (real: Real, before: Element | null, inPart: boolean): boolean => {
@@ -544,10 +546,10 @@ const heardOut = (real: Real, before: Element | null, inPart: boolean): boolean 
 
 /**
  * Reads focus after a step the driver took, so the model follows where it truly is, and what the
- * kit keeps follows where the kit hears it: a `focusin` inside a running part, or a `focusout` from
- * one while the node it keeps is still on the page, which reads focus again. Chromium's profile
- * hears neither while the window is away, and a removal fires no `focusout` in a profile that
- * gives none. Any move onto an element, or a press, is the visitor's or the page's, so no loss
+ * kit keeps follows where design-kit hears it: a `focusin` inside a running part, or a `focusout`
+ * from one while the node it keeps is still on the page, which reads focus again. Chromium's
+ * profile hears neither while the window is away, and a removal fires no `focusout` in a profile
+ * that gives none. Any move onto an element, or a press, is the visitor's or the page's, so no loss
  * before it is owed a move.
  */
 const followFocus = (
@@ -610,12 +612,13 @@ const owedFrom = (chains: readonly Chain[]): Due['owed'] => {
     return parts.size || main ? { parts, main } : undefined;
 };
 
-/** The DOM's own observer, which the count of the kit's observers leaves out. */
+/** The DOM's own observer, which the count of design-kit's observers leaves out. */
 const Observer = MutationObserver;
 
 /**
- * An observer of the line the kit observes, from the node it keeps out to the document through
- * every host, with the kit's own options, so the model knows whether the kit's observer delivers.
+ * An observer of the line design-kit observes, from the node it keeps out to the document through
+ * every host, with design-kit's own options, so the model knows whether design-kit's observer
+ * delivers.
  */
 const lineOf = (real: Real): MutationObserver => {
     const observer = new Observer(() => undefined);
@@ -629,7 +632,7 @@ const lineOf = (real: Real): MutationObserver => {
 };
 
 /**
- * Records a loss: the running watches around the node the kit kept, and those attached in the
+ * Records a loss: the running watches around the node design-kit kept, and those attached in the
  * task, any of which may land, and where the move is owed, unless a watch was attached in the task.
  */
 const pushDue = (
@@ -655,14 +658,14 @@ const pushDue = (
 };
 
 /**
- * Runs a change to the page and records the loss it brings: a due wherever the node the kit keeps,
- * by a watch still running after the change, can no longer hold focus as the kit is written to see
- * it, owing a move to the places of the watches around that node. A change may share its task with
- * a second step, which the act runs too. A watch stopped in that task moves nothing for the control
- * it kept, even where the page took it away just before, as record 48 has it. A watch attached in
- * that task may land for the loss of the control that truly had focus, and the model leaves that
- * loss unchecked, since the records do not say whether it lands. The kit lets go of a node it saw
- * lost.
+ * Runs a change to the page and records the loss it brings: a due wherever the node design-kit
+ * keeps, by a watch still running after the change, can no longer hold focus as design-kit is
+ * written to see it, owing a move to the places of the watches around that node. A change may share
+ * its task with a second step, which the act runs too. A watch stopped in that task moves nothing
+ * for the control it kept, even where the page took it away just before, as record 48 has it. A
+ * watch attached in that task may land for the loss of the control that truly had focus, and the
+ * model leaves that loss unchecked, since the records do not say whether it lands. design-kit lets
+ * go of a node it saw lost.
  */
 const change = async (real: Real, act: () => void, attached = false) => {
     const control = real.deep();
@@ -678,9 +681,9 @@ const change = async (real: Real, act: () => void, attached = false) => {
     await settled();
     const kept = chains.filter(({ keeper }) => running(real, keeper));
     const owed = owedFrom(kept);
-    // A change on the line the kit observes that leaves the node able to hold focus has the kit
-    // read focus from the page, as a node moved with focus kept or a move no event told of may
-    // have changed it.
+    // A change on the line design-kit observes that leaves the node able to hold focus has
+    // design-kit read focus from the page, as a node moved with focus kept or a move no event told
+    // of may have changed it.
     if (touched && !owed && kept.length) real.keepers = keepersOf(real, real.deep());
     rekept(real);
     const after = aroundIt.filter((part) => running(real, part));
@@ -697,7 +700,7 @@ const driverStep = (real: Real) => {
     real.moves = [];
 };
 
-/** Checks that no timer, frame, listener or connected observer of the kit is left. */
+/** Checks that no timer, frame, listener or connected observer of design-kit is left. */
 const nothingLeft = (real: Real, when: string) => {
     if (real.stops.size) return;
     expect(vi.getTimerCount() === 0, `${when}: ${vi.getTimerCount()} timers or frames are left`);
@@ -726,10 +729,10 @@ const orderFor = (real: Real, { by, owed }: Due): Element[] =>
         .concat(owed?.main !== false ? [real.element('home')] : []);
 
 /**
- * Checks the move the kit made while time passed, and what the model reads from it. The first
+ * Checks the move design-kit made while time passed, and what the model reads from it. The first
  * four checks hold with no excuse: one move for a loss, none while the window is away, none off an
- * element a person or a script focused, which is anything but the body and the place the kit's own
- * last move landed on, and none onto a stopped watch's place or anywhere but a running watch's
+ * element a person or a script focused, which is anything but the body and the place design-kit's
+ * own last move landed on, and none onto a stopped watch's place or anywhere but a running watch's
  * place or a home. Then the move answers a loss, and lands on the first place that loss owes, the
  * floor the order of record 48 sets.
  */
@@ -780,7 +783,7 @@ const checkOwed = (real: Real) => {
     real.dues = real.dues.filter(({ at }) => now - at < LANDS_WITHIN);
 };
 
-/** Lets the time given pass, then checks every move the kit made in it. */
+/** Lets the time given pass, then checks every move design-kit made in it. */
 const pass = async (real: Real, ms: number) => {
     if (!real.timeRun) {
         real.timeRun = true;
@@ -879,7 +882,7 @@ const windowBack = new Command(
         now?.dispatchEvent(new FocusEvent('focus', { composed: true }));
         now?.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
         await settled();
-        // The kit reads focus again as the window comes back, where it keeps a node still on the
+        // design-kit reads focus again as the window comes back, where it keeps a node still on the
         // page, and hears the focusin of an element inside a part. A loss while away is read
         // from now, and one followed by a focus on an element is the visitor's or the page's.
         const kept = [...real.keepers.values()];
@@ -1028,8 +1031,8 @@ const unwatch = (real: Real, part: Part, how: 'abort' | 'function') => {
 };
 
 /**
- * What the kit does a microtask after a stop: the node the stopped watch kept goes to the running
- * part around it, where the node still holds focus and has it.
+ * What design-kit does a microtask after a stop: the node the stopped watch kept goes to the
+ * running part around it, where the node still holds focus and has it.
  */
 const rekept = (real: Real) => {
     const node = real.rekeep;
@@ -1049,7 +1052,7 @@ const stopped = (real: Real, part: Part) => {
 };
 
 /**
- * Where focus is as the kit reads it from near a node: through every open root and each closed
+ * Where focus is as design-kit reads it from near a node: through every open root and each closed
  * root around that node, and as the host of any other closed root.
  */
 const kitSees = (real: Real, near: Node): Element | null => {
@@ -1336,8 +1339,8 @@ const play = async (
     steps: Iterable<Step>,
     kit: typeof keepFocus
 ): Promise<Played> => {
-    // Only what the kit asks of the clock, since jsdom's focus sets immediates of its own that a
-    // count of the kit's timers would take for a leak.
+    // Only what design-kit asks of the clock, since jsdom's focus sets immediates of its own that a
+    // count of design-kit's timers would take for a leak.
     vi.useFakeTimers({
         toFake: [
             'setTimeout',
@@ -1523,7 +1526,7 @@ const RECORD = '0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-
 
 /** The sentence of what kept focus does not watch, which the owed check reads its cases by. */
 const NOT_WATCHED =
-    "Focus inside a closed shadow root that holds no watched part, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
+    "Focus inside a closed shadow root that holds no watched part, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
 
 describe('the sentence the owed check reads its cases by', () => {
     it('is in its record as the model reads it', () => {
@@ -1658,7 +1661,7 @@ describe('the owed check and the always-true rules', () => {
         );
     });
 
-    it('fails a run where the kit lands somewhere other than the first place the loss owes', async () => {
+    it('fails a run where design-kit lands somewhere other than the first place the loss owes', async () => {
         const words = await failureOf(
             CHROMIUM,
             [focusOn('inner-a', 'key'), loseFocused('remove', 0), settle],
@@ -1670,7 +1673,7 @@ describe('the owed check and the always-true rules', () => {
         );
     });
 
-    it('fails a run where the kit lands past the time a landing is given', async () => {
+    it('fails a run where design-kit lands past the time a landing is given', async () => {
         const words = await failureOf(
             CHROMIUM,
             [
@@ -1686,7 +1689,7 @@ describe('the owed check and the always-true rules', () => {
         );
     });
 
-    it('fails a run where the kit moves focus off a control a person focused', async () => {
+    it('fails a run where design-kit moves focus off a control a person focused', async () => {
         const words = await failureOf(CHROMIUM, [focusOn('outside', 'key'), settle], restlessKit);
         expect(
             words.includes('focus moved off outside though the driver did not move it'),
@@ -1703,7 +1706,7 @@ describe('the owed check and the always-true rules', () => {
         expect(!words, `the run failed with: ${words}`);
     });
 
-    it('marks as run only the steps the kit under test ran, up to the step that threw', async () => {
+    it('marks as run only the steps design-kit under test ran, up to the step that threw', async () => {
         const [steps] = fc.sample(
             fc.commands(
                 [fc.constantFrom(focusOn('inner-a', 'key'), loseFocused('remove', 0), frame)],
@@ -1898,6 +1901,24 @@ describe('kept focus on the cases the model found at the nightly count, which th
             windowBack,
             settle,
         ]));
+});
+
+describe('kept focus where a part is watched in the task of a loss', () => {
+    it.for(['inner', 'middle', 'outer'] as const)(
+        'moves focus once for a control hidden as %s is watched in the same task, landing on the main content, then removed during the stand-in',
+        (part) =>
+            runSteps(CHROMIUM, [
+                removeOne('inner-place'),
+                removeOne('middle-place'),
+                removeOne('outer-place'),
+                stopWatch(part, 'abort'),
+                focusOn('inner-a', 'key'),
+                sameTask(toggle('inner-a', 'hidden', true), besideAttach(part), false),
+                settle,
+                removeOne('inner-a'),
+                waitStandIn,
+            ])
+    );
 });
 
 describe('the cost of a run', () => {
