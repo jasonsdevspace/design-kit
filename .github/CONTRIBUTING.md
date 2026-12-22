@@ -27,14 +27,23 @@ a second worktree of the repository does. `E2E_PORT` names another port for the 
 address the tests open and the origin the site's policy is written for:
 
 ```bash
-E2E_PORT=4190 npm run e2e
+E2E_PORT=4390 npm run e2e
 ```
 
-`npm run e2e:free-port` picks a port nothing else holds and passes it to the run the same way, so a
-worktree needs no number of its own. It takes what `npm run e2e` takes after `--`, such as
-`npm run e2e:free-port -- --project chromium`. Each run still builds and serves its own checkout,
-and never tests a server another run left up. Two runs in one checkout share the build's output, so
-run one at a time there.
+Unset or empty, it leaves the run on 4180. Any other value must be a whole number from 1024 to
+65535, and a run with anything else, such as `4390x` or `80`, stops at once with an error that
+names `E2E_PORT` and the value, so a mistyped port never lands on 4180.
+
+`npm run e2e:free-port` picks the first port from 4190 to 4289 that nothing holds on `localhost`,
+where the preview listens, and passes it to the run the same way, so a worktree needs no number of
+its own. The range sits clear of 4180, of the Lighthouse run's 4181 and of the ports the system
+hands out by itself. The site is built between the pick and the preview's start, so two runs
+started in the same moment can pick the same port, and the second then stops with the port named.
+Start it again and it takes the next one. The script takes what `npm run e2e` takes after `--`,
+such as `npm run e2e:free-port -- --project chromium`, and a `SIGTERM` sent to it stops the run
+and its preview. Each run still builds and serves its own checkout, and never tests a server
+another run left up. Two runs in one checkout share the build's output, so run one at a time
+there.
 
 ### Running the browser tests as CI's Linux does
 
