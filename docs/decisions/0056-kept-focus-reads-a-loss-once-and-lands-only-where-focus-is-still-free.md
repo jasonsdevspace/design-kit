@@ -141,3 +141,6 @@ The paths are in `packages/design-kit`.
 - Accepted on the owner's call of 2026-12-21, with the read after the window's `focus`, closed roots
   read as 0.9.17's limit, and the replay against main, its known causes, its written limits and its
   expected failures retired in the same change.
+- A `focusout` is read by the innermost watched part that hears it alone, and a `focusin` on the
+  control the record already keeps is not read again, since the `focusout` before it read that
+  control. Where focus lands is unchanged.
