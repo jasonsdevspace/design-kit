@@ -2551,8 +2551,12 @@ test.describe('a part that keeps focus, by change, root and places', () => {
             page,
         }) => {
             await stillWatched(page, root);
-            // A blank area below the page's content, which leaves focus on the body.
-            await page.mouse.click(640, 700);
+            // Words outside the main content and the app frame, which take no focus, so a click
+            // there leaves focus on the body.
+            await page.evaluate(() => {
+                document.body.insertAdjacentHTML('beforeend', '<p id="blank">Blank</p>');
+            });
+            await page.locator('#blank').click();
             await page.clock.runFor(1000);
             expect(await page.evaluate(() => (window as unknown as Matrix).moves)).toEqual([]);
             expect(await focusInTree(page)).toBe('body');
@@ -2702,4 +2706,115 @@ test.describe('a part React takes away, by change, root and places', () => {
                         })
                     ).toBe(places);
                 });
+});
+
+/*
+ * The cases the model test found with a part in a closed shadow root, which jsdom cannot hold as a
+ * browser does, each in a browser: an outer part around the root's host, a watched part inside the
+ * root, and a control in the root outside that part.
+ */
+test.describe('a part that keeps focus around a closed shadow root', () => {
+    /**
+     * Opens the page with `#filters` watched, its target outside it, and a closed root on a host
+     * inside it holding a watched part, whose places are gone, and a control outside that part.
+     * Lists every focus in `moves`, the root's by id and the page's by id.
+     */
+    const openClosed = async (page: Page) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & {
+                moves: string[];
+                inner: AbortController;
+                watchInner: () => void;
+            };
+            kept.$('#ceramic').insertAdjacentHTML('afterend', '<div id="closed-host"></div>');
+            const root = kept.$('#closed-host').attachShadow({ mode: 'closed' });
+            root.innerHTML =
+                '<div id="widget-part"><button type="button" id="deep">Deep</button></div>' +
+                '<button type="button" id="beside">Beside</button>';
+            kept.root = root;
+            kept.moves = [];
+            const note = (event: Event) => {
+                const node = event.composedPath()[0] as Element;
+                if (node.id !== 'closed-host') kept.moves.push(node.id || node.localName);
+            };
+            root.addEventListener('focusin', note, true);
+            document.addEventListener('focusin', note, true);
+            kept.keepFocus(kept.$('#filters'), 'results-heading');
+            kept.watchInner = () => {
+                kept.inner = new AbortController();
+                kept.keepFocus(root.querySelector('#widget-part') as Element, 'missing', {
+                    signal: kept.inner.signal,
+                });
+            };
+            kept.watchInner();
+        });
+    };
+
+    /** Focuses the control given inside the closed root, then forgets every focus so far. */
+    const focusInRoot = (page: Page, id: string) =>
+        page.evaluate((control) => {
+            const kept = window as unknown as Kept & { moves: string[] };
+            kept.root?.querySelector<HTMLElement>(`#${control}`)?.focus();
+            kept.moves = [];
+        }, id);
+
+    const movesIn = (page: Page) =>
+        page.evaluate(() => (window as unknown as { moves: string[] }).moves);
+
+    test("lands once on the outer part's target as the outer part goes with focus in the part inside the root", async ({
+        page,
+    }) => {
+        await openClosed(page);
+        await focusInRoot(page, 'deep');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await movesIn(page)).toEqual(['results-heading']);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("lands once on the outer part's target as the host is made inert, with focus beside the part in the root, after the part's watch was stopped and started again", async ({
+        page,
+    }) => {
+        await openClosed(page);
+        await focusInRoot(page, 'beside');
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & {
+                inner: AbortController;
+                watchInner: () => void;
+            };
+            kept.inner.abort();
+            kept.watchInner();
+            kept.$('#closed-host').inert = true;
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await movesIn(page)).toEqual(['results-heading']);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("moves focus at most once, onto the outer part's target, as the outer part goes after a control beside the part in the root was removed", async ({
+        page,
+        browserName,
+    }) => {
+        await openClosed(page);
+        await focusInRoot(page, 'beside');
+        await page.evaluate(() => {
+            (window as unknown as Kept).root?.querySelector('#beside')?.remove();
+        });
+        await pastLanding(page);
+        expect(await movesIn(page)).toEqual([]);
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        // The page reads focus beside the part as the root's host. Chromium's focusout from the
+        // removal tells the kit focus left the host, and the other engines fire none, so the host
+        // stays kept, and its loss with the outer part lands on the body's next place.
+        expect(await movesIn(page)).toEqual(browserName === 'chromium' ? [] : ['results-heading']);
+    });
 });
