@@ -1,9 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { InputField } from '../src/react.js';
-import { box, lengthOf, sideways, writePage } from './page.js';
-import { cutOff } from './spacing.js';
+import { Button, InputField } from '../src/react.js';
+import { box, forceColors, lengthOf, sideways, writePage } from './page.js';
+import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
 /*
@@ -11,7 +11,9 @@ import { doubled } from './text-size.js';
  * short field no wider than 8rem in a content page, a band and a stack, a full one the width of
  * the column, each field in a row of fields narrowed by it, a field's own class winning over the
  * class on what holds it, and a short field with a long error at 320 wide and twice the text size
- * keeping its error inside it, every word whole, and the page never scrolling sideways.
+ * keeping its error inside it, every word whole, and the page never scrolling sideways. A short
+ * field with a button keeps the button beside its short control wherever both fit, under it at 320
+ * wide and twice the text size, while a length a page sets still holds the whole field.
  */
 
 const LONG_ERROR =
@@ -159,4 +161,116 @@ test('keeps a short field and its long error inside the column at 320 wide and t
         []
     );
     expect(await sideways(page)).toBe(0);
+});
+
+/** A quantity field, short unless asked otherwise, with the button that places the order beside it, as React draws it. */
+const ordered = (id: string, short = true): string =>
+    renderToStaticMarkup(
+        <InputField
+            id={id}
+            label="Quantity"
+            measure={short ? 'short' : undefined}
+            inputMode="numeric"
+            action={<Button type="submit">Place an order</Button>}
+        />
+    );
+
+/** Where the control and its button are drawn, in the field around the control given. */
+const controlAndButton = async (page: Page, id: string) => ({
+    control: await box(page.locator(`#${id}`), 'the control'),
+    button: await box(
+        page.locator(`.dk-field:has(#${id}) .dk-field-action > .dk-button`),
+        'the button'
+    ),
+});
+
+/** Fails unless the button stands beside the control on its line, level with it, on the side given. */
+const beside = async (page: Page, id: string, dir: 'ltr' | 'rtl' = 'ltr'): Promise<void> => {
+    const { control, button } = await controlAndButton(page, id);
+    expect(Math.round(button.y), 'the button level with the control').toBe(Math.round(control.y));
+    expect(Math.round(button.height), 'the button as tall as the control').toBe(
+        Math.round(control.height)
+    );
+    if (dir === 'ltr') expect(button.x).toBeGreaterThanOrEqual(control.x + control.width);
+    else expect(button.x + button.width).toBeLessThanOrEqual(control.x);
+};
+
+for (const [where, hold] of Object.entries(CONTAINERS))
+    for (const width of [390, 1280])
+        test(`keeps a short field's button beside its 8rem control at ${String(width)} wide, in ${where}`, async ({
+            page,
+        }) => {
+            await writePage(page, { width, title: 'Order', body: hold(ordered('quantity')) });
+            await beside(page, 'quantity');
+            const { control } = await controlAndButton(page, 'quantity');
+            expect(Math.round(control.width)).toBe(Math.round(await lengthOf(page, '8rem')));
+            expect(await sideways(page)).toBe(0);
+        });
+
+test("keeps a short field's button beside its control in a row of fields beside a short field, at 1280 wide", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: `<main class="dk-page"><div class="dk-fields">${drawn('short', 'seats')}${ordered('quantity')}</div></main>`,
+    });
+    await beside(page, 'quantity');
+    const short = Math.round(await lengthOf(page, '8rem'));
+    expect(await widthOf(page, '.dk-field:has(> #seats)')).toBe(short);
+    const { control } = await controlAndButton(page, 'quantity');
+    expect(Math.round(control.width)).toBe(short);
+    // The two fields still share one line.
+    const seats = await box(page.locator('#seats'), 'the neighbor');
+    expect(Math.round(seats.y)).toBe(Math.round(control.y));
+});
+
+test("moves a short field's button under its control at 320 wide and twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Order',
+        body: `<main class="dk-page" id="holder"><h1>Order</h1>${ordered('quantity')}</main>`,
+    });
+    await doubled(page, browserName);
+    const { control, button } = await controlAndButton(page, 'quantity');
+    expect(button.y, 'the button under the control').toBeGreaterThanOrEqual(
+        control.y + control.height
+    );
+    expect(Math.round(control.width)).toBe(Math.round(await lengthOf(page, '8rem')));
+    expect(await cutOff(page, '.dk-field, .dk-field-label, .dk-input, .dk-button')).toEqual([]);
+    expect(await sideways(page)).toBe(0);
+});
+
+test('keeps a length a page sets as the widest of a field with a button', async ({ page }) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: `<main class="dk-page"><div style="--dk-field-measure: 20rem">${ordered('quantity', false)}</div></main>`,
+    });
+    expect(await widthOf(page, '.dk-field:has(#quantity)')).toBe(
+        Math.round(await lengthOf(page, '20rem'))
+    );
+    await beside(page, 'quantity');
+});
+
+test("keeps a short field's button beside its control under WCAG text spacing, in forced colors and right to left, at 1280 wide", async ({
+    page,
+}) => {
+    const body = `<main class="dk-page" id="holder"><h1>Order</h1>${ordered('quantity')}</main>`;
+    await writePage(page, { width: 1280, title: 'Order', body, css: SPACED });
+    await beside(page, 'quantity');
+    expect(await cutOff(page, '.dk-field, .dk-field-label, .dk-input, .dk-button')).toEqual([]);
+    await writePage(page, { width: 1280, title: 'Order', body });
+    await forceColors(page);
+    await beside(page, 'quantity');
+    await forceColors(page, false);
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: body.replace('<main', '<main dir="rtl"'),
+    });
+    await beside(page, 'quantity', 'rtl');
 });

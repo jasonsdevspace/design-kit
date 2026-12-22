@@ -480,7 +480,7 @@ may change in any release.
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                    |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                   |
 | `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                             |
-| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width                                                                                               |
+| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width. A short field with a button grows to `--dk-measure`, its control held to the short measure   |
 | `--dk-fields-least`        | 10rem                                                                                 | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                                                                                                         |
 | `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                             |
 | `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                       |
@@ -1720,7 +1720,11 @@ fills its cell. In a dialog or a popover the property has no effect, since the d
 sizes its fields.
 
 Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quantity, a count or a
-short code. It is a cap in rem, so it grows with the text and never pushes a page sideways.
+short code. It is a cap in rem, so it grows with the text and never pushes a page sideways. A short
+field with a button beside its control holds the control to 8rem and grows to `--dk-measure`, so the
+button stays beside the control wherever both fit and moves under it where they do not. A length a
+page sets in `--dk-field-measure` on a field without the class still holds the whole field, the
+button inside it.
 `dk-field-full` sets no cap, so the field runs the width of its column. Write either class on a
 field's frame, or on a form, a row of fields or anything else that holds fields. There it sets the
 measure on each field inside and leaves the row, an intro and a callout at their own. A class on a
