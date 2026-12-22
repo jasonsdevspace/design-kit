@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -1155,3 +1155,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   it ships, without its comments, for [#1406], for the limit of `components.css` raised for a panel
   under its button ([#1432]), and for the size entry of `attachPopover` alone, with the figures as
   0.9.17 released them.
+- 0.9.18: for the limit of `components.css`, raised ahead of a row's figure moving under its words
+  ([#1441]) and a page title that keeps a long word whole ([#1480]).
