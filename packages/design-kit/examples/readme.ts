@@ -22,6 +22,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'fields',
     'readOnlyFields',
     'fieldAction',
+    'codeField',
     'fileField',
     'dropZone',
     'choiceField',

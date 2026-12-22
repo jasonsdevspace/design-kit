@@ -279,6 +279,18 @@ export const fields: ReactElement = (
     </>
 );
 
+/** A textarea for code, a query a visitor types, with a hint that says what it runs against. */
+export const codeField: ReactElement = (
+    <TextareaField
+        id="query"
+        label="Query"
+        hint="One SQL statement, run against a copy of the demo"
+        rows={4}
+        code
+        defaultValue="SELECT sku, held FROM reservations ORDER BY held DESC;"
+    />
+);
+
 /** A set of radios with a hint, a gloss on one choice and an error, and a row of checkboxes. */
 export const choiceField: ReactElement = (
     <>
@@ -2028,6 +2040,7 @@ export const EXAMPLES = {
     readOnlyFields,
     valueField,
     fieldAction,
+    codeField,
     fileField,
     dropZone,
     fieldsRow,
