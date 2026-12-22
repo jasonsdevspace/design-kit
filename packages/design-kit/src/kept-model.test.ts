@@ -3219,14 +3219,14 @@ describe('kept focus on a change while the window is away', () => {
             focusedOn(),
         ]));
 
-    it('moves nothing where a script focused another control while the window was away and the page then hid both, where focus stays on a hidden control until the next frame', () =>
+    it('lands on the main content where a script focused another control while the window was away and the page then hid both, where focus stays on a hidden control until the next frame', () =>
         runSteps(PROFILES[2]!, [
             focusOn('middle-control', 'key'),
             windowAway,
             focusOn('outer-place', 'script'),
             attribute('outer', 'hidden', true),
             waitStandIn,
-            focusedOn(),
+            focusedOn('home'),
         ]));
 
     it("lands on the outer part's place where a script focused a control while the window was away and the page made a part around it inert and then disabled it, the written limit, where an engine silent while away keeps focus until the next frame", () =>
