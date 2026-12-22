@@ -295,15 +295,26 @@ test("keeps a band's heading at a display size a page sets wherever a long word 
         const at = `${String(width)} wide at ${String(scale)}x`;
         const own = await fontSizeOf(page, 'var(--dk-band-heading-size)');
         const lines = await titles(page);
-        if (own <= (await headingRoom(page)))
+        const fits = own <= (await headingRoom(page));
+        // This width and text size is the one where the page's size does not fit, so a room that
+        // came to fit it fails here, where the test would otherwise pass with the branch below
+        // never run.
+        if (width === 320 && scale === 2) expect(fits, `the page's size fits at ${at}`).toBe(false);
+        if (fits)
             for (const line of among(lines, ids))
                 expect(line.size, `${line.id} at ${at}`).toBe(own);
         else {
             // Where the page's size would break a long word, each heading gives way, its words
-            // whole and no larger than the title it follows.
+            // whole, no larger than the title it follows and no smaller than the body's text.
             const title = lineOf(lines, 'band-title').size;
-            for (const line of among(lines, ids))
+            const body = await fontSizeOf(page, 'var(--dk-text-body)');
+            for (const line of among(lines, [...ids, SECTION_HEADING])) {
                 expect(line.size, `${line.id} at ${at}`).toBeLessThanOrEqual(title);
+                expect(
+                    line.size,
+                    `${line.id} over the body's text at ${at}`
+                ).toBeGreaterThanOrEqual(body);
+            }
             expect(await brokenWords(page, headings), at).toEqual([]);
         }
         expect(await cutOff(page, headings), at).toEqual([]);
@@ -1095,7 +1106,12 @@ for (const [width, scale] of [
         // A heading keeps the size the page sets wherever a long word fits it, and gives way
         // under the page's title where it does not.
         const fits = heading <= (await headingRoom(page));
+        // This width and text size is the one where the page's size does not fit, so a room that
+        // came to fit it fails here, where the test would otherwise pass with the branch below
+        // never run.
+        if (width === 320 && scale === 2) expect(fits, "the page's size fits").toBe(false);
         const title = await read(page.locator('#splits-title'), 'font-size');
+        const body = await lengthOf(page, 'var(--dk-text-body)');
         for (const [holder, step] of [
             ['in-band', 'var(--dk-space-4)'],
             ['on-band', 'var(--dk-space-4)'],
@@ -1109,7 +1125,12 @@ for (const [width, scale] of [
                     heading,
                     1
                 );
-            else expect(size, `${holder}'s heading under the title`).toBeLessThanOrEqual(title);
+            else {
+                expect(size, `${holder}'s heading under the title`).toBeLessThanOrEqual(title);
+                expect(size, `${holder}'s heading over the body's text`).toBeGreaterThanOrEqual(
+                    body
+                );
+            }
             const stack = await box(page.locator(`#${holder}-stack`), `${holder}'s stack`);
             const button = await box(page.locator(`#${holder}-button`), `${holder}'s button`);
             if (width === 1280) {
@@ -1301,7 +1322,7 @@ const titledSizes = (page: Page) =>
 /**
  * On a 320px phone at twice the text size, where every size gives way: each word of the title and
  * the headings under it whole, the title over a section's heading, a band's heading no larger than
- * the title it follows, and nothing sideways.
+ * the title it follows, neither heading smaller than the body's text, and nothing sideways.
  */
 const wholeOnPhone = async (page: Page, browserName: string, body: string, css: string) => {
     await writePage(page, { title: 'Titles', width: 320, body, css });
@@ -1310,6 +1331,10 @@ const wholeOnPhone = async (page: Page, browserName: string, body: string, css: 
     const sizes = await titledSizes(page);
     expect(sizes.title, 'the title over a section heading').toBeGreaterThan(sizes.section);
     expect(sizes.band, "a band's heading under the title").toBeLessThanOrEqual(sizes.title);
+    expect(sizes.band, "a band's heading over the body's text").toBeGreaterThanOrEqual(sizes.body);
+    expect(sizes.section, "a section's heading over the body's text").toBeGreaterThanOrEqual(
+        sizes.body
+    );
     expect(await sideways(page)).toBe(0);
 };
 

@@ -111,18 +111,18 @@ Option A, in `src/kept.ts`.
 
 The paths are in `packages/design-kit`.
 
-- `e2e/kept-focus.spec.tsx`, in Chromium and WebKit, holds one landing for each change, a removal
-  of the control or its part, or `hidden`, `inert` or `disabled` on the control or a fieldset around
-  it, in the page's root, an open root and a closed one, where the target takes focus, where only a
-  fallback does and where only a home does. Nested, the outer target wins where the inner places are
-  gone or the inner watch stopped. React's unmount, `Activity` and Suspense land once in each root.
-  Beside them, a Tab or a click during the wait keeps the visitor's place, a `moveFocus` and an
-  arrival land first, a part in a frame of the page's own origin lands there, a script that moved
-  focus out before the change moves nothing, and closed roots around and inside a part hold the
-  cases the model test found. Under a real window blur in Chromium, a part removed while away lands
-  as the window comes back, and still does more than ten seconds later. Every landing over the
-  change, the root and the places fails on a build that never lands and on one that always lands on
-  the main content.
+- `e2e/kept-focus.spec.tsx`, in Chromium, WebKit and Firefox, holds one landing for each change, a
+  removal of the control or its part, or `hidden`, `inert` or `disabled` on the control or a
+  fieldset around it, in the page's root, an open root and a closed one, where the target takes
+  focus, where only a fallback does and where only a home does. Nested, the outer target wins where
+  the inner places are gone or the inner watch stopped. React's unmount, `Activity` and Suspense
+  land once in each root. Beside them, a Tab or a click during the wait keeps the visitor's place, a
+  `moveFocus` and an arrival land first, a part in a frame of the page's own origin lands there, a
+  script that moved focus out before the change moves nothing, and closed roots around and inside a
+  part hold the cases the model test found. Under a real window blur in Chromium, a part removed
+  while away lands as the window comes back, and still does more than ten seconds later. Every
+  landing over the change, the root and the places fails on a build that never lands and on one that
+  always lands on the main content.
 - The same file's engine probe, on a bare page in Chromium, Firefox and WebKit, fails where an
   engine fact above is untrue, and where `focusreset` fires.
 - `src/kept-model.test.ts` plays random changes in jsdom under four profiles of engine behavior and
