@@ -4058,7 +4058,8 @@ in rules outside any layer or in a layer after `dk`.
 A callout can hold one, such as the details of a failure under its message, as the
 [callout](#callouts) example does with "What the store returned". A heading that is a summary's
 child is drawn inline, so the browser's marker stays on its line rather than on a line of its own
-above it.
+above it. It draws at the summary's own size at every level, no larger than a panel's title, and
+its weight sets it apart from a plain summary, so a page picks the level for the outline alone.
 
 ### Pills
 
