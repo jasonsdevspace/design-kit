@@ -903,14 +903,15 @@ first step that holds both leaves 211 to spare, over the median piece of 183 byt
 fixes of the same release. It rose in a pull request of its own ahead of them, so neither
 fails on size whatever order they merge in, and each gives its own size before and after.
 
-On Jason's call of 2026-12-22 the limit of `components.css` rose again in 0.9.18, to 19 KiB, 19,456
-bytes ([#1499]). Measured by size-limit over main's build, the sheet stood at 18,389 bytes with 43
-to spare, and so little room had ruled out the better rule more than once in the release's fixes.
-The width that holds the room of a subject's picture while its file loads ([#1501]) takes the sheet
-to 18,433, one past 18 KiB, and the limit rose in the same pull request, which leaves 1,023 to
-spare. It is a whole step of 1 KiB and not the first quarter step that holds the fix, since other
-open fixes to the sheet's pieces wait on the room, and shipping the sheets minified ([#1498]) is
-planned to win bytes back. No other limit moved.
+In 0.9.18, on Jason's call of 2026-12-22, the limit of `components.css` rose again, to 19 KiB,
+19,456 bytes ([#1499]). Measured by size-limit over main's build, the sheet stood at 18,389 bytes
+with 43 to spare, and so little room had ruled out the better rule more than once in the release's
+fixes, as where a route through the tokens had 19 bytes to work with ([#1474]). The width that holds
+the room of a subject's picture while its file loads ([#1501]) takes the sheet to 18,455, past 18
+KiB, and the limit rose in the same pull request, which leaves 1,001 to spare. It is a whole step of
+1 KiB and not the first quarter step that holds the fix, since other fixes to the sheet's pieces
+were open and needed the room. Holding at 18 KiB and shipping the sheets minified first ([#1498])
+was the option the call turned down. No other limit moved.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -927,6 +928,7 @@ planned to win bytes back. No other limit moved.
 [#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
+[#1474]: https://github.com/jasonsdevspace/design-kit/issues/1474
 [#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
 [#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498
 [#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
@@ -1168,4 +1170,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   under its button ([#1432]), and for the size entry of `attachPopover` alone, with the figures as
   0.9.17 released them.
 - 0.9.18: for the limit of `components.css`, raised ahead of a row's figure moving under its words
-  ([#1441]) and a page title that keeps a long word whole ([#1480]).
+  ([#1441]) and a page title that keeps a long word whole ([#1480]), and raised again to 19 KiB with
+  the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]).

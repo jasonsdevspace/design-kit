@@ -212,7 +212,8 @@ for (const kind of ['image', 'video', 'picture'] as const)
             const { picture, title } = parts(page);
             const before = { picture: await box(picture), title: await box(title) };
             arrive();
-            // The same file asked for again and decoded, so the page has it and has drawn it.
+            // The same file asked for again and decoded, which the route answers after the page's
+            // own, so the page has had its picture for two frames by the read below.
             await page.evaluate(async (url) => {
                 const again = new Image();
                 again.src = url;
@@ -231,6 +232,40 @@ for (const kind of ['image', 'video', 'picture'] as const)
                     0
                 );
         }
+    });
+
+/** A flat file made at the size given, as a source a page can draw. */
+const flat = (width: number, height: number): string =>
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="${String(width)}" height="${String(height)}" fill="#c84"/></svg>`
+    );
+
+for (const [name, phone, wide] of [
+    ['a portrait file', [900, 1600], [1600, 900]],
+    ['a landscape file', [1600, 900], [900, 1600]],
+] as const)
+    test(`draws ${name} a picture element picks for a phone in its own shape, whatever shape its img names`, async ({
+        page,
+    }) => {
+        // A source for a phone with a size of its own, and an img that names the wide screen's
+        // file, of another shape.
+        const body = IMAGE.replace(
+            IMG,
+            `<picture><source media="(max-width: 600px)" srcset="${flat(phone[0], phone[1])}" width="${String(phone[0])}" height="${String(phone[1])}" />` +
+                `<img src="${flat(wide[0], wide[1])}" width="${String(wide[0])}" height="${String(wide[1])}" alt="Four hands of cards fanned on a table" /></picture>`
+        );
+        await draw(page, 360, { height: 640, body });
+        const { subject: whole, picture, facts } = await boxes(page);
+        expect(picture.y + picture.height, 'one column').toBeLessThan(facts.y);
+        expect(picture.height / picture.width, 'the shape of the file drawn').toBeCloseTo(
+            phone[1] / phone[0],
+            1
+        );
+        expect(picture.height, 'no taller than half the screen').toBeLessThanOrEqual(320.5);
+        // A file wider than the column fills it, and a tall one reaches the height cap.
+        if (phone[0] > phone[1]) expect(picture.width).toBeCloseTo(whole.width, 0);
+        else expect(picture.height).toBeCloseTo(320, 0);
     });
 
 test('holds the picture over its facts to 28rem, or to the width a page sets, and lets it go beside them', async ({
