@@ -1892,7 +1892,8 @@ test("keeps every text button's words inside it and its column under the wider s
  * panel and a callout's body, with no marker, holding a heading drawn inline, wrapping onto two
  * lines and right to left, and the target wide where a parent shrinks it, at the usual size and at
  * twice it, opened and closed by a click, by Enter and by Space, with the browser's marker kept and
- * the focus ring shown by the keyboard in either theme.
+ * the focus ring shown by the keyboard in either theme. A heading of any level in a summary draws at
+ * the summary's own size, under a panel's title and no larger than an explainer panel's.
  */
 const disclosure = (id: string, words: string, attributes = '') =>
     `<details${attributes}><summary id="${id}">${words}</summary><p>The file has no column named Price.</p></details>`;
@@ -1962,13 +1963,45 @@ test('stands every summary at least the target tall and a short one the target w
     }
 });
 
+// A summary holding a heading on a page, in a panel and in an explainer's panel, each beside its
+// panel's title.
+const leveled = (level: string) =>
+    `<main class="dk-page"><h1>Imports</h1>${disclosure('page', `<${level}>What the store returned</${level}>`)}` +
+    '<div class="dk-panel"><h2 class="dk-panel-title" id="page-title">Live store</h2>' +
+    `${disclosure('panel', `<${level}>What the store returned</${level}>`)}</div></main>` +
+    '<article class="dk-explainer"><section><h2>How the store works</h2>' +
+    '<div class="dk-panel"><h3 class="dk-panel-title" id="explainer-title">How it was read</h3>' +
+    `${disclosure('explainer', `<${level}>What the store returned</${level}>`)}</div></section></article>`;
+
+for (const level of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+    test(`draws an ${level} in a summary at the summary's size, under a panel's title and no larger than an explainer panel's, at the usual size and at twice it`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, { title: 'Imports', body: leveled(level) });
+        const size = async (selector: string) =>
+            pixels((await style(page.locator(selector), 'font-size'))['font-size']);
+        for (const scale of [1, 2]) {
+            if (scale === 2) await doubled(page, browserName);
+            const at = `at text ${String(scale)}`;
+            const pageTitle = await size('#page-title');
+            const explainerTitle = await size('#explainer-title');
+            for (const id of ['page', 'panel', 'explainer']) {
+                const heading = await size(`#${id} > ${level}`);
+                expect(heading, `${id} ${at}`).toBe(await size(`#${id}`));
+                expect(heading, `${id} ${at}`).toBeLessThanOrEqual(explainerTitle);
+                if (id !== 'explainer') expect(heading, `${id} ${at}`).toBeLessThan(pageTitle);
+            }
+        }
+    });
+
 for (const theme of ['light', 'dark'] as const)
     test(`opens and closes a summary by a click, by Enter and by Space, its marker kept and its ring by the keyboard, in the ${theme} theme`, async ({
         page,
         browserName,
     }) => {
         await writePage(page, { title: 'Imports', theme, css: SUMMARY_CSS, body: SUMMARIES });
-        for (const id of ['in-page', 'in-callout']) {
+        for (const id of ['in-page', 'heading', 'in-callout']) {
             const summary = page.locator(`#${id}`);
             const details = page.locator(`details:has(> #${id})`);
             // The browser's own marker, which every engine draws as a list item's, turned as it opens.
@@ -1983,6 +2016,9 @@ for (const theme of ['light', 'dark'] as const)
             await summary.click();
             await expect(details, id).not.toHaveAttribute('open');
             await ringByKeyboard(summary, browserName);
+            expect(await summary.evaluate((element) => element.matches(':focus-visible')), id).toBe(
+                true
+            );
             const ring = await style(summary, 'outline-style', 'outline-width');
             expect(ring['outline-style'], id).toBe('solid');
             expect(pixels(ring['outline-width']), id).toBeGreaterThan(0);
