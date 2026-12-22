@@ -1323,20 +1323,20 @@ test("keeps a current text button a link in the text color, a current accent but
 const FRAME = 1000 / 60;
 
 /**
- * The ratio of a button's words to the ground under them in every frame as it turns off or on by
- * the attribute named: each fade the change starts is held and set to each frame in turn, so a
- * slow runner reads the same frames as a fast one, and where nothing fades the one look it lands
- * on is read.
+ * The ratio of a button's words to the ground under them in every frame as the attribute named is
+ * set or taken away: each fade the change starts is held and set to each frame in turn, so a slow
+ * runner reads the same frames as a fast one, and where nothing fades the one look it lands on is
+ * read.
  */
 const ratiosAsItTurns = async (
     button: Locator,
-    way: 'disabled' | 'aria-disabled',
-    off: boolean
+    name: (typeof ACCENT_STATES)[number],
+    set: boolean
 ): Promise<number[]> => {
     const end = await button.evaluate(
-        (element, [name, turnOff]) => {
-            if (turnOff) element.setAttribute(name, name === 'disabled' ? '' : 'true');
-            else element.removeAttribute(name);
+        (element, [attribute, setting]) => {
+            if (setting) element.setAttribute(attribute, attribute === 'disabled' ? '' : 'true');
+            else element.removeAttribute(attribute);
             const fades = element.getAnimations();
             for (const fade of fades) fade.pause();
             return Math.max(
@@ -1344,7 +1344,7 @@ const ratiosAsItTurns = async (
                 ...fades.map((fade) => Number(fade.effect?.getComputedTiming().endTime))
             );
         },
-        [way, off] as const
+        [name, set] as const
     );
     const ratios: number[] = [];
     for (let at = 0; ; at += FRAME) {
@@ -1363,8 +1363,17 @@ const ratiosAsItTurns = async (
     return ratios;
 };
 
+/** The states an accent button can turn into and out of, each drawn on a ground of its own. */
+const ACCENT_STATES = [
+    'disabled',
+    'aria-disabled',
+    'aria-pressed',
+    'aria-expanded',
+    'aria-current',
+] as const;
+
 for (const theme of ['light', 'dark'] as const)
-    test(`keeps an accent button's words at 4.5 to 1 in every frame as it turns off and on, in the ${theme} theme`, async ({
+    test(`keeps an accent button's words at 4.5 to 1 in every frame as it turns off and on, pressed, open and current, in the ${theme} theme and forced colors`, async ({
         page,
     }) => {
         await writePage(page, {
@@ -1373,14 +1382,25 @@ for (const theme of ['light', 'dark'] as const)
             body: '<main class="dk-page"><h1>Race</h1><button type="button" class="dk-button dk-button-accent"><span class="dk-button-label">Next step</span></button></main>',
         });
         const button = page.locator('.dk-button');
-        for (const way of ['disabled', 'aria-disabled'] as const)
-            for (const off of [true, false]) {
-                const ratios = await ratiosAsItTurns(button, way, off);
-                expect(
-                    Math.min(...ratios),
-                    `${way} ${off ? 'off' : 'on'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`
-                ).toBeGreaterThanOrEqual(4.5);
-            }
+        for (const forced of [false, true]) {
+            await forceColors(page, forced);
+            // In forced colors an off button's words take the system's gray, a color the system
+            // picks and not the palette, so there only the states with a ground of the sheet's own
+            // are read.
+            for (const name of ACCENT_STATES.filter(
+                (state) => !forced || !state.endsWith('disabled')
+            ))
+                for (const set of [true, false]) {
+                    const ratios = await ratiosAsItTurns(button, name, set);
+                    // Soft, so a failure names every change that fails, not only the first.
+                    expect
+                        .soft(
+                            Math.min(...ratios),
+                            `${forced ? 'forced colors, ' : ''}${name} ${set ? 'set' : 'taken away'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`
+                        )
+                        .toBeGreaterThanOrEqual(4.5);
+                }
+        }
     });
 
 test("keeps a plain button's fade of its edge under a pointer and of its edge and ground as it is pressed", async ({
