@@ -2648,10 +2648,11 @@ option, such as a way up above a list, is a list of one row.
 
 A row keeps the rows' target height at every width, its ring inside it, and its reach past the
 column in a container that pads its content. A figure stands at the row's end on the title's first
-line, so a long title wraps with the figure still beside where it starts. Where the row is narrower
-than 12 times the text size, as at twice the text size on a phone, every figure in the list moves
-under its words to the row's end, right under them with no gap, so it reads as its own row's. In
-forced colors a button row takes `LinkText`, as the link rows beside it do.
+line, so a long title wraps with the figure still beside where it starts. On a screen narrower than
+18 times the visitor's text size, as at twice the text size on a phone, where the row is narrower
+than 12 times the text size every figure in the list moves under its words to the row's end, right
+under them with no gap, so it reads as its own row's. In forced colors a button row takes
+`LinkText`, as the link rows beside it do.
 
 </details>
 
@@ -7415,12 +7416,13 @@ button at its end sits in the middle of its height. The rule between rows is in 
 which forced colors keep as an edge, and a row takes no ground of its own, so a list sits on a page
 or a panel alike. The end sits on the line of the title's first line, so a long title wraps and the
 row grows with its end still beside where the title starts, and a row of one line sits in the middle
-of its height. Where a row is narrower than 12 times the text size, as at twice the text size on a
-phone, every row with a figure in the list moves its figure under its words to the row's end, the
-sign with it, so the words read across and the figures still line up down the list. The line is the
-row's own width, never its words, so one list never holds some figures beside their words and some
-under them. At the usual text size a tile in a panel on a 320 pixel phone is wider than that, so
-no row moves there.
+of its height. On a screen narrower than 18 times the visitor's text size, as at twice the text size
+on a phone, where a row is narrower than 12 times the text size every row with a figure in the list
+moves its figure under its words to the row's end, the sign with it, so the words read across and
+the figures still line up down the list. The line is the row's own width, never its words, so one
+list never holds some figures beside their words and some under them. A screen at the usual text
+size, from 320 pixels up, is wider than 18 times it, so there a row draws as it always has, in a
+popover or a table's column sized by its content as well as on a page.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
