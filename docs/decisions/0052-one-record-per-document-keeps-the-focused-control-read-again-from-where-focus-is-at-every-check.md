@@ -131,8 +131,11 @@ Option D, in `src/kept.ts`.
   can no longer hold focus. Where none is, or the delivery holds child changes alone with the
   control still on the page, it reads again where focus is, which follows a `moveBefore` out of the
   part. Where that node is off the line of where focus is now, with focus on another element, focus
-  had left it before the change, so nothing moves and the record follows focus. That is read from
-  the page alone, so a script that moves focus to a control no part watches and takes the kept one
+  had left it before the change, so nothing moves for it and the record follows focus. The look then
+  reads the same changes once more against the control the record follows, so a move the kit had
+  not yet heard, as a script's move inside a closed root from a watched part there to a control
+  beside it, still lands where the change took that control away too. That is read from the page
+  alone, so a script that moves focus to a control no part watches and takes the kept one
   away in the same task starts no landing. A control taken away leaves focus on the body in every
   engine, so focus on another element after a removal shows the control had lost it first, as after
   a script's move nobody heard while the window was away. With focus on the body the record is

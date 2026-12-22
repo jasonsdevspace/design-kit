@@ -210,7 +210,10 @@ export const useKeptFocus: <Part extends HTMLElement>(
   microtask any `focusout` it causes queues, in all three engines, and the observer reads focus
   before any style, so a control made hidden, inert or disabled still lands. Where the node a part
   saw focused is off the line of where focus is now, it had lost focus before the change and nothing
-  moves, but this is read only where focus is on another element, from the page alone. So a script
+  moves for it, but this is read only where focus is on another element, from the page alone. The
+  record follows focus to that element and reads the same change against it, so where the change
+  took away the control focus moved to, as a page that moves focus inside a closed root off the
+  watched part there and hides the part around the root in the same task, that loss lands. So a script
   that moves focus to a control no part watches and takes the kept one away in the same task starts
   no landing. A removal leaves focus on the body in every engine, so focus on another element after
   one shows the control had lost it first. With focus on the body the record is trusted, also where

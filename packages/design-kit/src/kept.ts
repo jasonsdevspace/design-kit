@@ -431,11 +431,12 @@ const landOut = (doc: Document, from: Context, start: number) => {
  * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
  * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost
  * running part whose node it sees focused can no longer hold focus. Where none is, or that node had
- * lost focus before the change, nothing moves and the record follows focus. Else the record lets go
+ * lost focus before the change, nothing moves for it and the record follows focus, then reads the
+ * same changes once more from the control it follows. Else the record lets go
  * and a landing starts from that part outward, with the homes of each root whose part sees its own
  * node lost.
  */
-const look = (doc: Document, records: readonly MutationRecord[]) => {
+const look = (doc: Document, records: readonly MutationRecord[], again?: boolean) => {
     const one = recordOf(doc);
     const { control, context } = one;
     if (!control || !context) return;
@@ -456,9 +457,12 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
     // line, read from the page alone. A removal leaves focus on the body in every engine, so focus
     // elsewhere after one was moved there first, by a script, heard or not. With focus on the body
     // the record is trusted, since a removal inside a closed root the kit never held fires nothing
-    // a watch hears, and the host still on the page stands for the control.
+    // a watch hears, and the host still on the page stands for the control. The record follows
+    // focus there and reads the same changes once more, since a move it has not yet heard, as one
+    // inside a closed root a watched part sits beside, may land on a control they took away too.
     if (!node || (now && !lineOf(now)[0].includes(node))) {
         check(doc, now, FRESH);
+        if (node && !again) look(doc, records, true);
         return;
     }
     // Read afresh where the innermost running part is still on the page, else as last read, less

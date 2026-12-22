@@ -2542,6 +2542,17 @@ describe('the landing rule of record 52', () => {
         expect(places.join() === 'inner-place', `the kit landed on ${places.join() || 'nothing'}`);
     });
 
+    for (const profile of [CHROMIUM, FIREFOX_AND_WEBKIT])
+        it(`lands on the page's main content where a script moves focus inside a closed root off the watched part there and the page hides the part around the root in the same task, under the ${profile.name} profile`, async () => {
+            const { trace } = await playBoth(profile, [
+                focusOn('shadow-place', 'key'),
+                sameTask(toggle('outer', 'hidden', true), besideFocus('closed-control'), true),
+                settle,
+            ]);
+            const places = trace.flatMap(({ landings }) => landings.map(({ place }) => place));
+            expect(places.join() === 'home', `the kit landed on ${places.join() || 'nothing'}`);
+        });
+
     it('moves nothing where the control that had focus last is lost in a part whose watch the page stops before focus lands, after a script moved focus there from a control removed in the same task', async () => {
         const { trace } = await playBoth(FIREFOX_AND_WEBKIT, [
             focusOn('inner-place', 'key'),
