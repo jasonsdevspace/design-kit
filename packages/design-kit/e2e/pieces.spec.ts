@@ -17,6 +17,7 @@ import {
     backplateUnderWords,
     box,
     capture,
+    channels,
     colorOf,
     contrast,
     forceColors,
@@ -1317,6 +1318,156 @@ test("keeps a current text button a link in the text color, a current accent but
             `2px ${await colorOf(page, 'var(--dk-line)')}`
         );
     }
+});
+
+/** A frame at sixty a second, the steps a fade is read at. */
+const FRAME = 1000 / 60;
+
+/**
+ * A button's words, its own ground and the ground they make with what is under it, in every frame
+ * as the attribute named is set or taken away: each fade the change starts is held and set to each frame in turn, so a slow runner reads
+ * the same frames as a fast one, and where nothing fades the one look it lands on is read.
+ */
+const framesAsItTurns = async (
+    button: Locator,
+    name: (typeof ACCENT_STATES)[number],
+    set: boolean
+): Promise<{ readonly color: string; readonly own: string; readonly ground: string }[]> => {
+    const end = await button.evaluate(
+        (element, [attribute, setting]) => {
+            if (setting) element.setAttribute(attribute, attribute === 'disabled' ? '' : 'true');
+            else element.removeAttribute(attribute);
+            const fades = element.getAnimations();
+            for (const fade of fades) fade.pause();
+            return Math.max(
+                0,
+                ...fades.map((fade) => Number(fade.effect?.getComputedTiming().endTime))
+            );
+        },
+        [name, set] as const
+    );
+    const frames: { color: string; own: string; ground: string }[] = [];
+    for (let at = 0; ; at += FRAME) {
+        const time = Math.min(at, end);
+        await button.evaluate((element, now) => {
+            for (const fade of element.getAnimations()) fade.currentTime = now;
+        }, time);
+        const drawn = await style(button, 'color', 'background-color');
+        frames.push({
+            color: drawn['color'] ?? '',
+            own: drawn['background-color'] ?? '',
+            ground: await groundOf(button),
+        });
+        if (time >= end) break;
+    }
+    await button.evaluate((element) => {
+        for (const fade of element.getAnimations()) fade.finish();
+    });
+    return frames;
+};
+
+/** The states an accent button can turn into and out of, each drawn on a ground of its own. */
+const ACCENT_STATES = [
+    'disabled',
+    'aria-disabled',
+    'aria-pressed',
+    'aria-expanded',
+    'aria-current',
+] as const;
+
+for (const theme of ['light', 'dark'] as const)
+    test(`keeps an accent button's words at 4.5 to 1 in every frame as it turns off and on, pressed, open and current, in the ${theme} theme and forced colors`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            theme,
+            title: 'Race',
+            body: '<main class="dk-page"><h1>Race</h1><button type="button" class="dk-button dk-button-accent"><span class="dk-button-label">Next step</span></button></main>',
+        });
+        const button = page.locator('.dk-button');
+        for (const forced of [false, true]) {
+            await forceColors(page, forced);
+            // The system's selection pair, and its ratio with its ground laid over the system's own.
+            const selection = { color: '', own: '', ratio: 4.5 };
+            if (forced) {
+                const [text, highlight, canvas] = await Promise.all(
+                    ['HighlightText', 'Highlight', 'Canvas'].map((name) => colorOf(page, name))
+                );
+                const [red, green, blue, alpha] = channels(highlight ?? '');
+                const under = channels(canvas ?? '');
+                const ground = `rgb(${[red, green, blue]
+                    .map((part, at) =>
+                        String(Math.round(part * alpha + (under[at] ?? 0) * (1 - alpha)))
+                    )
+                    .join(', ')})`;
+                selection.color = text ?? '';
+                selection.own = highlight ?? '';
+                selection.ratio = Math.min(4.5, contrast(selection.color, ground));
+            }
+            // In forced colors an off button's words take the system's gray, a color the system
+            // picks and not the palette, so there only the states with a ground of the sheet's own
+            // are read.
+            for (const name of ACCENT_STATES.filter(
+                (state) => !forced || !state.endsWith('disabled')
+            ))
+                for (const set of [true, false]) {
+                    const frames = await framesAsItTurns(button, name, set);
+                    const ratios = frames.map(({ color, ground }) => contrast(color, ground));
+                    const told = `${forced ? 'forced colors, ' : ''}${name} ${set ? 'set' : 'taken away'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`;
+                    // In forced colors a pressed, open or current button draws the system's
+                    // selection pair, whose contrast the system sets and not the sheet, so every
+                    // frame is held to that pair, the button's own ground compared before it is laid
+                    // over a page's, and to the pair's ratio where it is under 4.5.
+                    const selected = forced && set;
+                    if (selected)
+                        expect.soft(frames, told).toEqual(
+                            frames.map(({ ground }) => ({
+                                color: selection.color,
+                                own: selection.own,
+                                ground,
+                            }))
+                        );
+                    // Soft, so a failure names every change that fails, not only the first.
+                    expect
+                        .soft(Math.min(...ratios), told)
+                        .toBeGreaterThanOrEqual(selected ? selection.ratio : 4.5);
+                }
+        }
+    });
+
+test("keeps a plain button's fade of its edge under a pointer and of its edge and ground as it is pressed", async ({
+    page,
+}) => {
+    const body =
+        '<main class="dk-page"><h1>Filters</h1><button type="button" class="dk-button"><span class="dk-button-label">Filters</span></button></main>';
+    await writePage(page, { title: 'Filters', body });
+    const button = page.locator('.dk-button');
+    expect(await style(button, 'transition-property', 'transition-duration')).toEqual({
+        'transition-property': 'border-color, background-color',
+        'transition-duration': '0.15s, 0.15s',
+    });
+    // A long fade, so each is still running when it is read on a slow runner.
+    await writePage(page, { title: 'Filters', body, css: ':root { --dk-duration-short: 60s; }' });
+    // An engine fades each side's edge on its own, so the sides are read as the one edge.
+    const fading = () =>
+        button.evaluate((element) =>
+            [
+                ...new Set(
+                    element
+                        .getAnimations()
+                        .map((fade) => (fade as CSSTransition).transitionProperty)
+                        .map((name) => (name.startsWith('border-') ? 'border-color' : name))
+                ),
+            ].sort()
+        );
+    await button.hover();
+    expect(await fading()).toEqual(['border-color']);
+    await page.mouse.move(0, 0);
+    await button.evaluate((element) => {
+        for (const fade of element.getAnimations()) fade.finish();
+        element.setAttribute('aria-pressed', 'true');
+    });
+    expect(await fading()).toEqual(['background-color', 'border-color']);
 });
 
 test('shows the arrow on a button for the current page or step and the hand on any other, and keeps each in the tab order', async ({
