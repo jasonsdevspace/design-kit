@@ -65,6 +65,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** The git ref whose `kept.ts` each run is played against first. */
 const MAIN = process.env['KEPT_MODEL_MAIN'] ?? 'origin/main';
 
+/**
+ * The release whose `kept.ts` breaks rules the model holds, which the tests that need a kit known
+ * to break them play, so they hold whatever main runs, after this record's code merges too.
+ */
+const PINNED = 'design-kit-v0.9.17';
+
 /** Record 48, which writes the limits of kept focus as main has it. */
 const RECORD_48 =
     '0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md';
@@ -595,6 +601,7 @@ beforeAll(async () => {
     // Main's copy loads before the count of listeners starts, since its modules add a listener of
     // their own as they load, which stays for the page's life and is no watch's.
     mainKit = await loadMain();
+    pinnedKit = (await loadKit(PINNED)).kit;
     // The browser refuses focus to an element inside an inert one, which jsdom does not.
     HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
         if (canHold(this)) focus.call(this, options);
@@ -1123,8 +1130,12 @@ const change = async (
             attached,
             earlier,
             skips: skipsOf(ahead, stop),
+            // Only a control the change took away, as record 48's limit writes, so one that stays
+            // on the page adds nothing to the order.
             heardBy: new Set(
-                unheard.flatMap((one) => [...one.by].filter((part) => running(real, part)))
+                unheard
+                    .filter(({ node }) => lostForKit(node))
+                    .flatMap((one) => [...one.by].filter((part) => running(real, part)))
             ),
         });
     if (control && ahead && after.length && !canHold(control))
@@ -1841,8 +1852,11 @@ const PROFILES: readonly (Profile & { readonly name: string })[] = [
 /** Main's `keepFocus`, read once before the first run. */
 let mainKit: typeof keepFocus | undefined;
 
-/** The folder main's sources are written to, taken away after the last run. */
-let mainFolder: string | undefined;
+/** The pinned release's `keepFocus`, read once before the first run. */
+let pinnedKit: typeof keepFocus | undefined;
+
+/** The folders the sources of main and the pinned release are written to, taken away at the end. */
+const folders: string[] = [];
 
 /** Whether the kit under test's `kept.ts` reads as main's does, word for word. */
 let keptAsMain = false;
@@ -1856,39 +1870,48 @@ const asMain = (kit: typeof keepFocus): boolean =>
     kit === mainKit || (kit === keepFocus && keptAsMain);
 
 /**
- * Reads main's sources of the package from git into a folder of their own and imports its
- * `kept.ts` from there, so main's copy runs with main's own modules around it and shares no state
- * with the kit under test. The folder sits in the workspace's cache of installed packages, since
- * the jsdom environment imports nothing from outside the workspace.
+ * Reads the package's sources at the git ref given into a folder of their own and imports its
+ * `kept.ts` from there, so that copy runs with its own modules around it and shares no state with
+ * the kit under test. The folder sits in the workspace's cache of installed packages, since the
+ * jsdom environment imports nothing from outside the workspace. It gives back the copy's
+ * `keepFocus` and whether its `kept.ts` reads as the kit under test's, word for word.
  */
-const loadMain = async (): Promise<typeof keepFocus> => {
+const loadKit = async (ref: string) => {
     const cache = join(HERE, '../../../node_modules/.cache/kept-model');
     mkdirSync(cache, { recursive: true });
-    mainFolder = mkdtempSync(join(cache, 'main-'));
-    const archive = join(mainFolder, 'main.tar');
+    const folder = mkdtempSync(join(cache, 'ref-'));
+    folders.push(folder);
+    const archive = join(folder, 'ref.tar');
     try {
-        execFileSync('git', ['archive', '--format=tar', `--output=${archive}`, MAIN, '.'], {
+        execFileSync('git', ['archive', '--format=tar', `--output=${archive}`, ref, '.'], {
             cwd: HERE,
             stdio: ['ignore', 'ignore', 'pipe'],
         });
     } catch (error) {
         throw new Error(
-            `The replay reads main's kept.ts from ${MAIN}, which git cannot read here. Fetch main, or set KEPT_MODEL_MAIN to a ref that holds it.`,
+            `The replay reads kept.ts from ${ref}, which git cannot read here. Fetch it, or set KEPT_MODEL_MAIN to a ref that holds main.`,
             { cause: error }
         );
     }
-    execFileSync('tar', ['-x', '-f', archive, '-C', mainFolder]);
-    keptAsMain =
+    execFileSync('tar', ['-x', '-f', archive, '-C', folder]);
+    const same =
         readFileSync(join(HERE, 'kept.ts'), 'utf8') ===
-        readFileSync(join(mainFolder, 'kept.ts'), 'utf8');
-    const kept = (await import(/* @vite-ignore */ join(mainFolder, 'kept.ts'))) as {
+        readFileSync(join(folder, 'kept.ts'), 'utf8');
+    const kept = (await import(/* @vite-ignore */ join(folder, 'kept.ts'))) as {
         readonly keepFocus: typeof keepFocus;
     };
-    return kept.keepFocus;
+    return { kit: kept.keepFocus, same };
+};
+
+/** Reads main's `keepFocus`, and notes whether the kit under test's `kept.ts` is main's. */
+const loadMain = async (): Promise<typeof keepFocus> => {
+    const { kit, same } = await loadKit(MAIN);
+    keptAsMain = same;
+    return kit;
 };
 
 afterAll(() => {
-    if (mainFolder) rmSync(mainFolder, { recursive: true, force: true });
+    for (const folder of folders) rmSync(folder, { recursive: true, force: true });
 });
 
 /**
@@ -1940,7 +1963,8 @@ const playBoth = async (
     profile: Profile,
     steps: Iterable<Step>,
     kit = keepFocus,
-    replay = true
+    replay = true,
+    baseline = mainKit
 ): Promise<Played> => {
     const before = previous;
     let done = () => {};
@@ -1951,8 +1975,10 @@ const playBoth = async (
     try {
         if (started++ % COLLECT_EVERY === 0) await collect();
         // The copy keeps main's run off the steps' own marks of what ran, which a failure prints.
-        const main = replay ? await play(profile, fc.cloneIfNeeded(steps), mainKit!, true) : null;
-        const played = await play(profile, steps, kit, false, asMain(kit) ? null : main);
+        const main = replay ? await play(profile, fc.cloneIfNeeded(steps), baseline!, true) : null;
+        // A kit played against its own copy is excused nothing, as with main against itself.
+        const excused = asMain(kit) || kit === baseline ? null : main;
+        const played = await play(profile, steps, kit, false, excused);
         const mismatch = main && compare(main.trace, played.trace, main.broke);
         if (mismatch)
             throw new Error(
@@ -2210,6 +2236,32 @@ const brokenKit: typeof keepFocus = () => {
  * A kit that watches the inner part alone and lands on its place the given number of frames after
  * the control it kept is removed.
  */
+/**
+ * A kit that watches the outer part alone and lands on its place two frames after any child is
+ * taken away inside it, wherever focus was.
+ */
+const outerOnRemovalKit: typeof keepFocus = (part, target, options) => {
+    if (part.id !== 'outer' || options?.signal?.aborted) return () => {};
+    let frame = 0;
+    const land = () => {
+        frame = 0;
+        (part.ownerDocument.getElementById(target as string) as HTMLElement).focus();
+    };
+    const observer = new MutationObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(land);
+        });
+    });
+    observer.observe(part, { childList: true, subtree: true });
+    const stop = () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+    };
+    options?.signal?.addEventListener('abort', stop, { once: true });
+    return stop;
+};
+
 const lateKit =
     (frames: number): typeof keepFocus =>
     (part, target, options) => {
@@ -2242,8 +2294,14 @@ const lateKit =
  * The words a run of the steps given fails with, under the profile and kit given, else nothing,
  * held to main where asked and else to the model alone.
  */
-const failureOf = (profile: Profile, steps: Iterable<Step>, kit: typeof keepFocus, replay = true) =>
-    runSteps(profile, steps, kit, replay).then(
+const failureOf = (
+    profile: Profile,
+    steps: Iterable<Step>,
+    kit: typeof keepFocus,
+    replay = true,
+    baseline = mainKit
+) =>
+    runSteps(profile, steps, kit, replay, baseline).then(
         () => '',
         (error: unknown) => wordsOf(error)
     );
@@ -2662,7 +2720,7 @@ describe('the landing rule of record 52', () => {
                 stopWatch('middle', 'abort'),
                 settle,
             ],
-            mainKit,
+            pinnedKit,
             false
         );
         const answers = trace.flatMap(({ landings }) => landings.flatMap(({ answers }) => answers));
@@ -2674,9 +2732,9 @@ describe('the landing rule of record 52', () => {
 });
 
 describe('the replay against main', () => {
-    // Main played as the kit under test runs main's own code, so a rule main breaks excuses
-    // nothing, and the run fails for it as the model has it. A nightly run after the merge plays
-    // main against main the same way.
+    // A kit played against its own copy is excused nothing, so a rule it breaks fails the run as
+    // the model has it, as a nightly run after the merge plays main against main. The pinned
+    // release breaks these rules whatever main runs.
     for (const [name, steps, rule] of [
         [
             'two removals before one lands',
@@ -2702,8 +2760,8 @@ describe('the replay against main', () => {
             'focus landed on inner-place, though home came first and takes focus',
         ],
     ] as const)
-        it(`fails main against itself where main breaks the order rule, on ${name}`, async () => {
-            const words = await failureOf(CHROMIUM, steps, mainKit!);
+        it(`fails ${PINNED} against itself where it breaks the order rule, on ${name}`, async () => {
+            const words = await failureOf(CHROMIUM, steps, pinnedKit!, true, pinnedKit);
             expect(words.includes(rule), `the run failed with: ${words || 'nothing'}`);
         });
 
@@ -3112,6 +3170,25 @@ describe('kept focus after a watch around the kept part was stopped', () => {
 // land, on the places of the parts that kept the control or the main content, and these hold
 // where it stops.
 describe('kept focus on a change while the window is away', () => {
+    it('fails a kit that lands on the place of the part around the control the kit last heard, where that control stays and a script focused another unheard while the window is away and the page removed it, in Chromium', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [
+                focusOn('outer-control', 'key'),
+                windowAway,
+                focusOn('inner-a', 'script'),
+                removeOne('inner-a'),
+                settle,
+            ],
+            outerOnRemovalKit,
+            false
+        );
+        expect(
+            words.includes('focus landed on outer-place, though inner-place came first'),
+            `the run failed with: ${words || 'nothing'}`
+        );
+    });
+
     it('lands for a control a script blurred while the window was away and the page removed then, in Chromium', () =>
         runSteps(CHROMIUM, [
             focusOn('outer-control', 'key'),
@@ -3301,7 +3378,8 @@ describe("kept focus under record 48's limits for a stop in the task of the chan
                     ),
                     waitStandIn,
                 ],
-                mainKit!
+                pinnedKit!,
+                false
             );
             expect(
                 words.includes(
@@ -3352,7 +3430,8 @@ describe("kept focus under record 48's limits for a stop in the task of the chan
                 attach('outer'),
                 settle,
             ],
-            mainKit!
+            pinnedKit!,
+            false
         );
         expect(
             words.includes("a lost control's move did not land, though outer-place takes focus"),

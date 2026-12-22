@@ -283,11 +283,15 @@ The paths are in `packages/design-kit`.
   and lets the first loss land for an outer part that lost its closed root's host or was handed the
   first control by a stopped inner watch. The comparison has tests of its own: a landing of the
   kit's alone fails unless the order takes it or a limit names it, a step where main broke a rule is
-  held to the model alone, and main played against itself fails where it breaks the order rule.
+  held to the model alone, and the 0.9.17 release played against itself fails where it breaks the
+  order rule. The tests that need a kit known to break a rule play that pinned release rather than
+  main, so they still hold once main runs this record's code.
   For the loss of a control a script focused while the window was away under the Chromium
   profile, which the kit never heard, the order takes the first place of the control the kit last
   heard focus on as well as that control's own, since record 48 writes that such a move is not owed
-  and the kit may land for the control it heard. A plain test holds it where the page made a part
+  and the kit may land for the control it heard, only where the change takes that control away. A
+  kit that lands on the place of the part around that control while it stays on the page fails.
+  A plain test holds it where the page made a part
   around both controls inert and let it go again, and another holds that control's own order where
   the script focused it in the task that removed the one before, which the kit read as that task's
   check ran.
@@ -306,8 +310,9 @@ The paths are in `packages/design-kit`.
   So are record 48's limits for a keeper stopped by its signal after an `inert` outside its closed
   root, which may land on the outer part's place, and for an outer watch stopped in the task of the
   change and watched again before focus lands, which may be skipped. Each is held to the model
-  alone, with guards that a landing where the keeper's stop came first or by its function, and a
-  skip of a part stopped by its signal after the change, still fail. A plain test holds that a
+  alone, with guards, played on the pinned release, that a landing where the keeper's stop came
+  first or by its function, and a skip of a part stopped by its signal after the change, still
+  fail. A plain test holds that a
   script's move inside a closed root off the watched part there, with the part around the root
   hidden in the same task, lands on the page's main content.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another lands
