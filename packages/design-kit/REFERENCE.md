@@ -6498,11 +6498,17 @@ container takes no width from what it holds, so the subject stretches across a g
 flex line, a centered one too, with its own margins kept. In a float or an `auto` track, which ask
 what they hold for a width, it draws one column 20rem wide, or narrower where the screen is. Right
 to left, the picture stands at the start, on the right. The picture's corners round as a tile's do,
-so a product's page matches the card a visitor pressed to reach it. Give an image or a video the
-width and height it was made at, so it holds its room while it loads, and give a video `controls`,
-which the keyboard reaches before the facts' links. The subject draws no edge, ground or color of
-its own, its title is the stack's `h1` at a page title's size, and what it holds keeps no margin of
-its own, so the flow's step never stands the facts lower than the picture.
+so a product's page matches the card a visitor pressed to reach it. Give an image or a video its
+`width` and `height` in pixels, the size it was made at and never a ratio such as 16 and 9. The two
+hold its room while it loads, over the facts too in a browser that reads a number from an attribute,
+as the accessibility statement's known limitations set out, and over the facts it draws no wider
+than that `width`. In a `picture` element they go on the `img`. Where a `source` carries a `width`
+and `height` of its own, for a file of another shape, the picture keeps its shape and holds its room
+only beside the facts. Give a video a poster in the shape the two name, since it takes its poster's
+height once that arrives, and `controls`, which the keyboard reaches before the facts' links. The
+subject draws no edge, ground or color of its own, its title is the stack's `h1` at a page title's
+size, and what it holds keeps no margin of its own, so the flow's step never stands the facts lower
+than the picture.
 
 A drawing takes its shape from its `viewBox`. Hide it from a screen reader with `aria-hidden="true"`
 only where the facts say everything it shows, as they do here, and otherwise give it `role="img"`
