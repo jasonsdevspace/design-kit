@@ -5568,11 +5568,12 @@ dialog makes for the same change lands first, and the part's own then moves noth
 the visitor is in another window, with the page still in sight, lands as the window comes back.
 
 Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
-root, a part or frame moved to another document, a change inside a host's shadow tree the part is
-slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the
-control is in, and a move that takes the control out and puts it back are not watched, and focus
-stays where the browser leaves it. A loss while the window lacks focus moves focus as the window
-comes back. A page most often meets two cases.
+root, a move between two controls inside an open shadow root the part sits outside, a part or frame
+moved to another document, a change inside a host's shadow tree the part is slotted through, a
+control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and
+a move that takes the control out and puts it back are not watched, and focus stays where the
+browser leaves it. A loss while the window lacks focus moves focus as the window comes back. A page
+most often meets two cases.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
@@ -5608,6 +5609,9 @@ The rest are rarer:
   it was before the move.
 - A part outside a closed shadow root hears focus inside it as the root's host, so a removal inside
   the root, or one of the three attributes set there, is seen only by a watched part inside it.
+- A move of focus from one control to another inside an open shadow root is heard only inside that
+  root, so a part outside it moves nothing where the second control then goes. A part inside the
+  root hears the move.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
 - A script that moves focus while the window lacks focus fires no event in Chromium, so the watch

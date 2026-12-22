@@ -73,11 +73,12 @@ Option A, in `src/kept.ts`.
   the watch, the ten-second stop, which ends a read whose frames never come, as in a hidden page,
   and the walks with screen readers.
 - **What is not watched.** Focus inside a closed shadow root outside every watched part in that
-  root, a part or frame moved to another document, a change inside a host's shadow tree the part is
-  slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root
-  the control is in, and a move that takes the control out and puts it back are not watched, and
-  focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the
-  window comes back.
+  root, a move between two controls inside an open shadow root the part sits outside, a part or
+  frame moved to another document, a change inside a host's shadow tree the part is slotted
+  through, a control hidden by a class or a style, an `inert` set outside the shadow root the
+  control is in, and a move that takes the control out and puts it back are not watched, and focus
+  stays where the browser leaves it. A loss while the window lacks focus moves focus as the window
+  comes back.
 - **It supersedes record 52's landing rule,** which only the draft held and which was never
   accepted.
 
@@ -96,6 +97,9 @@ Option A, in `src/kept.ts`.
   control there removed, is not seen by that part, and where Chromium's `focusout` for the removal
   lets the host go, the part's own later loss moves nothing in Chromium and lands in Firefox and
   WebKit, which fire none.
+- A move of focus between two controls inside an open root stays inside it, as the platform has it,
+  so a part outside the root still holds the first control. Where the second then goes, focus stays
+  on the body, as it did in 0.9.17.
 - A part in a closed root whose own places and the root's main content are gone leaves focus on the
   body, since the homes come from the innermost part's root alone.
 - design-kit relies on engine facts that a probe holds in all three engines: focus is on the body by
@@ -144,3 +148,5 @@ The paths are in `packages/design-kit`.
 - A `focusout` is read by the innermost watched part that hears it alone, and a `focusin` on the
   control the record already keeps is not read again, since the `focusout` before it read that
   control. Where focus lands is unchanged.
+- A move between two controls inside an open shadow root the part sits outside is named among what
+  is not watched. It was so in 0.9.17 and as this record was accepted, and no list said it.

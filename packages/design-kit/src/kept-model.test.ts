@@ -1534,7 +1534,7 @@ const RECORD = '0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-
 
 /** The sentence of what kept focus does not watch, which the owed check reads its cases by. */
 const NOT_WATCHED =
-    "Focus inside a closed shadow root outside every watched part in that root, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
+    "Focus inside a closed shadow root outside every watched part in that root, a move between two controls inside an open shadow root the part sits outside, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
 
 describe('the sentence the owed check reads its cases by', () => {
     it('is in its record as the model reads it', () => {
