@@ -517,13 +517,15 @@
 
     /*
      * The one action a view leads with, filled in the accent. Its edge is already the accent, so
-     * a pointer over it underlines the words instead.
+     * a pointer over it underlines the words instead. Its ground changes at once, as its words do,
+     * so as it turns off or on its words never sit on a ground half faded to the other look.
      */
     :where(.dk-button-accent) {
         border-color: var(--dk-accent);
         background: var(--dk-accent);
         color: var(--dk-on-accent);
         font-weight: var(--dk-weight-strong);
+        transition: none;
     }
 
     @media (hover: hover) {

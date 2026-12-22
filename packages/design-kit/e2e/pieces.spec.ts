@@ -1319,6 +1319,105 @@ test("keeps a current text button a link in the text color, a current accent but
     }
 });
 
+/** A frame at sixty a second, the steps a fade is read at. */
+const FRAME = 1000 / 60;
+
+/**
+ * The ratio of a button's words to the ground under them in every frame as it turns off or on by
+ * the attribute named: each fade the change starts is held and set to each frame in turn, so a
+ * slow runner reads the same frames as a fast one, and where nothing fades the one look it lands
+ * on is read.
+ */
+const ratiosAsItTurns = async (
+    button: Locator,
+    way: 'disabled' | 'aria-disabled',
+    off: boolean
+): Promise<number[]> => {
+    const end = await button.evaluate(
+        (element, [name, turnOff]) => {
+            if (turnOff) element.setAttribute(name, name === 'disabled' ? '' : 'true');
+            else element.removeAttribute(name);
+            const fades = element.getAnimations();
+            for (const fade of fades) fade.pause();
+            return Math.max(
+                0,
+                ...fades.map((fade) => Number(fade.effect?.getComputedTiming().endTime))
+            );
+        },
+        [way, off] as const
+    );
+    const ratios: number[] = [];
+    for (let at = 0; ; at += FRAME) {
+        const time = Math.min(at, end);
+        await button.evaluate((element, now) => {
+            for (const fade of element.getAnimations()) fade.currentTime = now;
+        }, time);
+        ratios.push(
+            contrast((await style(button, 'color'))['color'] ?? '', await groundOf(button))
+        );
+        if (time >= end) break;
+    }
+    await button.evaluate((element) => {
+        for (const fade of element.getAnimations()) fade.finish();
+    });
+    return ratios;
+};
+
+for (const theme of ['light', 'dark'] as const)
+    test(`keeps an accent button's words at 4.5 to 1 in every frame as it turns off and on, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            theme,
+            title: 'Race',
+            body: '<main class="dk-page"><h1>Race</h1><button type="button" class="dk-button dk-button-accent"><span class="dk-button-label">Next step</span></button></main>',
+        });
+        const button = page.locator('.dk-button');
+        for (const way of ['disabled', 'aria-disabled'] as const)
+            for (const off of [true, false]) {
+                const ratios = await ratiosAsItTurns(button, way, off);
+                expect(
+                    Math.min(...ratios),
+                    `${way} ${off ? 'off' : 'on'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+    });
+
+test("keeps a plain button's fade of its edge under a pointer and of its edge and ground as it is pressed", async ({
+    page,
+}) => {
+    const body =
+        '<main class="dk-page"><h1>Filters</h1><button type="button" class="dk-button"><span class="dk-button-label">Filters</span></button></main>';
+    await writePage(page, { title: 'Filters', body });
+    const button = page.locator('.dk-button');
+    expect(await style(button, 'transition-property', 'transition-duration')).toEqual({
+        'transition-property': 'border-color, background-color',
+        'transition-duration': '0.15s, 0.15s',
+    });
+    // A long fade, so each is still running when it is read on a slow runner.
+    await writePage(page, { title: 'Filters', body, css: ':root { --dk-duration-short: 60s; }' });
+    // An engine fades each side's edge on its own, so the sides are read as the one edge.
+    const fading = () =>
+        button.evaluate((element) =>
+            [
+                ...new Set(
+                    element
+                        .getAnimations()
+                        .map((fade) => (fade as CSSTransition).transitionProperty)
+                        .map((name) => (name.startsWith('border-') ? 'border-color' : name))
+                ),
+            ].sort()
+        );
+    await button.hover();
+    expect(await fading()).toEqual(['border-color']);
+    await page.mouse.move(0, 0);
+    await button.evaluate((element) => {
+        for (const fade of element.getAnimations()) fade.finish();
+        element.setAttribute('aria-pressed', 'true');
+    });
+    expect(await fading()).toEqual(['background-color', 'border-color']);
+});
+
 test('shows the arrow on a button for the current page or step and the hand on any other, and keeps each in the tab order', async ({
     page,
     browserName,
