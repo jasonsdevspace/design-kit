@@ -249,8 +249,8 @@ export default defineConfig({
                 // A status line inside an open side panel and on the page behind it, each heard
                 // where it is written, where each engine makes the page behind the panel inert.
                 'design-kit/e2e/status-heard.spec.tsx',
-                // The same answer put on a status line for each press, by what each engine's line
-                // is handed, with focus left on the pressed button, by each engine's own focus.
+                // The same answer put on a status line for each press, with the callout left as it
+                // was and focus left on the pressed button.
                 'design-kit/e2e/answer.spec.tsx',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
@@ -407,8 +407,8 @@ export default defineConfig({
                 // A status line inside an open side panel and on the page behind it, each heard
                 // where it is written, where each engine makes the page behind the panel inert.
                 'design-kit/e2e/status-heard.spec.tsx',
-                // The same answer put on a status line for each press, by what each engine's line
-                // is handed, with focus left on the pressed button, by each engine's own focus.
+                // The same answer put on a status line for each press, with the callout left as it
+                // was and focus left on the pressed button.
                 'design-kit/e2e/answer.spec.tsx',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],

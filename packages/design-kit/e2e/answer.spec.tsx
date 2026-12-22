@@ -61,32 +61,45 @@ const press = async (page: Page, button: ReturnType<typeof reserve>) => {
     await expect.poll(() => asked(page)).toBe(before + 1);
 };
 
-test('puts the same answer to a second press on the status line a second time', async ({
-    page,
-}) => {
-    await open(page);
-    const callout = page.locator('#answer .dk-callout');
-    await press(page, reserve(page));
-    await expect(callout).toHaveText(ANSWER);
-    await expect(line(page).locator('> *')).toHaveText([ANSWER]);
-    // The element the first answer was put in as is marked, so the second is told from it.
-    await line(page)
-        .locator('> *')
-        .evaluate((first) => {
-            first.setAttribute('data-first', '');
-        });
-    await watch(page, '#answer .dk-callout');
-    await press(page, reserve(page));
-    // The line empties of the first answer, then takes the same words as an element of their own.
-    await expect.poll(async () => (await heard(page)).slice(0, 3)).toEqual([ANSWER, '', ANSWER]);
-    await expect(line(page).locator('> *')).toHaveText([ANSWER]);
-    await expect(line(page).locator('> [data-first]')).toHaveCount(0);
-    await page.waitForTimeout(SETTLE);
-    expect(await said(page)).toEqual([ANSWER, ANSWER]);
-    await heardWhereWritten(page);
-    await expect(callout).toHaveText(ANSWER);
-    expect(await changes(page)).toEqual([]);
-});
+/** An answer of each tone, with what the line is given for it. */
+const ANSWERS = [
+    { answer: { taken: false, words: 'Only 2 are left.' }, whole: ANSWER },
+    {
+        answer: { taken: true, words: 'One is held for you.' },
+        whole: 'Success: One is held for you.',
+    },
+];
+
+for (const { answer, whole } of ANSWERS)
+    test(`puts the same answer to a second press on the status line a second time: ${whole}`, async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate((given) => {
+            (window as unknown as Lab).answer = given;
+        }, answer);
+        const callout = page.locator('#answer .dk-callout');
+        await press(page, reserve(page));
+        await expect(callout).toHaveText(whole);
+        await expect(line(page).locator('> *')).toHaveText([whole]);
+        // The first answer's element is marked, so the second is told from it.
+        await line(page)
+            .locator('> *')
+            .evaluate((first) => {
+                first.setAttribute('data-first', '');
+            });
+        await watch(page, '#answer .dk-callout');
+        await press(page, reserve(page));
+        // The line empties of the first answer, then takes the same words as an element of their own.
+        await expect.poll(async () => (await heard(page)).slice(0, 3)).toEqual([whole, '', whole]);
+        await expect(line(page).locator('> *')).toHaveText([whole]);
+        await expect(line(page).locator('> [data-first]')).toHaveCount(0);
+        await page.waitForTimeout(SETTLE);
+        expect(await said(page)).toEqual([whole, whole]);
+        await heardWhereWritten(page);
+        await expect(callout).toHaveText(whole);
+        expect(await changes(page)).toEqual([]);
+    });
 
 test('changes nothing inside a live callout given the same answer by a second press', async ({
     page,

@@ -3712,8 +3712,10 @@ explains. A message that arrives after the page has loaded is made live in three
 The detail is never read out, so the message carries everything a visitor needs to know or do. The
 detail holds only more of it, reached by reading on from the message. Draw a live callout straight
 after the control that fills it, so reading on from the control reaches the message and then its
-detail. Where its Try again can bring the same answer straight back, the callout takes no `live` and
-the page says the answer from the press, as [An answer to a press](#an-answer-to-a-press) has it.
+detail. A callout whose action, such as the Try again below, can bring the same message straight
+back, with the callout not emptied in between, takes no `live`, and the page says the message from
+the press, as [An answer to a press](#an-answer-to-a-press) has it. One emptied while a load runs
+again keeps `live`, as [A failure with Try again](#a-failure-with-try-again) has it.
 
 <!-- example: calloutDetail -->
 
@@ -3789,11 +3791,12 @@ The wait runs for every live callout the client mounts with words, after a clien
 too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
 message that is part of the screen a visitor navigates to is read in its place, after the router
 says the new page's name, as it would be on a full load, so it takes no `live`. Give `live` only to
-a message that arrives once the screen is drawn and not in answer to a press, which
-[An answer to a press](#an-answer-to-a-press) covers. A live callout in a part of the page the
-server streams in late arrives with its words and keeps them through hydration, so a `status` there
-may go unread. A page whose streamed message must be heard puts the live callout, empty, in the part
-of the page drawn first, and fills it when the message is ready, or says it on the status line.
+a message that arrives once the screen is drawn. One that answers a press, and may answer the next
+press in the same words, takes none, as [An answer to a press](#an-answer-to-a-press) has it. A live
+callout in a part of the page the server streams in late arrives with its words and keeps them
+through hydration, so a `status` there may go unread. A page whose streamed message must be heard
+puts the live callout, empty, in the part of the page drawn first, and fills it when the message is
+ready, or says it on the status line.
 
 Never move focus to a live callout. For 100 ms after it mounts with its words it is empty and out of
 sight, so focus would land on nothing a visitor can see, and a live region that holds focus as its
@@ -3825,19 +3828,26 @@ and the page says the answer on the [status line](#status-line) from the press. 
 read when its words change. The same answer to a second press changes nothing, so it is not read,
 and a visitor who cannot see the page cannot tell the press was taken. The status line adds each
 message as an element of its own, so the same words said for a second press are heard a second
-time.
+time. A failure a load meets stays a live callout, as
+[A failure with Try again](#a-failure-with-try-again) has it, since Try again empties the callout
+while the load runs and the failure put in after is a change.
 
 Say the answer where it arrives, in the press's own handler, after an await in it too, through
-`useStatus`'s function or the one `attachStatus` returns. Never say it through `useSaid` or from an
-effect on the answer, which run only when the words change. Say what the callout shows, starting
-with the tone's word, "Success:", "Warning:" or "Error:", since the callout's own is out of sight
-and is not read here, and end it with a period. Give the callout no `live`, put no live region
-around it and move no focus to it, since each would have it read a second time beside the line. A
-callout inside a dialog speaks on the line of a `StatusProvider` inside that dialog.
+`useStatus`'s function or the one `attachStatus` returns. Never say it through `useSaid`, which
+speaks only when the words change, or from an effect on the answer, which follows the answer's
+value and not the press. Say what the callout shows, starting with the word the callout starts
+with, the tone's "Success:", "Warning:" or "Error:" or its `prefix`, since that word is hidden in
+the callout and the line reads only what it is given, and end it with a period. Draw the callout
+straight after the button, so reading on from the button reaches the answer. Give the callout no
+`live`, put no live region around it, move no focus to it and do not name it as the button's
+description, since each would have it read a second time beside the line. Inside a dialog, say it
+on a line inside that dialog, a `StatusProvider`'s in React, since the page's own line is not heard
+behind it.
 
-A visitor who can see the page sees the same words stay. Where the answer takes a moment, make the
-button [a busy button](#a-busy-button) for the wait, which shows the press was taken, and whose own
-words give way to the answer said with them.
+On a repeat, a visitor who can see the page sees the same words stay, with nothing to show the
+press was taken. Where the answer takes a moment, make the button
+[a busy button](#a-busy-button) for the wait, which shows the press was taken, and whose own words
+give way to the answer said with them.
 
 <!-- source: answer -->
 
@@ -3850,10 +3860,10 @@ import { Button, Callout, useStatus } from '@jasonsdevspace/design-kit/react';
 export type Answer = { readonly taken: boolean; readonly words: string };
 
 /**
- * A change a visitor asks a store for with a press, and the store's answer under the button, under
- * a `StatusProvider`. The answer is said from the press, so the same answer to a second press is
- * heard again. The callout that shows it takes no `live`, which would have it read only when its
- * words change. `ask` gives an answer for a failure too, so it never rejects.
+ * A change a visitor asks a store for with a press, and the store's answer drawn after the button.
+ * It is drawn under a `StatusProvider`. The answer is said from the press, so the same answer to a
+ * second press is heard again. The callout that shows it takes no `live`, which would have it read
+ * only when its words change. `ask` gives an answer for a failure too, so it never rejects.
  */
 export const Reserve = ({ ask }: { readonly ask: () => Promise<Answer> }) => {
     const [answer, setAnswer] = useState<Answer | null>(null);
@@ -3861,7 +3871,8 @@ export const Reserve = ({ ask }: { readonly ask: () => Promise<Answer> }) => {
     const press = () => {
         void ask().then((next) => {
             setAnswer(next);
-            // Said for each answer, with the word the callout starts with out of sight.
+            // Said for each answer, starting with the tone's word, which the callout holds out of
+            // sight.
             say(`${next.taken ? 'Success:' : 'Error:'} ${next.words}`);
         });
     };
@@ -3876,15 +3887,36 @@ export const Reserve = ({ ask }: { readonly ask: () => Promise<Answer> }) => {
 };
 ```
 
-The same in plain script:
+The same in plain script, on a callout written with no role and hidden until the first answer,
+where `ask` is the page's own call to its store. The page sets the callout's tone class and its
+hidden word as it fills it, so the callout and the line never tell two tones:
+
+```html
+<button type="button" class="dk-button" id="reserve">
+    <span class="dk-button-label">Reserve one</span>
+</button>
+<div class="dk-callout" id="answer" hidden>
+    <div class="dk-callout-body">
+        <span class="dk-visually-hidden" id="tone"></span>
+        <span id="shown"></span>
+    </div>
+</div>
+```
 
 ```js
+import { attachStatus } from '@jasonsdevspace/design-kit/controls';
+
 const say = attachStatus(document.querySelector('.screen-status'));
-button.addEventListener('click', async () => {
+const callout = document.querySelector('#answer');
+document.querySelector('#reserve').addEventListener('click', async () => {
     const answer = await ask();
-    // The part of the callout's message after the tone's hidden word. The message has no role.
-    shown.textContent = answer.words;
-    say(`${answer.taken ? 'Success:' : 'Error:'} ${answer.words}`);
+    const word = answer.taken ? 'Success:' : 'Error:';
+    callout.className = `dk-callout dk-callout-${answer.taken ? 'success' : 'danger'}`;
+    callout.hidden = false;
+    // Only the words change. The message has no role, so the line alone says them.
+    document.querySelector('#tone').textContent = word;
+    document.querySelector('#shown').textContent = answer.words;
+    say(`${word} ${answer.words}`);
 });
 ```
 
@@ -5086,8 +5118,8 @@ The pieces that speak on a screen's status line, a refused form, a busy button, 
 stepper given one, take turns on it, so what a visitor must hear is said once and in turn. Focus
 moves after a change to where a visitor carries on, and to a view's heading on an arrival a press
 brought. A wait shows as a busy button, a loading line or progress, by what is known of it. A busy
-button is under [Buttons](#buttons), a failure with Try again under [Callouts](#callouts), and an
-empty state under [Rows](#rows).
+button is under [Buttons](#buttons), an answer to a press and a failure with Try again under
+[Callouts](#callouts), and an empty state under [Rows](#rows).
 
 ### Status line
 
@@ -5216,8 +5248,9 @@ change, and nothing for empty words. Its words, on the line or still waiting to 
 on it, are dropped once the words change or empty, or the component unmounts, so a count the visitor
 has moved past is never said and holds up no other part's words. It speaks when its words change, so
 the same words twice in a row are said once. A page that must say the same words again for each
-event, such as "Added to basket" for each press, calls `useStatus`'s function from the event instead
-and shows it in a callout without `live`, as [An answer to a press](#an-answer-to-a-press) has it.
+event, such as "Added to basket" for each press, calls `useStatus`'s function from the event
+instead. Where it shows the words too, it shows them in a callout without `live`, as
+[An answer to a press](#an-answer-to-a-press) has it.
 The options are read as the words change, so they may be written inline, and a change to an option
 alone says nothing. Words a page draws on a server are said once hydration runs the effect, as on
 any first render, so a page that wants nothing said on load starts its words empty and sets them on

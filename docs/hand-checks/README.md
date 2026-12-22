@@ -357,7 +357,7 @@ The page is the reference's answer to a press in plain script: a button, and und
 with no role that each press fills with the store's answer, `Only 2 are left.`, while the page says
 `Error: Only 2 are left.` on the screen's status line from the press. The answer is the same for
 every press. Loaded with `?described` after its address, it names the callout as the button's
-description too. It is served from a folder with design-kit installed, such as with
+description from the first answer on. It is served from a folder with design-kit installed, such as with
 `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -395,14 +395,14 @@ description too. It is served from a folder with design-kit installed, such as w
             const button = document.querySelector('#reserve');
             const callout = document.querySelector('#answer');
             const shown = document.querySelector('#shown');
-            if (new URLSearchParams(location.search).has('described')) {
-                button.setAttribute('aria-describedby', 'answer');
-            }
+            const described = new URLSearchParams(location.search).has('described');
             // The store's answer, the same for every press.
             const ask = () => Promise.resolve({ taken: false, words: 'Only 2 are left.' });
             button.addEventListener('click', async () => {
                 const answer = await ask();
                 callout.hidden = false;
+                // Described only once the callout shows, as a page that draws it with the answer.
+                if (described) button.setAttribute('aria-describedby', 'answer');
                 shown.textContent = answer.words;
                 say(`${answer.taken ? 'Success:' : 'Error:'} ${answer.words}`);
             });
@@ -415,9 +415,9 @@ description too. It is served from a folder with design-kit installed, such as w
   heard again, once for each press.
     - **Before.** The page loaded with the focus logger pasted, no callout in sight, and the reader
       on Reserve one, heard as `Reserve one, button`.
-    - **Press Reserve one,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA.
-      Logged: a `log "Error: Only 2 are left."` line and the reader's words. MUST: the answer is
-      said once, starting with `Error`.
+    - **Press Reserve one,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA or
+      JAWS. Logged: a `log "Error: Only 2 are left."` line and the reader's words. MUST: the answer
+      is said once, starting with `Error`.
     - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing is said again.
     - **Press Reserve one.** Logged: a second `log "Error: Only 2 are left."` line and the reader's
       words. MUST: the answer is said once more, in the same words, and never twice for the one
@@ -435,7 +435,8 @@ description too. It is served from a folder with design-kit installed, such as w
   word, as a visitor reads on from the button.
     - **Before.** After the first walk, the reader on Reserve one.
     - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
-      in NVDA. Logged: the reader's words. MUST: the reader says `Error: Only 2 are left.`, once.
+      in NVDA. Logged: the reader's words and how many moves they took. MUST: the reader says
+      `Error:` and then `Only 2 are left.`, each once, in one move or two.
     - **After.** The reader's place is the callout, where it was the button.
 - **Nothing but the answer on a press.** It answers whether a press says the answer alone and leaves
   the reader on the button.
@@ -444,11 +445,14 @@ description too. It is served from a folder with design-kit installed, such as w
       in NVDA. Logged: the reader's words, `Reserve one, button`.
     - **Press Reserve one.** Logged: a `log "Error: Only 2 are left."` line and the reader's words.
       MUST: nothing but the answer is said, once. MUST: the reader's cursor stays on the button.
-    - **After.** The focus log holds one more `log` line than before, and no line for the callout.
+    - **After.** The focus log holds one more `log` line than before.
 - **A button the callout describes.** It answers whether a button described by the callout says the
-  answer once for a press, and not a second time as its description. The first walk is walked again
-  on the page loaded with `?described`, the description kept as the setting the walk varies, with
-  the same Before and After. MUST: the answer is said once for each press.
+  answer a second time for a press, as its description, which is why the reference names no callout
+  as its button's description. The first walk is walked again on the page loaded with `?described`,
+  the description kept as the setting the walk varies, with the same Before and After. It is walked
+  in NVDA in Firefox beside the readers above, since NVDA reads a changed description of the control
+  that has focus and Firefox tells it of one. Logged: how many times the answer is said for each
+  press, in each reader.
 
 ### A waiting line drawn with the first HTML
 

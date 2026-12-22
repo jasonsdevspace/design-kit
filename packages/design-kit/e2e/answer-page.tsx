@@ -9,7 +9,7 @@ import { Button, Callout, StatusProvider } from '../src/react.js';
  * The page answer.spec.tsx draws with React: the reference's answer to a press under a
  * `StatusProvider`, and beside it the shape that goes silent, a live callout a press fills with
  * the same answer and no words said, each in a section of its own. The spec sets the answer the
- * store gives, draws the page again with a count beside both changed and no press, and reads how
+ * store gives, draws the page again with no press, only a count beside both changed, and reads how
  * often the store was asked. A log keeps each change inside a callout from the moment the spec
  * starts it, so a press that changes nothing leaves it empty.
  */
@@ -31,9 +31,18 @@ lab.answer = { taken: false, words: 'Only 2 are left.' };
 lab.asked = 0;
 lab.changes = [];
 
+/**
+ * The very same answer for each press, as a store that keeps its last answer gives, so a part that
+ * said it from an effect on the answer would say the second nothing.
+ */
 const ask = (): Promise<Answer> => {
     lab.asked += 1;
-    // An answer of its own for each press, as a store's is, holding the same words.
+    return Promise.resolve(lab.answer);
+};
+
+/** An answer of its own for each press, holding the same words, so the live callout draws again. */
+const askAfresh = (): Promise<Answer> => {
+    lab.asked += 1;
     return Promise.resolve({ ...lab.answer });
 };
 
@@ -41,7 +50,7 @@ const ask = (): Promise<Answer> => {
 const Silent = () => {
     const [answer, setAnswer] = useState<Answer | null>(null);
     const press = () => {
-        void ask().then(setAnswer);
+        void askAfresh().then(setAnswer);
     };
     return (
         <>

@@ -6,10 +6,10 @@ import { Button, Callout, useStatus } from '../src/react.js';
 export type Answer = { readonly taken: boolean; readonly words: string };
 
 /**
- * A change a visitor asks a store for with a press, and the store's answer under the button, under
- * a `StatusProvider`. The answer is said from the press, so the same answer to a second press is
- * heard again. The callout that shows it takes no `live`, which would have it read only when its
- * words change. `ask` gives an answer for a failure too, so it never rejects.
+ * A change a visitor asks a store for with a press, and the store's answer drawn after the button.
+ * It is drawn under a `StatusProvider`. The answer is said from the press, so the same answer to a
+ * second press is heard again. The callout that shows it takes no `live`, which would have it read
+ * only when its words change. `ask` gives an answer for a failure too, so it never rejects.
  */
 export const Reserve = ({ ask }: { readonly ask: () => Promise<Answer> }) => {
     const [answer, setAnswer] = useState<Answer | null>(null);
@@ -17,7 +17,8 @@ export const Reserve = ({ ask }: { readonly ask: () => Promise<Answer> }) => {
     const press = () => {
         void ask().then((next) => {
             setAnswer(next);
-            // Said for each answer, with the word the callout starts with out of sight.
+            // Said for each answer, starting with the tone's word, which the callout holds out of
+            // sight.
             say(`${next.taken ? 'Success:' : 'Error:'} ${next.words}`);
         });
     };
