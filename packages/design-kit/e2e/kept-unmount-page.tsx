@@ -28,12 +28,19 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * scene puts what the spec calls in `act`, drawn at once, and every focus the page sees is listed
  * by id. A page that sets `strict` draws under `StrictMode`. The scenes that record the order of a
  * commit's microtasks list in `order` each delivery of an observer made before the kit's, and each
- * microtask a ref cleanup placed after the kept part's queues.
+ * microtask a ref cleanup placed after the kept part's queues. The matrix scene draws a hook's part
+ * in the page's root or in an open or closed shadow root, with the places `matrix` names, and lists
+ * in `moves` every focus in its tree.
  */
 
 export type Unmount = {
     scene: string;
     strict?: boolean;
+    /** For the matrix scene, the root the part sits in and which of its places are drawn. */
+    matrix?: { root: 'page' | 'open' | 'closed'; places: 'target' | 'fallback' | 'home' };
+    /** For the matrix scene, the root its tree is drawn in, and every focus there by id. */
+    tree?: Document | ShadowRoot;
+    moves: string[];
     act: Record<string, (given?: string) => void>;
     focused: string[];
     order: string[];
@@ -41,6 +48,7 @@ export type Unmount = {
 const page = window as unknown as Unmount;
 page.act = {};
 page.focused = [];
+page.moves = [];
 page.order = [];
 if (page.scene === 'ordered' || page.scene === 'plainInside')
     new MutationObserver(() => {
@@ -567,6 +575,115 @@ const SuspendedPart = () => {
     );
 };
 
+/** The hook's part of the matrix scene, with its target and its fallback outside it. */
+const MatrixPart = () => {
+    const part = useKeptFocus<HTMLDivElement>('target', { fallbacks: ['fallback'] });
+    return (
+        <div id="part" ref={part}>
+            <button type="button" id="control">
+                Control
+            </button>
+        </div>
+    );
+};
+
+/**
+ * The tree of the matrix scene: the part in an app frame's body inside a main content, unmounted,
+ * hidden by `Activity` or hidden by a Suspense boundary, with the places `matrix` names drawn.
+ */
+const MatrixTree = () => {
+    const [shown, setShown] = useState(true);
+    const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+    const [waits, setWaits] = useState(false);
+    const places = page.matrix?.places ?? 'target';
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+        hide: () => {
+            setMode('hidden');
+        },
+        suspend: () => {
+            setWaits(true);
+        },
+    });
+    return (
+        <main id="main" tabIndex={-1}>
+            <div className="dk-app">
+                <div className="dk-app-body" id="home" tabIndex={-1}>
+                    {places === 'target' ? (
+                        <h2 id="target" tabIndex={-1}>
+                            Target
+                        </h2>
+                    ) : null}
+                    {places === 'home' ? null : (
+                        <h2 id="fallback" tabIndex={-1}>
+                            Fallback
+                        </h2>
+                    )}
+                    <Activity mode={mode}>
+                        <Suspense fallback={<p id="waiting">Loading</p>}>
+                            <section id="section">
+                                {shown ? <MatrixPart /> : null}
+                                <Waits when={waits} />
+                            </section>
+                        </Suspense>
+                    </Activity>
+                </div>
+            </div>
+        </main>
+    );
+};
+
+/** Lists each focus in the tree by id, and each in the page outside it with the page's name. */
+const listMoves = (tree: Document | ShadowRoot) => {
+    page.tree = tree;
+    tree.addEventListener(
+        'focusin',
+        (event) => {
+            const node = event.composedPath()[0] as Element;
+            page.moves.push(node.id || node.localName);
+        },
+        true
+    );
+    if (tree !== document)
+        document.addEventListener(
+            'focusin',
+            (event) => {
+                const node = event.composedPath()[0] as Element;
+                if (node.getRootNode() === document && node.id !== 'host')
+                    page.moves.push(`page ${node.id || node.localName}`);
+            },
+            true
+        );
+};
+
+/** The matrix scene: the tree in the page's own root, or in an open or closed shadow root. */
+const Matrix = () => {
+    const where = page.matrix?.root ?? 'page';
+    const [root, setRoot] = useState<ShadowRoot | null>(null);
+    if (where === 'page') {
+        if (!page.tree) listMoves(document);
+        return <MatrixTree />;
+    }
+    return (
+        <main id="page-main" tabIndex={-1}>
+            <h1>Mugs</h1>
+            <div
+                id="host"
+                ref={(host) => {
+                    if (host && !root) {
+                        const shadow = host.attachShadow({ mode: where });
+                        listMoves(shadow);
+                        setRoot(shadow);
+                    }
+                }}
+            />
+            {root ? createPortal(<MatrixTree />, root) : null}
+        </main>
+    );
+};
+
 /** The signal of the plain part, which the page keeps. */
 const plainSignal = new AbortController();
 
@@ -1043,6 +1160,7 @@ const SCENES: Record<string, () => ReactNode> = {
     ordered: Ordered,
     plainAround: PlainAround,
     scripted: Scripted,
+    matrix: Matrix,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

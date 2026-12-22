@@ -2,7 +2,16 @@ import { expect, type Page, type PlaywrightWorkerArgs, test } from '@playwright/
 
 import { bundle } from './bundle.js';
 import type { Unmount } from './kept-unmount-page.js';
-import { follow, followedIn, following, mark, movedOnce, pastLanding, servePage } from './page.js';
+import {
+    follow,
+    followedIn,
+    following,
+    mark,
+    movedOnce,
+    pastLanding,
+    servePage,
+    tabKey,
+} from './page.js';
 
 /*
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
@@ -1430,23 +1439,30 @@ test.describe('a part that keeps focus', () => {
         expect(errors).toEqual([]);
     });
 
-    test('lands on the fallback where the part is removed while the window is blurred', async ({
-        browserName,
-        playwright,
-    }) => {
-        test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
-        await whileBlurred(playwright, async (page, back) => {
-            await page.evaluate(mark, { name: 'removed' });
-            await page.evaluate(() => {
-                (window as unknown as Kept).$('#filters').remove();
+    for (const [when, wait] of [
+        ['', 0],
+        [', more than ten seconds later', 10_500],
+    ] as const)
+        test(`lands on the fallback as the window comes back where the part is removed while the window is blurred${when}`, async ({
+            browserName,
+            playwright,
+        }) => {
+            test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+            test.setTimeout(30_000 + wait);
+            await whileBlurred(playwright, async (page, back) => {
+                await page.evaluate(mark, { name: 'removed' });
+                await page.evaluate(() => {
+                    (window as unknown as Kept).$('#filters').remove();
+                });
+                await pastLanding(page);
+                // Nothing moves while the window is away.
+                expect(await focusedId(page)).toBe('body');
+                await page.waitForTimeout(wait);
+                await back();
+                await expect(page.locator('#results-heading')).toBeFocused();
+                await movedOnce(page, { to: 'results-heading', after: 'removed' });
             });
-            await pastLanding(page);
-            expect(await focusedId(page)).toBe('results-heading');
-            await back();
-            await expect(page.locator('#results-heading')).toBeFocused();
-            await movedOnce(page, { to: 'results-heading', after: 'removed' });
         });
-    });
 
     for (const [how, moved, still] of [
         ['moves focus to a control outside', '#outside', 'outside'],
@@ -2169,4 +2185,521 @@ test.describe('a part React takes away with focus inside', () => {
         expect(await deepFocus(page)).toBe('body in the page');
         expect(await focusedList(page)).toEqual(['inside']);
     });
+});
+
+/*
+ * What each engine does as a focused control stops holding focus, on a bare page with no kit, which
+ * the rule `keepFocus` reads by: focus on the body by the second frame, the observer's delivery
+ * before a microtask the change's `focusout` queues, the `focusout` each engine fires on a
+ * removal, the node a listener outside a shadow root reads first in the path, the window's `focus`
+ * as it comes back, and no `focusreset`, which no engine fires yet and which would change what the
+ * kit hears.
+ */
+test.describe('the engine under kept focus', () => {
+    /** The page's body and a host, the control in the page or in the host's open root. */
+    const PROBE =
+        '<main id="main" tabindex="-1"><section id="ancestor"><div id="host"></div></section>' +
+        '<fieldset id="around"><button type="button" id="control">Control</button></fieldset>' +
+        '</main>';
+
+    /**
+     * Focuses the control, in the page or in an open root, makes the change given, and gives the
+     * order the observer and each focus event came in, and where focus is two frames later.
+     */
+    const probe = (
+        page: Page,
+        root: 'page' | 'open' | 'closed',
+        change: 'remove' | 'hidden' | 'inert' | 'disabled' | 'inert on an ancestor of the host'
+    ) =>
+        page.evaluate(
+            async ([where, how]) => {
+                const host = document.getElementById('host') as HTMLElement;
+                const shadow = where === 'page' ? null : host.attachShadow({ mode: where });
+                if (shadow)
+                    shadow.innerHTML =
+                        '<fieldset id="around"><button type="button" id="control">Control</button></fieldset>';
+                const tree = shadow ?? document;
+                const control = tree.querySelector('#control') as HTMLElement;
+                const order: string[] = [];
+                for (const type of ['focusin', 'focusout', 'focusreset', 'blur'])
+                    document.addEventListener(
+                        type,
+                        () => {
+                            order.push(type);
+                            // Where a listener's microtask falls, as the kit reads focus again in
+                            // one.
+                            if (type === 'focusout')
+                                queueMicrotask(() => order.push('after focusout'));
+                        },
+                        true
+                    );
+                window.addEventListener('focusreset', () => order.push('focusreset'), true);
+                const observer = new MutationObserver(() => order.push('observer'));
+                for (const node of [document, ...(shadow ? [shadow] : [])])
+                    observer.observe(node, { subtree: true, childList: true, attributes: true });
+                control.focus();
+                order.length = 0;
+                if (how === 'remove') control.remove();
+                else if (how === 'inert on an ancestor of the host')
+                    document.getElementById('ancestor')?.setAttribute('inert', '');
+                else control.setAttribute(how, '');
+                await new Promise((done) => {
+                    requestAnimationFrame(() => requestAnimationFrame(done));
+                });
+                const inner = shadow?.activeElement;
+                const place = inner ? inner.id : (document.activeElement?.localName ?? '');
+                return { order, place };
+            },
+            [root, change] as const
+        );
+
+    const open = (page: Page) => servePage(page, { title: 'Probe', body: PROBE });
+
+    for (const root of ['page', 'open'] as const)
+        for (const change of ['remove', 'hidden', 'inert', 'disabled'] as const)
+            test(`drops focus to the body by the second frame, heard by the observer before a microtask its focusout queues, as the control is made ${change} in the ${root} root`, async ({
+                page,
+                browserName,
+            }) => {
+                await open(page);
+                const { order, place } = await probe(page, root, change);
+                expect(place).toBe('body');
+                expect(order).not.toContain('focusreset');
+                expect(order).toContain('observer');
+                // Chromium alone fires focusout as a focused control is removed.
+                if (change === 'remove')
+                    expect(order.includes('focusout')).toBe(browserName === 'chromium');
+                // A microtask queued in focusout runs after the observer's delivery, except for
+                // a removal, where the control is no longer on the page by then.
+                if (order.includes('focusout') && change !== 'remove')
+                    expect(order.indexOf('observer')).toBeLessThan(order.indexOf('after focusout'));
+            });
+
+    test('drops focus to the body by the second frame, heard by the observer before a microtask its focusout queues, as an ancestor of the host is made inert', async ({
+        page,
+    }) => {
+        await open(page);
+        const { order, place } = await probe(page, 'open', 'inert on an ancestor of the host');
+        expect(place).toBe('body');
+        expect(order).toContain('observer');
+        if (order.includes('focusout'))
+            expect(order.indexOf('observer')).toBeLessThan(order.indexOf('after focusout'));
+        expect(order).not.toContain('focusreset');
+    });
+
+    for (const [root, first] of [
+        ['open', 'control'],
+        ['closed', 'host'],
+    ] as const)
+        test(`reads the ${first} first in the path outside an ${root} root`, async ({ page }) => {
+            await open(page);
+            const seen = await page.evaluate(
+                (mode) =>
+                    new Promise<string>((done) => {
+                        const host = document.createElement('div');
+                        host.id = 'second-host';
+                        document.body.append(host);
+                        const shadow = host.attachShadow({ mode });
+                        shadow.innerHTML = '<button type="button" id="control">Control</button>';
+                        document.addEventListener(
+                            'focusin',
+                            (event) => {
+                                const node = event.composedPath()[0] as Element;
+                                done(node.id === 'second-host' ? 'host' : node.id);
+                            },
+                            { once: true }
+                        );
+                        shadow.querySelector<HTMLElement>('#control')?.focus();
+                    }),
+                root
+            );
+            expect(seen).toBe(first);
+        });
+
+    test('fires the window its focus event as the window comes back', async ({
+        browserName,
+        playwright,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+        const browser = await playwright.chromium.launch({ channel: 'chromium' });
+        try {
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            await open(page);
+            await page.evaluate(() => {
+                const heard: string[] = [];
+                (window as unknown as { heard: string[] }).heard = heard;
+                window.addEventListener('focus', () => heard.push('focus'));
+                document.getElementById('control')?.focus();
+            });
+            const session = await context.newCDPSession(page);
+            await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+            const other = await context.newPage();
+            await other.bringToFront();
+            await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false);
+            await page.bringToFront();
+            await expect
+                .poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard))
+                .toEqual(['focus']);
+        } finally {
+            await browser.close();
+        }
+    });
+});
+
+/*
+ * The cases a visitor meets, over three axes: the change that takes the focused control, the root
+ * the part sits in, and which of its places are left. Each case asserts one move, to the place it
+ * names, so a build that never lands fails it, and so does one that lands on the main content,
+ * since the home here is the app frame's body inside it.
+ */
+test.describe('a part that keeps focus, by change, root and places', () => {
+    /** A part's places in the root it sits in, with an outer part around it and its own target. */
+    const TREE =
+        '<main id="main" tabindex="-1"><div class="dk-app">' +
+        '<div class="dk-app-body" id="home" tabindex="-1">' +
+        '<h2 id="outer-target" tabindex="-1">Outer</h2><div id="outer">' +
+        '<h2 id="target" tabindex="-1">Target</h2><h2 id="fallback" tabindex="-1">Fallback</h2>' +
+        '<div id="part"><fieldset id="around">' +
+        '<button type="button" id="control">Control</button></fieldset></div>' +
+        '</div><button type="button" id="next">Next</button></div></div></main>';
+
+    /** The page around a shadow root, with a main content of its own a landing never takes. */
+    const AROUND = '<main id="page-main" tabindex="-1"><h1>Mugs</h1><div id="host"></div></main>';
+
+    const ROOTS = ['page', 'open', 'closed'] as const;
+    type Root = (typeof ROOTS)[number];
+
+    const PLACES = {
+        'the target': 'target',
+        'the fallback, with the target gone': 'fallback',
+        'the home, with every place gone': 'home',
+    } as const;
+    type Places = keyof typeof PLACES;
+
+    type Matrix = Kept & { tree: Document | ShadowRoot; moves: string[] };
+
+    /**
+     * Opens the page with the tree in the root given, lists every focus that follows by id, the
+     * page's own prefixed, takes away the places the case leaves out, and gives the tree to the
+     * page as `tree`.
+     */
+    const openTree = async (page: Page, root: Root, places: Places, script = SCRIPT) => {
+        await servePage(page, {
+            title: 'Kept focus',
+            body: root === 'page' ? TREE : AROUND,
+            script,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await page.evaluate(
+            ([where, html, left]) => {
+                const kept = window as unknown as Matrix;
+                const tree =
+                    where === 'page' ? document : kept.$('#host').attachShadow({ mode: where });
+                if (tree !== document) (tree as ShadowRoot).innerHTML = html;
+                kept.tree = tree;
+                if (tree !== document) kept.root = tree as ShadowRoot;
+                kept.moves = [];
+                tree.addEventListener(
+                    'focusin',
+                    (event) => {
+                        const node = event.composedPath()[0] as Element;
+                        kept.moves.push(node.id || node.localName);
+                    },
+                    true
+                );
+                if (tree !== document)
+                    document.addEventListener(
+                        'focusin',
+                        (event) => {
+                            const node = event.composedPath()[0] as Element;
+                            if (node.getRootNode() === document && node.id !== 'host')
+                                kept.moves.push(`page ${node.id || node.localName}`);
+                        },
+                        true
+                    );
+                if (left !== 'target') tree.querySelector('#target')?.remove();
+                if (left === 'home') tree.querySelector('#fallback')?.remove();
+            },
+            [root, TREE, PLACES[places]] as const
+        );
+    };
+
+    /** Focuses the control in the tree, then forgets every focus so far. */
+    const focusControl = (page: Page) =>
+        page.evaluate(() => {
+            const kept = window as unknown as Matrix;
+            kept.tree.querySelector<HTMLElement>('#control')?.focus();
+            kept.moves = [];
+        });
+
+    /** The id of what has focus in the tree, or where it is in the page outside the tree. */
+    const focusInTree = (page: Page) =>
+        page.evaluate(() => {
+            const { tree } = window as unknown as Matrix;
+            const inner = tree.activeElement;
+            if (inner && (tree !== document || inner !== document.body))
+                return inner.id || inner.localName;
+            return document.activeElement?.localName ?? '';
+        });
+
+    /** Waits past the landing, then holds that focus moved once, to the place given. */
+    const landedOnce = async (page: Page, place: string) => {
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await page.evaluate(() => (window as unknown as Matrix).moves)).toEqual([place]);
+        expect(await focusInTree(page)).toBe(place);
+    };
+
+    const CHANGES = {
+        'the control is removed': ['#control', 'remove'],
+        'the part is removed': ['#part', 'remove'],
+        'the control is made hidden': ['#control', 'hidden'],
+        'the control is made inert': ['#control', 'inert'],
+        'the control is made disabled': ['#control', 'disabled'],
+        'a fieldset around the control is made hidden': ['#around', 'hidden'],
+        'a fieldset around the control is made inert': ['#around', 'inert'],
+        'a fieldset around the control is made disabled': ['#around', 'disabled'],
+    } as const;
+
+    for (const [change, [selector, how]] of Object.entries(CHANGES))
+        for (const root of ROOTS)
+            for (const places of Object.keys(PLACES) as Places[])
+                test(`lands once on ${places} as ${change}, in the ${root} root`, async ({
+                    page,
+                }) => {
+                    await openTree(page, root, places);
+                    await page.evaluate(() => {
+                        const kept = window as unknown as Matrix;
+                        kept.keepFocus(kept.tree.querySelector('#part') as Element, 'target', {
+                            fallbacks: ['fallback'],
+                        });
+                    });
+                    await focusControl(page);
+                    await page.evaluate(
+                        ([found, way]) => {
+                            const element = (window as unknown as Matrix).tree.querySelector(found);
+                            if (way === 'remove') element?.remove();
+                            else element?.setAttribute(way, '');
+                        },
+                        [selector, how] as const
+                    );
+                    await landedOnce(page, PLACES[places]);
+                });
+
+    for (const root of ROOTS)
+        for (const [why, stop] of [
+            ["the inner part's places are gone", false],
+            ["the inner part's watch stopped", true],
+        ] as const)
+            test(`lands once on the outer part's target where ${why}, in the ${root} root`, async ({
+                page,
+            }) => {
+                await openTree(page, root, stop ? 'the target' : 'the home, with every place gone');
+                await page.evaluate((stopped) => {
+                    const kept = window as unknown as Matrix;
+                    const inner = new AbortController();
+                    kept.keepFocus(kept.tree.querySelector('#outer') as Element, 'outer-target');
+                    kept.keepFocus(kept.tree.querySelector('#part') as Element, 'target', {
+                        fallbacks: ['fallback'],
+                        signal: inner.signal,
+                    });
+                    kept.tree.querySelector<HTMLElement>('#control')?.focus();
+                    kept.moves = [];
+                    if (stopped) inner.abort();
+                }, stop);
+                await page.evaluate(() => {
+                    (window as unknown as Matrix).tree.querySelector('#control')?.remove();
+                });
+                await landedOnce(page, 'outer-target');
+            });
+
+    /** Watches the part, focuses the control and holds the clock still before the change. */
+    const stillWatched = async (page: Page, root: Root) => {
+        await page.clock.install();
+        await openTree(page, root, 'the target');
+        await page.clock.pauseAt(Date.now() + 60_000);
+        await page.evaluate(() => {
+            const kept = window as unknown as Matrix;
+            kept.keepFocus(kept.tree.querySelector('#part') as Element, 'target', {
+                fallbacks: ['fallback'],
+            });
+        });
+        await focusControl(page);
+        await page.evaluate(() => {
+            (window as unknown as Matrix).tree.querySelector('#control')?.remove();
+        });
+    };
+
+    for (const root of ROOTS) {
+        test(`leaves focus where a Tab during the wait put it, in the ${root} root`, async ({
+            page,
+            browserName,
+        }) => {
+            await stillWatched(page, root);
+            await page.keyboard.press(tabKey(browserName));
+            const placed = await focusInTree(page);
+            expect(placed).not.toBe('body');
+            await page.clock.runFor(1000);
+            expect(await focusInTree(page)).toBe(placed);
+            expect(await page.evaluate(() => (window as unknown as Matrix).moves)).toEqual([
+                placed,
+            ]);
+        });
+
+        test(`leaves focus on the body where a click on a blank area came during the wait, in the ${root} root`, async ({
+            page,
+        }) => {
+            await stillWatched(page, root);
+            // A blank area below the page's content, which leaves focus on the body.
+            await page.mouse.click(640, 700);
+            await page.clock.runFor(1000);
+            expect(await page.evaluate(() => (window as unknown as Matrix).moves)).toEqual([]);
+            expect(await focusInTree(page)).toBe('body');
+        });
+
+        test(`lets the page's moveFocus for the change land first, and moves nothing after, in the ${root} root`, async ({
+            page,
+        }) => {
+            await openTree(page, root, 'the target');
+            await page.evaluate(() => {
+                const kept = window as unknown as Matrix;
+                kept.keepFocus(kept.tree.querySelector('#part') as Element, 'target', {
+                    fallbacks: ['fallback'],
+                });
+            });
+            await focusControl(page);
+            await page.evaluate(() => {
+                const kept = window as unknown as Matrix;
+                kept.tree.querySelector('#control')?.remove();
+                kept.moveFocus(kept.tree.querySelector('#fallback'));
+            });
+            await landedOnce(page, 'fallback');
+        });
+    }
+
+    /** The page's script with the presses a view's arrival answers heard. */
+    const ARRIVING = `import './arrival-presses.js';
+import { focusOnArrival } from './controls.js';
+window.focusOnArrival = focusOnArrival;
+${SCRIPT}`;
+
+    for (const root of ROOTS)
+        test(`lets a view's arrival for the change land first, and moves nothing after, in the ${root} root`, async ({
+            page,
+        }) => {
+            await openTree(page, root, 'the target', ARRIVING);
+            await page.evaluate(() => {
+                const kept = window as unknown as Matrix & {
+                    focusOnArrival: (target: Element | null) => void;
+                };
+                const { tree } = kept;
+                kept.keepFocus(tree.querySelector('#part') as Element, 'target', {
+                    fallbacks: ['fallback'],
+                });
+                // The press loads a view in place of the part's content, whose heading asks for
+                // focus as it is drawn.
+                tree.querySelector('#control')?.addEventListener('click', () => {
+                    const part = tree.querySelector('#part') as Element;
+                    part.innerHTML = '<h2 id="view" tabindex="-1">Results</h2>';
+                    kept.focusOnArrival(part.querySelector('#view'));
+                });
+            });
+            await focusControl(page);
+            await page.keyboard.press('Enter');
+            await landedOnce(page, 'view');
+        });
+
+    test('lands once in a part inside a frame of the page’s own origin, as its control is made hidden', async ({
+        page,
+    }) => {
+        await open(page);
+        const moves = await page.evaluate(async () => {
+            const { keepFocus } = window as unknown as Kept;
+            const frame = document.createElement('iframe');
+            frame.srcdoc =
+                '<main><h2 id="frame-heading" tabindex="-1">Results</h2><div id="part">' +
+                '<button type="button" id="inside">Inside</button></div></main>';
+            const loaded = new Promise((resolve) => {
+                frame.addEventListener('load', resolve, { once: true });
+            });
+            document.body.append(frame);
+            await loaded;
+            const inner = frame.contentDocument as Document;
+            keepFocus(inner.querySelector('#part') as Element, 'frame-heading');
+            const inside = inner.querySelector<HTMLElement>('#inside');
+            inside?.focus();
+            const heard: string[] = [];
+            inner.addEventListener('focusin', (event) => {
+                heard.push((event.target as Element).id);
+            });
+            inside?.setAttribute('hidden', '');
+            await new Promise((done) => {
+                setTimeout(done, 300);
+            });
+            return heard;
+        });
+        expect(moves).toEqual(['frame-heading']);
+        await expect(page.frameLocator('iframe').locator('#frame-heading')).toBeFocused();
+    });
+});
+
+/*
+ * The same axes for a hook's part React takes away: the part unmounted, hidden by `Activity` or
+ * hidden by a Suspense boundary, in the page's root or in an open or closed shadow root, with the
+ * target, the fallback alone or no place drawn.
+ */
+test.describe('a part React takes away, by change, root and places', () => {
+    let app = '';
+
+    test.beforeAll(async () => {
+        test.setTimeout(120_000);
+        app = await bundle('kept-unmount-page.tsx');
+    });
+
+    const CHANGES = {
+        'the part unmounts': 'unmount',
+        'a hidden Activity hides the part': 'hide',
+        'a Suspense boundary hides the part': 'suspend',
+    } as const;
+
+    for (const [change, action] of Object.entries(CHANGES))
+        for (const root of ['page', 'open', 'closed'] as const)
+            for (const places of ['target', 'fallback', 'home'] as const)
+                test(`lands once on the ${places} as ${change} with focus inside, in the ${root} root`, async ({
+                    page,
+                }) => {
+                    await servePage(page, {
+                        title: 'Kept focus',
+                        body: '<div id="root"></div>',
+                        head: `<script>window.scene = 'matrix'; window.matrix = ${JSON.stringify({
+                            root,
+                            places,
+                        })}</script>`,
+                        script: app,
+                    });
+                    await page.waitForFunction(() => {
+                        const { tree } = window as unknown as Unmount;
+                        return !!tree?.querySelector('#control');
+                    });
+                    await page.evaluate(() => {
+                        const kept = window as unknown as Unmount;
+                        kept.tree?.querySelector<HTMLElement>('#control')?.focus();
+                        kept.moves = [];
+                    });
+                    await page.evaluate((name) => {
+                        (window as unknown as Unmount).act[name]?.();
+                    }, action);
+                    await pastLanding(page);
+                    await pastLanding(page);
+                    expect(await page.evaluate(() => (window as unknown as Unmount).moves)).toEqual(
+                        [places]
+                    );
+                    expect(
+                        await page.evaluate(() => {
+                            const { tree } = window as unknown as Unmount;
+                            return tree?.activeElement?.id;
+                        })
+                    ).toBe(places);
+                });
 });
