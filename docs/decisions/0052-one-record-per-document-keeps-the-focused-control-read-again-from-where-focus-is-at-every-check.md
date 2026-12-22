@@ -303,6 +303,13 @@ The paths are in `packages/design-kit`.
   frame is a rule of its own too: a control a script focused, kept once `inert` around both it and
   the kept control stopped it holding focus, lands on the outer part's place when the page then
   disables it, and the window's return before that moves nothing.
+  So are record 48's limits for a keeper stopped by its signal after an `inert` outside its closed
+  root, which may land on the outer part's place, and for an outer watch stopped in the task of the
+  change and watched again before focus lands, which may be skipped. Each is held to the model
+  alone, with guards that a landing where the keeper's stop came first or by its function, and a
+  skip of a part stopped by its signal after the change, still fail. A plain test holds that a
+  script's move inside a closed root off the watched part there, with the part around the root
+  hidden in the same task, lands on the page's main content.
 - `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another lands
   on the page's main content as the outer part goes, a control beside it in the root removed and
   then the outer part moves nothing, the root's host made inert with focus beside the part lands on

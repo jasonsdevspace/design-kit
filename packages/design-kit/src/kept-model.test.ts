@@ -396,6 +396,12 @@ type Due = {
      * control's loss then, so the order takes the first place of either.
      */
     readonly heardBy?: ReadonlySet<Part>;
+    /**
+     * The part around the control whose watch the page stopped in the task of the change, by its
+     * function, or by its signal before the change, which the kit may skip once the page watches it
+     * again before focus lands, as record 48 writes as a limit.
+     */
+    readonly skips?: ReadonlySet<Part>;
 };
 
 /** The page, the watches and what the model reads of them. */
@@ -975,7 +981,15 @@ const pushDue = (
     real: Real,
     by: Set<Part>,
     kept: readonly Chain[],
-    { attached, heardBy }: { readonly attached: boolean; readonly heardBy?: ReadonlySet<Part> }
+    {
+        attached,
+        heardBy,
+        skips,
+    }: {
+        readonly attached: boolean;
+        readonly heardBy?: ReadonlySet<Part>;
+        readonly skips?: ReadonlySet<Part> | undefined;
+    }
 ) => {
     const owed = owedFrom(kept);
     real.dues.push({
@@ -985,6 +999,7 @@ const pushDue = (
         disturbed: attached,
         ...(attached ? { attached } : {}),
         ...(heardBy?.size ? { heardBy } : {}),
+        ...(skips ? { skips } : {}),
     });
 };
 
@@ -1005,6 +1020,7 @@ const oweFor = (
         attached,
         earlier,
         heardBy,
+        skips,
     }: {
         readonly by: Set<Part>;
         readonly kept: readonly Chain[];
@@ -1012,11 +1028,55 @@ const oweFor = (
         readonly earlier: ReadonlySet<Due>;
         /** The running watches around the parts that kept the control the kit last heard. */
         readonly heardBy: ReadonlySet<Part>;
+        readonly skips: ReadonlySet<Part> | undefined;
     }
 ) => {
     if (ahead.keeper && !running(real, ahead.keeper)) return;
     if (ahead.heard) real.dues = real.dues.filter((due) => !earlier.has(due));
-    pushDue(real, by, kept, { attached, ...(ahead.heard ? {} : { heardBy }) });
+    pushDue(real, by, kept, { attached, ...(ahead.heard ? {} : { heardBy }), skips });
+};
+
+/** A watch the page stops in the task of a change: its part, how, and whether before the change. */
+type StopInTask = {
+    readonly part: Part;
+    readonly how: 'abort' | 'function';
+    readonly first: boolean;
+};
+
+/**
+ * The part around the control that the kit may skip once the page watches it again before focus
+ * lands, as record 48 writes as a limit: one other than the keeper whose watch the page stopped in
+ * the task of the change, by its function, or by its signal before the change, since the look then
+ * reads the chain with that watch stopped. A stop by the signal after the change runs a microtask
+ * after the observer delivers it, so that part is counted.
+ */
+const skipsOf = (ahead: Ahead, stop: StopInTask | undefined): ReadonlySet<Part> | undefined =>
+    stop &&
+    stop.part !== ahead.keeper &&
+    ahead.around.includes(stop.part) &&
+    (stop.how === 'function' || stop.first)
+        ? new Set([stop.part])
+        : undefined;
+
+/**
+ * Lets the kit land for a control in a watched part inside a closed root, made inert only outside
+ * that root, where the page stops the keeper's watch by its signal after the change in the same
+ * task, on the places of the running watches that see the root's host lost, as record 48 writes as
+ * a limit: the signal stops the watch a microtask after the observer delivers the change, and the
+ * keeper reads its control as able to hold focus, so the landing starts from the outer part.
+ */
+const inertThenStop = (
+    real: Real,
+    control: Element | null,
+    ahead: Ahead | null,
+    stop: StopInTask | undefined
+) => {
+    if (!control || !ahead?.keeper || !stop || stop.first || stop.how !== 'abort') return;
+    if (stop.part !== ahead.keeper || !inertOutside(control)) return;
+    const by = new Set(
+        [...holding(real, control)].filter((part) => lostForKit(seenBy(real, control, part)))
+    );
+    if (by.size) real.dues.push({ at: performance.now(), by, disturbed: false });
 };
 
 /**
@@ -1030,7 +1090,13 @@ const oweFor = (
  * notes the loss's facts wherever a part around the control runs after the change, for the
  * landing that answers it.
  */
-const change = async (real: Real, act: () => void, attached = false, on?: Element) => {
+const change = async (
+    real: Real,
+    act: () => void,
+    attached = false,
+    on?: Element,
+    stop?: StopInTask
+) => {
     const earlier = new Set(real.dues);
     const control = real.deep();
     const holders = control ? holding(real, control) : new Set<Part>();
@@ -1049,12 +1115,14 @@ const change = async (real: Real, act: () => void, attached = false, on?: Elemen
     const by = lossBy(holders, chains, kept, attached ? after : []);
     hostLost(real, control);
     keepHost(real, control, ahead, holders);
+    inertThenStop(real, control, ahead, stop);
     if (control && ahead && by.size && !canHold(control))
         oweFor(real, ahead, {
             by,
             kept,
             attached,
             earlier,
+            skips: skipsOf(ahead, stop),
             heardBy: new Set(
                 unheard.flatMap((one) => [...one.by].filter((part) => running(real, part)))
             ),
@@ -1197,6 +1265,16 @@ const orderFor = (real: Real, { by, owed }: Due): Element[] =>
         .map((part) => real.element(PLACE[part]))
         .concat(owed?.main !== false ? [real.element('home')] : []);
 
+/** A due with the parts given taken out of its order. */
+const withoutParts = (due: Due, parts: ReadonlySet<Part>): Due => {
+    const keep = (all: ReadonlySet<Part>) => new Set([...all].filter((part) => !parts.has(part)));
+    return {
+        ...due,
+        by: keep(due.by),
+        ...(due.owed ? { owed: { ...due.owed, parts: keep(due.owed.parts) } } : {}),
+    };
+};
+
 /** Checks the move the kit made while time passed, and what the model reads from it. */
 const checkMove = (real: Real, to: Element) => {
     expect(real.moves.length === 1, `focus moved ${real.moves.length} times for one change`);
@@ -1216,10 +1294,13 @@ const checkMove = (real: Real, to: Element) => {
     const ranked = answered.filter(({ attached }) => !attached);
     // A loss of a control focus reached unheard is not owed, as record 48 writes, so the kit may
     // land for the control it last heard focus on instead, by that control's order.
-    const firsts = ranked.flatMap(({ heardBy, ...due }) =>
-        [due, ...(heardBy ? [{ at: due.at, by: heardBy, disturbed: false }] : [])].map((one) =>
-            orderFor(real, one).find((place) => canHold(place))
-        )
+    // A part the kit may skip, as record 48 writes, leaves the order without it as well.
+    const firsts = ranked.flatMap(({ heardBy, skips, ...due }) =>
+        [
+            due,
+            ...(heardBy ? [{ at: due.at, by: heardBy, disturbed: false }] : []),
+            ...(skips ? [withoutParts(due, skips)] : []),
+        ].map((one) => orderFor(real, one).find((place) => canHold(place)))
     );
     const named = firsts.flatMap((one) => (one ? [one.id] : []));
     // The order takes a landing first for any loss it answered, one with a watch attached in its
@@ -1249,10 +1330,10 @@ const checkMove = (real: Real, to: Element) => {
  */
 const checkOwed = (real: Real) => {
     const now = performance.now();
-    for (const { at, owed, disturbed } of real.dues) {
+    for (const { at, owed, disturbed, skips } of real.dues) {
         if (now - at < LANDS_WITHIN || !owed || disturbed || real.deep()) continue;
         const places = [...owed.parts]
-            .filter((part) => running(real, part))
+            .filter((part) => running(real, part) && !skips?.has(part))
             .map((part) => real.element(PLACE[part]));
         if (owed.main) places.push(real.element('home'));
         const open = places.find((place) => canHold(place));
@@ -1566,6 +1647,7 @@ const stopWatch = (part: Part, how: 'abort' | 'function') =>
 type Beside = PageChange & {
     readonly attaches?: true;
     readonly focuses?: true;
+    readonly stops?: { readonly part: Part; readonly how: 'abort' | 'function' };
     readonly after?: (real: Real) => void;
 };
 
@@ -1582,6 +1664,7 @@ const besideStop = (part: Part, how: 'abort' | 'function'): Beside => ({
     can: (real) => running(real, part),
     apply: (real) => unwatch(real, part, how),
     after: (real) => stopped(real, part),
+    stops: { part, how },
 });
 
 const besideFocus = (name: (typeof FOCUSABLE)[number]): Beside => ({
@@ -1616,7 +1699,9 @@ const sameTask = (first: PageChange, second: Beside, secondFirst: boolean) => {
                     one.apply(real);
                     two.apply(real);
                 },
-                !!second.attaches
+                !!second.attaches,
+                undefined,
+                second.stops && { ...second.stops, first: secondFirst }
             );
             second.after?.(real);
         },
@@ -3174,6 +3259,106 @@ describe('kept focus on a change while the window is away', () => {
             settle,
             focusedOn('outside'),
         ]));
+});
+
+// Two limits main shares, which record 48 writes and the model lets the kit keep, each held where
+// it stops: a stop by the keeper's signal after an `inert` outside its closed root, and an outer
+// watch stopped in the task of the change and watched again before focus lands. The kit is held to
+// the model alone, since main breaks the same rule and would excuse it.
+describe("kept focus under record 48's limits for a stop in the task of the change", () => {
+    it.each(PROFILES)(
+        "may land on the outer part's place where the page makes the closed root's host inert and then stops the keeper by its signal in the same task, under the $name profile",
+        (profile) =>
+            runSteps(
+                profile,
+                [
+                    focusOn('shadow-control', 'key'),
+                    sameTask(
+                        toggle('closed-host', 'inert', true),
+                        besideStop('shadow-part', 'abort'),
+                        false
+                    ),
+                    waitStandIn,
+                ],
+                keepFocus,
+                false
+            )
+    );
+
+    for (const [how, first] of [
+        ['function', false],
+        ['abort', true],
+    ] as const)
+        it(`fails a kit that lands where the page stops the keeper ${first ? 'by its signal before' : 'by its function after'} making the closed root's host inert`, async () => {
+            const words = await failureOf(
+                CHROMIUM,
+                [
+                    focusOn('shadow-control', 'key'),
+                    sameTask(
+                        toggle('closed-host', 'inert', true),
+                        besideStop('shadow-part', how),
+                        first
+                    ),
+                    waitStandIn,
+                ],
+                mainKit!
+            );
+            expect(
+                words.includes(
+                    'focus moved to outer-place with no loss of a control that had focus'
+                ),
+                `the run failed with: ${words || 'nothing'}`
+            );
+        });
+
+    it.each(PROFILES)(
+        'may skip the outer part, whose watch the page stops by its signal and then takes the control away in one task, once it is watched again before focus lands, under the $name profile',
+        (profile) =>
+            runSteps(
+                profile,
+                [
+                    focusOn('shadow-place', 'key'),
+                    sameTask(removal('shadow-place'), besideStop('outer', 'abort'), true),
+                    attach('outer'),
+                    settle,
+                ],
+                keepFocus,
+                false
+            )
+    );
+
+    it.each(PROFILES)(
+        'may skip the middle part, whose watch the page stops by its function in the task that takes the control away, once it is watched again before focus lands, under the $name profile',
+        (profile) =>
+            runSteps(
+                profile,
+                [
+                    focusOn('inner-place', 'key'),
+                    sameTask(removal('inner-place'), besideStop('middle', 'function'), false),
+                    attach('middle'),
+                    settle,
+                ],
+                keepFocus,
+                false
+            )
+    );
+
+    it('fails a kit that skips the outer part where the page stops its watch by its signal after taking the control away, and watches it again before focus lands', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [
+                focusOn('shadow-place', 'key'),
+                sameTask(removal('shadow-place'), besideStop('outer', 'abort'), false),
+                attach('outer'),
+                settle,
+            ],
+            mainKit!
+        );
+        expect(
+            words.includes("a lost control's move did not land, though outer-place takes focus"),
+            `the run failed with: ${words || 'nothing'}`
+        );
+    });
 });
 
 describe('the cost of a run', () => {

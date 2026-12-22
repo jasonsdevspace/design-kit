@@ -411,6 +411,22 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   takes the control away, nothing moves and focus stays on the body, as on main, even where a part
   around it whose watch still runs sees its own node lost, on the owner's call of 2026-12-17.
   Landing on that part's places is left to the hand-over of a stopped inner watch's move ([#1337]).
+- Where focus is on a control in a watched part inside a closed shadow root, and the page makes
+  the root's host or an element around it inert inside a watched part, then stops the inner part's
+  watch by its signal in the same task, the outer part lands on its places, though record 52's
+  first step says a stop in that task moves nothing. A signal stops the watch a microtask after the
+  abort, after the observer has delivered the change, and an `inert` outside the root the control
+  is in leaves the control able to hold focus as the inner part reads it, so the landing starts
+  from the outer part, which sees the root's host lost, and the inner part's stop does not end it.
+  Main lands there too, and so it does where the stop comes first or is made by the function, which
+  since 0.9.18 move nothing.
+- An outer watched part whose watch the page stops in the task that takes the control away, by its
+  function, or by its signal before the change, and watches again before focus lands, is skipped,
+  so focus lands on the next place out, or stays on the body where none is left, though record
+  52's second step counts each part still running as focus lands. The look reads the chain after
+  the stop has run and drops the stopped watch, so the new watch is not on the chain the landing
+  walks. Main skips it too. A stop by the signal after the change runs a microtask after the
+  observer delivers the change, so that part's new watch is counted.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
