@@ -58,12 +58,15 @@ type Landing = {
 };
 
 /**
- * What the kit keeps of each watched part: the part, what gives its newest options, its observer.
+ * What the kit keeps of each watched part: the part, what gives its newest options, its observer,
+ * and the document whose record last connected that observer, which the observer and the teardown
+ * read, since the page may have moved the part into another document since.
  */
 type Entry = {
     readonly part: Element;
     readonly read: () => Watch;
     readonly observer: MutationObserver;
+    doc?: Document;
 };
 
 /** Each running watch's entry, written as it starts and dropped by its teardown. */
@@ -246,7 +249,7 @@ const check = (doc: Document, given: Element | null | undefined, how?: number) =
     let [line, chain] = lineOf(control);
     if (!chain.length || (how === SURE && !holdsNow(control!))) line = chain = [];
     const owner = chain[0]?.[0];
-    readBack(doc, one, !!owner);
+    readBack(doc, one, owner);
     // Every line ends at its document, so one that matches the record's node for node is the same.
     const same =
         one.observer === owner?.observer && line.every((at, index) => at === one.line[index]);
@@ -271,11 +274,13 @@ const check = (doc: Document, given: Element | null | undefined, how?: number) =
 
 /**
  * Puts the record's one window listener on where it keeps a control while the document lacks
- * focus, so focus is read again as the window comes back, and takes it off otherwise.
+ * focus, so focus is read again as the window comes back, and takes it off otherwise. It notes this
+ * document on the entry of the part that keeps the control, whose observer the record connects.
  */
-const readBack = (doc: Document, one: Held, keeps: boolean) => {
+const readBack = (doc: Document, one: Held, owner?: Entry) => {
     one.back?.abort();
-    if (!keeps || (doc as Partial<Document>).hasFocus?.()) return;
+    if (owner) owner.doc = doc;
+    if (!owner || (doc as Partial<Document>).hasFocus?.()) return;
     const back = (one.back = new AbortController());
     viewOf(doc)?.addEventListener(
         'focus',
@@ -511,9 +516,10 @@ export const keepFocus = (
     };
     const { signal } = down;
     const observer = new MutationObserver((records) => {
-        look(part.ownerDocument, records);
+        look(entry.doc!, records);
     });
-    entries.set(part, { part, read: () => now.options?.read?.() ?? now, observer });
+    const entry: Entry = { part, read: () => now.options?.read?.() ?? now, observer };
+    entries.set(part, entry);
     letting.delete(part);
     for (let root = part.getRootNode(), host; (host = hostOf(root)); root = host.getRootNode())
         roots.set(host, root as ShadowRoot);
@@ -552,15 +558,15 @@ export const keepFocus = (
         // outlives the watch.
         if (slot?.by === part) slot.stop();
         if (standing?.by === part) standing.end.abort();
-        const doc = part.ownerDocument;
-        const one = recordOf(doc);
-        if (one.observer !== observer) return;
+        // The record that connected this observer, wherever the page has put the part since.
+        const one = held.get(entry.doc!);
+        if (one?.observer !== observer) return;
         one.back?.abort();
         // A microtask after every stop, however it came, the control goes to the watched part
         // around it where it is still on the page and has focus, so a stop and a removal or an
         // attribute in one task move nothing.
         queueMicrotask(() => {
-            if (one.observer === observer) check(doc, one.control, SURE);
+            if (one.observer === observer) check(entry.doc!, one.control, SURE);
         });
     });
     const handle = keep(watched, part, down, down.stop);

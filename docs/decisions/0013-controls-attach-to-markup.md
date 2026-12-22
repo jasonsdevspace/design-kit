@@ -906,14 +906,24 @@ fails on size whatever order they merge in, and each gives its own size before a
 In 0.9.18, on Jason's call of 2026-12-17, the limit of `useKeptFocus` alone rose to 4.5 KiB for one
 kept-focus record per document ([#1350]), with the two fixes the daily model job's first run called
 for. Measured by size-limit over its build and over main's, it takes `useKeptFocus` alone from 4,038
-bytes to 4,394, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 214 to spare.
-It takes `keepFocus` alone from 3,570 to 3,992, with 104, and the status hooks with the focus pair,
-`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,332, with 116, within the limits raised for
+bytes to 4,401, past the 4.25 KiB set on the calls of 2026-12-15 and 2026-12-16, with 207 to spare.
+It takes `keepFocus` alone from 3,570 to 4,001, with 95, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,343, with 105, within the limits raised for
 this change in 0.9.16.
 
 | Entry                | Before      | Sent        | Limit   |
 | -------------------- | ----------- | ----------- | ------- |
-| `useKeptFocus` alone | 4,038 bytes | 4,394 bytes | 4.5 KiB |
+| `useKeptFocus` alone | 4,038 bytes | 4,401 bytes | 4.5 KiB |
+
+In 0.9.18, on Jason's call of 2026-12-21, the limit of every function of the controls rose one step
+to 22.75 KiB for the same record ([#1350]). Holding the document whose record keeps a part's
+control, so a part the page moves into another document leaves nothing kept in the one it left,
+took every function from 23,039 bytes to 23,044, measured by size-limit over its build, past 22.5
+KiB. The step leaves 252 to spare.
+
+| Entry                          | Before       | Sent         | Limit     |
+| ------------------------------ | ------------ | ------------ | --------- |
+| Every function of the controls | 23,039 bytes | 23,044 bytes | 22.75 KiB |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1167,4 +1177,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   it ships, without its comments, for [#1406], for the limit of `components.css` raised for a panel
   under its button ([#1432]), and for the size entry of `attachPopover` alone, with the figures as
   0.9.17 released them.
-- 0.9.18: for the limit of `useKeptFocus` alone, for [#1350].
+- 0.9.18: for the limits of `useKeptFocus` alone and of every function of the controls, for [#1350].
