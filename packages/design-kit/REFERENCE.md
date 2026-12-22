@@ -5568,12 +5568,12 @@ dialog makes for the same change lands first, and the part's own then moves noth
 the visitor is in another window, with the page still in sight, lands as the window comes back.
 
 Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
-root, a move between two controls inside an open shadow root the part sits outside, a part or frame
-moved to another document, a change inside a host's shadow tree the part is slotted through, a
-control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and
-a move that takes the control out and puts it back are not watched, and focus stays where the
-browser leaves it. A loss while the window lacks focus moves focus as the window comes back. A page
-most often meets two cases.
+root, a move of focus inside an open shadow root between two controls outside every watched part in
+that root, a part or frame moved to another document, a change inside a host's shadow tree the part
+is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root
+the control is in, and a move that takes the control out and puts it back are not watched, and
+focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the
+window comes back. A page most often meets two cases.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
@@ -5610,8 +5610,8 @@ The rest are rarer:
 - A part outside a closed shadow root hears focus inside it as the root's host, so a removal inside
   the root, or one of the three attributes set there, is seen only by a watched part inside it.
 - A move of focus from one control to another inside an open shadow root is heard only inside that
-  root, so a part outside it moves nothing where the second control then goes. A part inside the
-  root hears the move.
+  root. Where neither control is in a watched part inside the root, a part outside it moves nothing
+  if the second control alone then goes.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
 - A script that moves focus while the window lacks focus fires no event in Chromium, so the watch
@@ -5626,12 +5626,13 @@ The pieces read focus on the page, in an open shadow root, in a frame of the pag
 frame inside an open shadow root, in an open shadow root inside a frame, and in a frame whose next
 page has not yet arrived. In each of those places a dialog and a toast hand focus back to the
 control that had it, `moveFocus` lands, `keepFocus` moves focus from a control taken away inside
-the part it watches, `focusOnArrival` focuses a view's heading after a press
-there, in a frame only where it holds a piece, and a view that arrives after the visitor moves on
-from a press into a field there leaves them in it. A stepper going read only or taken down, a form's
-refusal, a grid of cells, a table's pinned column, a theme switch and the React hooks, drawn in any
-of those places, work there as they do on the page, and so does a panel drawn in a frame or beside
-its button inside an open shadow root. That holds in Chromium, Firefox and WebKit.
+the part it watches, but for the changes it does not watch, `focusOnArrival` focuses a view's
+heading after a press there, in a frame only where it holds a piece, and a view that arrives after
+the visitor moves on from a press into a field there leaves them in it. A stepper going read only
+or taken down, a form's refusal, a grid of cells, a table's pinned column, a theme switch and the
+React hooks, drawn in any of those places, work there as they do on the page, and so does a panel
+drawn in a frame or beside its button inside an open shadow root. That holds in Chromium, Firefox
+and WebKit.
 
 Once a frame has loaded its next page, the control that had focus in it has gone with the page it
 left, so a toast hands focus back to the frame, and so does a dialog whose `returnTo` gives nothing
