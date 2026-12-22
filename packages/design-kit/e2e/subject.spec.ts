@@ -7,8 +7,11 @@ import {
     box,
     contrast,
     forceColors,
+    frames,
     groundOf,
+    KIT,
     lengthOf,
+    ORIGIN,
     sideways,
     style,
     tabKey,
@@ -159,6 +162,74 @@ for (const [kind, body] of Object.entries(PICTURES))
             const { picture, facts } = await boxes(page);
             expect(picture.x + picture.width, 'beside the facts past 48rem').toBeLessThan(facts.x);
             expect(picture.width, 'equal halves past 48rem').toBeCloseTo(facts.width, 0);
+        }
+    });
+
+/** Where a page served from the test origin asks for its photo, so a test can hold the answer. */
+const HELD = `${ORIGIN}/hearts.svg`;
+
+for (const kind of ['image', 'video', 'picture'] as const)
+    test(`holds the room of ${kind === 'image' ? 'an image' : `a ${kind}`} while its file is on its way, so the title stays where it started`, async ({
+        page,
+    }) => {
+        for (const [width, height] of [
+            [360, 640],
+            [1280, 800],
+        ] as const) {
+            const at = `at ${String(width)} by ${String(height)}`;
+            let arrive = () => {};
+            const held = new Promise<void>((release) => {
+                arrive = release;
+            });
+            let asked = () => {};
+            const requested = new Promise<void>((seen) => {
+                asked = seen;
+            });
+            await page.unrouteAll({ behavior: 'wait' });
+            await page.route(`${ORIGIN}/**`, async (route) => {
+                if (route.request().url() !== HELD)
+                    return route.fulfill({
+                        contentType: 'text/html',
+                        body:
+                            `<!doctype html><html lang="en"><head><title>Subject</title>` +
+                            `<style>${KIT}</style></head><body><main class="dk-page">` +
+                            `${PICTURES[kind].replaceAll(PHOTO, HELD)}</main></body></html>`,
+                    });
+                asked();
+                await held;
+                // A video takes its poster's shape once it has one, so its poster is made in the
+                // shape its attributes name, as a page's own is.
+                const photo = decodeURIComponent(PHOTO.slice(PHOTO.indexOf(',') + 1));
+                return route.fulfill({
+                    contentType: 'image/svg+xml',
+                    body: kind === 'video' ? photo.replaceAll('1008', '660') : photo,
+                });
+            });
+            await page.setViewportSize({ width, height });
+            await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+            await requested;
+            await frames(page);
+            const { picture, title } = parts(page);
+            const before = { picture: await box(picture), title: await box(title) };
+            arrive();
+            // The same file asked for again and decoded, so the page has it and has drawn it.
+            await page.evaluate(async (url) => {
+                const again = new Image();
+                again.src = url;
+                await again.decode();
+            }, HELD);
+            await frames(page);
+            const after = { picture: await box(picture), title: await box(title) };
+            expect(after.title.y, `the title where it started ${at}`).toBeCloseTo(
+                before.title.y,
+                0
+            );
+            expect(after.picture.height, `the picture drawn ${at}`).toBeGreaterThan(0);
+            for (const side of ['width', 'height'] as const)
+                expect(after.picture[side], `the picture's ${side} ${at}`).toBeCloseTo(
+                    before.picture[side],
+                    0
+                );
         }
     });
 

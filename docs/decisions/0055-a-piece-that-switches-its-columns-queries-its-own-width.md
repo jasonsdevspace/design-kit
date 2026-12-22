@@ -84,6 +84,15 @@ width, which a property inside the query reads as well as outside it.
   width. The value sets both its least and its widest content width, so it stays under the
   one-column cap of 28rem and, at 192 pixels on a 320 pixel phone at twice the text size, inside the
   page's column there.
+- A picture still on its way has no size of its own for a browser to scale, and Chromium drew it at
+  no size in one column until its file arrived, so the facts dropped by its height. Over the facts
+  the picture's width is therefore also worked out from its `width` and `height` attributes, with
+  `attr()`: the smaller of the width they name and the width their shape gives half the screen's
+  height. A width of 100% or the attribute's own width held the room but stretched a picture whose
+  height was capped, since a browser scales a capped height back only into an automatic width. A
+  picture draws no wider than its `width` attribute there, and one without the two attributes, a
+  drawing with a `viewBox` alone among them, keeps the automatic width, as it does in a browser
+  that reads no number from an attribute.
 - An unnamed `@container` rule inside the facts measures the subject rather than a container a page
   set further out. The reference says so, and a page that means its own container names it.
 - `components.css` grows by 162 bytes gzipped for the subject, within the limits record 13 sets.
@@ -98,7 +107,9 @@ reference's examples. It finds the picture beside its facts in equal halves at 1
 image, a drawing, a video and a `picture` element. It finds the title on the first screen under a
 square and a portrait photo at 1280 by 720 at twice the text size and at 667 by 375, a portrait
 photo no taller than half the screen in its own shape, and a landscape one at its height cap and
-wider than that. It draws the subject in a centered grid, a flex row beside an aside and a centered
+wider than that. It holds back the file of an image, a video's poster and a `picture` element's
+image at 360 by 640 and at 1280 by 800, and finds the title and the picture's box where they started
+once it arrives. It draws the subject in a centered grid, a flex row beside an aside and a centered
 flex column, each as wide as its line, and in a float and an `auto` track, one column at the
 fallback width, with nothing sideways at 1280 or at 320 at twice the text size.
 
@@ -114,3 +125,5 @@ fallback width, with nothing sideways at 1280 or at 320 at twice the text size.
 ## Amendments
 
 - 0.9.18: accepted.
+- 0.9.18: over its facts, the picture's width also comes from its `width` and `height` attributes,
+  so its room is held while its file loads.

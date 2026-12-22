@@ -6499,8 +6499,10 @@ flex line, a centered one too, with its own margins kept. In a float or an `auto
 what they hold for a width, it draws one column 20rem wide, or narrower where the screen is. Right
 to left, the picture stands at the start, on the right. The picture's corners round as a tile's do,
 so a product's page matches the card a visitor pressed to reach it. Give an image or a video the
-width and height it was made at, so it holds its room while it loads, and give a video `controls`,
-which the keyboard reaches before the facts' links. The subject draws no edge, ground or color of
+width and height it was made at, so it holds its room while it loads, over the facts as well as
+beside them, where it draws no wider than the `width` it is given. Give a video a poster in the
+shape those two name, since it takes its poster's shape once that arrives, and `controls`, which the
+keyboard reaches before the facts' links. The subject draws no edge, ground or color of
 its own, its title is the stack's `h1` at a page title's size, and what it holds keeps no margin of
 its own, so the flow's step never stands the facts lower than the picture.
 

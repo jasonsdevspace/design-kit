@@ -903,6 +903,15 @@ first step that holds both leaves 211 to spare, over the median piece of 183 byt
 fixes of the same release. It rose in a pull request of its own ahead of them, so neither
 fails on size whatever order they merge in, and each gives its own size before and after.
 
+On Jason's call of 2026-12-22 the limit of `components.css` rose again in 0.9.18, to 19 KiB, 19,456
+bytes ([#1499]). Measured by size-limit over main's build, the sheet stood at 18,389 bytes with 43
+to spare, and so little room had ruled out the better rule more than once in the release's fixes.
+The width that holds the room of a subject's picture while its file loads ([#1501]) takes the sheet
+to 18,433, one past 18 KiB, and the limit rose in the same pull request, which leaves 1,023 to
+spare. It is a whole step of 1 KiB and not the first quarter step that holds the fix, since other
+open fixes to the sheet's pieces wait on the room, and shipping the sheets minified ([#1498]) is
+planned to win bytes back. No other limit moved.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -919,6 +928,9 @@ fails on size whatever order they merge in, and each gives its own size before a
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
 [#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
+[#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498
+[#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
+[#1501]: https://github.com/jasonsdevspace/design-kit/issues/1501
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
