@@ -27,7 +27,12 @@ import {
  * walk up the page past a form whose controls are named for what it climbs by returns. In WebKit,
  * a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus` view
  * drawn in a transition after the landing still takes focus, and the hook reads a target changed
- * since without attaching again.
+ * since without attaching again. A loss while the window is away lands as it comes back.
+ *
+ * The promise record 56 states is held case by case, over the change, the root, page, open or
+ * closed, and the places left, each landing once and failing on a build that never lands, with
+ * nested parts, a visitor's Tab or click and a page's own request beside it. An engine probe on a
+ * bare page holds each engine fact the code relies on.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus

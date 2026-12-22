@@ -183,17 +183,24 @@ costs, and the test behind it.
     name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
     cancelable `dk-step` event a press fires on its field, over a synthetic `beforeinput` and a
     function option.
-
-53) [A panel under its button rests on the browser's
+52. Not taken. A draft held a record 52 of its own, one record per document read again at every
+    check with one landing rule, which was never accepted, and record 56 supersedes its landing
+    rule.
+53. [A panel under its button rests on the browser's
     popover](0053-a-panel-under-its-button-rests-on-the-browsers-popover.md): the browser's popover
     and anchor positioning, with script only to close it as focus leaves and to focus what is
     pressed, over a position worked out in script.
-54) [A dark part is a look, and the root hands it the page's
+54. [A dark part is a look, and the root hands it the page's
     scheme](0054-a-dark-part-is-a-look-the-root-hands-its-scheme-to.md): a class beside `dk-look`
     and the page's scheme kept in a private property for what opens, over the root taking its own
     scheme from it, the theme rules written twice and a class of its own.
-55) [A piece that switches its columns queries its own
+55. [A piece that switches its columns queries its own
     width](0055-a-piece-that-switches-its-columns-queries-its-own-width.md): the subject as its own
     query container, stretched in a grid or a flex line and given a fallback width in a float or an
     `auto` track, over a calc whose lines match, a cap keyed to the screen and a wrapper the page
     supplies.
+56. [Kept focus reads a loss once and lands only where focus is still
+    free](0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-still-free.md): one read,
+    a task after the second frame, that lands only where focus is still on the body with no focus,
+    press or change of sight since the loss, and a loss while the window is away read as it comes
+    back, over the draft's full promise and a `focusin` listener on the document.

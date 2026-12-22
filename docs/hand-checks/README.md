@@ -496,7 +496,9 @@ installed, such as with `npx vite --host`, so the phones reach it too:
 </html>
 ```
 
-Its walks are kept in [its file](a-part-that-keeps-focus.md).
+Its walks are kept in [its file](a-part-that-keeps-focus.md). Beside the readers each release
+walks, the first two walks are walked with NVDA in Chrome, on the owner's call of December 21, 2026,
+since no walk had covered NVDA.
 
 - **The late move heard where the visitor waits.** It answers whether the reader says the results
   heading when a late answer takes the focused filter away and focus lands there.
@@ -558,7 +560,7 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       window. Logged: nothing new.
     - **Wait 5 seconds,** then click the browser window's title bar to come back. MUST: the heading
       reads `Results, 14 found` and DOM focus is on it, as the log's last focus line shows, an
-      `h2#results-heading` line. Press Shift-Tab. MUST: focus goes to Under $20, the control before
+      `h2#results-heading` line logged as the window came back and not before. Press Shift-Tab. MUST: focus goes to Under $20, the control before
       the heading.
     - **With no answer pending,** the page loaded again and Ceramic focused by Tab, click the other
       window, wait 5 seconds, then click the browser window's title bar. MUST: DOM focus is on
