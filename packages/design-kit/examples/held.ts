@@ -22,7 +22,12 @@ export const HELD = {
         'e2e/file.spec.ts',
     ],
     'Checkbox field': ['src/react.test.tsx', 'e2e/checkbox.spec.tsx', 'e2e/controls.spec.tsx'],
-    Callouts: ['src/react.test.tsx', 'e2e/controls.spec.tsx', 'e2e/try-again.spec.tsx'],
+    Callouts: [
+        'src/react.test.tsx',
+        'e2e/controls.spec.tsx',
+        'e2e/try-again.spec.tsx',
+        'e2e/answer.spec.tsx',
+    ],
     'Loading and progress': ['e2e/loading.spec.tsx', 'e2e/progress.spec.tsx'],
     Stepper: ['e2e/stepper.spec.tsx', 'e2e/stepper-height.spec.tsx'],
     Dialog: ['e2e/dialog.spec.ts'],
