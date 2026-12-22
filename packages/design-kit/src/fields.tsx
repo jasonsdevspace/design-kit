@@ -405,22 +405,49 @@ export const SelectField = (props: SelectFieldProps) => {
 };
 
 export type TextareaFieldProps = FieldParts &
-    Omit<ComponentPropsWithRef<'textarea'>, 'style' | 'id' | 'aria-invalid' | 'children'>;
+    Omit<ComponentPropsWithRef<'textarea'>, 'style' | 'id' | 'aria-invalid' | 'children'> & {
+        /**
+         * Writes the text in the face code blocks use, for code, a query or a command a visitor
+         * types, and turns off the capitals, corrections, spelling marks and suggestions a phone
+         * adds to words, each of which the page's own prop turns back on.
+         */
+        readonly code?: boolean | undefined;
+    };
+
+/**
+ * The typing aids a field for code turns off, since a capital or a curled quote a phone puts in
+ * breaks the code, and Chrome on Android hides its suggestions only where autocomplete is off.
+ */
+const typingForCode = ({
+    autoCapitalize,
+    autoCorrect,
+    autoComplete,
+    spellCheck,
+}: ComponentPropsWithRef<'textarea'>) => ({
+    // A page's own value wins, and one left undefined, as a wrapper passes on a prop it was not
+    // given, keeps the aid off rather than taking the attribute away.
+    autoCapitalize: autoCapitalize ?? 'off',
+    autoCorrect: autoCorrect ?? 'off',
+    autoComplete: autoComplete ?? 'off',
+    spellCheck: spellCheck ?? false,
+});
 
 /**
  * A textarea with its label, hint and error, three rows tall unless given its rows, the textarea
  * taking every other prop given, its `ref` among them, which holds the textarea drawn for a page
  * that moves focus to it. Its text is `defaultValue` or `value`, never children, as React has it.
+ * A page's own value for a typing aid `code` turns off wins.
  */
 export const TextareaField = (props: TextareaFieldProps) => {
     const { native, field } = useControl(props);
-    const { className, rows = 3, ...rest } = native;
+    const { className, rows = 3, code = false, ...rest } = native;
     return (
         <Field parts={props} field={field}>
             <textarea
-                className={spaced('dk-textarea', className)}
+                className={spaced('dk-textarea', code && 'dk-textarea-code', className)}
                 rows={rows}
                 {...rest}
+                {...(code ? typingForCode(rest) : {})}
                 {...field.wired}
             />
         </Field>

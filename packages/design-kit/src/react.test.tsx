@@ -831,6 +831,82 @@ describe('the field', () => {
         expect(renderToStaticMarkup(<TextareaField label="Note" ref={wrong} />)).toBeTruthy();
     });
 
+    /**
+     * The class and the four typing aids a textarea is drawn with, each attribute's name read in
+     * any case, as HTML reads it, since React writes some in camel case.
+     */
+    const typingOf = (markup: string) =>
+        Object.fromEntries(
+            ['class', 'autocapitalize', 'autocorrect', 'autocomplete', 'spellcheck'].map((name) => [
+                name,
+                new RegExp(`<textarea[^>]* ${name}="([^"]*)"`, 'i').exec(markup)?.[1],
+            ])
+        );
+
+    /** The typing aids a field for code turns off. */
+    const OFF = {
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        autocomplete: 'off',
+        spellcheck: 'false',
+    };
+
+    it.each([
+        ['for code', <TextareaField key="c" label="Query" code />, OFF],
+        [
+            'for code, its spelling marks turned back on',
+            <TextareaField key="s" label="Query" code spellCheck />,
+            { ...OFF, spellcheck: 'true' },
+        ],
+        [
+            'for code, its corrections turned back on',
+            <TextareaField key="r" label="Query" code autoCorrect="on" />,
+            { ...OFF, autocorrect: 'on' },
+        ],
+        [
+            'for code, its capitals turned back on',
+            <TextareaField key="a" label="Query" code autoCapitalize="sentences" />,
+            { ...OFF, autocapitalize: 'sentences' },
+        ],
+        [
+            'for code, its suggestions turned back on',
+            <TextareaField key="o" label="Query" code autoComplete="on" />,
+            { ...OFF, autocomplete: 'on' },
+        ],
+    ] as const)('draws a textarea %s as a field for code', (_what, element, typing) => {
+        expect(typingOf(renderToStaticMarkup(element))).toEqual({
+            class: 'dk-textarea dk-textarea-code',
+            ...typing,
+        });
+    });
+
+    it.each([
+        ['autoCapitalize', <TextareaField key="a" label="Query" code autoCapitalize={undefined} />],
+        ['autoCorrect', <TextareaField key="r" label="Query" code autoCorrect={undefined} />],
+        ['autoComplete', <TextareaField key="o" label="Query" code autoComplete={undefined} />],
+        ['spellCheck', <TextareaField key="s" label="Query" code spellCheck={undefined} />],
+    ] as const)(
+        'keeps a typing aid off for code where a page passes %s as undefined',
+        (_name, element) => {
+            expect(typingOf(renderToStaticMarkup(element))).toEqual({
+                class: 'dk-textarea dk-textarea-code',
+                ...OFF,
+            });
+        }
+    );
+
+    it('draws a textarea for words with none of the typing aids changed', () => {
+        expect(typingOf(renderToStaticMarkup(<TextareaField label="Note" code={false} />))).toEqual(
+            {
+                class: 'dk-textarea',
+                autocapitalize: undefined,
+                autocorrect: undefined,
+                autocomplete: undefined,
+                spellcheck: undefined,
+            }
+        );
+    });
+
     it('draws a value as a read-only textarea of one row, wired the same way, its ref the textarea', () => {
         const round = createRef<HTMLTextAreaElement>();
         expect(

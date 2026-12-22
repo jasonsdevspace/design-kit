@@ -1376,6 +1376,15 @@
     }
 
     /*
+     * A textarea for code writes in the face code blocks use, so straight quotes, dashes and columns
+     * read as they do in a block. It keeps a field's size, never under 16px, as a stepper's value in
+     * the same face does, so its lines sit level with the fields beside it.
+     */
+    :where(.dk-textarea-code) {
+        font-family: var(--dk-font-mono);
+    }
+
+    /*
      * A value of words a visitor reads but cannot change, as tall as its value where the browser
      * sizes a field to its content, so words that run past its width wrap and show whole, with
      * nothing to resize. Its block padding centers one line in a field's height, so a value of one
