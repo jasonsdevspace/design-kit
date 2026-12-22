@@ -17,6 +17,7 @@ import {
     backplateUnderWords,
     box,
     capture,
+    channels,
     colorOf,
     contrast,
     forceColors,
@@ -1323,16 +1324,15 @@ test("keeps a current text button a link in the text color, a current accent but
 const FRAME = 1000 / 60;
 
 /**
- * The ratio of a button's words to the ground under them in every frame as the attribute named is
- * set or taken away: each fade the change starts is held and set to each frame in turn, so a slow
- * runner reads the same frames as a fast one, and where nothing fades the one look it lands on is
- * read.
+ * A button's words, its own ground and the ground they make with what is under it, in every frame
+ * as the attribute named is set or taken away: each fade the change starts is held and set to each frame in turn, so a slow runner reads
+ * the same frames as a fast one, and where nothing fades the one look it lands on is read.
  */
-const ratiosAsItTurns = async (
+const framesAsItTurns = async (
     button: Locator,
     name: (typeof ACCENT_STATES)[number],
     set: boolean
-): Promise<number[]> => {
+): Promise<{ readonly color: string; readonly own: string; readonly ground: string }[]> => {
     const end = await button.evaluate(
         (element, [attribute, setting]) => {
             if (setting) element.setAttribute(attribute, attribute === 'disabled' ? '' : 'true');
@@ -1346,21 +1346,24 @@ const ratiosAsItTurns = async (
         },
         [name, set] as const
     );
-    const ratios: number[] = [];
+    const frames: { color: string; own: string; ground: string }[] = [];
     for (let at = 0; ; at += FRAME) {
         const time = Math.min(at, end);
         await button.evaluate((element, now) => {
             for (const fade of element.getAnimations()) fade.currentTime = now;
         }, time);
-        ratios.push(
-            contrast((await style(button, 'color'))['color'] ?? '', await groundOf(button))
-        );
+        const drawn = await style(button, 'color', 'background-color');
+        frames.push({
+            color: drawn['color'] ?? '',
+            own: drawn['background-color'] ?? '',
+            ground: await groundOf(button),
+        });
         if (time >= end) break;
     }
     await button.evaluate((element) => {
         for (const fade of element.getAnimations()) fade.finish();
     });
-    return ratios;
+    return frames;
 };
 
 /** The states an accent button can turn into and out of, each drawn on a ground of its own. */
@@ -1384,6 +1387,23 @@ for (const theme of ['light', 'dark'] as const)
         const button = page.locator('.dk-button');
         for (const forced of [false, true]) {
             await forceColors(page, forced);
+            // The system's selection pair, and its ratio with its ground laid over the system's own.
+            const selection = { color: '', own: '', ratio: 4.5 };
+            if (forced) {
+                const [text, highlight, canvas] = await Promise.all(
+                    ['HighlightText', 'Highlight', 'Canvas'].map((name) => colorOf(page, name))
+                );
+                const [red, green, blue, alpha] = channels(highlight ?? '');
+                const under = channels(canvas ?? '');
+                const ground = `rgb(${[red, green, blue]
+                    .map((part, at) =>
+                        String(Math.round(part * alpha + (under[at] ?? 0) * (1 - alpha)))
+                    )
+                    .join(', ')})`;
+                selection.color = text ?? '';
+                selection.own = highlight ?? '';
+                selection.ratio = Math.min(4.5, contrast(selection.color, ground));
+            }
             // In forced colors an off button's words take the system's gray, a color the system
             // picks and not the palette, so there only the states with a ground of the sheet's own
             // are read.
@@ -1391,14 +1411,26 @@ for (const theme of ['light', 'dark'] as const)
                 (state) => !forced || !state.endsWith('disabled')
             ))
                 for (const set of [true, false]) {
-                    const ratios = await ratiosAsItTurns(button, name, set);
+                    const frames = await framesAsItTurns(button, name, set);
+                    const ratios = frames.map(({ color, ground }) => contrast(color, ground));
+                    const told = `${forced ? 'forced colors, ' : ''}${name} ${set ? 'set' : 'taken away'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`;
+                    // In forced colors a pressed, open or current button draws the system's
+                    // selection pair, whose contrast the system sets and not the sheet, so every
+                    // frame is held to that pair, the button's own ground compared before it is laid
+                    // over a page's, and to the pair's ratio where it is under 4.5.
+                    const selected = forced && set;
+                    if (selected)
+                        expect.soft(frames, told).toEqual(
+                            frames.map(({ ground }) => ({
+                                color: selection.color,
+                                own: selection.own,
+                                ground,
+                            }))
+                        );
                     // Soft, so a failure names every change that fails, not only the first.
                     expect
-                        .soft(
-                            Math.min(...ratios),
-                            `${forced ? 'forced colors, ' : ''}${name} ${set ? 'set' : 'taken away'}, frames ${ratios.map((ratio) => ratio.toFixed(2)).join(' ')}`
-                        )
-                        .toBeGreaterThanOrEqual(4.5);
+                        .soft(Math.min(...ratios), told)
+                        .toBeGreaterThanOrEqual(selected ? selection.ratio : 4.5);
                 }
         }
     });
