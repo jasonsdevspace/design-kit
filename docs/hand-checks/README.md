@@ -496,7 +496,9 @@ installed, such as with `npx vite --host`, so the phones reach it too:
 </html>
 ```
 
-Its walks are kept in [its file](a-part-that-keeps-focus.md).
+Its walks are kept in [its file](a-part-that-keeps-focus.md). Beside the readers each release
+walks, the first two walks are walked with NVDA in Chrome, on the owner's call of December 21, 2026,
+since no walk had covered NVDA.
 
 - **The late move heard where the visitor waits.** It answers whether the reader says the results
   heading when a late answer takes the focused filter away and focus lands there.
@@ -547,23 +549,26 @@ Its walks are kept in [its file](a-part-that-keeps-focus.md).
       `h2#results-heading` line follows the `button "Ceramic"` line.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.
 - **A filter taken away while the visitor is in another window.** It answers whether focus lands
-  where a late answer takes the focused filter away while the browser window lacks focus. It is
-  walked with a keyboard and no reader in Chrome, Firefox and Safari on macOS, with another app's
-  window, such as Notes, beside the browser window so the page stays partly in view. A window
-  covered whole may count as out of sight, and then nothing lands, as for a page out of sight.
-  Phones are left out, since a phone browser has no second window beside the page.
+  where a late answer takes the focused filter away while the browser window lacks focus, and lands
+  as the window comes back. It is walked with a keyboard and no reader in Chrome, Firefox and
+  Safari on macOS, and with NVDA in Chrome on Windows and VoiceOver in Safari on macOS. Another
+  app's window, such as Notes, stands beside the browser window so the page stays partly in view. A
+  window covered whole may count as out of sight, and then nothing lands, as for a page out of
+  sight. Phones are left out, since a phone browser has no second window beside the page. Each walk
+  comes back to the browser twice, once by Alt-Tab on Windows or Cmd-Tab on macOS and once by a
+  click on the browser window's title bar.
     - **Before.** The page loaded again with the focus logger pasted, and Blue focused by Tab.
       Logged: a `button "Blue"` line.
-    - **Press Blue** with Enter, then within the two seconds the answer waits, click the other
+    - **Press Blue** with Enter, then within the two seconds the answer waits, go to the other
       window. Logged: nothing new.
-    - **Wait 5 seconds,** then click the browser window's title bar to come back. MUST: the heading
-      reads `Results, 14 found` and DOM focus is on it, as the log's last focus line shows, an
-      `h2#results-heading` line. Press Shift-Tab. MUST: focus goes to Under $20, the control before
-      the heading.
-    - **With no answer pending,** the page loaded again and Ceramic focused by Tab, click the other
-      window, wait 5 seconds, then click the browser window's title bar. MUST: DOM focus is on
-      Ceramic. Press Enter and wait 5 seconds. MUST: the last focus line is an `h2#results-heading`
-      line.
+    - **Wait 5 seconds,** then come back to the browser window. MUST: the heading reads
+      `Results, 14 found` and DOM focus is on it, as the log's last focus line shows, an
+      `h2#results-heading` line logged as the window came back and not before. MUST, with a reader:
+      the reader says `Results, 14 found` once, after the window's title. Press Shift-Tab. MUST:
+      focus goes to Under $20, the control before the heading.
+    - **With no answer pending,** the page loaded again and Ceramic focused by Tab, go to the other
+      window, wait 5 seconds, then come back to the browser window. MUST: DOM focus is on Ceramic.
+      Press Enter and wait 5 seconds. MUST: the last focus line is an `h2#results-heading` line.
     - **After.** DOM focus on the results heading in each browser.
 
 ### A panel under its button

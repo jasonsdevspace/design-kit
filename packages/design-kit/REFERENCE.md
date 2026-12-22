@@ -5456,14 +5456,16 @@ same answer says something on the status line, let the target's name carry what 
 heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
 target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
 
-It lands a task after the second frame that follows the change, and only where focus is still on the
-page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
-lands first, an arrival asked from the effect of a transition's render among them. A visitor who
-moved focus keeps it where they put it, whether they left the part before the change or moved
-during the wait. The focus it lands stands in for a later request until the visitor's next key or
-pointer press, or for one second. A design-kit request asked by then still takes it, so an arrival
-whose effect comes later still reaches its heading, and a reader who reads on without moving focus,
-in browse mode or by swiping, is never pulled back by a request that comes long after.
+It reads the page once, a task after the second frame that follows the change, and lands only where
+focus is still on the page's body, with no focus moved, no pointer pressed and the page never out of
+sight since the change. So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the
+same change lands first, an arrival asked from the effect of a transition's render among them. A
+visitor who moved focus keeps it where they put it, whether they left the part before the change or
+moved during the wait, and one who clicks a blank area during the wait stays on the body. The focus
+it lands stands in for a later request until the visitor's next key or pointer press, or for one
+second. A design-kit request asked by then still takes it, so an arrival whose effect comes later
+still reaches its heading, and a reader who reads on without moving focus, in browse mode or by
+swiping, is never pulled back by a request that comes long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
@@ -5516,10 +5518,15 @@ Where the page takes the whole part away with focus inside, or an element around
 the first place that outlives the part, from its target and fallbacks and then those of each watched
 part around it, as they were read the last time focus was inside the part on the page, and then to
 the main content as it is when focus moves. Name a fallback outside the part. A move the page or a
-dialog makes for the same change lands first, and the part's own then moves nothing. The part
-lands this way while the visitor is in another window too, where the page is still in sight.
+dialog makes for the same change lands first, and the part's own then moves nothing. A loss while
+the visitor is in another window, with the page still in sight, lands as the window comes back.
 
-Some changes go unseen. A page most often meets two of them.
+Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
+root, a part or frame moved to another document, a change inside a host's shadow tree the part is
+slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the
+control is in, and a move that takes the control out and puts it back are not watched, and focus
+stays where the browser leaves it. A loss while the window lacks focus moves focus as the window
+comes back. A page most often meets two cases.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
@@ -5530,7 +5537,9 @@ Once the page stops the watch, nothing moves for the part, even where the page t
 before. So a page whose components stop their watches as they go, in a custom element's
 `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the removal, while
 focus is still inside. It tries its place and fallbacks, then the homes around that place, and does
-not walk the watched parts around. A React page uses `useKeptFocus`.
+not walk the watched parts around. A React page uses `useKeptFocus`. An inner watch the page stopped
+before a later change leaves that change to the watched part around it, which lands on its own
+places.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
@@ -5543,34 +5552,21 @@ The rest are rarer:
   kept, so nothing moves for it.
 - An `inert` set outside the shadow root the control is in lets the control go without moving
   focus, so a later removal moves nothing either.
-- A change inside a host's shadow tree the part is slotted through is not seen, nor a `slot`
-  attribute set on the control or an element around it, nor a shadow root attached to an element
-  around it.
+- A `slot` attribute set on the control or an element around it, or a shadow root attached to an
+  element around it, is not seen.
 - A child added or taken away near the control, with the control still on the page, leaves it held
   without reading its style. So a child change that stops the control being drawn without taking it
   away, as a slot's assigned nodes changing or a new first summary putting the control into a
   closed `details` element's content, goes unseen until the next focus move.
-- A keyed reorder, or any move that takes the focused control or its part out and puts it back,
-  drops focus to the body in every engine, but the control is still on the page and can hold
-  focus, so nothing moves, then or when the page later removes it.
 - Changes made in one task are seen together, so a part moved and removed at once lands from where
   it was before the move.
-- Focus inside a closed shadow root nested in the part reads as that root's host, so a removal
-  inside it, or one of the three attributes set inside it, is seen only where the root holds a
-  watched part of its own.
+- A part outside a closed shadow root hears focus inside it as the root's host, so a removal inside
+  the root, or one of the three attributes set there, is seen only by a watched part inside it.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
-- While the window lacks focus, a class or a style that hides the control lets it go only where the
-  engine fires `focusout` for it. Where it fires none, the next change on the control's line lands
-  on the target.
-- While the window lacks focus in Chromium, a script that moves focus off the control leaves it
-  kept until the window comes back, when the watch reads focus again and lets it go. So a removal
-  while the window is away lands only where focus is free for it.
-- A watch attached around a control that already has focus while the window lacks focus, or one
-  given a focused control that `moveBefore` moved into its part while the window lacks focus, does
-  not read focus again as the window comes back. So a script that moves focus off that control
-  while the window is away leaves it kept, as Chromium fires no `focusout` for that move, and its
-  removal after the window comes back still lands where focus is free for it.
+- A script that moves focus while the window lacks focus fires no event in Chromium, so the watch
+  reads focus again as the window comes back, and a loss read then lands only where focus is still
+  on the body.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without design-kit on it.
 
@@ -5600,7 +5596,9 @@ inside the root, a view that arrives after the visitor moves into a field there,
 going read only or taken down, a form's refusal, a grid of cells, a table's pinned column, a theme
 switch and `useRoving` drawn inside the root work there as they do on the page, and so do
 `useFocusAfterDraw`, `useFormRefusal` and `useArrivalFocus`, which read where focus was through
-their target where it is an element, the form a refusal is for, or their heading once it is drawn.
+their target where it is an element, the form a refusal is for, or their heading once it is drawn. A
+`keepFocus` part outside the root hears focus inside it as the host, so it keeps a control there
+only through a watched part inside the root.
 So a visitor who moves to another control in the same closed root before one of them lands is left
 there. A target given as an id or a function reads focus as the host, as does focus inside another
 closed root or one nested in the widget's own, so a move made there before the request lands is read
