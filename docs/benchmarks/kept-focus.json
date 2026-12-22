@@ -1,12 +1,13 @@
 {
     "recorded": {
-        "date": "2026-12-15",
-        "commit": "1d342495",
+        "date": "2026-12-22",
+        "commit": "82c7848a",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "chromium": "159.0.8154.6",
-    "against": "cfd46afb",
+    "against": "5eb7cc4b",
+    "pullRequest": 1506,
     "throttle": 4,
     "keys": 200,
     "runs": 40,
@@ -17,7 +18,6 @@
         {
             "scene": "A",
             "name": "A, the field inside a kept part, the rows outside",
-            "against": "7e78b039",
             "median": 0,
             "quartiles": [0, 0],
             "interval": [0, 0],
@@ -41,241 +41,241 @@
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.85258000000001,
+                    "task": 65.868235,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.728015,
+                    "task": 63.152465000000014,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.8854,
+                    "task": 63.39232,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.81826999999999,
+                    "task": 63.913355,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.851255,
+                    "task": 63.419475000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.862565000000004,
+                    "task": 64.28908,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.48534000000001,
+                    "task": 65.69654,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.02211500000001,
+                    "task": 64.725705,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.723725,
+                    "task": 62.93843,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.664894999999994,
+                    "task": 62.477380000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.935900000000004,
+                    "task": 66.09756,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.50866,
+                    "task": 62.97409,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.420255,
+                    "task": 62.92247999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.765315,
+                    "task": 66.127305,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.78209,
+                    "task": 64.50834,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.668945,
+                    "task": 63.31914,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.907775,
+                    "task": 63.099435,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.640654999999995,
+                    "task": 65.07326,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.636635000000005,
+                    "task": 64.641885,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.20983,
+                    "task": 64.34940499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.56554000000001,
+                    "task": 64.93853000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.215575,
+                    "task": 63.91018000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.193615,
+                    "task": 63.634125000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.66963500000001,
+                    "task": 63.55215999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.599125,
+                    "task": 65.80097,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.02132,
+                    "task": 65.303805,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.730070000000005,
+                    "task": 62.268735,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.035505,
+                    "task": 62.230684999999994,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.686325,
+                    "task": 62.22466,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.050845,
+                    "task": 63.52213,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.599405,
+                    "task": 64.68518999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.626675,
+                    "task": 63.827169999999995,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.88339,
+                    "task": 64.392305,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.583515000000006,
+                    "task": 64.27452,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.682525,
+                    "task": 62.246455000000005,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.888795,
+                    "task": 63.350595000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.207919999999994,
+                    "task": 62.580709999999996,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.843450000000004,
+                    "task": 63.270345000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.87038,
+                    "task": 62.74937,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.634345,
+                    "task": 64.03213,
                     "deliveries": 0
                 }
             ],
@@ -283,751 +283,748 @@
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.036335,
+                    "task": 65.69167,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.111155,
+                    "task": 63.55203,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.79162,
+                    "task": 63.04405,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.435905000000005,
+                    "task": 62.844165000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.195834999999995,
+                    "task": 64.21077,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.93585,
+                    "task": 65.57626,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.68169499999999,
+                    "task": 67.52539499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.972030000000004,
+                    "task": 63.513720000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.58331999999999,
+                    "task": 65.50587,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.317820000000005,
+                    "task": 62.841305000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.853325,
+                    "task": 65.26658499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.830524999999994,
+                    "task": 62.997205,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.73616,
+                    "task": 63.49497,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.947525,
+                    "task": 64.249575,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.47232,
+                    "task": 64.27212,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.01536999999999,
+                    "task": 62.997145,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.33291,
+                    "task": 63.36743499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.402770000000004,
+                    "task": 61.978005,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.672974999999994,
+                    "task": 64.419255,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.59524499999999,
+                    "task": 64.741465,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.295085,
+                    "task": 64.212465,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.234785,
+                    "task": 63.726825,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.27805,
+                    "task": 63.35607999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.65602,
+                    "task": 64.00641,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.408125,
+                    "task": 65.21286,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.29186,
+                    "task": 65.533085,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.992304999999995,
+                    "task": 62.517075,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.68536999999999,
+                    "task": 62.195375000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.85689,
+                    "task": 61.966584999999995,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.97011,
+                    "task": 64.190585,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.025475,
+                    "task": 64.7862,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.95108999999999,
+                    "task": 64.80516,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.071935,
+                    "task": 64.946415,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.822224999999996,
+                    "task": 64.245945,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.860144999999996,
+                    "task": 62.263665,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.02918,
+                    "task": 62.90347,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.89714,
+                    "task": 63.86566,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.93599999999999,
+                    "task": 62.912045,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.109885000000006,
+                    "task": 62.70781999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.01473,
+                    "task": 64.3087,
                     "deliveries": 0
                 }
-            ],
-            "commit": "9597b2de"
+            ]
         },
         {
             "scene": "A2",
             "name": "A2, the same, the rows in a wrapper keyed afresh in the main content",
-            "against": "7e78b039",
-            "commit": "04c87d9e",
-            "median": 0.06715499999999999,
-            "quartiles": [0.060635, 0.07503],
-            "interval": [0.06428, 0.072745],
+            "median": -0.0020499999999999893,
+            "quartiles": [-0.016500000000000004, 0.012005000000000002],
+            "interval": [-0.009579999999999998, 0.0004325000000000023],
             "raw": {
-                "median": 0.06715499999999999,
-                "quartiles": [0.060635, 0.07503],
-                "interval": [0.06428, 0.072745]
+                "median": -0.0020499999999999893,
+                "quartiles": [-0.016500000000000004, 0.012005000000000002],
+                "interval": [-0.009579999999999998, 0.0004325000000000023]
             },
             "unforced": {
-                "median": 0.06715499999999999,
-                "quartiles": [0.060635, 0.07503],
-                "interval": [0.06428, 0.072745]
+                "median": -0.0020499999999999893,
+                "quartiles": [-0.016500000000000004, 0.012005000000000002],
+                "interval": [-0.009579999999999998, 0.0004325000000000023]
             },
             "verdict": "under",
             "deliveries": {
-                "main": "0",
+                "main": "1",
                 "change": "1"
             },
-            "expected": true,
+            "expected": false,
             "main": [
                 {
-                    "kit": 0,
+                    "kit": 0.09823,
                     "forced": 0,
-                    "task": 52.641724999999994,
-                    "deliveries": 0
+                    "task": 54.310035,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.08648,
                     "forced": 0,
-                    "task": 52.31563,
-                    "deliveries": 0
+                    "task": 53.59742,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09913999999999999,
                     "forced": 0,
-                    "task": 51.95297000000001,
-                    "deliveries": 0
+                    "task": 54.1575,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.10974,
                     "forced": 0,
-                    "task": 52.196515,
-                    "deliveries": 0
+                    "task": 54.848105,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.088245,
                     "forced": 0,
-                    "task": 51.94625500000001,
-                    "deliveries": 0
+                    "task": 54.444865,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.12641,
                     "forced": 0,
-                    "task": 51.964014999999996,
-                    "deliveries": 0
+                    "task": 56.43137000000001,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.12732,
                     "forced": 0,
-                    "task": 52.343005000000005,
-                    "deliveries": 0
+                    "task": 56.98978,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.08757,
                     "forced": 0,
-                    "task": 51.927325,
-                    "deliveries": 0
+                    "task": 54.40945,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.099925,
                     "forced": 0,
-                    "task": 52.20588000000001,
-                    "deliveries": 0
+                    "task": 53.836040000000004,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.099955,
                     "forced": 0,
-                    "task": 52.01340499999999,
-                    "deliveries": 0
+                    "task": 53.37775500000001,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.0993,
                     "forced": 0,
-                    "task": 51.87945,
-                    "deliveries": 0
+                    "task": 54.121275,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09411,
                     "forced": 0,
-                    "task": 51.883525,
-                    "deliveries": 0
+                    "task": 54.314625,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.114275,
                     "forced": 0,
-                    "task": 52.260619999999996,
-                    "deliveries": 0
+                    "task": 53.823389999999996,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.12397999999999999,
                     "forced": 0,
-                    "task": 52.01297,
-                    "deliveries": 0
+                    "task": 55.719944999999996,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09804500000000001,
                     "forced": 0,
-                    "task": 52.21900000000001,
-                    "deliveries": 0
+                    "task": 54.812909999999995,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.077085,
                     "forced": 0,
-                    "task": 52.012100000000004,
-                    "deliveries": 0
+                    "task": 54.661045,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.119285,
                     "forced": 0,
-                    "task": 52.09121999999999,
-                    "deliveries": 0
+                    "task": 53.994575,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.12072,
                     "forced": 0,
-                    "task": 52.037519999999994,
-                    "deliveries": 0
+                    "task": 57.138745,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.115565,
                     "forced": 0,
-                    "task": 51.85524,
-                    "deliveries": 0
+                    "task": 55.406285000000004,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.13973000000000002,
                     "forced": 0,
-                    "task": 52.019225000000006,
-                    "deliveries": 0
+                    "task": 57.30848499999999,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.11862500000000001,
                     "forced": 0,
-                    "task": 51.94751,
-                    "deliveries": 0
+                    "task": 53.472964999999995,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.10603,
                     "forced": 0,
-                    "task": 52.067614999999996,
-                    "deliveries": 0
+                    "task": 54.44911999999999,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09301500000000001,
                     "forced": 0,
-                    "task": 52.09923,
-                    "deliveries": 0
+                    "task": 54.98306,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.085685,
                     "forced": 0,
-                    "task": 51.9242,
-                    "deliveries": 0
+                    "task": 55.48698,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.118475,
                     "forced": 0,
-                    "task": 52.05267,
-                    "deliveries": 0
+                    "task": 54.93202,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.103195,
                     "forced": 0,
-                    "task": 51.960029999999996,
-                    "deliveries": 0
+                    "task": 54.21701000000001,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.10729,
                     "forced": 0,
-                    "task": 52.027185,
-                    "deliveries": 0
+                    "task": 53.03565,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09396,
                     "forced": 0,
-                    "task": 51.8939,
-                    "deliveries": 0
+                    "task": 53.364695000000005,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.106025,
                     "forced": 0,
-                    "task": 51.96728,
-                    "deliveries": 0
+                    "task": 52.921715000000006,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.115945,
                     "forced": 0,
-                    "task": 52.680659999999996,
-                    "deliveries": 0
+                    "task": 54.20453500000001,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.109955,
                     "forced": 0,
-                    "task": 51.825610000000005,
-                    "deliveries": 0
+                    "task": 55.182795000000006,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09586,
                     "forced": 0,
-                    "task": 51.96998000000001,
-                    "deliveries": 0
+                    "task": 55.186930000000004,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.1125,
                     "forced": 0,
-                    "task": 51.908445,
-                    "deliveries": 0
+                    "task": 54.791725,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.107155,
                     "forced": 0,
-                    "task": 52.115295,
-                    "deliveries": 0
+                    "task": 55.51115,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09369999999999999,
                     "forced": 0,
-                    "task": 52.13966500000001,
-                    "deliveries": 0
+                    "task": 54.01659499999999,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.107795,
                     "forced": 0,
-                    "task": 52.265744999999995,
-                    "deliveries": 0
+                    "task": 55.395755,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09203,
                     "forced": 0,
-                    "task": 51.921105,
-                    "deliveries": 0
+                    "task": 53.74082000000001,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.07249,
                     "forced": 0,
-                    "task": 52.016850000000005,
-                    "deliveries": 0
+                    "task": 53.850175,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.076085,
                     "forced": 0,
-                    "task": 51.917755,
-                    "deliveries": 0
+                    "task": 53.539395000000006,
+                    "deliveries": 1
                 },
                 {
-                    "kit": 0,
+                    "kit": 0.09567500000000001,
                     "forced": 0,
-                    "task": 51.98452499999999,
-                    "deliveries": 0
+                    "task": 54.90786,
+                    "deliveries": 1
                 }
             ],
             "change": [
                 {
-                    "kit": 0.072325,
+                    "kit": 0.133115,
                     "forced": 0,
-                    "task": 52.699065,
+                    "task": 56.702955,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.083135,
+                    "kit": 0.074675,
                     "forced": 0,
-                    "task": 52.612610000000004,
+                    "task": 53.994159999999994,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.05079500000000001,
+                    "kit": 0.08779500000000001,
                     "forced": 0,
-                    "task": 52.113364999999995,
+                    "task": 53.807775,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.061615,
+                    "kit": 0.14951499999999998,
                     "forced": 0,
-                    "task": 52.120095,
+                    "task": 55.30487,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06686,
+                    "kit": 0.11938499999999999,
                     "forced": 0,
-                    "task": 52.152735,
+                    "task": 54.717994999999995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.07139999999999999,
+                    "kit": 0.12426500000000001,
                     "forced": 0,
-                    "task": 52.270665,
+                    "task": 55.365735,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06666,
+                    "kit": 0.0898,
                     "forced": 0,
-                    "task": 51.958490000000005,
+                    "task": 55.765995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.060735000000000004,
+                    "kit": 0.10898999999999999,
                     "forced": 0,
-                    "task": 52.06107999999999,
+                    "task": 54.4193,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.072965,
+                    "kit": 0.10003999999999999,
                     "forced": 0,
-                    "task": 52.062554999999996,
+                    "task": 55.306149999999995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06472,
+                    "kit": 0.08015499999999999,
                     "forced": 0,
-                    "task": 52.05051,
+                    "task": 53.703835,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.059915,
+                    "kit": 0.097715,
                     "forced": 0,
-                    "task": 52.22012000000001,
+                    "task": 54.553670000000004,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.076835,
+                    "kit": 0.08298,
                     "forced": 0,
-                    "task": 52.500679999999996,
+                    "task": 54.40665,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.0674,
+                    "kit": 0.06427,
                     "forced": 0,
-                    "task": 52.366795,
+                    "task": 53.719605,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.074485,
+                    "kit": 0.10217999999999999,
                     "forced": 0,
-                    "task": 52.175215,
+                    "task": 54.33053999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.08377499999999999,
+                    "kit": 0.081775,
                     "forced": 0,
-                    "task": 52.10645,
+                    "task": 54.680825000000006,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.05542,
+                    "kit": 0.10209,
                     "forced": 0,
-                    "task": 51.96768999999999,
+                    "task": 53.90936500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.091085,
+                    "kit": 0.10191,
                     "forced": 0,
-                    "task": 52.221295,
+                    "task": 54.079404999999994,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.060335,
+                    "kit": 0.118765,
                     "forced": 0,
-                    "task": 52.14874,
+                    "task": 57.886309999999995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.08448499999999999,
+                    "kit": 0.1176,
                     "forced": 0,
-                    "task": 52.270559999999996,
+                    "task": 56.00754500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.068635,
+                    "kit": 0.11538500000000002,
                     "forced": 0,
-                    "task": 52.10413,
+                    "task": 54.94972499999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.058105000000000004,
+                    "kit": 0.09234,
                     "forced": 0,
-                    "task": 52.3712,
+                    "task": 53.430969999999995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.086995,
+                    "kit": 0.09219,
                     "forced": 0,
-                    "task": 52.010765,
+                    "task": 54.751495,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.085795,
+                    "kit": 0.113685,
                     "forced": 0,
-                    "task": 52.208705,
+                    "task": 55.34001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.058339999999999996,
+                    "kit": 0.111155,
                     "forced": 0,
-                    "task": 52.28466,
+                    "task": 54.32986,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.0639,
+                    "kit": 0.117835,
                     "forced": 0,
-                    "task": 52.47792999999999,
+                    "task": 55.85611,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.07446,
+                    "kit": 0.095165,
                     "forced": 0,
-                    "task": 52.04466,
+                    "task": 54.154560000000004,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.072525,
+                    "kit": 0.08740500000000001,
                     "forced": 0,
-                    "task": 52.080155000000005,
+                    "task": 53.20667,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.0745,
+                    "kit": 0.11631999999999999,
                     "forced": 0,
-                    "task": 52.088485,
+                    "task": 53.451785,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.078445,
+                    "kit": 0.10147500000000001,
                     "forced": 0,
-                    "task": 51.94789999999999,
+                    "task": 53.105145,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.07467,
+                    "kit": 0.097145,
                     "forced": 0,
-                    "task": 52.118829999999996,
+                    "task": 54.214955,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.063595,
+                    "kit": 0.11039500000000001,
                     "forced": 0,
-                    "task": 51.982600000000005,
+                    "task": 55.04045,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06466,
+                    "kit": 0.08927,
                     "forced": 0,
-                    "task": 52.071675,
+                    "task": 54.85454500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.040214999999999994,
+                    "kit": 0.112925,
                     "forced": 0,
-                    "task": 52.23215999999999,
+                    "task": 54.642520000000005,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.048565,
+                    "kit": 0.133015,
                     "forced": 0,
-                    "task": 52.043645,
+                    "task": 54.684889999999996,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06691,
+                    "kit": 0.104085,
                     "forced": 0,
-                    "task": 52.167955,
+                    "task": 54.9222,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.07611,
+                    "kit": 0.11126,
                     "forced": 0,
-                    "task": 52.047324999999994,
+                    "task": 54.020925,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.058914999999999995,
+                    "kit": 0.07484,
                     "forced": 0,
-                    "task": 52.08289,
+                    "task": 53.66794,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.06093,
+                    "kit": 0.08134999999999999,
                     "forced": 0,
-                    "task": 52.059595,
+                    "task": 53.934285,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.08753999999999999,
+                    "kit": 0.068175,
                     "forced": 0,
-                    "task": 51.981695,
+                    "task": 53.153290000000005,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.05862,
+                    "kit": 0.11254,
                     "forced": 0,
-                    "task": 52.06335,
+                    "task": 55.435165,
                     "deliveries": 1
                 }
             ]
@@ -1035,516 +1032,513 @@
         {
             "scene": "B",
             "name": "B, the rows held by a kept part, the field outside",
-            "against": "7e78b039",
-            "median": -0.0070075,
-            "quartiles": [-0.01217625, -0.0049625],
-            "interval": [-0.0096375, -0.0061224999999999995],
+            "median": 0,
+            "quartiles": [0, 0],
+            "interval": [0, 0],
             "raw": {
-                "median": -0.0070075,
-                "quartiles": [-0.01217625, -0.0049625],
-                "interval": [-0.0096375, -0.0061224999999999995]
+                "median": 0,
+                "quartiles": [0, 0],
+                "interval": [0, 0]
             },
             "unforced": {
-                "median": -0.0070075,
-                "quartiles": [-0.01217625, -0.0049625],
-                "interval": [-0.0096375, -0.0061224999999999995]
+                "median": 0,
+                "quartiles": [0, 0],
+                "interval": [0, 0]
             },
             "verdict": "under",
             "deliveries": {
-                "main": "1",
+                "main": "0",
                 "change": "0"
             },
-            "expected": true,
+            "expected": false,
             "main": [
                 {
-                    "kit": 0.00887,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.74362,
-                    "deliveries": 1
+                    "task": 65.497925,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.007890000000000001,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.693245,
-                    "deliveries": 1
+                    "task": 63.86241500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.01194,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.92778499999999,
-                    "deliveries": 1
+                    "task": 63.808094999999994,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.013965,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.64850500000001,
-                    "deliveries": 1
+                    "task": 63.712675,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.004225,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.553670000000004,
-                    "deliveries": 1
+                    "task": 65.609505,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.004965,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.701115,
-                    "deliveries": 1
+                    "task": 64.61324,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00928,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.476395,
-                    "deliveries": 1
+                    "task": 63.867995,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.016479999999999998,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.280305,
-                    "deliveries": 1
+                    "task": 63.76759499999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.015165,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.686035,
-                    "deliveries": 1
+                    "task": 62.606155,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.0030499999999999998,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 64.416455,
-                    "deliveries": 1
+                    "task": 62.43277,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.0113,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 64.88676,
-                    "deliveries": 1
+                    "task": 64.217325,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.006424999999999999,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.125125,
-                    "deliveries": 1
+                    "task": 63.382185,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00219,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.37115,
-                    "deliveries": 1
+                    "task": 62.96373500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.013215,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.47008,
-                    "deliveries": 1
+                    "task": 62.926515,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00655,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.431385,
-                    "deliveries": 1
+                    "task": 63.76432,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.0059050000000000005,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 64.20153499999999,
-                    "deliveries": 1
+                    "task": 63.850265,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.004955,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 63.940685,
-                    "deliveries": 1
+                    "task": 64.017275,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00196,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 63.485319999999994,
-                    "deliveries": 1
+                    "task": 61.968625,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.002295,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 63.229035,
-                    "deliveries": 1
+                    "task": 68.662325,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.012595,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.139985,
-                    "deliveries": 1
+                    "task": 65.75440499999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.007145,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.19822500000001,
-                    "deliveries": 1
+                    "task": 62.22491499999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.0059499999999999996,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.268065,
-                    "deliveries": 1
+                    "task": 63.748090000000005,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.005455,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 65.853605,
-                    "deliveries": 1
+                    "task": 64.704835,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.018965,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.03874,
-                    "deliveries": 1
+                    "task": 63.688644999999994,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.004905,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 64.918955,
-                    "deliveries": 1
+                    "task": 64.90873500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00404,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 66.01771,
-                    "deliveries": 1
+                    "task": 64.946135,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.012065,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 63.99807,
-                    "deliveries": 1
+                    "task": 62.764044999999996,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00506,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.684670000000004,
-                    "deliveries": 1
+                    "task": 61.840070000000004,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.014175,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.597635,
-                    "deliveries": 1
+                    "task": 61.597375,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.010324999999999999,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.612224999999995,
-                    "deliveries": 1
+                    "task": 63.96894,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.015560000000000001,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.522965000000006,
-                    "deliveries": 1
+                    "task": 64.481135,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.01839,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.34554500000001,
-                    "deliveries": 1
+                    "task": 64.1366,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.009995,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.730115,
-                    "deliveries": 1
+                    "task": 63.78253500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00193,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.603514999999994,
-                    "deliveries": 1
+                    "task": 64.258605,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00809,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.640100000000004,
-                    "deliveries": 1
+                    "task": 64.24616999999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.012509999999999999,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.57833500000001,
-                    "deliveries": 1
+                    "task": 62.68047000000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.006555,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.51416499999999,
-                    "deliveries": 1
+                    "task": 62.722255000000004,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.00687,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.433510000000005,
-                    "deliveries": 1
+                    "task": 62.86825000000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.006294999999999999,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.65197,
-                    "deliveries": 1
+                    "task": 62.48629,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 0.0035399999999999997,
+                    "kit": 0,
                     "forced": 0,
-                    "task": 62.732225,
-                    "deliveries": 1
+                    "task": 63.67211,
+                    "deliveries": 0
                 }
             ],
             "change": [
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.884975,
+                    "task": 64.20427,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.7488,
+                    "task": 63.361625000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.179605,
+                    "task": 65.95728,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.87404000000001,
+                    "task": 63.61724,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.776050000000005,
+                    "task": 63.628695,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.206125,
+                    "task": 64.21285,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.05589,
+                    "task": 63.74646500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.946975,
+                    "task": 64.006635,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.675225,
+                    "task": 62.27282,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.18746999999999,
+                    "task": 62.637175,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.65644999999999,
+                    "task": 66.06151000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.983095000000006,
+                    "task": 63.03415,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.914685,
+                    "task": 62.89304,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.81968,
+                    "task": 63.646190000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.607085,
+                    "task": 63.361975,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.411089999999994,
+                    "task": 63.53566000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.455279999999995,
+                    "task": 63.556419999999996,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.62703,
+                    "task": 62.540715,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.09675,
+                    "task": 65.881785,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.09943,
+                    "task": 66.69272,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.6652,
+                    "task": 63.528575000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.45149,
+                    "task": 63.866285000000005,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.09409000000001,
+                    "task": 65.053245,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.873050000000006,
+                    "task": 63.676915,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.59866,
+                    "task": 64.78274,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.233435,
+                    "task": 65.12409,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.813464999999994,
+                    "task": 62.28791499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.955605,
+                    "task": 62.14652999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.642615000000006,
+                    "task": 61.820769999999996,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.06794499999999,
+                    "task": 63.893485,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.148990000000005,
+                    "task": 64.425485,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.85796499999999,
+                    "task": 64.509445,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.240885,
+                    "task": 64.59055000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.93183,
+                    "task": 63.92343000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.22056,
+                    "task": 63.458215,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.939524999999996,
+                    "task": 63.2404,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.176565000000004,
+                    "task": 62.70698,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.053385,
+                    "task": 62.80589,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.871500000000005,
+                    "task": 62.355735,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.216895,
+                    "task": 63.85884,
                     "deliveries": 0
                 }
-            ],
-            "commit": "9597b2de"
+            ]
         },
         {
             "scene": "C",
             "name": "C, no kept part",
-            "against": "7e78b039",
             "median": 0,
             "quartiles": [0, 0],
             "interval": [0, 0],
@@ -1568,241 +1562,241 @@
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.973994999999995,
+                    "task": 63.63706,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.840475000000005,
+                    "task": 62.58253500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.390395,
+                    "task": 62.509145,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.155,
+                    "task": 63.681414999999994,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.78407,
+                    "task": 65.67355500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.34174,
+                    "task": 66.81984,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.238975,
+                    "task": 63.376135,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.895239999999994,
+                    "task": 63.34503500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.44961,
+                    "task": 62.698605,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.292840000000005,
+                    "task": 64.520515,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.31880999999999,
+                    "task": 64.38690000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.455544999999994,
+                    "task": 62.72811000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.954204999999995,
+                    "task": 62.601200000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.868345,
+                    "task": 63.01134999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.82799000000001,
+                    "task": 63.353564999999996,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.938715,
+                    "task": 64.264775,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.408590000000004,
+                    "task": 64.45783,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.627925,
+                    "task": 63.28858999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.30723,
+                    "task": 63.419325,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.05235499999999,
+                    "task": 66.25475499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.97303000000001,
+                    "task": 63.984825,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.19058,
+                    "task": 63.886405,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.83724,
+                    "task": 63.45350499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.585435,
+                    "task": 63.25181500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.254605,
+                    "task": 63.92812,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.117655,
+                    "task": 65.1109,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.700154999999995,
+                    "task": 62.557245,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.62977999999999,
+                    "task": 60.80067,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.697064999999995,
+                    "task": 60.955765,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.490045,
+                    "task": 62.00589,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.61289000000001,
+                    "task": 64.25534499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.537349999999996,
+                    "task": 64.11875500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.61982,
+                    "task": 63.945235000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.825244999999995,
+                    "task": 63.881845000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.026315000000004,
+                    "task": 66.02849,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.43531,
+                    "task": 62.47606,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.81411,
+                    "task": 62.51500500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.49424,
+                    "task": 65.182615,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.53527,
+                    "task": 61.905100000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.928990000000006,
+                    "task": 63.969939999999994,
                     "deliveries": 0
                 }
             ],
@@ -1810,772 +1804,767 @@
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.073865,
+                    "task": 62.56633,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.849965000000005,
+                    "task": 63.26082,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.94084,
+                    "task": 62.67444,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.735609999999994,
+                    "task": 64.207165,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.88429,
+                    "task": 64.7941,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 67.86941,
+                    "task": 66.486105,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.850665,
+                    "task": 63.24542,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.04174,
+                    "task": 63.97638499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.66039,
+                    "task": 62.76361,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.71428,
+                    "task": 62.959685,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.425975,
+                    "task": 63.217879999999994,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.31696,
+                    "task": 62.79053,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.156715,
+                    "task": 62.818915,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.71384499999999,
+                    "task": 62.73967,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.92616999999999,
+                    "task": 64.63288,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.35751500000001,
+                    "task": 64.07638,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.18188,
+                    "task": 63.149570000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.66139999999999,
+                    "task": 63.094314999999995,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.905755000000006,
+                    "task": 64.9238,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.896745,
+                    "task": 65.25537,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.04104000000001,
+                    "task": 64.11334500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.293475,
+                    "task": 63.470715,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.42058,
+                    "task": 63.34776,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.787895,
+                    "task": 63.644865,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.398265,
+                    "task": 64.59286,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.40207500000001,
+                    "task": 64.812895,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.481989999999996,
+                    "task": 62.192699999999995,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.57377,
+                    "task": 61.37762,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.71362000000001,
+                    "task": 61.29594499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.43549,
+                    "task": 61.91648,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.635555000000004,
+                    "task": 64.858845,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.60796500000001,
+                    "task": 63.772815,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.319475000000004,
+                    "task": 64.054765,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.62532,
+                    "task": 63.91998,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.21244500000001,
+                    "task": 64.280345,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.528255,
+                    "task": 64.36935,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.72188,
+                    "task": 62.71951000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.55994,
+                    "task": 61.48009,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.72292,
+                    "task": 62.412195000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.799344999999995,
+                    "task": 63.76757499999999,
                     "deliveries": 0
                 }
-            ],
-            "commit": "9597b2de"
+            ]
         },
         {
             "scene": "D1",
             "name": "D1, the rows in a list beside the field inside the part",
-            "against": "7e78b039",
-            "median": -2.607105,
-            "quartiles": [-2.67507, -2.54792],
-            "interval": [-2.6475725, -2.556085],
+            "median": 0,
+            "quartiles": [0, 0],
+            "interval": [0, 0],
             "raw": {
-                "median": -2.607105,
-                "quartiles": [-2.67507, -2.54792],
-                "interval": [-2.6475725, -2.556085]
+                "median": 0,
+                "quartiles": [0, 0],
+                "interval": [0, 0]
             },
             "unforced": {
-                "median": -0.030654999999999877,
-                "quartiles": [-0.03886875000000012, -0.025293750000000337],
-                "interval": [-0.03479499999999969, -0.02611500000000011]
+                "median": 0,
+                "quartiles": [0, 0],
+                "interval": [0, 0]
             },
             "verdict": "under",
             "deliveries": {
-                "main": "1",
+                "main": "0",
                 "change": "0"
             },
-            "expected": true,
+            "expected": false,
             "main": [
                 {
-                    "kit": 2.5618700000000003,
-                    "forced": 2.537105,
-                    "task": 62.876689999999996,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.17874,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.479275,
-                    "forced": 2.4534800000000003,
-                    "task": 62.41211499999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.14585,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.550195,
-                    "forced": 2.52756,
-                    "task": 62.918195000000004,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.19688500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.550355,
-                    "forced": 2.530795,
-                    "task": 62.79780499999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.24177,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.559005,
-                    "forced": 2.5255199999999998,
-                    "task": 62.87263,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.85195999999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.5629899999999997,
-                    "forced": 2.519185,
-                    "task": 62.979515,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.368325,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.71023,
-                    "forced": 2.66185,
-                    "task": 65.86242999999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.8844,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6269799999999996,
-                    "forced": 2.609015,
-                    "task": 64.17006500000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.378899999999994,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.666515,
-                    "forced": 2.635695,
-                    "task": 65.455895,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.26437,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6327800000000003,
-                    "forced": 2.60731,
-                    "task": 64.819415,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.697874999999996,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.681885,
-                    "forced": 2.63311,
-                    "task": 65.772035,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.547965000000005,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6805149999999998,
-                    "forced": 2.6542649999999997,
-                    "task": 65.32340500000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.150195000000004,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6732549999999997,
-                    "forced": 2.64034,
-                    "task": 66.35841,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.221799999999995,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.7592200000000005,
-                    "forced": 2.7049849999999998,
-                    "task": 68.738745,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.308899999999994,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.718015,
-                    "forced": 2.68305,
-                    "task": 66.20678,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.797470000000004,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6129000000000002,
-                    "forced": 2.58505,
-                    "task": 65.261695,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.96176500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.60726,
-                    "forced": 2.58158,
-                    "task": 64.026235,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.608645,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.60695,
-                    "forced": 2.5668200000000003,
-                    "task": 63.44450500000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 65.10537000000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6559500000000003,
-                    "forced": 2.61601,
-                    "task": 65.7496,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.57852500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.722985,
-                    "forced": 2.6883600000000003,
-                    "task": 65.89906,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 67.276815,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.721425,
-                    "forced": 2.68281,
-                    "task": 66.66091999999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.876360000000005,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.71749,
-                    "forced": 2.675265,
-                    "task": 65.98539499999998,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.026055,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.68582,
-                    "forced": 2.65984,
-                    "task": 65.806235,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 65.527225,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.6549549999999997,
-                    "forced": 2.60543,
-                    "task": 65.020225,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 65.27886,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.66194,
-                    "forced": 2.6268700000000003,
-                    "task": 66.19072499999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 65.908,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.64019,
-                    "forced": 2.604495,
-                    "task": 66.04291500000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.57575499999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.7006650000000003,
-                    "forced": 2.661035,
-                    "task": 66.71051,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.091210000000004,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.526395,
-                    "forced": 2.4838050000000003,
-                    "task": 62.45813499999999,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 61.861734999999996,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.51678,
-                    "forced": 2.490895,
-                    "task": 62.614505,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 61.75753,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.49578,
-                    "forced": 2.479195,
-                    "task": 62.41463000000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.54972000000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.5512799999999998,
-                    "forced": 2.5328999999999997,
-                    "task": 62.5476,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.94397500000001,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.542205,
-                    "forced": 2.52846,
-                    "task": 62.633525,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.789595,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.519385,
-                    "forced": 2.48819,
-                    "task": 62.479405,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.14999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.524435,
-                    "forced": 2.51096,
-                    "task": 62.78454500000001,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 64.54747,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.553165,
-                    "forced": 2.537095,
-                    "task": 62.514645,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 63.74260999999999,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.51208,
-                    "forced": 2.47524,
-                    "task": 62.554170000000006,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.88937,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.511165,
-                    "forced": 2.48367,
-                    "task": 62.541419999999995,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.750530000000005,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.5353049999999997,
-                    "forced": 2.5116,
-                    "task": 62.607095,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.997515,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.5854250000000003,
-                    "forced": 2.557735,
-                    "task": 63.19123,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.210125,
+                    "deliveries": 0
                 },
                 {
-                    "kit": 2.549825,
-                    "forced": 2.519335,
-                    "task": 62.765344999999996,
-                    "deliveries": 1
+                    "kit": 0,
+                    "forced": 0,
+                    "task": 62.97789500000001,
+                    "deliveries": 0
                 }
             ],
             "change": [
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.260515,
+                    "task": 64.252715,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.199595,
+                    "task": 62.605560000000004,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.21109500000001,
+                    "task": 63.5091,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.224355,
+                    "task": 63.41666,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.09652000000001,
+                    "task": 65.371085,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.152845,
+                    "task": 64.410285,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 65.27629,
+                    "task": 65.41394,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.087575,
+                    "task": 63.3169,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.74235499999999,
+                    "task": 65.33884,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.70569,
+                    "task": 62.83482999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.118085,
+                    "task": 63.51628000000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.622045,
+                    "task": 63.31048,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.553685,
+                    "task": 63.555825,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.58031500000001,
+                    "task": 63.724255,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.536,
+                    "task": 63.85670500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.90808500000001,
+                    "task": 64.46591500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 62.997375000000005,
+                    "task": 64.179485,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.88010499999999,
+                    "task": 66.491545,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.509175,
+                    "task": 64.28336999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.67201,
+                    "task": 69.360245,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.792945,
+                    "task": 64.14549500000001,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.47161,
+                    "task": 65.37549999999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.376005,
+                    "task": 64.304515,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 63.46538,
+                    "task": 64.751095,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.69989,
+                    "task": 66.338565,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.63768999999999,
+                    "task": 63.485635,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 64.54621,
+                    "task": 62.63465,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.511399999999995,
+                    "task": 62.96951,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.080144999999995,
+                    "task": 61.979745,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.079795000000004,
+                    "task": 62.841375000000006,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.870855,
+                    "task": 64.70542,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.094905,
+                    "task": 64.348075,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.22856499999999,
+                    "task": 64.67312499999998,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.14568499999999,
+                    "task": 64.25210499999999,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.14507,
+                    "task": 62.983675000000005,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.961335,
+                    "task": 62.966759999999994,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.111075,
+                    "task": 62.863655,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.9571,
+                    "task": 63.074940000000005,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 61.085435,
+                    "task": 62.45826,
                     "deliveries": 0
                 },
                 {
                     "kit": 0,
                     "forced": 0,
-                    "task": 60.790214999999996,
+                    "task": 62.987145,
                     "deliveries": 0
                 }
-            ],
-            "commit": "9597b2de"
+            ]
         },
         {
             "scene": "D2",
             "name": "D2, the rows as children of the part around the field",
-            "against": "7e78b039",
-            "commit": "04c87d9e",
-            "median": -2.2562825,
-            "quartiles": [-2.2815587500000003, -2.22326875],
-            "interval": [-2.267015, -2.2422874999999998],
+            "median": 0.001459999999999989,
+            "quartiles": [-0.022211250000000002, 0.020154999999999965],
+            "interval": [-0.012039999999999995, 0.01398000000000002],
             "raw": {
-                "median": -2.2562825,
-                "quartiles": [-2.2815587500000003, -2.22326875],
-                "interval": [-2.267015, -2.2422874999999998]
+                "median": 0.001459999999999989,
+                "quartiles": [-0.022211250000000002, 0.020154999999999965],
+                "interval": [-0.012039999999999995, 0.01398000000000002]
             },
             "unforced": {
-                "median": 0.22736,
-                "quartiles": [0.20696499999999982, 0.246095],
-                "interval": [0.21845749999999994, 0.23582250000000007]
+                "median": 0.001459999999999989,
+                "quartiles": [-0.022211250000000002, 0.020154999999999965],
+                "interval": [-0.012039999999999995, 0.01398000000000002]
             },
             "verdict": "under",
             "deliveries": {
@@ -2585,485 +2574,485 @@
             "expected": true,
             "main": [
                 {
-                    "kit": 2.55821,
-                    "forced": 2.5143299999999997,
-                    "task": 64.57113,
+                    "kit": 0.25978,
+                    "forced": 0,
+                    "task": 65.6976,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.5181549999999997,
-                    "forced": 2.495255,
-                    "task": 63.49328500000001,
+                    "kit": 0.29701,
+                    "forced": 0,
+                    "task": 67.04409500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.53356,
-                    "forced": 2.5213900000000002,
-                    "task": 63.321940000000005,
+                    "kit": 0.348245,
+                    "forced": 0,
+                    "task": 66.859325,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.4857650000000002,
-                    "forced": 2.458335,
-                    "task": 63.593475,
+                    "kit": 0.23169499999999998,
+                    "forced": 0,
+                    "task": 65.885775,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.483105,
-                    "forced": 2.46298,
-                    "task": 63.224664999999995,
+                    "kit": 0.28781,
+                    "forced": 0,
+                    "task": 66.33356500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.517,
-                    "forced": 2.496095,
-                    "task": 63.346755,
+                    "kit": 0.265735,
+                    "forced": 0,
+                    "task": 67.915685,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.51089,
-                    "forced": 2.477675,
-                    "task": 63.481215,
+                    "kit": 0.28973,
+                    "forced": 0,
+                    "task": 67.397395,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.488665,
-                    "forced": 2.46312,
-                    "task": 63.36178500000001,
+                    "kit": 0.27174499999999996,
+                    "forced": 0,
+                    "task": 65.17487499999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.488585,
-                    "forced": 2.4623500000000003,
-                    "task": 63.37087,
+                    "kit": 0.31571,
+                    "forced": 0,
+                    "task": 67.156465,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.51901,
-                    "forced": 2.5,
-                    "task": 63.48332500000001,
+                    "kit": 0.314015,
+                    "forced": 0,
+                    "task": 65.07219500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.5038050000000003,
-                    "forced": 2.480565,
-                    "task": 63.23098,
+                    "kit": 0.301405,
+                    "forced": 0,
+                    "task": 68.03649,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.500855,
-                    "forced": 2.4792199999999998,
-                    "task": 63.261365,
+                    "kit": 0.277745,
+                    "forced": 0,
+                    "task": 65.544405,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.4902699999999998,
-                    "forced": 2.47125,
-                    "task": 63.531774999999996,
+                    "kit": 0.315025,
+                    "forced": 0,
+                    "task": 65.62899499999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.48286,
-                    "forced": 2.45706,
-                    "task": 63.37719,
+                    "kit": 0.26913,
+                    "forced": 0,
+                    "task": 66.40966999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.4716,
-                    "forced": 2.4493,
-                    "task": 63.612384999999996,
+                    "kit": 0.28968499999999997,
+                    "forced": 0,
+                    "task": 68.52910499999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.570635,
-                    "forced": 2.5465199999999997,
-                    "task": 63.315799999999996,
+                    "kit": 0.283945,
+                    "forced": 0,
+                    "task": 66.784945,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.4730350000000003,
-                    "forced": 2.439045,
-                    "task": 63.521145,
+                    "kit": 0.2588,
+                    "forced": 0,
+                    "task": 65.990935,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.539475,
-                    "forced": 2.501575,
-                    "task": 63.44523999999999,
+                    "kit": 0.262285,
+                    "forced": 0,
+                    "task": 65.41188,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.491425,
-                    "forced": 2.464775,
-                    "task": 63.64532,
+                    "kit": 0.25112,
+                    "forced": 0,
+                    "task": 67.023675,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.5008,
-                    "forced": 2.478195,
-                    "task": 63.439175000000006,
+                    "kit": 0.30175,
+                    "forced": 0,
+                    "task": 67.35294,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.4884749999999998,
-                    "forced": 2.46928,
-                    "task": 63.412575000000004,
+                    "kit": 0.30550499999999997,
+                    "forced": 0,
+                    "task": 68.164425,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.53328,
-                    "forced": 2.516715,
-                    "task": 63.241060000000004,
+                    "kit": 0.29902999999999996,
+                    "forced": 0,
+                    "task": 66.72827000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.48239,
-                    "forced": 2.45412,
-                    "task": 63.31254,
+                    "kit": 0.29772,
+                    "forced": 0,
+                    "task": 66.357525,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.563995,
-                    "forced": 2.54596,
-                    "task": 63.998775,
+                    "kit": 0.309595,
+                    "forced": 0,
+                    "task": 68.205905,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.53344,
-                    "forced": 2.51065,
-                    "task": 63.62579000000001,
+                    "kit": 0.31464,
+                    "forced": 0,
+                    "task": 67.66002999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.529095,
-                    "forced": 2.499605,
-                    "task": 63.39442,
+                    "kit": 0.25915,
+                    "forced": 0,
+                    "task": 64.743775,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.50772,
-                    "forced": 2.4727449999999997,
-                    "task": 63.416425,
+                    "kit": 0.293265,
+                    "forced": 0,
+                    "task": 65.18507,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.54814,
-                    "forced": 2.527755,
-                    "task": 63.55874,
+                    "kit": 0.31227499999999997,
+                    "forced": 0,
+                    "task": 63.97542000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.526625,
-                    "forced": 2.495635,
-                    "task": 63.28862,
+                    "kit": 0.2614,
+                    "forced": 0,
+                    "task": 64.23804999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.48223,
-                    "forced": 2.45552,
-                    "task": 63.456305,
+                    "kit": 0.316535,
+                    "forced": 0,
+                    "task": 66.26422500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.480315,
-                    "forced": 2.45751,
-                    "task": 63.46063999999999,
+                    "kit": 0.295545,
+                    "forced": 0,
+                    "task": 67.70793499999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.5468450000000002,
-                    "forced": 2.519135,
-                    "task": 63.62831,
+                    "kit": 0.3,
+                    "forced": 0,
+                    "task": 66.85995,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.496245,
-                    "forced": 2.462395,
-                    "task": 63.617565000000006,
+                    "kit": 0.3004,
+                    "forced": 0,
+                    "task": 66.96045,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.50337,
-                    "forced": 2.485115,
-                    "task": 63.37214,
+                    "kit": 0.284155,
+                    "forced": 0,
+                    "task": 66.804245,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.51658,
-                    "forced": 2.49465,
-                    "task": 63.80186500000001,
+                    "kit": 0.26787500000000003,
+                    "forced": 0,
+                    "task": 65.404415,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.466475,
-                    "forced": 2.45221,
-                    "task": 63.30586,
+                    "kit": 0.259475,
+                    "forced": 0,
+                    "task": 65.86934000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.462765,
-                    "forced": 2.43461,
-                    "task": 63.36546499999999,
+                    "kit": 0.266595,
+                    "forced": 0,
+                    "task": 65.25411,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.43772,
-                    "forced": 2.405885,
-                    "task": 63.41799,
+                    "kit": 0.26627500000000004,
+                    "forced": 0,
+                    "task": 64.6732,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.55131,
-                    "forced": 2.526265,
-                    "task": 64.57367500000001,
+                    "kit": 0.292655,
+                    "forced": 0,
+                    "task": 64.87777999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 2.553525,
-                    "forced": 2.528485,
-                    "task": 63.47809,
+                    "kit": 0.273885,
+                    "forced": 0,
+                    "task": 66.667105,
                     "deliveries": 1
                 }
             ],
             "change": [
                 {
-                    "kit": 0.276205,
+                    "kit": 0.2758,
                     "forced": 0,
-                    "task": 64.065375,
+                    "task": 65.33818000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.302225,
+                    "kit": 0.25670000000000004,
                     "forced": 0,
-                    "task": 63.5723,
+                    "task": 66.26106,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24142499999999997,
+                    "kit": 0.28219,
                     "forced": 0,
-                    "task": 63.404865,
+                    "task": 66.60640000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.33198500000000003,
+                    "kit": 0.223275,
                     "forced": 0,
-                    "task": 63.4163,
+                    "task": 65.37725999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.259185,
+                    "kit": 0.278095,
                     "forced": 0,
-                    "task": 63.57788000000001,
+                    "task": 67.07718,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.25869,
+                    "kit": 0.26698,
                     "forced": 0,
-                    "task": 63.963635000000004,
+                    "task": 66.81326,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.22627,
+                    "kit": 0.30753,
                     "forced": 0,
-                    "task": 63.51607,
+                    "task": 67.557395,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.252985,
+                    "kit": 0.28745,
                     "forced": 0,
-                    "task": 63.30216,
+                    "task": 65.95396,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.264745,
+                    "kit": 0.32108,
                     "forced": 0,
-                    "task": 63.454465,
+                    "task": 68.84198500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.267335,
+                    "kit": 0.24289000000000002,
                     "forced": 0,
-                    "task": 63.33765,
+                    "task": 65.381345,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.22854500000000003,
+                    "kit": 0.30760000000000004,
                     "forced": 0,
-                    "task": 63.344145,
+                    "task": 67.37775500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2412,
+                    "kit": 0.285675,
                     "forced": 0,
-                    "task": 63.26343,
+                    "task": 65.68469,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2463,
+                    "kit": 0.253365,
                     "forced": 0,
-                    "task": 63.244665,
+                    "task": 65.513075,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.275405,
+                    "kit": 0.29303999999999997,
                     "forced": 0,
-                    "task": 63.428175,
+                    "task": 66.09517,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.285515,
+                    "kit": 0.308015,
                     "forced": 0,
-                    "task": 63.577945,
+                    "task": 67.829025,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24209,
+                    "kit": 0.35069,
                     "forced": 0,
-                    "task": 63.68724999999999,
+                    "task": 67.477125,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24108000000000002,
+                    "kit": 0.271055,
                     "forced": 0,
-                    "task": 63.52145,
+                    "task": 66.28717,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.285405,
+                    "kit": 0.308085,
                     "forced": 0,
-                    "task": 63.90441,
+                    "task": 68.37969,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.23651,
+                    "kit": 0.33393999999999996,
                     "forced": 0,
-                    "task": 63.395735,
+                    "task": 67.786845,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.22824000000000003,
+                    "kit": 0.284165,
                     "forced": 0,
-                    "task": 63.49129,
+                    "task": 67.095445,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2206,
+                    "kit": 0.278715,
                     "forced": 0,
-                    "task": 63.368644999999994,
+                    "task": 66.06322999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.25187000000000004,
+                    "kit": 0.289285,
                     "forced": 0,
-                    "task": 63.459934999999994,
+                    "task": 67.38460500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.292135,
+                    "kit": 0.281205,
                     "forced": 0,
-                    "task": 63.576710000000006,
+                    "task": 66.47139,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2798,
+                    "kit": 0.31127,
                     "forced": 0,
-                    "task": 63.46527499999999,
+                    "task": 68.42043000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2284,
+                    "kit": 0.25451,
                     "forced": 0,
-                    "task": 63.50614,
+                    "task": 67.264565,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24843,
+                    "kit": 0.23909,
                     "forced": 0,
-                    "task": 63.35629,
+                    "task": 65.55252999999999,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.241565,
+                    "kit": 0.27258,
                     "forced": 0,
-                    "task": 63.333544999999994,
+                    "task": 65.154055,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.36231499999999994,
+                    "kit": 0.261365,
                     "forced": 0,
-                    "task": 63.428855000000006,
+                    "task": 63.838860000000004,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.2314,
+                    "kit": 0.28095,
                     "forced": 0,
-                    "task": 63.32809499999999,
+                    "task": 64.378395,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.260675,
+                    "kit": 0.282635,
                     "forced": 0,
-                    "task": 63.529695000000004,
+                    "task": 67.30979500000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.26843,
+                    "kit": 0.28120999999999996,
                     "forced": 0,
-                    "task": 63.86098000000001,
+                    "task": 67.51285,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.289195,
+                    "kit": 0.245545,
                     "forced": 0,
-                    "task": 63.744454999999995,
+                    "task": 66.964585,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24199500000000002,
+                    "kit": 0.29324,
                     "forced": 0,
-                    "task": 63.505295,
+                    "task": 66.76046000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.24020499999999997,
+                    "kit": 0.310615,
                     "forced": 0,
-                    "task": 63.459630000000004,
+                    "task": 66.496285,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.228,
+                    "kit": 0.289845,
                     "forced": 0,
-                    "task": 63.40308,
+                    "task": 65.78068,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.22587,
+                    "kit": 0.294805,
                     "forced": 0,
-                    "task": 63.38969499999999,
+                    "task": 65.423205,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.264495,
+                    "kit": 0.3453,
                     "forced": 0,
-                    "task": 63.39456,
+                    "task": 65.62351000000001,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.233045,
+                    "kit": 0.28846,
                     "forced": 0,
-                    "task": 63.964695,
+                    "task": 65.58626,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.251355,
+                    "kit": 0.24887499999999999,
                     "forced": 0,
-                    "task": 63.576049999999995,
+                    "task": 65.10274,
                     "deliveries": 1
                 },
                 {
-                    "kit": 0.225215,
+                    "kit": 0.331015,
                     "forced": 0,
-                    "task": 63.323275,
+                    "task": 66.348445,
                     "deliveries": 1
                 }
             ]
@@ -3071,20 +3060,18 @@
         {
             "scene": "Tab",
             "name": "Tab, through twenty fields nested deep in a kept part",
-            "against": "cfd46afb",
-            "commit": "1d342495",
-            "median": -0.034745,
-            "quartiles": [-0.04744625000000001, -0.02082875],
-            "interval": [-0.03991, -0.028952500000000006],
+            "median": -0.09208749999999999,
+            "quartiles": [-0.12160624999999999, -0.08404625000000002],
+            "interval": [-0.10249999999999998, -0.08632249999999998],
             "raw": {
-                "median": -0.034745,
-                "quartiles": [-0.04744625000000001, -0.02082875],
-                "interval": [-0.03991, -0.028952500000000006]
+                "median": -0.09208749999999999,
+                "quartiles": [-0.12160624999999999, -0.08404625000000002],
+                "interval": [-0.10249999999999998, -0.08632249999999998]
             },
             "unforced": {
-                "median": -0.034745,
-                "quartiles": [-0.04744625000000001, -0.02082875],
-                "interval": [-0.03991, -0.028952500000000006]
+                "median": -0.09208749999999999,
+                "quartiles": [-0.12160624999999999, -0.08404625000000002],
+                "interval": [-0.10249999999999998, -0.08632249999999998]
             },
             "verdict": "under",
             "deliveries": {
@@ -3094,485 +3081,485 @@
             "expected": true,
             "main": [
                 {
-                    "kit": 0.16307,
+                    "kit": 0.24401499999999998,
                     "forced": 0,
-                    "task": 0.7364000000000002,
+                    "task": 0.9284699999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16301500000000002,
+                    "kit": 0.23159,
                     "forced": 0,
-                    "task": 0.692975,
+                    "task": 0.73828,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.201245,
+                    "kit": 0.281905,
                     "forced": 0,
-                    "task": 0.742565,
+                    "task": 0.85613,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.20302,
+                    "kit": 0.242235,
                     "forced": 0,
-                    "task": 0.69718,
+                    "task": 0.782405,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.166895,
+                    "kit": 0.235305,
                     "forced": 0,
-                    "task": 0.6743399999999999,
+                    "task": 0.7902000000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.171265,
+                    "kit": 0.221995,
                     "forced": 0,
-                    "task": 0.69839,
+                    "task": 0.7840600000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.162865,
+                    "kit": 0.245445,
                     "forced": 0,
-                    "task": 0.6723699999999999,
+                    "task": 0.7936500000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18459,
+                    "kit": 0.265595,
                     "forced": 0,
-                    "task": 0.72289,
+                    "task": 0.7682350000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.194015,
+                    "kit": 0.22293,
                     "forced": 0,
-                    "task": 0.731965,
+                    "task": 0.7728700000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.19262,
+                    "kit": 0.206065,
                     "forced": 0,
-                    "task": 0.73169,
+                    "task": 0.7532800000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.212085,
+                    "kit": 0.250845,
                     "forced": 0,
-                    "task": 0.69857,
+                    "task": 0.834045,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.172425,
+                    "kit": 0.223345,
                     "forced": 0,
-                    "task": 0.6715099999999999,
+                    "task": 0.728785,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.165,
+                    "kit": 0.2561,
                     "forced": 0,
-                    "task": 0.663145,
+                    "task": 0.774995,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.19982500000000003,
+                    "kit": 0.23190999999999998,
                     "forced": 0,
-                    "task": 0.6943299999999999,
+                    "task": 0.8701150000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.17456,
+                    "kit": 0.2213,
                     "forced": 0,
-                    "task": 0.7192899999999999,
+                    "task": 0.841075,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18382,
+                    "kit": 0.260035,
                     "forced": 0,
-                    "task": 0.692175,
+                    "task": 0.7302649999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.17337,
+                    "kit": 0.29471,
                     "forced": 0,
-                    "task": 0.70446,
+                    "task": 0.856975,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.164325,
+                    "kit": 0.24396,
                     "forced": 0,
-                    "task": 0.70154,
+                    "task": 0.7561950000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.1568,
+                    "kit": 0.24871500000000002,
                     "forced": 0,
-                    "task": 0.6939700000000001,
+                    "task": 0.80443,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.17276499999999997,
+                    "kit": 0.225045,
                     "forced": 0,
-                    "task": 0.71923,
+                    "task": 0.7795799999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.189685,
+                    "kit": 0.225225,
                     "forced": 0,
-                    "task": 0.7341150000000001,
+                    "task": 0.8562499999999998,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.168935,
+                    "kit": 0.23173,
                     "forced": 0,
-                    "task": 0.7124550000000001,
+                    "task": 0.8350349999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16704,
+                    "kit": 0.26049,
                     "forced": 0,
-                    "task": 0.665335,
+                    "task": 0.792505,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18239999999999998,
+                    "kit": 0.256845,
                     "forced": 0,
-                    "task": 0.7083400000000001,
+                    "task": 0.807705,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.1648,
+                    "kit": 0.229595,
                     "forced": 0,
-                    "task": 0.71736,
+                    "task": 0.774445,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.19125499999999998,
+                    "kit": 0.275045,
                     "forced": 0,
-                    "task": 0.71563,
+                    "task": 0.7704899999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.20589,
+                    "kit": 0.262385,
                     "forced": 0,
-                    "task": 0.6834899999999999,
+                    "task": 0.8077549999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18098,
+                    "kit": 0.203795,
                     "forced": 0,
-                    "task": 0.67745,
+                    "task": 0.748355,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18982500000000002,
+                    "kit": 0.19333999999999998,
                     "forced": 0,
-                    "task": 0.6991600000000001,
+                    "task": 0.6757149999999998,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18309999999999998,
+                    "kit": 0.225125,
                     "forced": 0,
-                    "task": 0.65168,
+                    "task": 0.682355,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.15056,
+                    "kit": 0.23343,
                     "forced": 0,
-                    "task": 0.67118,
+                    "task": 0.763695,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.192915,
+                    "kit": 0.238415,
                     "forced": 0,
-                    "task": 0.6898050000000001,
+                    "task": 0.7871650000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18002500000000002,
+                    "kit": 0.249555,
                     "forced": 0,
-                    "task": 0.7072099999999999,
+                    "task": 0.77242,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16974,
+                    "kit": 0.20724499999999998,
                     "forced": 0,
-                    "task": 0.6939300000000002,
+                    "task": 0.7769799999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16667,
+                    "kit": 0.21654,
                     "forced": 0,
-                    "task": 0.7059700000000001,
+                    "task": 0.7556299999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16544,
+                    "kit": 0.27236,
                     "forced": 0,
-                    "task": 0.6991449999999999,
+                    "task": 0.76568,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.18382500000000002,
+                    "kit": 0.262285,
                     "forced": 0,
-                    "task": 0.7624199999999999,
+                    "task": 0.794915,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.21116,
+                    "kit": 0.273555,
                     "forced": 0,
-                    "task": 0.679795,
+                    "task": 0.8280900000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.15398,
+                    "kit": 0.214665,
                     "forced": 0,
-                    "task": 0.6838950000000001,
+                    "task": 0.69608,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.195715,
+                    "kit": 0.23645499999999997,
                     "forced": 0,
-                    "task": 0.673755,
+                    "task": 0.7584150000000001,
                     "deliveries": 0
                 }
             ],
             "change": [
                 {
-                    "kit": 0.12717499999999998,
+                    "kit": 0.122625,
                     "forced": 0,
-                    "task": 0.6569800000000001,
+                    "task": 0.685735,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.11417,
+                    "kit": 0.138695,
                     "forced": 0,
-                    "task": 0.6153,
+                    "task": 0.67451,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.169785,
+                    "kit": 0.15299,
                     "forced": 0,
-                    "task": 0.6797600000000001,
+                    "task": 0.71356,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16808499999999998,
+                    "kit": 0.15958,
                     "forced": 0,
-                    "task": 0.690715,
+                    "task": 0.68144,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13234,
+                    "kit": 0.134045,
                     "forced": 0,
-                    "task": 0.6128049999999999,
+                    "task": 0.65695,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.151055,
+                    "kit": 0.13364499999999999,
                     "forced": 0,
-                    "task": 0.6597900000000001,
+                    "task": 0.736465,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.194015,
+                    "kit": 0.145205,
                     "forced": 0,
-                    "task": 0.728775,
+                    "task": 0.70935,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.143795,
+                    "kit": 0.12627,
                     "forced": 0,
-                    "task": 0.6411950000000001,
+                    "task": 0.66786,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13336,
+                    "kit": 0.1375,
                     "forced": 0,
-                    "task": 0.638335,
+                    "task": 0.6366850000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.141385,
+                    "kit": 0.14554,
                     "forced": 0,
-                    "task": 0.666175,
+                    "task": 0.64854,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16361499999999998,
+                    "kit": 0.15004,
                     "forced": 0,
-                    "task": 0.6787899999999999,
+                    "task": 0.6997349999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.143425,
+                    "kit": 0.13713,
                     "forced": 0,
-                    "task": 0.7042,
+                    "task": 0.6189699999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.117895,
+                    "kit": 0.175745,
                     "forced": 0,
-                    "task": 0.6681149999999999,
+                    "task": 0.7009050000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13866,
+                    "kit": 0.184065,
                     "forced": 0,
-                    "task": 0.6425699999999999,
+                    "task": 0.8484949999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.139045,
+                    "kit": 0.14382999999999999,
                     "forced": 0,
-                    "task": 0.6535599999999999,
+                    "task": 0.666645,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.143125,
+                    "kit": 0.13778,
                     "forced": 0,
-                    "task": 0.6552899999999999,
+                    "task": 0.7274299999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13887,
+                    "kit": 0.150985,
                     "forced": 0,
-                    "task": 0.612765,
+                    "task": 0.688125,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.15320999999999999,
+                    "kit": 0.15979,
                     "forced": 0,
-                    "task": 0.684,
+                    "task": 0.72969,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.162025,
+                    "kit": 0.153005,
                     "forced": 0,
-                    "task": 0.6338349999999999,
+                    "task": 0.69534,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.153365,
+                    "kit": 0.149725,
                     "forced": 0,
-                    "task": 0.6558800000000001,
+                    "task": 0.776445,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16042,
+                    "kit": 0.14484,
                     "forced": 0,
-                    "task": 0.65982,
+                    "task": 0.76849,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.12904,
+                    "kit": 0.16744,
                     "forced": 0,
-                    "task": 0.6241,
+                    "task": 0.6920850000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.16805499999999998,
+                    "kit": 0.13654,
                     "forced": 0,
-                    "task": 0.6633550000000001,
+                    "task": 0.659465,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.143375,
+                    "kit": 0.13086,
                     "forced": 0,
-                    "task": 0.6643050000000001,
+                    "task": 0.6576549999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13775,
+                    "kit": 0.14592,
                     "forced": 0,
-                    "task": 0.644845,
+                    "task": 0.6449550000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.11091,
+                    "kit": 0.141075,
                     "forced": 0,
-                    "task": 0.6685100000000002,
+                    "task": 0.708285,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.165965,
+                    "kit": 0.136555,
                     "forced": 0,
-                    "task": 0.7128950000000001,
+                    "task": 0.64353,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.155165,
+                    "kit": 0.11941,
                     "forced": 0,
-                    "task": 0.633305,
+                    "task": 0.6367700000000002,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.1359,
+                    "kit": 0.10206,
                     "forced": 0,
-                    "task": 0.66923,
+                    "task": 0.58963,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.162065,
+                    "kit": 0.138695,
                     "forced": 0,
-                    "task": 0.65282,
+                    "task": 0.6827150000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.12271000000000001,
+                    "kit": 0.10537,
                     "forced": 0,
-                    "task": 0.6620899999999998,
+                    "task": 0.6496299999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.12178499999999999,
+                    "kit": 0.15323,
                     "forced": 0,
-                    "task": 0.61653,
+                    "task": 0.713305,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.13317500000000002,
+                    "kit": 0.144005,
                     "forced": 0,
-                    "task": 0.65732,
+                    "task": 0.683245,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.163165,
+                    "kit": 0.118475,
                     "forced": 0,
-                    "task": 0.66195,
+                    "task": 0.6461550000000001,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.137765,
+                    "kit": 0.125995,
                     "forced": 0,
-                    "task": 0.655195,
+                    "task": 0.69235,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.14813,
+                    "kit": 0.132645,
                     "forced": 0,
-                    "task": 0.7212800000000001,
+                    "task": 0.639685,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.176355,
+                    "kit": 0.153925,
                     "forced": 0,
-                    "task": 0.65447,
+                    "task": 0.651765,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.12887,
+                    "kit": 0.153615,
                     "forced": 0,
-                    "task": 0.6363949999999999,
+                    "task": 0.6753149999999999,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.137645,
+                    "kit": 0.139215,
                     "forced": 0,
-                    "task": 0.6708,
+                    "task": 0.705085,
                     "deliveries": 0
                 },
                 {
-                    "kit": 0.129015,
+                    "kit": 0.132715,
                     "forced": 0,
-                    "task": 0.596205,
+                    "task": 0.71857,
                     "deliveries": 0
                 }
             ]

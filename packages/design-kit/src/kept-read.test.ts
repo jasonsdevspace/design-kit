@@ -19,7 +19,11 @@ describe('a move of focus between two controls', () => {
         vi.restoreAllMocks();
     });
 
-    /** Two controls in a part inside as many watched parts as asked, the innermost watched first. */
+    /** How many reads of a part's homes the spy on the document's `querySelector` saw. */
+    const reads = (asked: { mock: { calls: unknown[][] } }) =>
+        asked.mock.calls.filter(([selector]) => selector === 'main').length;
+
+    /** Two controls in a part inside as many watched parts as asked, the innermost first. */
     const page = (parts: number) => {
         const [from, to] = [document.createElement('button'), document.createElement('button')];
         let part = document.createElement('div');
@@ -43,16 +47,30 @@ describe('a move of focus between two controls', () => {
         const asked = vi.spyOn(document, 'querySelector');
         to.focus();
         expect(document.activeElement).toBe(to);
-        expect(asked.mock.calls.filter(([selector]) => selector === 'main')).toHaveLength(1);
+        expect(reads(asked)).toBe(1);
     });
 
-    it('reads a control again once focus has been off it', () => {
-        const [from, to] = page(1);
-        from.focus();
-        to.focus();
+    it('reads focus that comes into the part from outside every watched part', () => {
+        const [, to] = page(1);
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        outside.focus();
         const asked = vi.spyOn(document, 'querySelector');
-        from.focus();
         to.focus();
-        expect(asked.mock.calls.filter(([selector]) => selector === 'main')).toHaveLength(2);
+        expect(reads(asked)).toBe(1);
+    });
+
+    it('reads a control in an open root inside the part as focus arrives on it', () => {
+        const [from] = page(1);
+        const host = document.createElement('div');
+        const inner = document.createElement('button');
+        host.attachShadow({ mode: 'open' }).append(inner);
+        from.after(host);
+        from.focus();
+        const asked = vi.spyOn(document, 'querySelector');
+        inner.focus();
+        // The `focusout` names the host, and the `focusin` then reads the control inside it.
+        expect(host.shadowRoot!.activeElement).toBe(inner);
+        expect(reads(asked)).toBe(2);
     });
 });

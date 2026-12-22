@@ -58,7 +58,10 @@ const entries = new WeakMap<Element, Entry>();
 /** The focus events a watch has read, so the outer parts on the same event read nothing. */
 const heard = new WeakSet<Event>();
 
-/** Whether no watch has read the event yet, which marks it read by the first to ask, the innermost. */
+/**
+ * Whether no watch has read the event yet, which marks it read by the first to ask, the
+ * innermost.
+ */
 const first = (event: Event) => !heard.has(event) && !!heard.add(event);
 
 /**
@@ -429,10 +432,10 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
  * and a Tab or a click of the visitor's keeps their place. A loss while the window lacks focus is
  * read as the window comes back. Focus it lands stands in until the visitor's next key or pointer
  * press, or for a second: a request asked by then still takes it. One record per document keeps
- * the control, read once for each move of focus a watched part hears, as focus leaves the control
- * or comes into the part, as the window comes back and at each attach and teardown, and the
- * innermost running watched part around the control keeps it. Returns what takes the watch down, as its `signal` does, and a part watched
- * again joins its watch, as record 23 has it.
+ * the control, read as focus leaves a control inside a watched part, as it comes into one the
+ * record does not keep already, as the window comes back and at each attach and teardown, and the
+ * innermost running watched part around the control keeps it. Returns what takes the watch down,
+ * as its `signal` does, and a part watched again joins its watch, as record 23 has it.
  */
 export const keepFocus = (
     part: Element,
