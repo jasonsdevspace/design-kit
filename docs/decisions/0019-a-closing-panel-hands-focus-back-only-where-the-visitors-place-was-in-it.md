@@ -243,12 +243,12 @@ A page may ask `moveFocus`, and `useFocusAfterDraw` with it, to focus without sc
 target and every fallback, and `'fallbacks'` spares the fallbacks and the walk to the app frame's
 body or the main content while the target still scrolls into view. A fallback is often a heading far
 above where the visitor was reading, while the target is most often where they were working. The
-default stays a scroll, so the place focus goes comes into view, where React Aria's `focusSafely`
+default stays a scroll, so the place focus lands comes into view, where React Aria's `focusSafely`
 focuses without scrolling by default, and a page asks for less. A refused form does not rest on the
-default: it scrolls its field into view itself, with the field's label or legend and its error, and
-focuses it without the browser's scroll, as record 21 has it, through the landing a request shares
-and not through `moveFocus`, which reads the option a frame before the form knows whether a summary
-or a field takes focus. Keeping the viewport still trades a
+default. It scrolls its field into view itself, with the field's label or legend and its error, and
+focuses it without the browser's scroll, as record 21 has it. It goes through the landing a request
+shares and not through `moveFocus`, which reads the option a frame before the form knows whether a
+summary or a field takes focus. Keeping the viewport still trades a
 sighted keyboard user's view of focus for a reader's place on the page, so the kit scrolls by
 default and the reference says when not to. The option reaches the walk only through a request, so
 the toast, the panel, the dialog and the stepper hand focus back as they did. `focusOnArrival` takes
@@ -347,8 +347,8 @@ comes back as the page's `overflow: hidden` comes off. A scroller inside the pag
 body among them, and a frame do not share it either, measured. WebKit's [bug 318168: Focus-scroll
 paints an incorrect frame when scroll-anchoring adjusts scrollTop before the focus-scroll timer
 fires](https://bugs.webkit.org/show_bug.cgi?id=318168), read 2026-12-03, describes the late scroll.
-A refused form's field is focused without the browser's scroll, so no read is made for it, and the
-scroll the form asks for itself moves the page inside the call in each engine, measured.
+A refused form's field is focused without the browser's scroll, so no read is made for it.
+`e2e/form.spec.tsx` holds the scroll the form asks for itself, in Chromium, WebKit and Firefox.
 
 The kit writes `tabindex="0"` on an attached button as it is attached, `tabindex="0"` on a panel's
 corner Close and `tabindex="-1"` on the panel as the panel opens or closes and as a press in it

@@ -166,8 +166,9 @@ const shownRange = (control: Element): HTMLElement | undefined =>
 
 /**
  * Brings a field in error into view before focus lands on it: its legend or label, then its error,
- * then the control, each by the least scroll that shows it, so where the screen cannot hold all
- * three the control wins and the error comes second. Each is a jump, on a page that scrolls
+ * then the control, or the label a choice stands in, so its words come with it, each by the least
+ * scroll that shows it, so where the screen cannot hold all three the control wins and the error
+ * comes second. Each is a jump, on a page that scrolls
  * smoothly too, since the next measures from where the last left the page, which a smooth scroll
  * has not reached yet. The scroll stops short of each scroller's `scroll-padding`, so the words
  * clear a pinned header. Where there is no `scrollIntoView`, as in jsdom, nothing is scrolled.
@@ -176,7 +177,7 @@ const bringIn = (field: Element, control: HTMLElement) => {
     for (const part of [
         field.querySelector(':scope > legend') ?? (isChecked(field) ? field.labels?.[0] : null),
         shownError(field, '.dk-field-error'),
-        control,
+        control.closest('label') ?? control,
     ] as (Partial<Element> | null | undefined)[])
         part?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
 };
@@ -437,16 +438,15 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
  * attention where more are wrong, or on the summary with no field marked, the summary's own words,
  * since VoiceOver on iOS reads a field's error only as a hint and focus moved by script may not
  * land. A field is scrolled into view before focus lands on it, its legend or label, its error and
- * the control, each by the least scroll and at a jump, and is then focused without the browser's
+ * the control, each by the least scroll and as a jump, and is then focused without the browser's
  * own scroll, so its words are on the screen with it, clear of a pinned header by the page's
  * `scroll-padding`, and a field already in view moves nothing. A summary is scrolled to as the
  * browser focuses it. A set counts once however many of its choices are marked. The field's error
- * stays not live.
- * A second refusal calls off one not yet landed, and each refusal returns what calls it off. A
- * reset that goes through takes away the errors design-kit drew and, where the form has refused
- * since its last reset or passing submit, whoever drew the errors, says the form is cleared.
- * Attached again, a form returns what it returned first and runs on the options of its newest
- * holder, its errors and its check kept.
+ * stays not live. A second refusal calls off one not yet landed, and each refusal returns what
+ * calls it off. A reset that goes through takes away the errors design-kit drew and, where the form
+ * has refused since its last reset or passing submit, whoever drew the errors, says the form is
+ * cleared. Attached again, a form returns what it returned first and runs on the options of its
+ * newest holder, its errors and its check kept.
  *
  * Taken down by its `signal`, it takes its listeners off, calls off a refusal and a reset's timer
  * still due, and takes away the errors it drew, so nothing is said after, and what it returned does
@@ -524,6 +524,8 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         pending?.();
         const failures = failed;
         failed = [];
+        // Where focus was is read as the refusal is asked, a frame before it lands, so focus a
+        // visitor moves in that frame is left where they put it.
         const asked = askedNow(from);
         // What a refusal says is read in the same frame as focus moves, before it moves, so it
         // follows where focus was.
@@ -555,8 +557,9 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
             const wrong = fields.find((one) => focusIn(one) === field) ?? null;
             speak(refusalWords({ summary, wrong }, focused, fields.length));
             // A summary is focused with the browser's own scroll. A field is brought in with its
-            // words and then focused without one, and only once the request is found live and
-            // focus still free, so a visitor who moved focus is not scrolled either.
+            // words and then focused without the browser's scroll. The field is read only once
+            // the request is live and focus still free, so a visitor who moved focus is not
+            // scrolled.
             land(
                 () => {
                     if (!summary && wrong) bringIn(wrong, target);

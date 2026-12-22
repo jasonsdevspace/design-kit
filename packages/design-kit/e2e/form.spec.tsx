@@ -592,7 +592,7 @@ for (const form of document.querySelectorAll('form'))
     attachForm(form, { status: document.querySelector('.screen-status') });
 window.ready = true;`;
 
-/** Scrolls the page at once, so the top edge of the screen cuts into the element by a few pixels. */
+/** Scrolls the page at once, so the top edge of the screen cuts a few pixels into the element. */
 const cutByTop = (page: Page, selector: string) =>
     page
         .locator(selector)
@@ -601,7 +601,7 @@ const cutByTop = (page: Page, selector: string) =>
             window.scrollBy({ top: element.getBoundingClientRect().top + 10, behavior: 'instant' });
         });
 
-/** Presses a button by Enter, with focus put on it where it stands, so the press scrolls nothing. */
+/** Presses a button by Enter, with focus put on it where it stands, so no press scrolls. */
 const pressStill = async (page: Page, name: string) => {
     await page.getByRole('button', { name }).evaluate((button) => {
         (button as HTMLElement).focus({ preventScroll: true });
@@ -610,9 +610,19 @@ const pressStill = async (page: Page, name: string) => {
 };
 
 /**
+ * Waits for a refusal by what the page shows, the error drawn, and then the two frames in which
+ * focus lands, so what follows reads the page once, as it came to rest.
+ */
+const refused = async (page: Page) => {
+    await expect(page.locator('.dk-field-error:visible').first()).toBeVisible();
+    await frames(page);
+};
+
+/**
  * Whether each part of the field focus is in stands whole inside a box: its legend or its
- * control's label, the shown error of its form, and the control itself. The box is the screen, or
- * the element the selector finds, and `under` is an element the parts must clear at the top.
+ * control's label, the shown error of its form, the control itself, and the label a choice stands
+ * in, with its words. The box is the screen, or the element the selector finds, and `under` is an
+ * element the parts must clear at the top.
  */
 const partsInside = (
     page: Page,
@@ -636,12 +646,25 @@ const partsInside = (
                 // less than a pixel past the edge it was scrolled to.
                 return !!drawn && drawn.top > top - 1 && drawn.bottom < bottom + 1;
             };
-            return { name: inside(name), error: inside(error), control: inside(control) };
+            return {
+                name: inside(name),
+                error: inside(error),
+                control: inside(control),
+                words: inside(control?.closest('label') ?? control),
+            };
         },
         { within: box, cover: under }
     );
 
-const ALL_INSIDE = { name: true, error: true, control: true };
+const ALL_INSIDE = { name: true, error: true, control: true, words: true };
+
+/** How far a focus ring stands outside its control, read from the two tokens that draw it. */
+const ringReach = (page: Page) =>
+    page.evaluate(() => {
+        const token = (name: string) =>
+            Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+        return token('--dk-ring-width') + token('--dk-ring-offset');
+    });
 
 test.describe('a refused field in view', () => {
     let app = '';
@@ -651,9 +674,10 @@ test.describe('a refused field in view', () => {
     });
 
     /** The forms of form-view.tsx, attached from plain script or drawn and refused by React. */
-    const openForms = async (page: Page, through: 'attachForm' | 'useFormRefusal') => {
+    const openForms = async (page: Page, through: 'attachForm' | 'useFormRefusal', more = '') => {
+        const css = ROOM + more;
         if (through === 'attachForm') {
-            await servePage(page, { title: 'Form', body: IN_VIEW, script: ATTACH_ALL, css: ROOM });
+            await servePage(page, { title: 'Form', body: IN_VIEW, script: ATTACH_ALL, css });
             await page.waitForFunction(() => 'ready' in window);
             return;
         }
@@ -661,15 +685,26 @@ test.describe('a refused field in view', () => {
             title: 'Form',
             body: '<div id="root"></div>',
             script: app,
-            css: ROOM,
+            css,
         });
         await expect(page.locator('form')).toHaveCount(FORMS.length);
     };
 
     for (const through of ['attachForm', 'useFormRefusal'] as const)
-        for (const { name, control, button } of [
+        for (const { name, control, button, css } of [
             { name: 'a field the top edge cuts', control: '#title', button: 'Save title' },
+            {
+                // Without the jump, each scroll would start from where the page was, not from
+                // where the one before left it, and the words would be left above the screen.
+                name: 'a field the top edge cuts on a page that scrolls smoothly',
+                control: '#title',
+                button: 'Save title',
+                css: 'html { scroll-behavior: smooth; }',
+            },
             { name: 'a field near the bottom edge with Enter pressed in it', control: '#title' },
+            // The one row whose error is not between the name and the control, since a checkbox
+            // field draws it above the label that holds the box, so no other scroll brings the
+            // error in and this row holds the error's own.
             { name: 'a checkbox field the top edge cuts', control: '#terms', button: 'Save terms' },
             {
                 name: 'a set of choices the top edge cuts',
@@ -680,12 +715,10 @@ test.describe('a refused field in view', () => {
             test(`shows the label or legend, the error and the control of ${name}, through ${through}`, async ({
                 page,
             }) => {
-                await openForms(page, through);
+                await openForms(page, through, css);
                 const focused = page.locator(control).first();
-                if (button) {
-                    await cutByTop(page, control);
-                    await pressStill(page, button);
-                } else {
+                if (button) await cutByTop(page, control);
+                else
                     // The control stands just above the bottom edge with focus in it, so the error
                     // drawn above it pushes it off the screen, and focus does not move.
                     await focused.evaluate((element) => {
@@ -695,10 +728,21 @@ test.describe('a refused field in view', () => {
                         });
                         (element as HTMLElement).focus({ preventScroll: true });
                     });
-                    await page.keyboard.press('Enter');
-                }
+                const before = await page.evaluate(() => window.scrollY);
+                if (button) await pressStill(page, button);
+                else await page.keyboard.press('Enter');
+                await refused(page);
                 await expect(focused).toBeFocused();
-                await expect.poll(() => partsInside(page)).toEqual(ALL_INSIDE);
+                expect(await partsInside(page)).toEqual(ALL_INSIDE);
+                // What the row rests on: the field did not fit where the page stood.
+                expect(await page.evaluate(() => window.scrollY)).not.toBe(before);
+                if (button) return;
+                // Brought in from below, the control stops short of the edge by its ring, less the
+                // part of a pixel a scroll to a whole one can leave it.
+                const room = await focused.evaluate(
+                    (element) => window.innerHeight - element.getBoundingClientRect().bottom
+                );
+                expect(room).toBeGreaterThan((await ringReach(page)) - 1);
             });
 
     test('leaves the page where it is for a field in view with room for its words', async ({
@@ -802,24 +846,28 @@ ${ATTACH_ALL}`,
                 });
             });
             await pressStill(page, 'Save plan');
+            await refused(page);
             await expect(radio).toBeFocused();
-            // What the test rests on: the set is taller than the screen, and the span from its
-            // error to its checked radio fits the screen in one run and not in the other.
+            // What the test rests on: from its legend to its checked radio the set is taller than
+            // the screen, and the span from its error to that radio fits the screen in one run and
+            // not in the other.
             const { set, span, screen } = await page.evaluate(() => {
-                const top = document.querySelector('.dk-field-error')?.getBoundingClientRect().top;
-                const bottom = document.activeElement?.getBoundingClientRect().bottom;
+                const top = (selector: string) =>
+                    document.querySelector(selector)?.getBoundingClientRect().top ?? 0;
+                const bottom = document.activeElement?.getBoundingClientRect().bottom ?? 0;
                 return {
-                    set: document.querySelector('fieldset')?.getBoundingClientRect().height ?? 0,
-                    span: (bottom ?? 0) - (top ?? 0),
+                    set: bottom - top('legend'),
+                    span: bottom - top('.dk-field-error'),
                     screen: window.innerHeight,
                 };
             });
             expect(set).toBeGreaterThan(screen);
             if (fits) expect(span).toBeLessThanOrEqual(screen);
             else expect(span).toBeGreaterThan(screen);
-            await expect
-                .poll(() => partsInside(page))
-                .toMatchObject(fits ? { error: true, control: true } : { control: true });
+            // The radio comes with the label it stands in, so its words are not cut.
+            expect(await partsInside(page)).toMatchObject(
+                fits ? { error: true, control: true, words: true } : { control: true, words: true }
+            );
         });
 
     test("stops a refused field's label below a pinned site header", async ({ page }) => {
@@ -851,10 +899,9 @@ ${ATTACH_ALL}`,
             });
         });
         await pressStill(page, 'Save title');
+        await refused(page);
         await expect(page.locator('#title')).toBeFocused();
-        await expect
-            .poll(() => partsInside(page, { under: '.dk-site-header-pinned' }))
-            .toEqual(ALL_INSIDE);
+        expect(await partsInside(page, { under: '.dk-site-header-pinned' })).toEqual(ALL_INSIDE);
     });
 
     test('shows a refused field inside a modal dialog that scrolls, and leaves the page behind it', async ({
@@ -907,8 +954,9 @@ ${ATTACH_ALL}`,
         expect(scrolled).toBeGreaterThan(0);
         const before = await page.evaluate(() => window.scrollY);
         await pressStill(page, 'Save title');
+        await refused(page);
         await expect(page.locator('#title')).toBeFocused();
-        await expect.poll(() => partsInside(page, { box: '#cover' })).toEqual(ALL_INSIDE);
+        expect(await partsInside(page, { box: '#cover' })).toEqual(ALL_INSIDE);
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 });

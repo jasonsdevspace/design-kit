@@ -763,3 +763,264 @@ such as with `npx vite --host`, so the phones reach it too:
       the sign it shows.
     - **After.** The reader on Clear, where it started on the page's heading. MUST: nothing of the
       hidden text shows on the screen.
+
+### A refused form
+
+The page holds four small forms, each attached with `attachForm` and each with room around it taller
+than a screen. The account form has a required Username, whose id is `username`, far above its
+Contact field and its Save account button. The team form has a Notes field far above a required
+Team name and its Save team button. The seat form has a required set of fourteen choices and its
+Save seat button. Edit the table opens a `dk-dialog` whose form has a required Table name far above
+its House rule field and its Save table button. Opened with `?pinned` after its address, the page
+pins its site header. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Table</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <header class="dk-site-header">
+            <a class="dk-site-brand" href="?">Scorekeeper</a>
+            <nav aria-label="Site">
+                <button
+                    type="button"
+                    class="dk-button dk-site-pages-button"
+                    popovertarget="site-pages"
+                >
+                    Pages
+                </button>
+                <ul class="dk-pills" role="list" id="site-pages" popover>
+                    <li><a class="dk-pill" href="?" aria-current="page">Plain header</a></li>
+                    <li><a class="dk-pill" href="?pinned">Pinned header</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Table</h1>
+            <div class="lines"></div>
+            <form id="account">
+                <div class="dk-field">
+                    <label class="dk-field-label" for="username">Username</label>
+                    <input class="dk-input" id="username" name="username" required />
+                </div>
+                <div class="lines"></div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="contact">Contact</label>
+                    <input class="dk-input" id="contact" name="contact" />
+                </div>
+                <button type="submit" class="dk-button">Save account</button>
+            </form>
+            <div class="lines"></div>
+            <form id="team-form">
+                <div class="dk-field">
+                    <label class="dk-field-label" for="notes">Notes</label>
+                    <input class="dk-input" id="notes" name="notes" />
+                </div>
+                <div class="lines"></div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="team">Team name</label>
+                    <p class="dk-field-hint" id="team-hint">As it reads on the score sheet.</p>
+                    <input
+                        class="dk-input"
+                        id="team"
+                        name="team"
+                        aria-describedby="team-hint"
+                        required
+                    />
+                </div>
+                <button type="submit" class="dk-button">Save team</button>
+            </form>
+            <div class="lines"></div>
+            <form id="seat-form">
+                <fieldset class="dk-field dk-choice-field" id="seat" role="radiogroup">
+                    <legend class="dk-field-label">Seat</legend>
+                    <div class="dk-choices"></div>
+                </fieldset>
+                <button type="submit" class="dk-button">Save seat</button>
+            </form>
+            <div class="lines"></div>
+            <button type="button" class="dk-button" id="edit">Edit the table</button>
+            <div class="lines"></div>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <dialog class="dk-dialog" id="table" aria-labelledby="table-title">
+            <h2 class="dk-dialog-title" id="table-title">The table</h2>
+            <form id="table-form">
+                <div class="dk-field">
+                    <label class="dk-field-label" for="table-name">Table name</label>
+                    <input class="dk-input" id="table-name" name="table" required />
+                </div>
+                <div class="lines"></div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="rule">House rule</label>
+                    <input class="dk-input" id="rule" name="rule" />
+                </div>
+                <button type="submit" class="dk-button">Save table</button>
+            </form>
+        </dialog>
+        <script type="module">
+            import {
+                attachDialog,
+                attachForm,
+                attachSiteHeader,
+            } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            for (const lines of document.querySelectorAll('.lines'))
+                for (let round = 1; round <= 30; round += 1) {
+                    const line = document.createElement('p');
+                    line.textContent = `Round ${round} of the game so far.`;
+                    lines.append(line);
+                }
+            for (let seat = 1; seat <= 14; seat += 1) {
+                const choice = document.createElement('label');
+                choice.className = 'dk-choice';
+                choice.innerHTML =
+                    '<input type="radio" name="seat" required />' +
+                    '<span class="dk-choice-words"></span>';
+                choice.querySelector('span').textContent = `Seat ${seat}`;
+                $('.dk-choices').append(choice);
+            }
+            for (const form of document.querySelectorAll('form')) {
+                attachForm(form, { status: $('.screen-status') });
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                });
+            }
+            const open = attachDialog($('#table'));
+            $('#edit').addEventListener('click', () => open());
+            if (location.search === '?pinned') {
+                $('.dk-site-header').classList.add('dk-site-header-pinned');
+                attachSiteHeader($('.dk-site-header'));
+            }
+        </script>
+    </body>
+</html>
+```
+
+A refused field's words on the status line are its name, `Error:` and its error, such as
+`Username: Error: Enter a value.`. The first four walks are walked with no reader in Safari on an
+iPhone and in Chrome on an Android phone, and the four after them with no reader in Safari on an
+iPhone. JAWS and NVDA take no new walk for this piece, since nothing they are told changes: the
+words on the status line and where focus lands are as they were, and only the scroll is new.
+
+- **A field the top edge cuts.** It answers whether a refused field the top of the screen cuts comes
+  onto the screen with its label and its error.
+    - **Before.** The page loaded with the focus logger pasted, the keyboard closed, and the page
+      scrolled until the top edge of the screen cuts Team name's control, with its label above the
+      edge and Save team on the screen. Logged: no focus line yet.
+    - **Tap Save team.** Logged: an `input#team` line and a
+      `log "Team name: Error: Enter a value."` line, whether the keyboard opens, and where it does,
+      whether the label, the error and the control are all above it once it settles. MUST: Team
+      name's label, its error and its control are all on the screen.
+    - **After.** DOM focus on Team name, where it started on nothing.
+- **A field wholly off the screen.** It answers whether a refused field with none of it on the
+  screen comes onto the screen with its label and its error, with the keyboard closed and with it
+  open. Its field has the id `username`, which Safari takes for a login field, the case of WebKit's
+  [bug 267051](https://bugs.webkit.org/show_bug.cgi?id=267051).
+    - **Before.** The page loaded with the focus logger pasted, the keyboard closed, and the page
+      scrolled until Save account is on the screen and Username is wholly above it. Logged: no focus
+      line yet.
+    - **Tap Save account.** Logged: an `input#username` line, a
+      `log "Username: Error: Enter a value."` line, and where on the screen the field stands, at its
+      top edge or in its middle. MUST: Username's label, its error and its control are all on the
+      screen.
+    - **Scroll until Contact is on the screen** and Username is wholly above it.
+    - **Tap Contact.** Logged: an `input#contact` line. The precondition is seen on the screen, the
+      keyboard open and Username not in sight.
+    - **Press Go on the keyboard.** Logged: an `input#username` line, whether Safari shows a
+      password or AutoFill bar, and whether the page moves again after it settles. MUST: once the
+      page settles, Username's label, its error and its control are all between the address bar and
+      the keyboard.
+    - **After.** DOM focus on Username, where it started on nothing.
+- **A field that comes in from below.** It answers whether a refused field below the screen comes
+  into the part of the screen the keyboard leaves.
+    - **Before.** The page loaded with the focus logger pasted, and scrolled until Notes is on the
+      screen and Team name is below it.
+    - **Tap Notes.** Logged: an `input#notes` line. The precondition is seen on the screen, the
+      keyboard open and Team name not in sight.
+    - **Press Go on the keyboard.** Logged: an `input#team` line, a
+      `log "Team name: Error: Enter a value."` line, and whether the label is in sight. MUST: once
+      the page settles, Team name's error and its control are both between the address bar and the
+      keyboard.
+    - **After.** DOM focus on Team name, where it was on Notes before.
+- **Enter in the field in error.** It answers whether a field that already has focus stays in sight
+  as its new error pushes it down. It is walked with no reader, then with VoiceOver in Safari on an
+  iPhone and TalkBack in Chrome on an Android phone, where a tap is a double tap.
+    - **Before.** The page loaded with the focus logger pasted, and Team name empty with no error
+      under its label.
+    - **Tap Team name.** Logged: an `input#team` line. The keyboard opens.
+    - **Scroll until Team name's control stands just above the keyboard.**
+    - **Press Go on the keyboard.** Logged: a `log "Team name: Error: Enter a value."` line with no
+      focus line after it, and with a reader, the reader's words. MUST: the error shows, and Team
+      name's control is still above the keyboard.
+    - **After.** The error shown under Team name's label, where none was before, and DOM focus still
+      on Team name.
+- **A set of choices longer than the screen.** It answers whether the choice that takes focus is on
+  the screen with the set's error. It is walked with Safari's page zoom at 200 percent, set from the
+  page menu in the address bar.
+    - **Before.** The page loaded with the focus logger pasted, the zoom at 200 percent, and the
+      page scrolled until Save seat is on the screen and the Seat legend is above it. Logged: no
+      focus line yet.
+    - **Tap Save seat.** Logged: an `input` line, a `log "Seat: Error: Choose an option."` line, and
+      whether the legend is on the screen. MUST: Seat 1, the choice that takes focus, is on the
+      screen with its words, and the error is on the screen above it.
+    - **After.** DOM focus on Seat 1, where it started on nothing.
+- **Under a pinned header.** It answers whether a refused field's label stops below a pinned header,
+  with the keyboard closed and with it open. It is walked on the page opened with `?pinned`.
+    - **Before.** The page loaded with the focus logger pasted and the keyboard closed. The header
+      stays at the top of the screen as the page scrolls. The page is scrolled until the header
+      covers Team name's label and Save team is on the screen.
+    - **Tap Save team.** Logged: an `input#team` line. MUST: Team name's label is below the header,
+      and its error and its control are on the screen.
+    - **Scroll until Contact is on the screen** and Username is above the screen.
+    - **Tap Contact.** Logged: an `input#contact` line. The keyboard opens.
+    - **Press Go on the keyboard.** Logged: an `input#username` line, and whether the header is
+      still pinned with the keyboard open. MUST: once the page settles, Username's label is below
+      the header and its control is above the keyboard.
+    - **After.** DOM focus on Username, where it started on nothing.
+- **In a dialog with the keyboard open.** It answers whether a refusal inside a dialog scrolls the
+  dialog's own box, and shows the field above the keyboard.
+    - **Before.** The page loaded with the focus logger pasted, and Edit the table tapped, so the
+      dialog shows its title, The table.
+    - **Scroll the dialog until House rule is on the screen** and Table name is above the dialog's
+      top edge.
+    - **Tap House rule.** Logged: an `input#rule` line. The keyboard opens.
+    - **Press Go on the keyboard.** Logged: an `input#table-name` line, a
+      `log "Table name: Error: Enter a value."` line, and whether the page behind the dialog moved.
+      MUST: once the dialog settles, Table name's label, its error and its control are all inside
+      the dialog and above the keyboard.
+    - **After.** DOM focus on Table name, where it was on House rule before.
+- **A page zoomed by a pinch.** It answers whether a refused field comes into the part of the page a
+  pinch leaves on the screen.
+    - **Before.** The page loaded with the focus logger pasted, the keyboard closed, the page
+      pinched to about twice its size, and moved until the top edge of the screen cuts Team name's
+      control with Save team on the screen. Logged: no focus line yet.
+    - **Tap Save team.** Logged: an `input#team` line, whether the label and the error are on the
+      screen, and whether the zoom changed. MUST: Team name's control is on the screen.
+    - **After.** DOM focus on Team name, where it started on nothing.
+- **The refusal heard once.** It answers whether a reader hears a refused field's name and error
+  once, and where it stands after. It is walked with VoiceOver in Safari on an iPhone, TalkBack in
+  Chrome on an Android phone and VoiceOver in Safari on macOS, in a window short enough on macOS for
+  the precondition to hold.
+    - **Before.** The page loaded with the focus logger pasted, the reader on Save account, and
+      Username off the screen above it. Logged: a `button "Save account"` line, or none where the
+      reader does not focus the button.
+    - **Press Save account,** with a double tap or VO-Space. Logged: an `input#username` line, the
+      `log` lines, the reader's words, what the reader says beside the status line's words, such as
+      the field read again with its error as focus lands, how often the page moves, and where the
+      reader's cursor ends. MUST: the focus log holds one `log "Username: Error: Enter a value."`
+      line. MUST: the reader says `Username` and `Enter a value`. MUST: Username's label, its error
+      and its control are all on the screen.
+    - **After.** DOM focus on Username, where it was on Save account or on nothing before, and the
+      reader's place recorded beside it.

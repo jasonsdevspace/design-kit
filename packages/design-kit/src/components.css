@@ -1331,6 +1331,14 @@
     }
 
     /*
+     * A control or a choice brought into view by the keyboard or by a refused form stops short of
+     * the edge by its ring, so none is cut.
+     */
+    :where(.dk-input, .dk-select, .dk-textarea, .dk-choice) {
+        scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+    }
+
+    /*
      * A short field with a button beside its control, by the class on the field or on what holds
      * it, holds the control to the field's measure and grows itself to the measure of prose, so
      * the button stays beside the short control wherever both fit and moves under it where they do
