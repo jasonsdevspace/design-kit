@@ -15,8 +15,27 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * project, the same specs in the same engine, which the quarantine workflow runs on each push to
  * main in a job that reports and does not block.
  */
-/** The preview's port, and the origin the site's policy is written for, so its scripts load. */
-const PORT = 4180;
+/**
+ * The port a run names in `E2E_PORT`, or 4180 where it names none. Any other value stops the run
+ * here, since a mistyped port that fell back to 4180 would stop the run of another checkout, and a
+ * port no server can take fails later in an error that never names the variable.
+ */
+const portFrom = (named: string | undefined): number => {
+    if (named === undefined || named === '') return 4180;
+    const port = /^\d+$/.test(named) ? Number(named) : Number.NaN;
+    if (port >= 1024 && port <= 65535) return port;
+    throw new Error(
+        `E2E_PORT must be a whole number from 1024 to 65535, and it is ${JSON.stringify(named)}.`
+    );
+};
+
+/**
+ * The preview's port, and the origin the site's policy is written for, so its scripts load. A run
+ * takes the port from `E2E_PORT`, so runs in two checkouts can each hold one, and it is read from
+ * the environment and never picked here, since each worker reads this file again and would pick a
+ * port of its own.
+ */
+const PORT = portFrom(process.env['E2E_PORT']);
 const ORIGIN = `http://localhost:${String(PORT)}`;
 
 /** The tag of a test held out of one engine's blocking run while it is flaky there. */
