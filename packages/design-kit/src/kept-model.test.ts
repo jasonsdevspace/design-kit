@@ -170,7 +170,12 @@ type Due = {
      * root. Absent where design-kit is not held to land, as for a watch attached in the task.
      */
     readonly owed?: { readonly parts: Set<Part>; readonly main: boolean };
-    /** Whether the driver has changed the page or focus since, so the owed move is not checked. */
+    /** The part that kept the control, whose watch's stop ends the read the loss asked. */
+    readonly asker?: Part;
+    /**
+     * Whether a focus, a press, a change of sight or the stop of the asking part's watch came
+     * since, which ends the read, so the owed move is not checked.
+     */
     disturbed: boolean;
     /**
      * Whether a watch was attached in the task of the loss, which the records do not say lands for
@@ -652,6 +657,7 @@ const pushDue = (
         ...(owed && !attached
             ? { owed: { parts: new Set([...owed.parts].filter(still)), main: owed.main } }
             : {}),
+        ...(kept[0] ? { asker: kept[0].keeper } : {}),
         disturbed: !!attached,
         ...(attached ? { attached: true as const } : {}),
     });
@@ -673,7 +679,8 @@ const change = async (real: Real, act: () => void, attached = false) => {
     const aroundIt = control ? PARTS.filter((part) => around(real.part(part), control)) : [];
     // Read before the change, which may take the control out of every part.
     const inPart = !!control && !!innermost(real, control);
-    for (const due of real.dues) due.disturbed = true;
+    // A change alone leaves a loss on its way owed, since only a focus, a press or a change of
+    // sight stops its read.
     const line = lineOf(real);
     act();
     const touched = line.takeRecords().length > 0;
@@ -1027,6 +1034,8 @@ const unwatch = (real: Real, part: Part, how: 'abort' | 'function') => {
     for (const due of real.dues) {
         due.by.delete(part);
         due.owed?.parts.delete(part);
+        // A stop ends the read its own part's loss asked.
+        if (due.asker === part) due.disturbed = true;
     }
 };
 
@@ -1095,7 +1104,6 @@ const stopWatch = (part: Part, how: 'abort' | 'function') =>
         async (real) => {
             driverStep(real);
             unwatch(real, part, how);
-            for (const due of real.dues) due.disturbed = true;
             await settled();
             rekept(real);
             stopped(real, part);
@@ -1428,9 +1436,9 @@ const SHRUNK_AT_MOST = 3;
 
 /**
  * How long a profile's runs may take, so a slow run times out red: fifteen milliseconds a run,
- * over three times what a run cost on CI's runner in every profile with the replay against main
- * it once had, shrinking included, so a busier runner stays within it, the shrinking it may ask,
- * and ten seconds to spare.
+ * over seven times the two a run costs on a laptop in every profile, measured at 2000 runs with
+ * no replay, so a slower runner stays within it, the shrinking it may ask, and ten seconds to
+ * spare.
  */
 const RUNS_TIMEOUT = 10_000 + RUNS * 15 + SHRUNK_AT_MOST * SHRINK_LIMIT;
 
@@ -1526,7 +1534,7 @@ const RECORD = '0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-
 
 /** The sentence of what kept focus does not watch, which the owed check reads its cases by. */
 const NOT_WATCHED =
-    "Focus inside a closed shadow root that holds no watched part, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
+    "Focus inside a closed shadow root outside every watched part in that root, a part or frame moved to another document, a change inside a host's shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move that takes the control out and puts it back are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the window comes back.";
 
 describe('the sentence the owed check reads its cases by', () => {
     it('is in its record as the model reads it', () => {
@@ -1693,6 +1701,23 @@ describe('the owed check and the always-true rules', () => {
         const words = await failureOf(CHROMIUM, [focusOn('outside', 'key'), settle], restlessKit);
         expect(
             words.includes('focus moved off outside though the driver did not move it'),
+            `the run failed with: ${words}`
+        );
+    });
+
+    it('fails a run where a kit that never moves leaves an owed loss, an unrelated change following it', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [
+                focusOn('inner-a', 'key'),
+                loseFocused('remove', 0),
+                attribute('outside', 'disabled', true),
+                settle,
+            ],
+            stillKit
+        );
+        expect(
+            words.includes("a lost control's move did not land, though inner-place takes focus"),
             `the run failed with: ${words}`
         );
     });

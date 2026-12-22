@@ -2801,7 +2801,7 @@ test.describe('a part that keeps focus around a closed shadow root', () => {
         await expect(page.locator('#results-heading')).toBeFocused();
     });
 
-    test("moves focus at most once, onto the outer part's target, as the outer part goes after a control beside the part in the root was removed", async ({
+    test("holds the always-true rules for a loss it does not watch, at most one move and only onto the outer part's target, as the outer part goes after a control beside the part in the root was removed", async ({
         page,
     }) => {
         await openClosed(page);

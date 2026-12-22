@@ -284,12 +284,13 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   control and each node out from it to its document, with no subtree, and two capture listeners on
   the document only while a stand-in stands. A page that keeps no focus adds nothing but the bytes
   of every function of the controls.
-- What is not watched is record 56's sentence: focus inside a closed shadow root that holds no
-  watched part, a part or frame moved to another document, a change inside a host's shadow tree the
-  part is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow
-  root the control is in, and a move that takes the control out and puts it back are not watched,
-  and focus stays where the browser leaves it. A loss while the window lacks focus moves focus as
-  the window comes back. It takes the place of the limits this record wrote case by case.
+- What is not watched is record 56's sentence: focus inside a closed shadow root outside every
+  watched part in that root, a part or frame moved to another document, a change inside a host's
+  shadow tree the part is slotted through, a control hidden by a class or a style, an `inert` set
+  outside the shadow root the control is in, and a move that takes the control out and puts it back
+  are not watched, and focus stays where the browser leaves it. A loss while the window lacks focus
+  moves focus as the window comes back. It takes the place of the limits this record wrote case by
+  case.
 - A control a click leaves unfocused, as Safari and Firefox on macOS leave a button, was never kept,
   so nothing moves for it, and a pointer visitor never sees the page scroll to a heading they did
   not ask for.

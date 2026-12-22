@@ -42,7 +42,8 @@ Option A, in `src/kept.ts`.
   hook's part unmounts or React hides it with focus inside, in the page's own root, an open shadow
   root or a closed one that holds the part, with nested parts counted innermost first, focus lands
   on the nearest named place. These are the losses a visitor meets: a deleted list item, a hidden or
-  redrawn panel, a control disabled after a submit.
+  redrawn panel, a control disabled after a submit. A loss inside a closed root is seen only by a
+  watched part inside that root, since a part outside it hears focus there as the root's host.
 - **The trigger.** One record per document keeps the control, its line out to the document and the
   one observer of the innermost watched part around it, as the draft had it. The observer watches
   each node on that line for its children, except the control's own, and for the `hidden`, `inert`
@@ -71,11 +72,12 @@ Option A, in `src/kept.ts`.
   pointer press and ends as its watch stops, the hook's landing as its part unmounts, which outlives
   the watch, the ten-second stop, which ends a read whose frames never come, as in a hidden page,
   and the walks with screen readers.
-- **What is not watched.** Focus inside a closed shadow root that holds no watched part, a part or
-  frame moved to another document, a change inside a host's shadow tree the part is slotted through,
-  a control hidden by a class or a style, an `inert` set outside the shadow root the control is in,
-  and a move that takes the control out and puts it back are not watched, and focus stays where the
-  browser leaves it. A loss while the window lacks focus moves focus as the window comes back.
+- **What is not watched.** Focus inside a closed shadow root outside every watched part in that
+  root, a part or frame moved to another document, a change inside a host's shadow tree the part is
+  slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root
+  the control is in, and a move that takes the control out and puts it back are not watched, and
+  focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the
+  window comes back.
 - **It supersedes record 52's landing rule,** which only the draft held and which was never
   accepted.
 

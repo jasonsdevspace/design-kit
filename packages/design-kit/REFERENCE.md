@@ -5518,12 +5518,12 @@ the main content as it is when focus moves. Name a fallback outside the part. A 
 dialog makes for the same change lands first, and the part's own then moves nothing. A loss while
 the visitor is in another window, with the page still in sight, lands as the window comes back.
 
-Some changes are not watched. Focus inside a closed shadow root that holds no watched part, a part
-or frame moved to another document, a change inside a host's shadow tree the part is slotted
-through, a control hidden by a class or a style, an `inert` set outside the shadow root the control
-is in, and a move that takes the control out and puts it back are not watched, and focus stays where
-the browser leaves it. A loss while the window lacks focus moves focus as the window comes back. A
-page most often meets two cases.
+Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
+root, a part or frame moved to another document, a change inside a host's shadow tree the part is
+slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root the
+control is in, and a move that takes the control out and puts it back are not watched, and focus
+stays where the browser leaves it. A loss while the window lacks focus moves focus as the window
+comes back. A page most often meets two cases.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
