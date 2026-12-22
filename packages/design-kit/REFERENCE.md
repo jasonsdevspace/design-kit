@@ -1681,7 +1681,7 @@ than centered, and it resizes in height alone, since a wider one would push its 
 | `mark`                                                     | none               | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
 | `markWords`                                                | design-kit's words | The mark's words in place of design-kit's, as in another language                                   |
 | `measure`                                                  | none               | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
-| `code`                                                     | `false`            | On `TextareaField`, the [form for code](#a-field-for-code), with a phone's typing aids off          |
+| `code`                                                     | `false`            | On `TextareaField`, a [field for code](#a-field-for-code), with a phone's typing aids off           |
 | `readOnly`                                                 | `false`            | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
 | `rows`, `cols`, `readOnly`                                 | none               | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
 
@@ -1965,7 +1965,7 @@ screen, and is named by its own words, not the field's label.
 ```html
 <div class="dk-field">
     <label class="dk-field-label" for="query" id="query-label">Query</label>
-    <p class="dk-field-hint" id="query-hint">One SQL statement, run against a copy of the demo</p>
+    <p class="dk-field-hint" id="query-hint">One SQL statement</p>
     <textarea
         class="dk-textarea dk-textarea-code"
         rows="4"
@@ -1981,22 +1981,25 @@ SELECT sku, held FROM reservations ORDER BY held DESC;</textarea>
 ```
 
 A field a visitor types code into, such as a query, a command or a value in JSON, is a textarea
-with `dk-textarea-code` beside `dk-textarea`. Its text is in the face code blocks use, so straight
-quotes, dashes and columns read as they do in a block beside it, and at a field's size, never under
-16px, so a phone does not zoom the page when the field is tapped. Its label, hint, error, edge and
-focus ring are a text area's own, and a long line wraps inside it. A field that holds words a
-visitor reads, such as a note, stays a plain text area. A page writes `autocapitalize="off"`,
-`autocorrect="off"`, `autocomplete="off"` and `spellcheck="false"` on the textarea, since a capital
-or a curled quote a phone puts in breaks the code, and Chrome on Android hides its suggestions only
-where autocomplete is off. A page that wants lines kept whole writes `wrap="off"`, and the field
-scrolls inside itself. Tab moves focus on, as in any field.
+with `dk-textarea-code` beside `dk-textarea`. A field that holds words a visitor reads, such as a
+note, stays a plain text area.
+
+Its text is in the face code blocks use, so straight quotes, dashes and columns read as they do in a
+block beside it. It keeps a field's size, never under 16px, so a phone does not zoom the page when
+the field is tapped. Its label, hint, error, edge and focus ring are a text area's own. A long line
+wraps inside it, and a page that wants lines kept whole writes `wrap="off"`, so the field scrolls
+inside itself. Tab moves focus on, as in any field.
+
+Without React, a page writes `autocapitalize="off"`, `autocorrect="off"`, `autocomplete="off"` and
+`spellcheck="false"` on the textarea. A capital or a curled quote a phone puts in breaks the code,
+and Chrome on Android hides its suggestions only where autocomplete is off.
 
 A page with React draws it from `TextareaField` with `code`, which writes the class and the four
 attributes. A page's own `autoCapitalize`, `autoCorrect`, `autoComplete` or `spellCheck` wins over
 the field's, so a field for code in a language with words in it can keep its spelling marks.
 
 ```tsx
-<TextareaField label="Query" hint="One SQL statement" rows={4} code spellCheck />
+<TextareaField label="Query" hint="One SQL statement" rows={4} code />
 ```
 
 #### A file field

@@ -418,18 +418,25 @@ export type TextareaFieldProps = FieldParts &
  * The typing aids a field for code turns off, since a capital or a curled quote a phone puts in
  * breaks the code, and Chrome on Android hides its suggestions only where autocomplete is off.
  */
-const CODE_TYPING = {
-    autoCapitalize: 'off',
-    autoCorrect: 'off',
-    autoComplete: 'off',
-    spellCheck: false,
-} as const;
+const typingForCode = ({
+    autoCapitalize,
+    autoCorrect,
+    autoComplete,
+    spellCheck,
+}: ComponentPropsWithRef<'textarea'>) => ({
+    // A page's own value wins, and one left undefined, as a wrapper passes on a prop it was not
+    // given, keeps the aid off rather than taking the attribute away.
+    autoCapitalize: autoCapitalize ?? 'off',
+    autoCorrect: autoCorrect ?? 'off',
+    autoComplete: autoComplete ?? 'off',
+    spellCheck: spellCheck ?? false,
+});
 
 /**
  * A textarea with its label, hint and error, three rows tall unless given its rows, the textarea
  * taking every other prop given, its `ref` among them, which holds the textarea drawn for a page
  * that moves focus to it. Its text is `defaultValue` or `value`, never children, as React has it.
- * The typing aids `code` turns off come before the page's props, so a page's own wins.
+ * A page's own value for a typing aid `code` turns off wins.
  */
 export const TextareaField = (props: TextareaFieldProps) => {
     const { native, field } = useControl(props);
@@ -439,8 +446,8 @@ export const TextareaField = (props: TextareaFieldProps) => {
             <textarea
                 className={spaced('dk-textarea', code && 'dk-textarea-code', className)}
                 rows={rows}
-                {...(code ? CODE_TYPING : {})}
                 {...rest}
+                {...(code ? typingForCode(rest) : {})}
                 {...field.wired}
             />
         </Field>

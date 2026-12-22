@@ -279,12 +279,12 @@ export const fields: ReactElement = (
     </>
 );
 
-/** A textarea for code, a query a visitor types, with a hint that says what it runs against. */
+/** A textarea for code, a query a visitor types, with a hint that says what it takes. */
 export const codeField: ReactElement = (
     <TextareaField
         id="query"
         label="Query"
-        hint="One SQL statement, run against a copy of the demo"
+        hint="One SQL statement"
         rows={4}
         code
         defaultValue="SELECT sku, held FROM reservations ORDER BY held DESC;"

@@ -10,7 +10,7 @@ import { SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
 /*
- * A textarea in the form for code, as the reference prints it and as `TextareaField` draws it with
+ * A textarea for code, as the reference prints it and as `TextareaField` draws it with
  * `code`, beside a plain textarea and a code block. It writes in the block's face, where a plain
  * textarea keeps the page's. Its text keeps a field's size, never under the 16px at which a phone
  * zooms the page as a field takes focus, at the usual and twice the text size and under a page's
@@ -19,11 +19,11 @@ import { doubled } from './text-size.js';
  * focus ring.
  */
 
-/** The block of HTML the reference prints for the form for code, as a page copies it. */
+/** The block of HTML the reference prints for a field for code, as a page copies it. */
 const BY_HAND = (() => {
     const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
     const block = /<!-- example: codeField -->\n\n```html\n([\s\S]*?)\n```/.exec(reference)?.at(1);
-    if (block === undefined) throw new Error('the reference prints no block for the form for code');
+    if (block === undefined) throw new Error('the reference prints no block for a field for code');
     return block;
 })();
 

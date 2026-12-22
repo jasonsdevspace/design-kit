@@ -873,12 +873,27 @@ describe('the field', () => {
             <TextareaField key="o" label="Query" code autoComplete="on" />,
             { ...OFF, autocomplete: 'on' },
         ],
-    ] as const)('draws a textarea %s in the code form', (_what, element, typing) => {
+    ] as const)('draws a textarea %s as a field for code', (_what, element, typing) => {
         expect(typingOf(renderToStaticMarkup(element))).toEqual({
             class: 'dk-textarea dk-textarea-code',
             ...typing,
         });
     });
+
+    it.each([
+        ['autoCapitalize', <TextareaField key="a" label="Query" code autoCapitalize={undefined} />],
+        ['autoCorrect', <TextareaField key="r" label="Query" code autoCorrect={undefined} />],
+        ['autoComplete', <TextareaField key="o" label="Query" code autoComplete={undefined} />],
+        ['spellCheck', <TextareaField key="s" label="Query" code spellCheck={undefined} />],
+    ] as const)(
+        'keeps a typing aid off for code where a page passes %s as undefined',
+        (_name, element) => {
+            expect(typingOf(renderToStaticMarkup(element))).toEqual({
+                class: 'dk-textarea dk-textarea-code',
+                ...OFF,
+            });
+        }
+    );
 
     it('draws a textarea for words with none of the typing aids changed', () => {
         expect(typingOf(renderToStaticMarkup(<TextareaField label="Note" code={false} />))).toEqual(
