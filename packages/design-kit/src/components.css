@@ -5649,6 +5649,10 @@
         flex: 999 1 12ch;
     }
 
+    /*
+     * The figure keeps room for the sign after it and the sign takes none of its own, so a line
+     * that holds the figure holds the sign too and the two never part.
+     */
     :where(
         :is(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row)
             > .dk-row-figure:has(+ .dk-row-sign)
@@ -5662,6 +5666,72 @@
             + .dk-row-sign
     ) {
         margin-inline-start: calc(-1em - var(--dk-space-3));
+    }
+
+    /*
+     * Any other row with a figure keeps the grid's columns wherever the screen is at least 18 times
+     * the visitor's text size wide, as at the usual size from 320 pixels up, so a list sized by its
+     * content, in a popover, a table's cell or an auto track, asks for the width it always did and
+     * draws as it did. On a narrower screen, as at a large text size on a phone, the words take the
+     * whole line and every figure moves under its words to the row's end, its sign with it, so a
+     * long figure never squeezes a title and the figures still line up down the list. The figure
+     * fills the line that holds it and the sign, so a figure too long for one line wraps inside it,
+     * still ends where the others do, and keeps the sign beside its last line. A list of
+     * options sets a moved figure right under its words, since no rule runs between options to say
+     * which row it belongs to. The query reads the visitor's text size, and it needs no container,
+     * which would draw a row nothing wide in what sizes it by its content.
+     */
+    @media (width < 18rem) {
+        :where(.dk-row:has(> .dk-row-figure)) {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        :where(
+            .dk-row:has(> .dk-row-figure):not(
+                    :has(> .dk-row-picture, > .dk-row-actions),
+                    .dk-rows-columns *
+                )
+                > .dk-row-text
+        ) {
+            flex-basis: 100%;
+        }
+
+        :where(
+            .dk-row:has(> .dk-row-figure):not(
+                    :has(> .dk-row-picture, > .dk-row-actions),
+                    .dk-rows-columns *
+                )
+                > :is(.dk-row-figure, .dk-row-sign)
+        ) {
+            align-self: last baseline;
+        }
+
+        :where(
+            .dk-row:has(> .dk-row-figure):not(
+                    :has(> .dk-row-picture, > .dk-row-actions),
+                    .dk-rows-columns *
+                )
+                > .dk-row-figure
+        ) {
+            flex: 1 1 0;
+        }
+
+        :where(.dk-row > .dk-row-figure:has(+ .dk-row-sign)) {
+            margin-inline-end: calc(1em + var(--dk-space-3));
+        }
+
+        :where(.dk-row > .dk-row-figure + .dk-row-sign) {
+            margin-inline-start: calc(-1em - var(--dk-space-3));
+        }
+
+        :where(
+            .dk-rows-options
+                .dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture, > .dk-row-actions))
+        ) {
+            row-gap: 0;
+        }
     }
 
     :where(.dk-row-actions) {

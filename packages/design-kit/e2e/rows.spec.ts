@@ -52,7 +52,11 @@ import { doubled, textSize } from './text-size.js';
  * ringed outside as a tile, and drawn off, with no underline, when disabled or marked so. A picture
  * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
  * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
- * sets.
+ * sets. A row with a figure and no picture keeps its figure beside its title's first line at the
+ * usual text size in every holder, a popover and a table's column sized by their content
+ * included, and at a large text size on a phone moves it under its words to the row's end with
+ * its sign, every row of the list at once and beside a long figure too, each word of the title
+ * whole and its name and keyboard order unchanged.
  */
 
 const GAMES = [
@@ -4032,3 +4036,394 @@ test(
             expect(Math.max(...seats) - Math.min(...seats), count).toBeLessThan(0.5);
     }
 );
+
+/** The rows with a figure and no picture, each kind of list that holds them, and its rows. */
+type FigureList = 'plain' | 'tall' | 'options' | 'tiles';
+
+const FIGURE_LISTS: readonly FigureList[] = ['plain', 'tall', 'options', 'tiles'];
+
+/** A kind of list as a failure names it. */
+const listName = (list: FigureList): string =>
+    list === 'options' ? 'a list of options' : `a ${list} list`;
+
+/** A title, its detail and the figure at its end, a long price first and short counts after. */
+const SHOP_ROWS = [
+    ['Harbor mug', 'Stoneware, holds 12 ounces', '$1,240.00'],
+    ['Books', 'Paper and ebooks', '1,204'],
+    ['Flip 7', 'Four players, won by Ana', '212'],
+] as const;
+
+/**
+ * A row with a figure as the reference writes it: a link row, a button row and a row that leads
+ * nowhere in turn, the first two ending in a sign, and in a list of options a button row with none.
+ */
+const pricedRow = (
+    list: FigureList,
+    [title, detail, figure]: readonly [string, string, string],
+    at: number
+): string => {
+    const kind = list === 'options' ? 'button' : (['link', 'button', 'nowhere'] as const)[at % 3];
+    const words =
+        `<span class="dk-row-text"><span class="dk-row-title">${title}</span>` +
+        `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${detail}</span></span>` +
+        `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} ` +
+        `<span class="dk-visually-hidden">each</span></span>`;
+    const sign = list === 'options' ? '' : '<span class="dk-row-sign" aria-hidden="true">›</span>';
+    if (kind === 'link')
+        return `<li><a class="dk-row" href="#p${String(at)}">${words}${sign}</a></li>`;
+    if (kind === 'button')
+        return `<li><button type="button" class="dk-row">${words}${sign}</button></li>`;
+    return `<li><div class="dk-row">${words}</div></li>`;
+};
+
+const pricedList = (list: FigureList, rows: readonly (readonly [string, string, string])[]) =>
+    `<ul class="dk-rows${list === 'plain' ? '' : ` dk-rows-${list}`}" role="list" aria-label="Shop">` +
+    `${rows.map((row, at) => pricedRow(list, row, at)).join('')}</ul>`;
+
+/**
+ * What holds a shop's list: a content page, a panel, a table's cell beside a header, a popover that
+ * takes its content's width, or a table's middle column, sized by its content beside a long note.
+ */
+const HOLDERS = {
+    page: (list: string) => list,
+    panel: (list: string) => `<section class="dk-panel">${list}</section>`,
+    table: (list: string) =>
+        '<div class="dk-table-scroll" role="region" aria-label="Shelves" tabindex="0"><table class="dk-table">' +
+        '<thead><tr><th scope="col">Shelf</th><th scope="col">Items</th></tr></thead>' +
+        `<tbody><tr><th scope="row">Front</th><td>${list}</td></tr></tbody></table></div>`,
+    popover: (list: string) => `<div class="dk-popover" popover="manual" id="held">${list}</div>`,
+    columns: (list: string) =>
+        '<div class="dk-table-scroll" role="region" aria-label="Shelves" tabindex="0"><table class="dk-table">' +
+        '<thead><tr><th scope="col">Shelf</th><th scope="col">Items</th><th scope="col">Notes</th></tr></thead>' +
+        `<tbody><tr><th scope="row">Front</th><td>${list}</td>` +
+        '<td>Restocked every Tuesday morning before the doors open</td></tr></tbody></table></div>',
+} as const;
+
+type Holder = keyof typeof HOLDERS;
+
+const HOLDER_NAMES: readonly Holder[] = ['page', 'panel', 'table', 'popover', 'columns'];
+
+/** A shop's list of rows with figures, in the holder given. */
+const openPriced = async (
+    page: Page,
+    {
+        list,
+        width,
+        dir = 'ltr',
+        within = 'page',
+        rows = SHOP_ROWS,
+    }: {
+        readonly list: FigureList;
+        readonly width: number;
+        readonly dir?: 'ltr' | 'rtl';
+        readonly within?: Holder;
+        readonly rows?: readonly (readonly [string, string, string])[];
+    }
+): Promise<void> => {
+    await writePage(page, {
+        width,
+        title: 'Shop',
+        body: `<main class="dk-page" dir="${dir}"><h1>Shop</h1><a href="#shop" id="before">Shop</a>${HOLDERS[within](pricedList(list, rows))}</main>`,
+    });
+    if (within === 'popover')
+        await page.locator('#held').evaluate((popover) => {
+            if (popover instanceof HTMLElement) popover.showPopover();
+        });
+};
+
+/** Where each row of the shop and its parts are drawn, with its content box and direction. */
+const pricedParts = (page: Page) =>
+    page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) =>
+        rows.map((row) => {
+            const at = (selector: string) => {
+                const found = row.querySelector(selector);
+                if (!found) return null;
+                const { left, right, top, bottom } = found.getBoundingClientRect();
+                return { left, right, top, bottom };
+            };
+            const style = getComputedStyle(row);
+            const { left, right, top, bottom } = row.getBoundingClientRect();
+            const title = row.querySelector('.dk-row-title');
+            const range = document.createRange();
+            if (title) range.selectNodeContents(title);
+            const first = range.getClientRects()[0];
+            return {
+                name: title?.textContent ?? '',
+                rtl: style.direction === 'rtl',
+                row: { left, right, top, bottom },
+                start: left + parseFloat(style.paddingLeft),
+                end: right - parseFloat(style.paddingRight),
+                text: at('.dk-row-text'),
+                firstLine: first ? { top: first.top, bottom: first.bottom } : null,
+                figure: at('.dk-row-figure'),
+                sign: at('.dk-row-sign'),
+            };
+        })
+    );
+
+for (const list of ['plain', 'tiles'] as const)
+    test(`keeps each word of a title whole beside a long figure, in a ${list} list on a 320px phone at twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        await openPriced(page, { list, width: 320, rows: SHOP_ROWS.slice(0, 1) });
+        await doubled(page, browserName, { setting: true });
+        expect(await brokenWords(page, '[aria-label="Shop"] .dk-row-title')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+    });
+
+/** A row's measured parts, as pricedParts reads them. */
+type PricedPart = Awaited<ReturnType<typeof pricedParts>>[number];
+
+/**
+ * A figure under its row's words, adding what fails to problems: the sign after it on its line and
+ * ending the row, or the figure ending it where there is no sign, so the figures line up down the
+ * list.
+ */
+const movedUnder = (part: PricedPart, where: string, problems: string[]): void => {
+    const { text, figure, sign } = part;
+    if (!text || !figure) {
+        problems.push(`${where}, not drawn`);
+        return;
+    }
+    check(problems, figure.top >= text.bottom - 0.5, () => `${where}, the figure beside its words`);
+    const last = sign ?? figure;
+    const end = part.rtl ? part.start - last.left : last.right - part.end;
+    check(
+        problems,
+        Math.abs(end) <= 1,
+        () => `${where}, the end ${end.toFixed(1)}px off the row's end`
+    );
+    if (!sign) return;
+    check(
+        problems,
+        sign.top < figure.bottom && sign.bottom > figure.top,
+        () => `${where}, the sign off the figure's line`
+    );
+    check(
+        problems,
+        part.rtl ? sign.right <= figure.left + 0.5 : sign.left >= figure.right - 0.5,
+        () => `${where}, the sign before the figure`
+    );
+};
+
+/** A figure beside its row's words on the title's first line, adding what fails to problems. */
+const besideWords = (part: PricedPart, where: string, problems: string[]): void => {
+    const { text, figure, firstLine } = part;
+    if (!text || !figure || !firstLine) {
+        problems.push(`${where}, not drawn`);
+        return;
+    }
+    const middle = (figure.top + figure.bottom) / 2;
+    check(
+        problems,
+        middle > firstLine.top && middle < firstLine.bottom,
+        () => `${where}, the figure off the title's first line`
+    );
+    check(
+        problems,
+        part.rtl ? figure.right <= text.left + 0.5 : figure.left >= text.right - 0.5,
+        () => `${where}, the figure over its words`
+    );
+};
+
+for (const width of [320, 390])
+    test(`moves every figure under its words to the row's end, its sign after it, in each list on a ${String(width)}px phone at twice the text size, in both directions`, async ({
+        page,
+        browserName,
+    }) => {
+        const problems: string[] = [];
+        for (const list of FIGURE_LISTS)
+            for (const dir of ['ltr', 'rtl'] as const) {
+                await openPriced(page, { list, width, dir });
+                await doubled(page, browserName, { setting: true });
+                for (const part of await pricedParts(page))
+                    movedUnder(part, `${part.name} in ${listName(list)}, ${dir}`, problems);
+                if ((await sideways(page)) !== 0)
+                    problems.push(`${listName(list)}, ${dir}, scrolls sideways`);
+            }
+        expect(problems).toEqual([]);
+    });
+
+/** Counts short enough that a list sized by its content is narrower than the line. */
+const COUNTS = [
+    ['Books', 'Paper and ebooks', '1,204'],
+    ['Music', 'Records', '87'],
+] as const;
+
+for (const width of [320, 390, 1280])
+    test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, in each list and every holder, in both directions`, async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        const cases = HOLDER_NAMES.flatMap((within) =>
+            [SHOP_ROWS, COUNTS].flatMap((rows) =>
+                FIGURE_LISTS.flatMap((list) =>
+                    (['ltr', 'rtl'] as const).map((dir) => ({ within, rows, list, dir }))
+                )
+            )
+        );
+        for (const { within, rows, list, dir } of cases) {
+            await openPriced(page, { list, width, dir, within, rows });
+            for (const part of await pricedParts(page))
+                besideWords(
+                    part,
+                    `${part.name} in ${listName(list)}, held by ${within}, ${dir}`,
+                    problems
+                );
+        }
+        expect(problems).toEqual([]);
+    });
+
+test('names each row by its words and reaches it in the same order where its figure moves under them, at twice the text size', async ({
+    page,
+    browserName,
+}) => {
+    const reached = async (): Promise<string[]> => {
+        await page.locator('#before').focus();
+        const names: string[] = [];
+        for (let stop = 0; stop < 2; stop += 1) {
+            await page.keyboard.press(tabKey(browserName));
+            names.push(
+                await page.evaluate(() =>
+                    (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim()
+                )
+            );
+        }
+        return names;
+    };
+    await openPriced(page, { list: 'plain', width: 320 });
+    const list = page.getByRole('list', { name: 'Shop' });
+    const named = await list.ariaSnapshot();
+    const order = await reached();
+    await doubled(page, browserName, { setting: true });
+    const [first] = await pricedParts(page);
+    if (!first) throw new Error('expected a row to measure');
+    const problems: string[] = [];
+    movedUnder(first, 'the first row', problems);
+    expect(problems).toEqual([]);
+    expect(await list.ariaSnapshot()).toBe(named);
+    expect(await reached()).toEqual(order);
+    expect(order[0]).toMatch(/^Harbor mug/);
+});
+
+/** Long figures with a sign beside short ones, as a shop's rent and stock might read. */
+const LONG_FIGURES = [
+    ['Harbor mug', 'Stoneware, holds 12 ounces', '$12,400.00 a month'],
+    ['Shelf space', 'Front of the shop', '1,204 of 2,000'],
+    ['Flip 7', 'Four players, won by Ana', '212'],
+    ['Books', 'Paper and ebooks', '1,204'],
+] as const;
+
+for (const [width, scale] of [
+    [390, 1.5],
+    [560, 2],
+] as const)
+    test(`moves every figure under its words beside long figures, each title word whole, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        for (const list of ['plain', 'tiles'] as const) {
+            await openPriced(page, { list, width, rows: LONG_FIGURES });
+            await textSize(page, scale);
+            for (const part of await pricedParts(page))
+                movedUnder(part, `${part.name} in ${listName(list)}`, problems);
+            const broken = await brokenWords(page, '[aria-label="Shop"] .dk-row-title');
+            if (broken.length > 0) problems.push(`${listName(list)} breaks ${broken.join(', ')}`);
+        }
+        expect(problems).toEqual([]);
+    });
+
+test("keeps the sign on a long figure's last line, at the row's end, where the figure wraps under its words on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    const problems: string[] = [];
+    for (const list of ['plain', 'tiles'] as const) {
+        await openPriced(page, { list, width: 320, rows: LONG_FIGURES });
+        await doubled(page, browserName, { setting: true });
+        for (const part of await pricedParts(page))
+            movedUnder(part, `${part.name} in ${listName(list)}`, problems);
+        // Where the figure's last line is drawn, and where the figure's box ends, in each row.
+        const lasts = await page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) =>
+            rows.map((row) => {
+                const figure = row.querySelector('.dk-row-figure');
+                const range = document.createRange();
+                if (figure) range.selectNodeContents(figure);
+                const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+                const last = lines.at(-1);
+                const box = figure?.getBoundingClientRect();
+                const sign = row.querySelector('.dk-row-sign')?.getBoundingClientRect();
+                return {
+                    lines: new Set(lines.map(({ top }) => Math.round(top))).size,
+                    last: last ? { top: last.top, bottom: last.bottom } : null,
+                    end: box ? box.right : 0,
+                    sign: sign ? { top: sign.top, bottom: sign.bottom } : null,
+                };
+            })
+        );
+        const [long] = lasts;
+        if (!long || long.lines < 2)
+            problems.push(`${listName(list)}, the long figure on one line, so nothing to check`);
+        for (const [at, drawn] of lasts.entries()) {
+            if (!drawn.sign || !drawn.last) continue;
+            const middle = (drawn.sign.top + drawn.sign.bottom) / 2;
+            check(
+                problems,
+                middle > drawn.last.top && middle < drawn.last.bottom,
+                () =>
+                    `row ${String(at + 1)} in ${listName(list)}, the sign off the figure's last line`
+            );
+        }
+        // Every figure ends on one line down the list, the long one's too.
+        const ends = lasts.filter(({ sign }) => sign).map(({ end }) => end);
+        check(
+            problems,
+            Math.max(...ends) - Math.min(...ends) <= 1,
+            () =>
+                `${listName(list)}, the figures end at ${ends.map((end) => end.toFixed(1)).join(', ')}`
+        );
+    }
+    expect(problems).toEqual([]);
+});
+
+test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({
+    page,
+    browserName,
+}) => {
+    for (const list of ['plain', 'tiles'] as const) {
+        await openPriced(page, {
+            list,
+            width: 320,
+            rows: [['Pneumonoultramicroscopicsilicovolcanoconiosis', 'One long word', '$9.00']],
+        });
+        await page
+            .locator('.dk-row-title')
+            .evaluate((title) =>
+                title.insertAdjacentHTML('afterend', ' <span class="dk-badge">New</span>')
+            );
+        await doubled(page, browserName, { setting: true });
+        const [part] = await pricedParts(page);
+        if (!part?.text) throw new Error(`expected a row in a ${list} list`);
+        expect(part.text.right, `the words in a ${list} list`).toBeLessThanOrEqual(part.end + 0.5);
+        expect(await brokenWords(page, '.dk-badge'), `the badge in a ${list} list`).toEqual([]);
+        expect(await sideways(page), `a ${list} list`).toBe(0);
+    }
+});
+
+test("sets a figure moved under its words nearer them than the next option's title, in a list of options at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    await openPriced(page, { list: 'options', width: 320 });
+    await doubled(page, browserName, { setting: true });
+    const parts = await pricedParts(page);
+    for (const [at, part] of parts.slice(0, -1).entries()) {
+        const next = parts[at + 1];
+        if (!part.text || !part.figure || !next?.text)
+            throw new Error('expected options to measure');
+        expect(part.figure.top - part.text.bottom, part.name).toBeLessThan(
+            next.text.top - part.figure.bottom
+        );
+    }
+});
