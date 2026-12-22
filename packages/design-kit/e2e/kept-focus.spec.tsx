@@ -2818,3 +2818,31 @@ test.describe('a part that keeps focus around a closed shadow root', () => {
         expect(await movesIn(page)).toEqual(browserName === 'chromium' ? [] : ['results-heading']);
     });
 });
+
+test.describe('a part that keeps focus where a script moved focus first', () => {
+    test('moves nothing where a script moved focus out of the part before taking the control away in the same task, and focus falls to the body before the landing', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { moves: string[] };
+            kept.keepFocus(kept.$('#filters'), 'results-heading');
+            kept.$('#blue').focus();
+            kept.moves = [];
+            document.addEventListener('focusin', (event) => {
+                kept.moves.push((event.target as Element).id);
+            });
+            kept.$('#outside').focus();
+            kept.$('#blue').remove();
+            // The next task, before the landing's frames come.
+            setTimeout(() => {
+                kept.$('#outside').remove();
+            });
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(
+            ['outside']
+        );
+    });
+});

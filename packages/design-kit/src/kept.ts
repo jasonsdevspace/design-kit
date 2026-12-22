@@ -177,6 +177,29 @@ const flush = (doc: Document, one: Held) => {
     if (queued?.length) look(doc, queued);
 };
 
+/**
+ * The control as the part given hears it: where focus is in a closed root the part sits outside,
+ * the host of the outermost such root, however focus was read.
+ */
+const seenBy = (control: Element, part: Element): Element => {
+    const [line] = lineOf(control);
+    const [around] = lineOf(part);
+    const closed = line.findLast(
+        (at) => !!hostOf(at) && (at as ShadowRoot).mode === 'closed' && !around.includes(at)
+    );
+    return closed ? hostOf(closed)! : control;
+};
+
+/**
+ * The control a check keeps from where focus is given: nothing for focus in another document, and
+ * else the control as the innermost running watched part around it hears it.
+ */
+const keptOf = (doc: Document, given: Element | null | undefined) => {
+    const control = given?.ownerDocument === doc ? given : null;
+    const [link] = lineOf(control)[1];
+    return link ? seenBy(control!, link[0].part) : control;
+};
+
 /** Whether two lines hold the same nodes in the same order. */
 const sameLine = (line: readonly Node[], other: readonly Node[]) =>
     line.length === other.length && line.every((at, index) => at === other[index]);
@@ -192,7 +215,7 @@ const sameLine = (line: readonly Node[], other: readonly Node[]) =>
 const check = (doc: Document, given: Element | null | undefined, sure?: boolean) => {
     const one = recordOf(doc);
     flush(doc, one);
-    const control = given?.ownerDocument === doc ? given : null;
+    const control = keptOf(doc, given);
     let [line, chain] = lineOf(control);
     if (!chain.length || (sure && !(holdsFocus(control!) && isFocused(control!))))
         line = chain = [];
@@ -439,15 +462,19 @@ export const keepFocus = (
         },
         { signal }
     );
-    // A microtask after focus leaves, focus is read where it is, so a control a person or a script
-    // moved focus off lets go. The observer's delivery for an attribute comes first, as the engine
-    // probe shows, and a control removed is left to the observer.
+    // Focus that moves to another element is read where it goes at once, so a control taken
+    // away later in the same task had already lost focus. Where it goes nowhere, a microtask later
+    // focus is read where it is, so a control a script blurred lets go. The observer's delivery for
+    // an attribute comes first, as the engine probe shows, and a control removed is left to it.
     part.addEventListener(
         'focusout',
-        () => {
-            queueMicrotask(() => {
-                reread(part.ownerDocument);
-            });
+        (event) => {
+            const to = (event as FocusEvent).relatedTarget as Element | null;
+            if (to) check(part.ownerDocument, to);
+            else
+                queueMicrotask(() => {
+                    reread(part.ownerDocument);
+                });
         },
         { signal }
     );
@@ -471,9 +498,17 @@ export const keepFocus = (
     });
     const handle = keep(watched, part, down, down.stop);
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
-    // it, is kept as one focused later is, and a control kept inside it already reads the new
-    // chain.
-    check(part.ownerDocument, seenNow(part.ownerDocument, part));
+    // it, is kept as one focused later is, and a control kept that still has focus reads the new
+    // chain, even one in a closed root inside the part, which reading from the part sees as its
+    // host.
+    const doc = part.ownerDocument;
+    const inside = seenNow(doc, part);
+    const kept = held.get(doc)?.control;
+    const still =
+        !!kept &&
+        isFocused(kept) &&
+        (lineOf(kept)[0].includes(part) || !lineOf(inside)[0].includes(part));
+    check(doc, still ? kept : inside);
     return handle;
 };
 
