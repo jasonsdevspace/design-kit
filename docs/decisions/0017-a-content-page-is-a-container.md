@@ -1,6 +1,6 @@
 # 17. A content page is a container of its own
 
-**Status:** accepted, amended in 0.9.15
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -87,6 +87,12 @@ and a row of the page's own that sets fields side by side sets `none` on the row
 dialog or a popover keeps the width the dialog or popover gives it, since what holds it there sizes
 it.
 
+A short field with a button beside its control, in a page, a band or a stack outside a row of
+fields, by `dk-field-short` on the field or on what holds it, holds the control to its measure and
+grows itself to the larger of its measure and `--dk-measure`, so the button stays beside the short
+control wherever both fit. A length a page sets on a field without the class still holds the whole
+field.
+
 ## Consequences
 
 - A content page needs no rule of its own to space its content, and a page with its own layout is
@@ -126,3 +132,5 @@ The paths are in `packages/design-kit`.
 - 0.9.12: for the gutter a page takes from 64rem for its contents, as record 42 has it.
 - 0.9.15: for the first piece in sight after a section or a group of sections, which stands a
   section's step from it.
+- 0.9.18: for a short field with a button beside its control, whose control holds to the short
+  measure while the field grows to `--dk-measure`, so the button stays beside the control.

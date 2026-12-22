@@ -1331,6 +1331,39 @@
     }
 
     /*
+     * A short field with a button beside its control, by the class on the field or on what holds
+     * it, holds the control to the field's measure and grows itself to the measure of prose, so
+     * the button stays beside the short control wherever both fit and moves under it where they do
+     * not. The control takes the measure as its width rather than as a cap, so it keeps the 100% of
+     * its row a control takes, and a select with a long option never runs past the field, even
+     * where a page sets `none`. A field without the class keeps a length a page sets as the widest
+     * of the whole field. A short field in a row of fields keeps to its measure, button and all,
+     * so the fields beside it keep the room the row gives them.
+     */
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):has(> .dk-field-action):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)
+    ) {
+        max-width: max(var(--dk-field-measure, var(--dk-measure)), var(--dk-measure));
+    }
+
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            )
+            > .dk-field-action
+            > :not(.dk-button):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)
+    ) {
+        flex: 0 1 auto;
+        width: var(--dk-field-measure);
+    }
+
+    /*
      * A textarea is as tall as its rows, and its text sits at the top rather than centered in the
      * height, so its block padding is a step under the inline, which puts its first line nearest
      * to where an input's sits, and its lines take the body's leading. It resizes in height alone,

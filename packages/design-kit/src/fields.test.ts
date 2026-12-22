@@ -27,6 +27,10 @@ const LISTED: readonly string[] = [
     // What the row holds directly: every field from one length, and a line each for two kinds.
     ':where(.dk-fields > .dk-field) { flex: 1 1 var(--dk-fields-least, 10rem) }',
     ':where(.dk-fields > :is(.dk-stepper-inline, .dk-choice-field, .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice, > .dk-choices))) { flex-basis: 100% }',
+    // A short field with a button grows past its measure outside a row alone, so in a row it
+    // keeps the length the row sizes it by.
+    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):has(> .dk-field-action):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)) { max-width: max(var(--dk-field-measure, var(--dk-measure)), var(--dk-measure)) }',
+    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)) > .dk-field-action > :not(.dk-button):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)) { flex: 0 1 auto; width: var(--dk-field-measure) }',
     // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
     ":where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover])) { margin-block-start: var(--dk-space-4) }",
 ];
