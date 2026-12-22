@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Button, InputField } from '../src/react.js';
+import { Button, InputField, SelectField } from '../src/react.js';
 import { box, forceColors, lengthOf, sideways, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -274,3 +274,36 @@ test("keeps a short field's button beside its control under WCAG text spacing, i
     });
     await beside(page, 'quantity', 'rtl');
 });
+
+/** A select with an option too long for a phone, and a button beside it. */
+const sorted = (id: string): string =>
+    renderToStaticMarkup(
+        <SelectField id={id} label="Pick up" action={<Button type="submit">Go</Button>}>
+            <option>At the store on Harbor Street, by the second weekend of the month</option>
+        </SelectField>
+    );
+
+/** Each way a field with a button can take the column's width inside what a short class holds. */
+const UNCAPPED: Readonly<Record<string, string>> = {
+    'a field with both classes': sorted('pick').replace(
+        'class="dk-field"',
+        'class="dk-field dk-field-short dk-field-full"'
+    ),
+    'a full holder inside a short one': `<div class="dk-field-short"><div class="dk-field-full">${sorted('pick')}</div></div>`,
+    'a page setting none on a frame inside a short holder': `<div class="dk-field-short">${sorted('pick').replace('class="dk-field"', 'class="dk-field" style="--dk-field-measure: none"')}</div>`,
+};
+
+for (const [name, markup] of Object.entries(UNCAPPED))
+    test(`keeps a long select with a button inside the column at 320 wide, ${name}`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width: 320,
+            title: 'Order',
+            body: `<main class="dk-page" id="holder"><h1>Order</h1>${markup}</main>`,
+        });
+        const field = await box(page.locator('.dk-field:has(#pick)'), 'the field');
+        const select = await box(page.locator('#pick'), 'the select');
+        expect(select.x + select.width).toBeLessThanOrEqual(field.x + field.width + 0.5);
+        expect(await sideways(page)).toBe(0);
+    });

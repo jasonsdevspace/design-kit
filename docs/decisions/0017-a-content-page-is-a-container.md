@@ -87,10 +87,10 @@ and a row of the page's own that sets fields side by side sets `none` on the row
 dialog or a popover keeps the width the dialog or popover gives it, since what holds it there sizes
 it.
 
-A short field with a button beside its control, by `dk-field-short` on the field or on what holds
-it, holds the control to its measure and grows itself to the larger of its measure and
-`--dk-measure`, so the button stays beside the short control wherever both fit. A length a page
-sets on a field without the class still holds the whole field.
+A short field with a button beside its control, in a page, a band or a stack, by `dk-field-short` on
+the field or on what holds it, holds the control to its measure and grows itself to the larger of
+its measure and `--dk-measure`, so the button stays beside the short control wherever both fit. A
+length a page sets on a field without the class still holds the whole field.
 
 ## Consequences
 
