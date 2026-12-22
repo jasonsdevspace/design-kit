@@ -15,8 +15,13 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * project, the same specs in the same engine, which the quarantine workflow runs on each push to
  * main in a job that reports and does not block.
  */
-/** The preview's port, and the origin the site's policy is written for, so its scripts load. */
-const PORT = 4180;
+/**
+ * The preview's port, and the origin the site's policy is written for, so its scripts load. A run
+ * takes the port from `E2E_PORT`, so runs in two checkouts can each hold one, and it is read from
+ * the environment and never picked here, since each worker reads this file again and would pick a
+ * port of its own.
+ */
+const PORT = Number(process.env['E2E_PORT']) || 4180;
 const ORIGIN = `http://localhost:${String(PORT)}`;
 
 /** The tag of a test held out of one engine's blocking run while it is flaky there. */

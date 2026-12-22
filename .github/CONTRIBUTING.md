@@ -20,6 +20,22 @@ piece's markup also needs `npm run examples`, which writes the blocks the packag
 from the examples. CI also builds and packs the package and installs it on the oldest Node it
 supports, as Dev setup describes.
 
+### Running the browser tests in a worktree
+
+`npm run e2e` serves the site on port 4180 and stops when another run holds that port, as a run in
+a second worktree of the repository does. `E2E_PORT` names another port for the web server, the
+address the tests open and the origin the site's policy is written for:
+
+```bash
+E2E_PORT=4190 npm run e2e
+```
+
+`npm run e2e:free-port` picks a port nothing else holds and passes it to the run the same way, so a
+worktree needs no number of its own. It takes what `npm run e2e` takes after `--`, such as
+`npm run e2e:free-port -- --project chromium`. Each run still builds and serves its own checkout,
+and never tests a server another run left up. Two runs in one checkout share the build's output, so
+run one at a time there.
+
 ### Running the browser tests as CI's Linux does
 
 CI runs the Chromium and Firefox tests on Ubuntu, where text sets at different widths than on a Mac,

@@ -23,6 +23,7 @@
         "test": "vitest",
         "test:run": "vitest run",
         "e2e": "playwright test",
+        "e2e:free-port": "node scripts/e2e-free-port.mjs",
         "site": "npm run build --workspace @jasonsdevspace/design-kit-site",
         "size": "size-limit",
         "lighthouse": "node packages/site/bench/lighthouse.ts",

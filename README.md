@@ -214,7 +214,9 @@ npm run verify
 - `npm run e2e` runs the browser tests in Chromium, and in WebKit and Firefox the specs each
   engine's project in `playwright.config.ts` lists, each with the reason it runs there, and each
   engine's tests held out of its blocking run while they are flaky there, in a project of their
-  own.
+  own. Its web server takes port 4180, or the port `E2E_PORT` names.
+- `npm run e2e:free-port` runs the same tests on a port nothing else holds, so a run in one worktree
+  does not stop a run in another.
 - `npm run lighthouse` builds the site and audits every page against the gates CI holds it to.
 - `npm run build` compiles the theme module, the controls, the plugin and the components into the
   package's `dist`, beside a copy of each sheet, and builds the site.
