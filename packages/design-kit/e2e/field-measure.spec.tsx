@@ -248,6 +248,42 @@ for (const [where, { row, nameShort }] of Object.entries(ROWS))
         expect(Math.abs(name.width - expected)).toBeLessThanOrEqual(1);
     });
 
+/** What opens over a page, written inside a content page, around what it holds. */
+const OPENED: Readonly<Record<string, (held: string) => string>> = {
+    'a dialog': (held) =>
+        `<main class="dk-page"><h1>Order</h1><dialog id="opened" aria-label="Order">${held}</dialog></main>`,
+    'a popover': (held) =>
+        `<main class="dk-page"><h1>Order</h1><div id="opened" popover aria-label="Order">${held}</div></main>`,
+};
+
+/** Draws the field given inside what opens, opens it, and reads the field, its control and its button. */
+const drawnOpened = async (page: Page, hold: (held: string) => string, field: string) => {
+    await writePage(page, { width: 1280, title: 'Order', body: hold(field) });
+    await page.locator('#opened').evaluate((opened) => {
+        if (opened instanceof HTMLDialogElement) opened.showModal();
+        else if (opened instanceof HTMLElement) opened.showPopover();
+    });
+    return {
+        field: await box(page.locator('.dk-field:has(#quantity)'), 'the field'),
+        ...(await controlAndButton(page, 'quantity')),
+    };
+};
+
+for (const [where, hold] of Object.entries(OPENED))
+    test(`leaves a short field with a button in ${where} inside a content page as it was, at 1280 wide`, async ({
+        page,
+    }) => {
+        // What opens over a page holds no field to a measure, so the short class changes nothing
+        // there, and the field draws as one without the class does.
+        const plain = await drawnOpened(page, hold, ordered('quantity', false));
+        const short = await drawnOpened(page, hold, ordered('quantity'));
+        expect(short).toEqual(plain);
+        expect(short.control.width, 'the control wider than the short measure').toBeGreaterThan(
+            await lengthOf(page, '8rem')
+        );
+        await beside(page, 'quantity');
+    });
+
 test("moves a short field's button under its control at 320 wide and twice the text size", async ({
     page,
     browserName,

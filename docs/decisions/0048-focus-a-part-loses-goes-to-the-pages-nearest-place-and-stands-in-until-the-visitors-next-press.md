@@ -104,7 +104,8 @@ down:
   inner watch would then drop the hook's own due move.
 - **One keeper for the page read through closed shadow roots,** in place of the check on the
   landing on its way. The outer part cannot see a control inside a closed root, so it cannot tell it
-  is not the innermost.
+  is not the innermost. Record 56 took one keeper up, as one record per document, and keeps focus in
+  a closed root a part sits outside as that root's host.
 - **A second observer beside the part's own,** or one built anew on each `focusin`. One observer per
   watch, connected only while a control is kept, covers both and runs nothing while focus is
   outside.
@@ -179,22 +180,21 @@ export const useKeptFocus: <Part extends HTMLElement>(
   the part's document set that time back to zero at the next press and come off, as a timer takes
   them off too. This changes how every kit request judges free focus, which is why it has a record
   of its own.
-- **The innermost watched part keeps the control.** An outer part's `focusin` finds another watched
-  part on the event's composed path before itself and lets the control go.
+- **The innermost watched part keeps the control.** Each `focusin` is read once, by the innermost
+  part that hears it, as record 56 has it.
 - **A control focused before the watch counts.** A part watched while a control inside it already
   has focus, by autofocus, a script or React focusing a child before the part's ref attaches, keeps
   that control, where the part is the innermost watched one around it. The watch then takes the
   control from every watched part around it, so one watch holds it.
 - **It asks in the part's own document,** so a part inside a frame of the page's own origin finds
-  focus free on that frame's body, and where the part has left the page, it lands only on a blank
-  body, from places read while the part was on the page. A landing started as a hook's part goes
-  reads its chain at the ref cleanup, and its homes as they are when it lands where the part is
-  still on the page, as an `Activity` keeps it, and else as the ref cleanup read them, with the
-  root's main content read as it lands.
-- **A control focus left while it stayed on the page counts for nothing.** `focusout` reads the
-  control from the event's composed path in the listener, so it matches a control in an open shadow
-  root, and a microtask later lets it go where it is still on the page and focus has left it, read
-  through `isFocused`, so a control hidden by a class or a style lets the watch go too. A window
+  focus free on that frame's body, and where the part has left the page, it lands from places read
+  while the part was on the page, only where focus is still free, as record 56 has it. A landing
+  started as a hook's part goes reads its chain at the ref cleanup, and its homes as they are when
+  it lands where the part is still on the page, as an `Activity` keeps it, and else as the ref
+  cleanup read them, with the root's main content read as it lands.
+- **A control focus left while it stayed on the page counts for nothing.** `focusout` reads where
+  focus went, and where it went nowhere focus is read a microtask later, as record 56 has it, which
+  lets the control go where it is still on the page and focus has left it. A window
   losing focus fires `focusout` but leaves the document's focused element on the control, so the
   watch keeps it and its observer, and a part taken away while the visitor is in another window
   still lands. An attribute change delivers to the observer before the microtask the `focusout` it
@@ -244,8 +244,9 @@ export const useKeptFocus: <Part extends HTMLElement>(
   one landing holds rests on `useLiveRef`'s `down` in `hook-ref.tsx` aborting its controller before
   it runs the undo, so record 23's teardown and the hook's decision are queued back to back and the
   observer's delivery comes before both or after both.
-- **A landing ends within ten seconds** whether or not frames come, the limit `live` already sets,
-  so a page out of sight holds nothing of a part past then.
+- **A landing ends within ten seconds where its frames do not come,** as in a hidden page, the
+  limit `live` already sets. A loss while the window is away waits for the window to come back,
+  however long that is, as record 56 has it.
 
 ## Heard in screen readers
 
@@ -501,7 +502,9 @@ walks above heard and what follows:
   on the owner's call of 2026-12-21: a loss is read once and lands only where focus is still free,
   a loss while the window is away lands as it comes back, and one sentence of what is not watched
   takes the place of the limits written case by case. Option A, the stand-in, the hook's unmount,
-  the window section with its new timing and the walks stay.
+  the window section with its new timing and the walks stay. Where the decision said otherwise, on
+  one keeper for the page, what `focusin` and `focusout` read, where a part that has left the page
+  lands and when a landing ends, each line now points at record 56.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302
