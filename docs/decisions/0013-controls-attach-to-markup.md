@@ -907,8 +907,8 @@ In 0.9.18, on Jason's call of 2026-12-22, the limit of `components.css` rose aga
 19,456 bytes ([#1499]). Measured by size-limit over main's build, the sheet stood at 18,389 bytes
 with 43 to spare, and so little room had ruled out the better rule more than once in the release's
 fixes, as where a route through the tokens had 19 bytes to work with ([#1474]). The width that holds
-the room of a subject's picture while its file loads ([#1501]) takes the sheet to 18,455, past 18
-KiB, and the limit rose in the same pull request, which leaves 1,001 to spare. It is a whole step of
+the room of a subject's picture while its file loads ([#1501]) takes the sheet to 18,457, past 18
+KiB, and the limit rose in the same pull request, which leaves 999 to spare. It is a whole step of
 1 KiB and not the first quarter step that holds the fix, since other fixes to the sheet's pieces
 were open and needed the room. Holding at 18 KiB and shipping the sheets minified first ([#1498])
 was the option the call turned down. No other limit moved.

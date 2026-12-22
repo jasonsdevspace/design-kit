@@ -2637,7 +2637,7 @@
         border-radius: var(--dk-radius-large);
     }
 
-    :where(.dk-subject > picture > source[width] ~ img) {
+    :where(.dk-subject > picture:has(> source[width]) > img) {
         width: auto;
     }
 

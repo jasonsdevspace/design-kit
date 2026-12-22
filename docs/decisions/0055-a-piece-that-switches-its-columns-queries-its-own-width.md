@@ -100,7 +100,7 @@ width, which a property inside the query reads as well as outside it.
   width worked out from the `img` stretched it.
 - An unnamed `@container` rule inside the facts measures the subject rather than a container a page
   set further out. The reference says so, and a page that means its own container names it.
-- `components.css` grows by 228 bytes gzipped for the subject, 66 of them the width worked out from
+- `components.css` grows by 230 bytes gzipped for the subject, 68 of them the width worked out from
   the attributes and its exception for a `picture` element, within the limits record 13 sets.
 - A browser without size container queries draws one column at every width. Every engine at the
   floor reads them.
