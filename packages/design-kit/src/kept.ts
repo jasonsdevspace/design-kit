@@ -55,8 +55,11 @@ type Entry = {
 /** Each running watch's entry, written as it starts and dropped by its teardown. */
 const entries = new WeakMap<Element, Entry>();
 
-/** The `focusin` events a watch has read, so the outer parts on the same event read nothing. */
+/** The focus events a watch has read, so the outer parts on the same event read nothing. */
 const heard = new WeakSet<Event>();
+
+/** Whether no watch has read the event yet, which marks it read by the first to ask, the innermost. */
+const first = (event: Event) => !heard.has(event) && !!heard.add(event);
 
 /**
  * The watch a hook let go of, by its part, once the part has left the page or is no longer drawn,
@@ -426,9 +429,9 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
  * and a Tab or a click of the visitor's keeps their place. A loss while the window lacks focus is
  * read as the window comes back. Focus it lands stands in until the visitor's next key or pointer
  * press, or for a second: a request asked by then still takes it. One record per document keeps
- * the control, read again at every focus event inside a watched part, as focus leaves it, as the
- * window comes back and at each attach and teardown, and the innermost running watched part around
- * the control keeps it. Returns what takes the watch down, as its `signal` does, and a part watched
+ * the control, read once for each move of focus a watched part hears, as focus leaves the control
+ * or comes into the part, as the window comes back and at each attach and teardown, and the
+ * innermost running watched part around the control keeps it. Returns what takes the watch down, as its `signal` does, and a part watched
  * again joins its watch, as record 23 has it.
  */
 export const keepFocus = (
@@ -455,10 +458,11 @@ export const keepFocus = (
     part.addEventListener(
         'focusin',
         (event) => {
-            // The first watch to hear the event, the innermost, reads it.
-            if (heard.has(event)) return;
-            heard.add(event);
-            check(part.ownerDocument, event.composedPath()[0] as Element);
+            const to = event.composedPath()[0] as Element;
+            // A control the record keeps already was read as focus left the one before it, and
+            // the observer on its line tells of every change since, so it is not read again.
+            if (!first(event) || held.get(part.ownerDocument)?.control === to) return;
+            check(part.ownerDocument, to);
         },
         { signal }
     );
@@ -469,6 +473,7 @@ export const keepFocus = (
     part.addEventListener(
         'focusout',
         (event) => {
+            if (!first(event)) return;
             const to = (event as FocusEvent).relatedTarget as Element | null;
             if (to) check(part.ownerDocument, to);
             else
