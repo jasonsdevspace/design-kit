@@ -248,15 +248,21 @@ for (const [where, { row, nameShort }] of Object.entries(ROWS))
         expect(Math.abs(name.width - expected)).toBeLessThanOrEqual(1);
     });
 
-/** What opens over a page, written inside a content page, around what it holds. */
+/**
+ * What opens over a page, written inside a content page, around what it holds. Each is wider than
+ * the measure, as a page may make it, so a field that held to the measure there would show.
+ */
 const OPENED: Readonly<Record<string, (held: string) => string>> = {
     'a dialog': (held) =>
-        `<main class="dk-page"><h1>Order</h1><dialog id="opened" aria-label="Order">${held}</dialog></main>`,
+        `<main class="dk-page"><h1>Order</h1><dialog id="opened" style="width: 48rem" aria-label="Order">${held}</dialog></main>`,
     'a popover': (held) =>
-        `<main class="dk-page"><h1>Order</h1><div id="opened" popover aria-label="Order">${held}</div></main>`,
+        `<main class="dk-page"><h1>Order</h1><div id="opened" popover style="width: 48rem" aria-label="Order">${held}</div></main>`,
 };
 
-/** Draws the field given inside what opens, opens it, and reads the field, its control and its button. */
+/**
+ * Draws the field given inside what opens, opens it, and reads the field, its control and its
+ * button.
+ */
 const drawnOpened = async (page: Page, hold: (held: string) => string, field: string) => {
     await writePage(page, { width: 1280, title: 'Order', body: hold(field) });
     await page.locator('#opened').evaluate((opened) => {
@@ -278,6 +284,9 @@ for (const [where, hold] of Object.entries(OPENED))
         const plain = await drawnOpened(page, hold, ordered('quantity', false));
         const short = await drawnOpened(page, hold, ordered('quantity'));
         expect(short).toEqual(plain);
+        expect(plain.field.width, 'the field wider than the measure').toBeGreaterThan(
+            await lengthOf(page, 'var(--dk-measure)')
+        );
         expect(short.control.width, 'the control wider than the short measure').toBeGreaterThan(
             await lengthOf(page, '8rem')
         );

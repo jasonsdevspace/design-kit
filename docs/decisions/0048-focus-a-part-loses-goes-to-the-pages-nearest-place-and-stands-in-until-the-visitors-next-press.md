@@ -192,14 +192,14 @@ export const useKeptFocus: <Part extends HTMLElement>(
   started as a hook's part goes reads its chain at the ref cleanup, and its homes as they are when
   it lands where the part is still on the page, as an `Activity` keeps it, and else as the ref
   cleanup read them, with the root's main content read as it lands.
-- **A control focus left while it stayed on the page counts for nothing.** `focusout` reads where
-  focus went, and where it went nowhere focus is read a microtask later, as record 56 has it, which
-  lets the control go where it is still on the page and focus has left it. A window
-  losing focus fires `focusout` but leaves the document's focused element on the control, so the
-  watch keeps it and its observer, and a part taken away while the visitor is in another window
-  still lands. An attribute change delivers to the observer before the microtask the `focusout` it
-  causes queues, in all three engines, so a control made hidden, inert or disabled still lands.
-  Focus that moves to another element is read where it went as it leaves.
+- **A control focus left while it stayed on the page counts for nothing.** Focus that moves to
+  another element is read where it went as it leaves, as record 56 has it. Where `focusout` names
+  no element, focus is read a microtask later, and the control is let go where it is still on the
+  page and focus has left it. A window losing focus fires `focusout` but leaves the document's
+  focused element on the control, so the watch keeps it and its observer, and a part taken away
+  while the visitor is in another window still lands. An attribute change delivers to the observer
+  before the microtask the `focusout` it causes queues, in all three engines, so a control made
+  hidden, inert or disabled still lands.
 - **A loss while the window is away lands as the window comes back.** The read waits for the
   window's `focus`, then a task, and reads again there. Where the `focusout` microtask keeps the
   control, the record adds a listener for the window's next `focus`, once, which lets the control
@@ -245,8 +245,8 @@ export const useKeptFocus: <Part extends HTMLElement>(
   it runs the undo, so record 23's teardown and the hook's decision are queued back to back and the
   observer's delivery comes before both or after both.
 - **A landing ends within ten seconds where its frames do not come,** as in a hidden page, the
-  limit `live` already sets. A loss while the window is away waits for the window to come back,
-  however long that is, as record 56 has it.
+  limit `live` already sets. A loss while the window lacks focus and the page stays in sight waits
+  for the window to come back, however long that is, as record 56 has it.
 
 ## Heard in screen readers
 
@@ -502,9 +502,10 @@ walks above heard and what follows:
   on the owner's call of 2026-12-21: a loss is read once and lands only where focus is still free,
   a loss while the window is away lands as it comes back, and one sentence of what is not watched
   takes the place of the limits written case by case. Option A, the stand-in, the hook's unmount,
-  the window section with its new timing and the walks stay. Where the decision said otherwise, on
-  one keeper for the page, what `focusin` and `focusout` read, where a part that has left the page
-  lands and when a landing ends, each line now points at record 56.
+  the window section with its new timing and the walks stay. Where the options turned one keeper
+  for the page down, and where the decision said otherwise on what `focusin` and `focusout` read,
+  where a part that has left the page lands and when a landing ends, each line now points at
+  record 56.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302

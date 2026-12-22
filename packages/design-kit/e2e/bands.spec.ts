@@ -296,8 +296,9 @@ test("keeps a band's heading at a display size a page sets wherever a long word 
         const own = await fontSizeOf(page, 'var(--dk-band-heading-size)');
         const lines = await titles(page);
         const fits = own <= (await headingRoom(page));
-        // The narrowest phone at twice the text size is the row that gives way, so the branch
-        // below is reached whatever the room works out to.
+        // This width and text size is the one where the page's size does not fit, so a room that
+        // came to fit it fails here, where the test would otherwise pass with the branch below
+        // never run.
         if (width === 320 && scale === 2) expect(fits, `the page's size fits at ${at}`).toBe(false);
         if (fits)
             for (const line of among(lines, ids))
@@ -1105,8 +1106,9 @@ for (const [width, scale] of [
         // A heading keeps the size the page sets wherever a long word fits it, and gives way
         // under the page's title where it does not.
         const fits = heading <= (await headingRoom(page));
-        // The narrowest phone at twice the text size is the row that gives way, so the branch
-        // below is reached whatever the room works out to.
+        // This width and text size is the one where the page's size does not fit, so a room that
+        // came to fit it fails here, where the test would otherwise pass with the branch below
+        // never run.
         if (width === 320 && scale === 2) expect(fits, "the page's size fits").toBe(false);
         const title = await read(page.locator('#splits-title'), 'font-size');
         const body = await lengthOf(page, 'var(--dk-text-body)');
