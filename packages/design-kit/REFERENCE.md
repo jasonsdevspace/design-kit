@@ -495,7 +495,7 @@ may change in any release.
 | `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                              |
 | `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem   |
 | `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                            |
-| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                        |
+| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`. It gives way on a phone where it would break a word of about twelve letters                           |
 | `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                   |
 | `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, one of the text roles, such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on design-kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's |
 | `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                             |
@@ -6088,11 +6088,13 @@ A band starts its content at the band insets, as the strip and a content page do
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
 and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
 display size, in a stack too, and its `h2` at the heading size, or `--dk-band-heading-size` where a
-page sets it, and a section it holds spaces as a content page's does. Its own prose and a stack's
-are held to the measure. `dk-band-apart` sets the band on the card's ground, and a piece in it, such
-as a tile, steps back to the page's ground, as in a panel. A grid the band holds is one piece of its
-flow, so the grid's items stand apart by its gap alone, and a column of pieces in a grid's cell,
-such as a hero's words beside its picture, is a `dk-stack`, the flow with no room of its own, at the
+page sets it. Each gives way, a page's own size included, where its size would break a word of
+about twelve letters across a phone's column, the heading a step under the title, and a section it
+holds spaces as a content page's does. Its own prose and a stack's are held to the measure.
+`dk-band-apart` sets the band on the card's ground, and a piece in it, such as a tile, steps back
+to the page's ground, as in a panel. A grid the band holds is one piece of its flow, so the grid's
+items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's words
+beside its picture, is a `dk-stack`, the flow with no room of its own, at the
 step of what holds it. `dk-sections` sets its sections as many to a row as fit at
 `--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone, `--dk-space-7`
 apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's `h2`, at the
@@ -6171,9 +6173,12 @@ display face of its own sets `--dk-display-font`, `--dk-display-weight`, `--dk-p
 and `--dk-band-heading-size` for a band's heading, which keeps the heading size until a page sets
 it. It ends the face with a generic family, keeps a rem term in a `clamp()` so the title grows with
 the text size, and keeps each title's and heading's longest word inside 320 wide at twice the text
-size. A `@font-face` and its fallback stay the page's. It sets a value that names a token on a look
-as well as the root, as `tokens.css` sets its own, since a value is worked out where it is set, and
-a look with a face of its own would otherwise keep the root's:
+size. A title, a band's heading and a section's heading give way there on their own, to a size that
+keeps a word of about twelve letters whole in design-kit's own face, and keep the page's size
+wherever that is smaller, so a wider face or a heavier `--dk-display-weight` can still break one. A
+`@font-face` and its fallback stay the page's. It sets a value that names a token on a look as well
+as the root, as `tokens.css` sets its own, since a value is worked out where it is set, and a look
+with a face of its own would otherwise keep the root's:
 
 ```css
 :root,
