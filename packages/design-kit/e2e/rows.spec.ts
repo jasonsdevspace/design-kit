@@ -53,9 +53,10 @@ import { doubled, textSize } from './text-size.js';
  * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
  * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
  * sets. A row with a figure and no picture keeps its figure beside its title's first line at the
- * usual text size in every holder, a popover and a table's column sized by their content included, and on a phone at twice the text size moves it under its words to the row's
- * end with its sign, every row of the list at once, each word of the title whole and its name and
- * keyboard order unchanged.
+ * usual text size in every holder, a popover and a table's column sized by their content
+ * included, and at a large text size on a phone moves it under its words to the row's end with
+ * its sign, every row of the list at once and beside a long figure too, each word of the title
+ * whole and its name and keyboard order unchanged.
  */
 
 const GAMES = [
@@ -4304,6 +4305,86 @@ test('names each row by its words and reaches it in the same order where its fig
     expect(await list.ariaSnapshot()).toBe(named);
     expect(await reached()).toEqual(order);
     expect(order[0]).toMatch(/^Harbor mug/);
+});
+
+/** Long figures with a sign beside short ones, as a shop's rent and stock might read. */
+const LONG_FIGURES = [
+    ['Harbor mug', 'Stoneware, holds 12 ounces', '$12,400.00 a month'],
+    ['Shelf space', 'Front of the shop', '1,204 of 2,000'],
+    ['Flip 7', 'Four players, won by Ana', '212'],
+    ['Books', 'Paper and ebooks', '1,204'],
+] as const;
+
+for (const [width, scale] of [
+    [390, 1.5],
+    [560, 2],
+] as const)
+    test(`moves every figure under its words beside long figures, each title word whole, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        for (const list of ['plain', 'tiles'] as const) {
+            await openPriced(page, { list, width, rows: LONG_FIGURES });
+            await textSize(page, scale);
+            for (const part of await pricedParts(page))
+                movedUnder(part, `${part.name} in ${listName(list)}`, problems);
+            const broken = await brokenWords(page, '[aria-label="Shop"] .dk-row-title');
+            if (broken.length > 0) problems.push(`${listName(list)} breaks ${broken.join(', ')}`);
+        }
+        expect(problems).toEqual([]);
+    });
+
+test("keeps the sign on a long figure's last line, at the row's end, where the figure wraps under its words on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    const problems: string[] = [];
+    for (const list of ['plain', 'tiles'] as const) {
+        await openPriced(page, { list, width: 320, rows: LONG_FIGURES });
+        await doubled(page, browserName, { setting: true });
+        for (const part of await pricedParts(page))
+            movedUnder(part, `${part.name} in ${listName(list)}`, problems);
+        // Where the figure's last line is drawn, and where the figure's box ends, in each row.
+        const lasts = await page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) =>
+            rows.map((row) => {
+                const figure = row.querySelector('.dk-row-figure');
+                const range = document.createRange();
+                if (figure) range.selectNodeContents(figure);
+                const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+                const last = lines.at(-1);
+                const box = figure?.getBoundingClientRect();
+                const sign = row.querySelector('.dk-row-sign')?.getBoundingClientRect();
+                return {
+                    lines: new Set(lines.map(({ top }) => Math.round(top))).size,
+                    last: last ? { top: last.top, bottom: last.bottom } : null,
+                    end: box ? box.right : 0,
+                    sign: sign ? { top: sign.top, bottom: sign.bottom } : null,
+                };
+            })
+        );
+        const [long] = lasts;
+        if (!long || long.lines < 2)
+            problems.push(`${listName(list)}, the long figure on one line, so nothing to check`);
+        for (const [at, drawn] of lasts.entries()) {
+            if (!drawn.sign || !drawn.last) continue;
+            const middle = (drawn.sign.top + drawn.sign.bottom) / 2;
+            check(
+                problems,
+                middle > drawn.last.top && middle < drawn.last.bottom,
+                () =>
+                    `row ${String(at + 1)} in ${listName(list)}, the sign off the figure's last line`
+            );
+        }
+        // Every figure ends on one line down the list, the long one's too.
+        const ends = lasts.filter(({ sign }) => sign).map(({ end }) => end);
+        check(
+            problems,
+            Math.max(...ends) - Math.min(...ends) <= 1,
+            () =>
+                `${listName(list)}, the figures end at ${ends.map((end) => end.toFixed(1)).join(', ')}`
+        );
+    }
+    expect(problems).toEqual([]);
 });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({
