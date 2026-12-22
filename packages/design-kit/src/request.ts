@@ -17,8 +17,9 @@ import { teardown } from './teardown.js';
  * A page's requests to move focus once a change is drawn, which land in a frame where focus is
  * still free, and drop where the page went out of sight: `moveFocus` here, and the landing
  * `focusOnArrival` shares, which the arrival module holds with the presses it answers. The form
- * refuses through `moveFocus` too. No entry of the package names this module, so a page imports it
- * only through `./controls` or a hook.
+ * refuses through that landing too, in a frame of its own, since it scrolls a field into view
+ * itself. No entry of the package names this module, so a page imports it only through
+ * `./controls` or a hook.
  */
 
 /** The walk a request finds an id by, given again for the React hooks, which import this module. */

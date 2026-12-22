@@ -1,6 +1,6 @@
 # 21. A refused form checks the browser's constraints itself
 
-**Status:** accepted, amended in 0.9.4
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -172,6 +172,31 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   back was turned down too, since VoiceOver on iOS does not reliably follow focus moved by script. A
   device check with VoiceOver on an iPhone heard no error where the kit left it to the field's
   description, which iOS reads only as a hint, and focus moved by script may not land.
+- **A refusal brings the field it focuses into view with its words.** The browser's own scroll for
+  a focus shows the control's box alone, and the label and the error stand above it, so a field the
+  top edge cut was focused with its words above the screen, and one that already had focus, as
+  after Enter in it, was not scrolled at all while the new error pushed it down. So the form
+  scrolls three parts into view, the legend or label, then the error, then the control, each by
+  `scrollIntoView` with `block: 'nearest'`, and then focuses the control without the browser's
+  scroll. Nothing moves where the three are in view already. Where the screen cannot hold all
+  three, as for a choice far down a set taller than the screen, the control wins and the error
+  comes second, and the fieldset is never scrolled as one box, which would show its end and hide
+  its legend. `scrollIntoView` stops short of each scroller's `scroll-padding`, so the label clears
+  a pinned site header by the room record 37 keeps and a page's own header by the page's own
+  padding, and it scrolls a dialog, a panel or an app frame's body around the field. Working the
+  scroll out from measured boxes was turned down, since it would have to read each scroller's
+  padding. Each scroll is a jump, on a page with `scroll-behavior: smooth` too, since the second
+  and third measure from where the one before left the page, which a smooth scroll has not reached
+  yet. A `scroll-margin` set on the control for one call, which would follow the page's own
+  behavior, was turned down, since it writes a style attribute, which design-kit never asks a page to
+  allow. The scroll runs in the frame the refusal lands in, after the errors are drawn, and only
+  once focus is found still free, so a visitor who moved focus is not scrolled, and a summary is
+  focused with the browser's scroll as before. The form lands through the landing a focus request
+  shares, not through `moveFocus`, which reads whether to scroll a frame before the form knows
+  whether a summary or a field takes focus. Where an element has no `scrollIntoView`, as in jsdom,
+  nothing is scrolled and focus still moves. GOV.UK's error summary scrolls the legend or label
+  into view and then focuses the input without scrolling, with no `nearest`, so its page always
+  moves, while React Aria and Radix only focus.
 - **A field in error that cannot take focus is named,** as one out of sight or marked off, so the
   refusal says which field it is and what is wrong with it.
 - **A reset after a refusal says so,** as "Form cleared.", where the form has refused since its last
@@ -214,6 +239,10 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   parts are attached, which leave with the form, where it kept none.
 - A screen reader that reads a field's error as focus lands on it hears the error twice, which slows
   a visitor less than an error never heard.
+- A refusal on a page that scrolls smoothly jumps to the field, where a link in the same page
+  glides.
+- Errors drawn in another React root are not waited for, so a refusal there scrolls for the field
+  as it stands without them.
 - A page that fills a field from script gets no length check on it, since the browser counts
   length only after a visitor's edit, so its own handler checks that.
 - A page that already handles the browser's check itself sees no bubble now, and its own handler
@@ -291,7 +320,16 @@ The paths are in `packages/design-kit`.
   focus, says the name and error of a field focus moves to or was already on, a set's where its
   choice does not read the error, and a field's name with the count where it is marked in error with
   none drawn, and says nothing after a reset with no refusal standing and "Form cleared." after one
-  that follows a refusal, the page's own among them.
+  that follows a refusal, the page's own among them. It finds the label or legend, the error and
+  the control of a refused field inside the screen, for a field and a checkbox field the top edge
+  cut, a field near the bottom edge with Enter pressed in it and a set of choices, through
+  `attachForm` and through `useFormRefusal`, the checked radio of a set taller than the screen
+  with its error where the two fit and alone where they do not, the label below a pinned site
+  header, a field inside a modal dialog that scrolls with the page behind it left alone, and the
+  page left where it is for a field already in view and where the visitor moved focus before the
+  refusal landed. It runs in Chromium, WebKit and Firefox.
+- `src/form.test.ts` refuses a form in jsdom, where an element has no `scrollIntoView`, and finds
+  focus on the field.
 - `e2e/teardown.spec.tsx` takes a form's check down by its signal with a refusal and a reset still
   due and finds nothing said after, its errors, marks and `noValidate` as the markup drew them, and
   the check kept until the last attach in the form is taken down. It finds nothing drawn through
@@ -303,7 +341,9 @@ The paths are in `packages/design-kit`.
 
 - GOV.UK Design System, [validation pattern](https://design-system.service.gov.uk/patterns/validation/)
   and [error summary](https://design-system.service.gov.uk/components/error-summary/), read
-  2026-11-19.
+  2026-11-19, and the error summary's
+  [source](https://github.com/alphagov/govuk-frontend/blob/main/packages/govuk-frontend/src/govuk/components/error-summary/error-summary.mjs),
+  read 2026-12-22.
 - W3C, [Understanding WCAG 2.2: Error Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification),
   updated 2026-11-02.
 - Adrian Roselli, [Avoid Default Field Validation](https://adrianroselli.com/2019/02/avoid-default-field-validation.html),
@@ -336,3 +376,5 @@ The paths are in `packages/design-kit`.
   outside it is down, for a form that lets go of a stepper whose field has left the page, for a
   second list of failures with the words each field shows, and for a dated limit and a step named as
   the field reads them.
+- 0.9.18: for a refused field scrolled into view with its label or legend and its error before
+  focus lands on it without the browser's scroll.

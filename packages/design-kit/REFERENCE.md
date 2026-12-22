@@ -2327,7 +2327,17 @@ focus moves to an error summary where the page names one that can take focus, pa
 is hidden, inert, out of sight or not focusable as a field is, else the first field in error that
 can take focus, passing over one that is disabled, inert, marked off, itself or by its set, or out
 of sight, or in a set its checked radio or its first control that can take focus, since the set's
-fieldset takes none. A set counts once, however many of its choices are marked. One message is said.
+fieldset takes none. A field is scrolled into view before focus lands on it: its legend or label,
+then its error, then the control, each by the least scroll that shows it, so all three are on the
+screen where it holds them, and nothing moves where they already are. Where the screen cannot hold
+all three, as for a choice far down a long set, the control that takes focus is on the screen, and
+its error too where the two fit. The scroll stops short of the page's `scroll-padding`, so the
+label lands below [a pinned site header](#a-pinned-site-header), and inside a dialog, a panel or an
+app frame it scrolls that box. It is a jump, on a page with `scroll-behavior: smooth` too. A field
+that already has focus, as after Enter pressed in it, is brought back the same way where its new
+error pushed it off the screen. A summary is scrolled to as the browser focuses it. Under jsdom,
+which has no `scrollIntoView`, focus moves and nothing scrolls. A set counts once, however many of
+its choices are marked. One message is said.
 Where focus moves to a summary, which reads its own words, nothing is said. Where focus moves to a
 field, or was already on it or on the summary, which a screen reader does not read again, the first
 field's name and error are said, its name without any part the label or legend hides from a screen

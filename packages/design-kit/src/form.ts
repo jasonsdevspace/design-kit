@@ -12,7 +12,7 @@ import {
 import { isFocused, type MoveFocusOptions } from './focus.js';
 import { speakOn } from './line.js';
 import { restore, unmark } from './marks.js';
-import { moveFocus } from './request.js';
+import { askedNow, land } from './request.js';
 import { type CheckedForm, checkedForms, type Checker, formSteppers } from './state.js';
 import type { Say } from './status.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
@@ -152,14 +152,34 @@ const errorStart = (): (string | HTMLElement)[] => {
     return [said, ' '];
 };
 
+/** The shown error of a class that a control or a set is described by. */
+const shownError = (described: Element, selector: string): HTMLElement | undefined =>
+    idsOf(described, 'aria-describedby')
+        .map((id) => byId(described, id))
+        .find(
+            (part): part is HTMLElement => isHtml(part) && part.matches(selector) && !part.hidden
+        );
+
 /** The stepper's range error a control is described by, while the stepper shows it. */
 const shownRange = (control: Element): HTMLElement | undefined =>
-    idsOf(control, 'aria-describedby')
-        .map((id) => byId(control, id))
-        .find(
-            (part): part is HTMLElement =>
-                isHtml(part) && part.matches('.dk-stepper-range') && !part.hidden
-        );
+    shownError(control, '.dk-stepper-range');
+
+/**
+ * Brings a field in error into view before focus lands on it: its legend or label, then its error,
+ * then the control, each by the least scroll that shows it, so where the screen cannot hold all
+ * three the control wins and the error comes second. Each is a jump, on a page that scrolls
+ * smoothly too, since the next measures from where the last left the page, which a smooth scroll
+ * has not reached yet. The scroll stops short of each scroller's `scroll-padding`, so the words
+ * clear a pinned header. Where there is no `scrollIntoView`, as in jsdom, nothing is scrolled.
+ */
+const bringIn = (field: Element, control: HTMLElement) => {
+    for (const part of [
+        field.querySelector(':scope > legend') ?? (isChecked(field) ? field.labels?.[0] : null),
+        shownError(field, '.dk-field-error'),
+        control,
+    ] as (Partial<Element> | null | undefined)[])
+        part?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+};
 
 /** An error's words, without the word a screen reader alone is given to start it. */
 const ownWords = (error: Element): string => {
@@ -416,7 +436,12 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
  * already on one or on the summary, the first field's name and error, with how many fields need
  * attention where more are wrong, or on the summary with no field marked, the summary's own words,
  * since VoiceOver on iOS reads a field's error only as a hint and focus moved by script may not
- * land. A set counts once however many of its choices are marked. The field's error stays not live.
+ * land. A field is scrolled into view before focus lands on it, its legend or label, its error and
+ * the control, each by the least scroll and at a jump, and is then focused without the browser's
+ * own scroll, so its words are on the screen with it, clear of a pinned header by the page's
+ * `scroll-padding`, and a field already in view moves nothing. A summary is scrolled to as the
+ * browser focuses it. A set counts once however many of its choices are marked. The field's error
+ * stays not live.
  * A second refusal calls off one not yet landed, and each refusal returns what calls it off. A
  * reset that goes through takes away the errors design-kit drew and, where the form has refused
  * since its last reset or passing submit, whoever drew the errors, says the form is cleared.
@@ -499,9 +524,9 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         pending?.();
         const failures = failed;
         failed = [];
-        // Read in the same frame as focus moves, before it moves, so what a refusal says follows
-        // where focus was.
-        let target: HTMLElement | null = null;
+        const asked = askedNow(from);
+        // What a refusal says is read in the same frame as focus moves, before it moves, so it
+        // follows where focus was.
         const frame = window.requestAnimationFrame(() => {
             // A summary that cannot take focus, hidden, inert, out of sight or not focusable, is
             // passed over, as one the page does not name.
@@ -514,12 +539,11 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
                     : null;
             const fields = wrongFields(within);
             const field = fields.map(focusIn).find((one) => one !== null) ?? null;
-            target = summary ?? field;
+            const target = summary ?? field;
             // Nothing in error and no summary leaves focus where it is. So do fields in error that
             // none can take focus in, whose first is named and its error said, and failures a page
             // that draws its own errors marked none of, whose first is said the same way.
             if (!target) {
-                moving();
                 const [first] = fields;
                 const [unmarked] = failures;
                 if (first) speak(unreachedWords(first, errorWords(first), fields.length));
@@ -530,11 +554,21 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
             const focused = isFocused(target);
             const wrong = fields.find((one) => focusIn(one) === field) ?? null;
             speak(refusalWords({ summary, wrong }, focused, fields.length));
+            // A summary is focused with the browser's own scroll. A field is brought in with its
+            // words and then focused without one, and only once the request is found live and
+            // focus still free, so a visitor who moved focus is not scrolled either.
+            land(
+                () => {
+                    if (!summary && wrong) bringIn(wrong, target);
+                    return target;
+                },
+                undefined,
+                asked,
+                summary ? undefined : 0
+            );
         });
-        const moving = moveFocus(() => target, { from });
         pending = () => {
             window.cancelAnimationFrame(frame);
-            moving();
         };
         return pending;
     };
