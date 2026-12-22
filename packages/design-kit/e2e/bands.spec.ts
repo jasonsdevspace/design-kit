@@ -270,24 +270,45 @@ test('sets the titles in the face, the weight and the size a page names', async 
     );
 });
 
-test("keeps a band's heading at a display size a page sets inside a 320px phone at twice the text size", async ({
+/**
+ * The size from which a band's heading gives way: where a word 8em wide, about twelve letters at a
+ * heading's weight, fills a phone's column, the screen less its two 1rem side steps.
+ */
+const headingRoom = (page: Page): Promise<number> => fontSizeOf(page, 'calc((100vw - 2rem) / 8)');
+
+test("keeps a band's heading at a display size a page sets wherever a long word fits, and gives way under the title where it does not", async ({
     page,
 }) => {
-    await writePage(page, {
-        width: 320,
-        title: 'Titles',
-        body: TITLES,
-        css: ':root, .dk-look { --dk-band-heading-size: clamp(2rem, 1.6rem + 2vw, 3rem); }',
-    });
-    await textSize(page, 2);
-    const headings = `#${[...HEADINGS, OUTSIDE_HEADING, LOOK_HEADING].join(', #')}`;
-    for (const line of among(await titles(page), [...HEADINGS, OUTSIDE_HEADING, LOOK_HEADING]))
-        expect(line.size, line.id).toBeGreaterThanOrEqual(await lengthOf(page, '2rem'));
-    // Keeping each word whole at this size is the page's, as the reference says, since a word
-    // such as "Questions" at 2rem is wider than the column. A longer word breaks rather than
-    // pushing the page sideways or being cut off.
-    expect(await cutOff(page, headings)).toEqual([]);
-    expect(await sideways(page)).toBe(0);
+    const css = ':root, .dk-look { --dk-band-heading-size: clamp(2rem, 1.6rem + 2vw, 3rem); }';
+    const ids = [...HEADINGS, OUTSIDE_HEADING, LOOK_HEADING];
+    const headings = `#${ids.join(', #')}`;
+    // The usual text size first, since another engine skips the rest at twice the size.
+    for (const [width, scale] of [
+        [320, 1],
+        [390, 1],
+        [1280, 1],
+        [768, 2],
+        [320, 2],
+    ] as const) {
+        await writePage(page, { width, title: 'Titles', body: TITLES, css });
+        await textSize(page, scale);
+        const at = `${String(width)} wide at ${String(scale)}x`;
+        const own = await fontSizeOf(page, 'var(--dk-band-heading-size)');
+        const lines = await titles(page);
+        if (own <= (await headingRoom(page)))
+            for (const line of among(lines, ids))
+                expect(line.size, `${line.id} at ${at}`).toBe(own);
+        else {
+            // Where the page's size would break a long word, each heading gives way, its words
+            // whole and no larger than the title it follows.
+            const title = lineOf(lines, 'band-title').size;
+            for (const line of among(lines, ids))
+                expect(line.size, `${line.id} at ${at}`).toBeLessThanOrEqual(title);
+            expect(await brokenWords(page, headings), at).toEqual([]);
+        }
+        expect(await cutOff(page, headings), at).toEqual([]);
+        expect(await sideways(page), at).toBe(0);
+    }
 });
 
 test("lines a band's content up with the column and spaces it by the flow", async ({ page }) => {
@@ -1032,7 +1053,8 @@ for (const theme of ['light', 'dark'] as const) {
 /*
  * A band's heading with its action: written inside a band, on the band itself, inside a content
  * page, inside a panel and inside a stack in a panel, the row spans what holds it, its heading at a
- * band heading's size, the heading's stack at its start and the action at its end, centered on the
+ * band heading's size wherever a long word fits it and under the page's title where it does not,
+ * every word whole, the heading's stack at its start and the action at its end, centered on the
  * stack, on one line, and the action under the heading at its start, the step of what holds the
  * row below it, where the two do not fit. A band written with the class inside a stack in a panel
  * stands the panel's step from the piece before it, and a heading with a word too long for the
@@ -1043,6 +1065,7 @@ const SPLIT_ROW = (id: string, heading = 'Good company, great games') =>
     `<p class="dk-actions"><a class="dk-button dk-button-accent dk-button-large" id="${id}-button" href="/app/">Open the app</a></p>`;
 
 const SPLITS = `<main id="main-content">
+<div class="dk-page"><h1 id="splits-title">Another round</h1></div>
 <section class="dk-band" id="in-band" aria-label="Inside a band"><div class="dk-band-split">${SPLIT_ROW('in-band')}</div></section>
 <section class="dk-band dk-band-split" id="on-band" aria-label="On a band">${SPLIT_ROW('on-band')}</section>
 <div class="dk-page" id="in-page"><div class="dk-band-split">${SPLIT_ROW('in-page')}</div></div>
@@ -1069,6 +1092,10 @@ for (const [width, scale] of [
         });
         await textSize(page, scale);
         const heading = await lengthOf(page, 'var(--dk-text-heading)');
+        // A heading keeps the size the page sets wherever a long word fits it, and gives way
+        // under the page's title where it does not.
+        const fits = heading <= (await headingRoom(page));
+        const title = await read(page.locator('#splits-title'), 'font-size');
         for (const [holder, step] of [
             ['in-band', 'var(--dk-space-4)'],
             ['on-band', 'var(--dk-space-4)'],
@@ -1076,10 +1103,13 @@ for (const [width, scale] of [
             ['in-panel', 'var(--dk-space-3)'],
             ['in-stack', 'var(--dk-space-3)'],
         ] as const) {
-            expect(
-                await read(page.locator(`#${holder}-heading`), 'font-size'),
-                `${holder}'s heading at a band heading's size`
-            ).toBeCloseTo(heading, 1);
+            const size = await read(page.locator(`#${holder}-heading`), 'font-size');
+            if (fits)
+                expect(size, `${holder}'s heading at a band heading's size`).toBeCloseTo(
+                    heading,
+                    1
+                );
+            else expect(size, `${holder}'s heading under the title`).toBeLessThanOrEqual(title);
             const stack = await box(page.locator(`#${holder}-stack`), `${holder}'s stack`);
             const button = await box(page.locator(`#${holder}-button`), `${holder}'s button`);
             if (width === 1280) {
@@ -1120,6 +1150,11 @@ for (const [width, scale] of [
             await lengthOf(page, 'var(--dk-space-3)'),
             0
         );
+        if (!fits)
+            expect(
+                await brokenWords(page, '[id$="-heading"]:not(#long-heading)'),
+                'every word of a heading that gives way whole'
+            ).toEqual([]);
         expect(await sideways(page)).toBe(0);
     });
 }
