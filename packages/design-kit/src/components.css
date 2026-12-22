@@ -2315,8 +2315,8 @@
      * column. A band's heading takes --dk-band-heading-size where a page sets it, and the heading
      * size otherwise. It and a section's heading give way to the column a step further, at a word
      * 8em wide, so where the title gives way they stand under it, a section's heading over the
-     * body text by its weight. At the kit's own sizes none of the three changes at the usual text
-     * size, or from 768 pixels wide at twice the text size.
+     * body text by its weight. At design-kit's own sizes none of the three changes at the usual
+     * text size, or from 768 pixels wide at twice the text size.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);

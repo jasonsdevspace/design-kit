@@ -646,7 +646,7 @@ A role set to one color draws that color in both themes.
 
 The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
 meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.17/docs/ACCESSIBILITY.md#how-it-is-checked)
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18-rc.0/docs/ACCESSIBILITY.md#how-it-is-checked)
 lists. A page that sets its own palette answers for its own pairings.
 
 ## Page chrome
@@ -1726,14 +1726,15 @@ Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quanti
 short code. It is a cap in rem, so it grows with the text and never pushes a page sideways. A short
 field with a button beside its control, in a page, a band or a stack outside a row of fields, holds
 the control to 8rem and grows to `--dk-measure`, so the button stays beside the control wherever
-both fit and moves under it where they do not. A length a page sets in `--dk-field-measure` on a
-field without the class still holds the whole field, the button inside it. `dk-field-full` sets no
-cap, so the field runs the width of its column. Write either class on a field's frame, or on a form,
-a row of fields or anything else that holds fields. There it sets the measure on each field inside
-and leaves the row, an intro and a callout at their own. A class on a frame wins over one on what
-holds it. In React, a field's `measure` prop, `'short'` or `'full'`, puts the class on the field's
-frame. A page's own `--dk-field-measure` on a frame wins over the class. One set on what holds the
-field gives way to the class, since the class sets the property on the field itself.
+both fit and moves under it where they do not. In a dialog or a popover the short class changes
+nothing, as with the property. A length a page sets in `--dk-field-measure` on a field without the
+class still holds the whole field, the button inside it. `dk-field-full` sets no cap, so the field
+runs the width of its column. Write either class on a field's frame, or on a form, a row of fields
+or anything else that holds fields. There it sets the measure on each field inside and leaves the
+row, an intro and a callout at their own. A class on a frame wins over one on what holds it. In
+React, a field's `measure` prop, `'short'` or `'full'`, puts the class on the field's frame. A
+page's own `--dk-field-measure` on a frame wins over the class. One set on what holds the field
+gives way to the class, since the class sets the property on the field itself.
 
 ```tsx
 <InputField label="Quantity" inputMode="numeric" measure="short" />
