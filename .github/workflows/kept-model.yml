@@ -35,11 +35,12 @@ jobs:
             cancel-in-progress: false
         # Each profile's runs once grew slower with every run before them in the worker, since jsdom
         # held every Range a focus made on the page's body, and the runs now collect them every
-        # fifty. A run costs about two milliseconds on a laptop in every profile, so 2000 runs take
-        # about four seconds a profile. Each profile's own limit at 2000 runs, fifteen milliseconds
-        # a run with its shrinking and ten seconds to spare, is under seventy seconds, so the four
-        # come to under five minutes, which leaves room for the setup within eight.
-        timeout-minutes: 8
+        # fifty. A run costs about two milliseconds on a laptop in every profile, and the four
+        # profiles at 2000 runs took 37 seconds together on this runner. Each profile's own limit at
+        # 2000 runs, fifteen milliseconds a run with its shrinking and ten seconds to spare, is under
+        # seventy seconds, so the four come to under five minutes, which leaves room for the setup
+        # within six.
+        timeout-minutes: 6
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
