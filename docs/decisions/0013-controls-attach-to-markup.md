@@ -913,6 +913,22 @@ KiB, and the limit rose in the same pull request, which leaves 999 to spare. It 
 were open and needed the room. Holding at 18 KiB and shipping the sheets minified first ([#1498])
 was the option the call turned down. No other limit moved.
 
+As released in 0.9.18-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.17` tag, `components.css` goes from 17,982 bytes to 18,470, with 986 to spare. A
+picture beside its facts ([#1454]) adds 162 bytes to it and the room held while that picture loads
+([#1501]) 68, a row's figure under its words ([#1441]) 121, a short field's button ([#1474]) 84, a
+title that keeps a long word whole ([#1480]) 31, the ring's room round a control scrolled to an edge
+([#1476]) 13, a field for code ([#1477]) 8 and an accent button's change at once ([#1475]) 6, while
+a long word broken inside a step ([#1465]) takes 5 away. `tokens.css` takes 8 for the picture's
+width, to 3,053 with 19 to spare, and `base.css` 2 for a heading in a summary ([#1473]), to 1,505
+with 31. Every function of the controls goes from 22,576 bytes to 23,024, with 16 to spare. Of the
+448 it adds, 322 is a loss read once ([#1489]), 19 a control read once for each move of focus
+([#1503]) and 107 a refused field scrolled into view ([#1476]). `keepFocus` alone goes from 3,570
+bytes to 3,625, with 471 to spare, `useKeptFocus` alone from 4,038 to 4,012, with 340, the status
+hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,204, with 244, and
+`attachForm` alone from 7,330 to 7,350, with 842. Every other entry keeps the figure 0.9.17
+released.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -928,11 +944,18 @@ was the option the call turned down. No other limit moved.
 [#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
+[#1465]: https://github.com/jasonsdevspace/design-kit/issues/1465
+[#1473]: https://github.com/jasonsdevspace/design-kit/issues/1473
 [#1474]: https://github.com/jasonsdevspace/design-kit/issues/1474
+[#1475]: https://github.com/jasonsdevspace/design-kit/issues/1475
+[#1476]: https://github.com/jasonsdevspace/design-kit/issues/1476
+[#1477]: https://github.com/jasonsdevspace/design-kit/issues/1477
 [#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
+[#1489]: https://github.com/jasonsdevspace/design-kit/issues/1489
 [#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498
 [#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
 [#1501]: https://github.com/jasonsdevspace/design-kit/issues/1501
+[#1503]: https://github.com/jasonsdevspace/design-kit/issues/1503
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1171,4 +1194,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   0.9.17 released them.
 - 0.9.18: for the limit of `components.css`, raised ahead of a row's figure moving under its words
   ([#1441]) and a page title that keeps a long word whole ([#1480]), and raised again to 19 KiB with
-  the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]).
+  the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
+  with the figures as 0.9.18-rc.0 released them.
