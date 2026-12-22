@@ -2475,6 +2475,20 @@ test.describe('a part that keeps focus in one record for its page', () => {
         expect(await focusedId(page)).toBe('body');
     });
 
+    test("lands on the page's main content where a script moves focus off the watched part in the closed root to the button beside it and hides the outer part in the same task", async ({
+        page,
+    }) => {
+        await open(page);
+        await closedBeside(page);
+        await focusInRoot(page, 'deep');
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            kept.root?.querySelector<HTMLElement>('#beside')?.focus();
+            kept.$('#filters').hidden = true;
+        });
+        await expect(page.locator('#main')).toBeFocused();
+    });
+
     for (const again of [false, true])
         test(`lands on the outer part's target once the closed root's host is made inert with focus beside the watched part${again ? ', after that part was watched again' : ''}`, async ({
             page,

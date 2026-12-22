@@ -318,7 +318,10 @@ The paths are in `packages/design-kit`.
   landing that moves focus on. A closed root's host taken away with focus inside its watched part
   and the outer watch stopped in the same task leaves focus on the body, and a removal followed,
   before focus lands, by focus moved onto a control in a closed root no part watches and that
-  control's removal moves nothing. A route change that replaces the main content lands on the new
+  control's removal moves nothing. A script's move off the watched part in a closed root to a button
+  beside it, with the outer part hidden in the same task, lands on the page's main content, and
+  failed in Chromium before the look read the change again from the control focus moved to. A
+  route change that replaces the main content lands on the new
   one, around a watched part and around a closed root holding one with a watched part outside it. A
   control removed, hidden, made inert or disabled, with another part watched in the same task, lands
   on its own part's target. A page's `focusin` handler between two parts that moves focus on, with
