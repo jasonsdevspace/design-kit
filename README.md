@@ -155,11 +155,11 @@ modules a page loads, and the README, the types and the tokens in the design tok
 page never loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
-processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
-content within 1.1 seconds with nothing jumping as it loads, and downloads 43.7 to 70.2 KB in four
-to six requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
-takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
-script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
+processor slowed, every page scores 100 for accessibility and 99 or 100 for performance. Each shows
+its main content within a second with nothing jumping as it loads, and downloads 37.6 to 72.0 KB in
+four to seven requests. CI fails any page that scores under 100 for accessibility or 90 for
+performance, takes longer than 2.5 seconds to show its main content, shifts its layout by more than
+0.1, or sends script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
 record](docs/benchmarks/site-pages.md) gives each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
