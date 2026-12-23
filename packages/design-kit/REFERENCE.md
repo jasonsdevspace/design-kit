@@ -664,6 +664,8 @@ strip's first row at the column's inset, where the strip's links start, its ring
 and wraps where its row is too narrow for its words. Following it moves focus to the page's main
 content, which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which
 forced colors draw in the link's color, so a page that resets the link's border loses its box there.
+In Chrome, a click on plain text in the main content gives it focus too, and the next Tab goes to
+its first control, where Firefox and Safari go on from the click.
 
 <!-- example: skipLink -->
 
@@ -678,6 +680,31 @@ forced colors draw in the link's color, so a page that resets the link's border 
 A skip link can also sit inside a box on the page, such as one at the top of a column of filters
 that leads past them to the results. It stays hidden and takes no clicks until the keyboard reaches
 it. Give the box a position, and the link shows at the top of that box when it takes focus.
+
+</details>
+
+<details>
+<summary>A page that answers the skip link itself</summary>
+
+Following the skip link puts `#main-content` in the page's address and adds a step to its history. A
+router that keeps the route in the fragment, the part of the address after the `#`, would read that
+as a route. A page with one answers the link itself, so its address and history stay as they were:
+
+```js
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('.dk-skip');
+    const target = link && document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    target.scrollIntoView();
+});
+```
+
+Each skip link's target needs a `tabindex` of -1, as the main content has, or focus stays on the
+link. The handler listens on the document, so it answers every skip link on the page, one drawn
+later included. Its own scroll puts the start of the target at the top of the screen, as the link
+does, where focus alone can leave a long one partway down.
 
 </details>
 
