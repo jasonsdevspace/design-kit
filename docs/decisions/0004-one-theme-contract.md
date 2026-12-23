@@ -83,3 +83,9 @@ The paths are in `packages/design-kit`.
   another tab still heard, where `matchMedia` is missing, throws, answers with `addListener` alone
   or gives a `matches` that throws. `e2e/chrome.spec.tsx` prints a page in the dark theme and finds
   the light text.
+
+## Amendments
+
+- By record 57, under which the theme script also takes a main content's tabindex of -1 off for the
+  length of a press, so Tab goes on from the press in Chrome. It is the one thing in the script that
+  is not about the theme.

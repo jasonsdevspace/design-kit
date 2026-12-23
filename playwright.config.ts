@@ -268,6 +268,8 @@ export default defineConfig({
                 // A status line inside an open side panel and on the page behind it, each heard
                 // where it is written, where each engine makes the page behind the panel inert.
                 'design-kit/e2e/status-heard.spec.tsx',
+                // What a press on plain text focuses, and where Tab goes from it.
+                'design-kit/e2e/press.spec.ts',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -423,6 +425,8 @@ export default defineConfig({
                 // A status line inside an open side panel and on the page behind it, each heard
                 // where it is written, where each engine makes the page behind the panel inert.
                 'design-kit/e2e/status-heard.spec.tsx',
+                // What a press on plain text focuses, and where Tab goes from it.
+                'design-kit/e2e/press.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

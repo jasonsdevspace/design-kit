@@ -204,3 +204,8 @@ costs, and the test behind it.
     a task after the second frame, that lands only where focus is still on the body with no focus,
     press or change of sight since the loss, and a loss while the window is away read as it comes
     back, over the draft's full promise and a `focusin` listener on the document.
+57. [The theme script lets Tab go on from a press on the main
+    content](0057-the-theme-script-lets-tab-go-on-from-a-press-on-the-main-content.md): the main
+    content's tabindex of -1 taken off for the press alone by the one script every page has, over
+    the same in the controls, a tabindex lent only while the main content has focus and one taken
+    off for good.

@@ -32,6 +32,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | The theme follows the system as it changes, while nothing is saved                                                    | [`e2e/theme.spec.ts`](../packages/design-kit/e2e/theme.spec.ts)     |
 | A choice saved in another tab, or storage cleared there, reaches the page                                             | [`e2e/theme.spec.ts`](../packages/design-kit/e2e/theme.spec.ts)     |
 | A page restored by Back draws the theme saved while it was away                                                       | [`e2e/theme.spec.ts`](../packages/design-kit/e2e/theme.spec.ts)     |
+| Tab after a click on plain text goes on from the click, and the skip link still leads to the main content             | [`e2e/press.spec.ts`](../packages/design-kit/e2e/press.spec.ts)     |
 | A page in the dark theme prints the light values                                                                      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
 | The key and themes are the portfolio's, and the tokens have a rule for each                                           | [`src/theme.test.ts`](../packages/design-kit/src/theme.test.ts)     |
 | The script holds nothing that would end its element, and compiles                                                     | [`src/theme.test.ts`](../packages/design-kit/src/theme.test.ts)     |

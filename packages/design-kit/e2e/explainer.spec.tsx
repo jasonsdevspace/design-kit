@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SOURCE, steps } from '../examples/examples.js';
 import { Callout, DemoFooter, PortfolioStrip, SkipLink } from '../src/react.js';
+import { themeScript } from '../src/theme.js';
 import {
     box,
     colorOf,
@@ -106,10 +107,23 @@ const open = async (
         theme = 'light',
         text = 1,
         extra = '',
-    }: { width?: number; theme?: 'light' | 'dark'; text?: number; extra?: string } = {}
+        script = '',
+    }: {
+        width?: number;
+        theme?: 'light' | 'dark';
+        text?: number;
+        extra?: string;
+        script?: string;
+    } = {}
 ) => {
     await textSize(page, text);
-    await writePage(page, { width, theme, css: extra, title: 'How Example works', body: PAGE });
+    await writePage(page, {
+        width,
+        theme,
+        css: extra,
+        title: 'How Example works',
+        body: script + PAGE,
+    });
 };
 
 /** How far the page itself scrolls sideways, which is nothing when it reflows. */
@@ -379,27 +393,33 @@ test('keeps code as it is written, its lines whole, and breaks inline code where
     expect((await style(block.locator('code'), 'font-size'))['font-size']).toBe('14.4px');
 });
 
-test('lands the skip link on the content, and an in-page link on its section', async ({ page }) => {
-    // Room below the last section, so a jump to it is not cut short by the end of the page.
-    await open(page, { extra: '.dk-explainer { padding-block-end: 200vh }' });
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await expect(page.locator('main')).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Open the demo' })).toBeFocused();
-    await page.getByRole('link', { name: 'See the numbers' }).press('Enter');
-    // The jump leaves the section's rule and number in sight above its heading, close to the top.
-    const section = page.locator('.dk-explainer > section').nth(1);
-    const rule = await box(section);
-    expect(rule.y).toBeGreaterThanOrEqual(0);
-    expect(rule.y).toBeLessThan(24);
-    const number = await box(section.locator('.dk-explainer-number'));
-    expect(number.y).toBeGreaterThan(rule.y);
-    await page.keyboard.press('Tab');
-    await expect(
-        page.getByRole('region', { name: 'Orders a second under each strategy' })
-    ).toBeFocused();
-});
+for (const [how, script] of [
+    ['with the theme script', `<script>${themeScript}</script>`],
+    ['with no script', ''],
+] as const)
+    test(`lands the skip link on the content, and an in-page link on its section, ${how}`, async ({
+        page,
+    }) => {
+        // Room below the last section, so a jump to it is not cut short by the end of the page.
+        await open(page, { extra: '.dk-explainer { padding-block-end: 200vh }', script });
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('main')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('link', { name: 'Open the demo' })).toBeFocused();
+        await page.getByRole('link', { name: 'See the numbers' }).press('Enter');
+        // The jump leaves the section's rule and number in sight above its heading, close to the top.
+        const section = page.locator('.dk-explainer > section').nth(1);
+        const rule = await box(section);
+        expect(rule.y).toBeGreaterThanOrEqual(0);
+        expect(rule.y).toBeLessThan(24);
+        const number = await box(section.locator('.dk-explainer-number'));
+        expect(number.y).toBeGreaterThan(rule.y);
+        await page.keyboard.press('Tab');
+        await expect(
+            page.getByRole('region', { name: 'Orders a second under each strategy' })
+        ).toBeFocused();
+    });
 
 test('makes a landmark of no section, and of each frame, and keeps the steps a list', async ({
     page,

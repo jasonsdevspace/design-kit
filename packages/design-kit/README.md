@@ -247,8 +247,13 @@ or
 
 The theme script sets `data-theme` on the root from the theme saved in `localStorage` under `theme`,
 or follows the system where nothing is saved. Storage belongs to an origin, so your site keeps its
-own saved choice, and a choice made on design-kit.dev does not carry over to it. If your
-Content Security Policy allows inline script only by its hash, add `themeScriptHash` to
+own saved choice, and a choice made on design-kit.dev does not carry over to it. The script also
+keeps a visitor's place in Chrome. After a click on plain text in a `<main tabindex="-1">`, Tab goes
+to the next control rather than back to the first, as [the theme
+contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/REFERENCE.md#the-theme-contract)
+sets out.
+
+If your Content Security Policy allows inline script only by its hash, add `themeScriptHash` to
 `script-src`. The hash matches only while nothing after the plugin rewrites the script, as an HTML
 minifier would.
 
