@@ -126,8 +126,8 @@ where a control does not stand level.
   third, takes the next line.
 - A field with a measure of its own under 16.5rem, without the short class, grows to 16.5rem where it
   has a button.
-- A plain field's control can be narrower beside a long label than with the button under it, 135
-  pixels beside "Place an order" at 1280 wide, where it had 264. A date with a time is cut at 10rem.
+- The control of a field that is not short can be narrower beside its button than over it, 135 pixels
+  beside "Place an order" at 1280 wide, where it had 264. A date with a time is cut at 10rem.
 
 ## How it is tested
 

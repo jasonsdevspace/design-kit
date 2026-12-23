@@ -31,6 +31,7 @@ both themes.
         - [Read only, off, busy and disabled](#read-only-off-busy-and-disabled)
         - [A value of words](#a-value-of-words)
         - [A field with a button](#a-field-with-a-button)
+            - [A field with a button in a row](#a-field-with-a-button-in-a-row)
         - [A field for code](#a-field-for-code)
         - [A file field](#a-file-field)
         - [A drop zone](#a-drop-zone)
