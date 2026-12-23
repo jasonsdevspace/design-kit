@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.18
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -933,6 +933,26 @@ As released in 0.9.18, which holds the code of 0.9.18-rc.0, every figure is as 0
 it. `components.css` is 18,470 bytes with 986 to spare, `tokens.css` 3,053 with 19, `base.css` 1,505
 with 31 and every function of the controls 23,024 with 16.
 
+In 0.9.19 the build also takes the indentation and blank lines out of the three sheets, joins a
+selector or a value written over several lines, and takes out the spaces just inside a selector's
+parentheses, so a sheet is measured compact, as it ships ([#1498]). Measured by size-limit over
+0.9.18's build and over this change, `components.css` falls from 18,470 bytes to 15,265,
+`tokens.css` from 3,053 to 2,713 and `base.css` from 1,505 to 1,386. On Jason's call of 2026-12-22
+the limit of `components.css` falls from 19 KiB to 16 KiB, with 1,119 to spare, and the other two
+stay, `tokens.css` at 3 KiB with 359 and `base.css` at 1.5 KiB with 150. By the rule of 0.9.6
+`components.css` would be held to 15.25 KiB, with 351, and 16 KiB keeps about the room the last
+raise gave. `tokens.css` would be held to 2.75 KiB, with 103, under the median piece of 183 bytes.
+
+Only a page with no build step, or a shadow root that takes a sheet as raw text, downloads less,
+since Lightning CSS gives the same output from a sheet before and after. A minifier was considered
+in place of the compact form. Lightning CSS takes about 400 bytes more off the three together, but
+it rewrites rules, and given no browser floor it drops the `-webkit-fill-available` that stretches a
+row's button where a browser knows only the prefixed name. The compact form changes no selector,
+value or order. It keeps each block's last semicolon and the space after each colon, which code that
+reads a sheet as text relies on, the site's tokens page among it, and a line for each rule, which
+keeps a search and a line number useful to a person. A second, readable copy in the package was
+turned down, since the commented source is in the repository at each release's tag.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1094,10 +1114,12 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
   `attachPopover` alone, `pageWindow` alone, `Callout` alone and each sheet to their budgets, on the
-  built package. `smoke/sheets.test.ts` finds each sheet the build writes equal to its source with
-  only its comments and the blank lines they leave taken out. `scripts/controls.test.ts` holds the
-  theme script to its own and finds nothing of the theme script in a bundle of the theme names the
-  controls import. `src/theme.test.ts` finds each theme word written in quotes as JSON writes it.
+  built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
+  its source but its comments and space, finds that Lightning CSS gives the same rules from both,
+  with the browser floor and without, and reads the same tokens and values from both as text.
+  `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
+  in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
+  written in quotes as JSON writes it.
 - `e2e/attach.spec.tsx` serves the components' markup and the module from an origin of its own under
   a policy that allows scripts only from it or by the theme script's hash and styles only from it.
   It finds both controls hidden with no script, the switch's line for a visitor without script in
@@ -1199,3 +1221,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   ([#1441]) and a page title that keeps a long word whole ([#1480]), and raised again to 19 KiB with
   the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
   with the figures as 0.9.18-rc.0 and 0.9.18 released them.
+- 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
+  KiB, for [#1498].
