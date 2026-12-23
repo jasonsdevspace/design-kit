@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ROUTES } from './routes.js';
+import { NOT_FOUND, ROUTES } from './routes.js';
 import { PAGE_ADDRESSES, robotsTxt, SITEMAP, sitemapXml } from './sitemap.js';
 
 /*
@@ -11,9 +11,11 @@ import { PAGE_ADDRESSES, robotsTxt, SITEMAP, sitemapXml } from './sitemap.js';
 const locs = (xml: string) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
 
 describe('the sitemap', () => {
-    it('lists each route once, at its address on design-kit.dev', () => {
-        expect(PAGE_ADDRESSES).toHaveLength(ROUTES.length);
-        expect(new Set(PAGE_ADDRESSES).size).toBe(ROUTES.length);
+    it('lists each route once, at its address on design-kit.dev, but the page for an address the site does not have', () => {
+        // One page is left out and no more, and it is the one GitHub Pages serves for the rest.
+        expect(ROUTES.map(({ path }) => path)).toContain(NOT_FOUND);
+        expect(PAGE_ADDRESSES).toHaveLength(ROUTES.length - 1);
+        expect(new Set(PAGE_ADDRESSES).size).toBe(ROUTES.length - 1);
         expect(PAGE_ADDRESSES[0]).toBe('https://design-kit.dev/');
         for (const address of PAGE_ADDRESSES) {
             expect(address).toMatch(/^https:\/\/design-kit\.dev\/([a-z-]+\/)?$/);
