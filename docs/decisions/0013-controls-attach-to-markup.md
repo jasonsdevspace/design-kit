@@ -325,13 +325,14 @@ would take out, and renaming a local changed what a budget said without changing
 The measure builds with Vite's own minifier, Oxc, the default of a production build, and with the
 options Vite hands the bundler for a site's pages, which print the code tight and drop every
 comment. Vite minifies a library in ES modules without printing the code tight, which is not what a
-page sends, so the measure takes the site's options. The package still ships readable modules with
-their comments, which a site's bundler minifies along with its own code. Measured so, the median
-function came to 474 bytes where it was 638, every function to 18,088 bytes where it was 27,270, the
-module imported bare to 1,763 where it was 2,647, `attachTable` alone to 2,608 where it was 3,884
-and `attachForm` alone to 7,985 where it was 11,780, and every budget was set again by the rule from
-those figures, lower, as the rows for 0.9.6 give, the whole's in this table and beside it in the
-table of every function. The rows before them were measured without comments and stay as measured.
+page sends, so the measure takes the site's options. Until 0.9.19 the package shipped readable
+modules with their comments, and since then without them, which a site's bundler minifies along with
+its own code. Measured so, the median function came to 474 bytes where it was 638, every function to
+18,088 bytes where it was 27,270, the module imported bare to 1,763 where it was 2,647,
+`attachTable` alone to 2,608 where it was 3,884 and `attachForm` alone to 7,985 where it was 11,780,
+and every budget was set again by the rule from those figures, lower, as the rows for 0.9.6 give,
+the whole's in this table and beside it in the table of every function. The rows before them were
+measured without comments and stay as measured.
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,
 since the listeners it adds as it loads now hear submits inside open shadow roots and look for focus
@@ -961,11 +962,12 @@ compact sheets counted in both. Names stay as they are written, so an error's st
 function it came from, and the types keep their docs, which an editor shows.
 
 Minifying each module was turned down on Jason's call of 2026-12-22. It would save a page with no
-bundler about 11 KB more, and an error's stack would name one-letter functions. A source map beside
-each module does not mend that everywhere. Tried on Vite 8.3.8, a production build does not follow a
-package's map, so a site's own map would lead to minified code, and Node reads no map unless it is
-told to. The maps would also take the package past the size 0.9.18 packed. One bundled and minified
-file of every control, for a page with no bundler, waits until a page needs it.
+bundler 11 to 12 KB more, and an error's stack would name a module's own functions by one letter and
+place every one on its first line. A source map beside each module does not mend that everywhere.
+Tried on Vite 8.3.8, a production build does not follow a package's map, so a site's own map would
+lead to minified code, and Node reads no map unless it is told to. The maps would also take the
+package past the size 0.9.18 packed. One bundled and minified file of every control, for a page with
+no bundler, waits until a page needs it.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
