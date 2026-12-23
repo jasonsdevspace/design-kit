@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { box, lengthOf, writePage } from './page.js';
+import { box, drawCase, lengthOf, softly, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -343,6 +343,7 @@ const misses = (page: Page, piece: string, mark: 'class' | 'hidden' | null) =>
             };
             const alone = places();
             const count = held.children.length;
+            if (count === 0) throw new Error('expected pieces in sight');
             for (let gap = 0; gap <= count; gap += 1) {
                 held.innerHTML = written;
                 const before = held.children[gap] ?? null;
@@ -426,37 +427,49 @@ for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.ent
         }
     );
 
-for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES))
-    for (const [way, { piece, mark, theme }] of Object.entries(OUT_OF_SIGHT)) {
+/**
+ * The ways each engine draws or reaches as its own, a dialog, closed or open, a closed popover and a
+ * link hidden until focused, which run in every engine. The other pieces pass over margins the HTML
+ * rendering rules give alike, which failed the same way in every engine, so they run in Chromium
+ * alone.
+ */
+const EACH_ENGINES_OWN: readonly string[] = [
+    'a link hidden until focused',
+    'a closed dialog',
+    'an open dialog',
+    'a closed popover',
+];
+
+for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)) {
+    const ways = Object.entries(OUT_OF_SIGHT).flatMap(([way, { piece, mark, theme = 'light' }]) => {
         const drawn = piece(pieces);
         // An open dialog inside a dialog adds its own box to what the outer one scrolls to, which
         // is the box and no step of the kit's.
-        if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
-            continue;
-        // A dialog, closed or open, a closed popover and a link hidden until focused, which each
-        // engine draws or reaches its own way, run in every engine. The other pieces pass over
-        // margins the HTML rendering rules give alike, which failed the same way in every engine.
-        const alike = ![
-            'a link hidden until focused',
-            'a closed dialog',
-            'an open dialog',
-            'a closed popover',
-        ].includes(way);
-        test(
-            `passes over a piece ${way} as over none, in ${rule}`,
-            { tag: alike ? ['@no-webkit', '@no-firefox'] : [] },
-            async ({ page }) => {
-                await writePage(page, {
-                    title: 'Out of sight',
-                    width,
-                    height: 800,
-                    body,
-                    ...(theme ? { theme } : {}),
+        return drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog')
+            ? []
+            : [{ way, drawn, mark, theme }];
+    });
+    // A row's cells and a list's items are out of sight only in the ways that run in Chromium.
+    const everywhere = ways.some(({ way }) => EACH_ENGINES_OWN.includes(way));
+    test(
+        `passes over a piece out of sight, whichever way, as over none, in ${rule}`,
+        { tag: everywhere ? [] : ['@no-webkit', '@no-firefox'] },
+        async ({ page, browserName }) => {
+            const cases = ways.filter(
+                ({ way }) => browserName === 'chromium' || EACH_ENGINES_OWN.includes(way)
+            );
+            expect(cases.length, 'the ways this engine draws').toBeGreaterThan(0);
+            await writePage(page, { title: 'Out of sight', width, height: 800, body: '' });
+            for (const { way, drawn, mark, theme } of cases) {
+                const what = `a piece ${way}, in ${rule}`;
+                await softly(what, async () => {
+                    await drawCase(page, { body, theme });
+                    expect.soft(await misses(page, drawn, mark), what).toEqual([]);
                 });
-                expect(await misses(page, drawn, mark)).toEqual([]);
             }
-        );
-    }
+        }
+    );
+}
 
 /**
  * Where each piece in sight held stands from the corner of what holds it, then where what holds

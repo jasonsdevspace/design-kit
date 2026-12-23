@@ -410,6 +410,53 @@ export const servePage = async (
     if ('goto' in target) await target.goto(`${origin}/`);
 };
 
+/**
+ * Draws a case on a page already open, in place of the case before it, for a test whose cases share
+ * a page. The body is written anew, so focus, an open dialog, a frame's scroll and any mark a case
+ * left on a piece go with the old one. The root's theme and direction are set again, or cleared
+ * where the case names none, the page goes back to its top and the pointer to its corner. The
+ * sheets, the width and the text size stay as the test set them.
+ */
+export const drawCase = async (
+    page: Page,
+    {
+        body,
+        theme,
+        dir,
+    }: {
+        readonly body: string;
+        readonly theme?: 'light' | 'dark';
+        readonly dir?: 'ltr' | 'rtl';
+    }
+): Promise<void> => {
+    await page.evaluate(
+        ([written, wanted, way]) => {
+            const root = document.documentElement;
+            document.body.innerHTML = written;
+            if (wanted) root.setAttribute('data-theme', wanted);
+            else root.removeAttribute('data-theme');
+            if (way) root.setAttribute('dir', way);
+            else root.removeAttribute('dir');
+            window.scrollTo(0, 0);
+        },
+        [body, theme, dir] as const
+    );
+    await page.mouse.move(0, 0);
+};
+
+/**
+ * Runs one of the cases that share a page, as a step by its name. A case that throws, as a check of
+ * focus does, fails the test by that name and lets the cases after it run, so one failure hides no
+ * other.
+ */
+export const softly = async (name: string, run: () => Promise<void>): Promise<void> => {
+    try {
+        await test.step(name, run);
+    } catch (error) {
+        expect.soft(error, `${name}, run to its end`).toBeUndefined();
+    }
+};
+
 /** The computed values of the properties named, on the element the locator finds. */
 export const style = (locator: Locator, ...names: string[]): Promise<Record<string, string>> =>
     locator.evaluate(
