@@ -32,6 +32,7 @@ both themes.
         - [Read only, off, busy and disabled](#read-only-off-busy-and-disabled)
         - [A value of words](#a-value-of-words)
         - [A field with a button](#a-field-with-a-button)
+            - [A field with a button in a row](#a-field-with-a-button-in-a-row)
         - [A field for code](#a-field-for-code)
         - [A file field](#a-file-field)
         - [A drop zone](#a-drop-zone)
@@ -1423,12 +1424,14 @@ its link's width.
 
 A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
 as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
-writes the label around words alone, and a page writes it around the words of a button that holds
-an icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
-whole and wider than its place. A frame that sizes the button by its content, such as a table's
-cell, a float or an inline block, keeps a short word such as Remove whole. A track the page makes
-narrower than a short word, such as a `minmax(0, 1fr)` column beside others or in a table's cell,
-squeezes the button, and the word breaks inside it rather than running past its track.
+writes the label around words alone, and a page writes it around the words of a button that holds an
+icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
+whole and wider than its place, but for one beside a text field, a value or a select in [a row of
+fields](#a-field-with-a-button-in-a-row), where the word breaks inside. A frame that sizes the
+button by its content, such as a table's cell, a float or an inline block, keeps a short word such
+as Remove whole. A track the page makes narrower than a short word, such as a `minmax(0, 1fr)`
+column beside others or in a table's cell, squeezes the button, and the word breaks inside it rather
+than running past its track.
 
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
@@ -1755,13 +1758,14 @@ away from the address they show. A page that puts an address in its own label or
 
 A frame that sizes itself by what it holds, such as a table cell, a float, an inline block, a
 popover or a grid track sized to its content, makes a field as wide as its longest word, a select's
-widest option among them, a button beside it or not, so a short word in its label, hint, error or choices stays whole there. A
-page that wants the field narrower gives the frame a width, and a word longer than that width breaks
-inside the field. A field asks no least width of a row or a track that squeezes it, so in a page's
-own flex row beside a wide picture, or in a grid track narrower than its words, the field gives way
-and its words break to fit, while a stepper's field, inline or not, keeps its stepper's least
-width. Beside a button, a select whose option is too long for both moves the button under it. A page that set
-`min-width: 0` on a field in a row of its own no longer needs to.
+widest option among them, a button beside it or not, so a short word in its label, hint, error or
+choices stays whole there. A page that wants the field narrower gives the frame a width, and a word
+longer than that width breaks inside the field. A field asks no least width of a page's own row or
+track that squeezes it, so in a flex row beside a wide picture, or in a grid track narrower than its
+words, the field gives way and its words break to fit, while a stepper's field, inline or not, keeps
+its stepper's least width. Beside a button, a select whose option is too long for both moves the
+button under it, in a `dk-fields` row too. A page that set `min-width: 0` on a field in a row of its
+own no longer needs to.
 
 In a page, a band or a stack, in a form there too, a field holds to `--dk-measure` as the prose
 beside it does, so a field for a short name never runs the width of a wide panel, and a callout in
@@ -1777,9 +1781,10 @@ sizes its fields.
 
 Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quantity, a count or a
 short code. It is a cap in rem, so it grows with the text and never pushes a page sideways. A short
-field with a button beside its control, in a page, a band or a stack outside a row of fields, holds
-the control to 8rem and grows to `--dk-measure`, so the button stays beside the control wherever
-both fit and moves under it where they do not. In a dialog or a popover the short class changes
+field with a button beside its control, in a page, a band or a stack, holds the control to 8rem and
+grows to `--dk-measure`, so the button stays beside the control wherever both fit and moves under it
+where they do not. In a `dk-fields` row it holds the control to 8rem too, but for a date or a
+time, as [a field with a button in a row](#a-field-with-a-button-in-a-row) has it. In a dialog or a popover the short class changes
 nothing, as with the property. A length a page sets in `--dk-field-measure` on a field without the
 class still holds the whole field, the button inside it. `dk-field-full` sets no cap, so the field
 runs the width of its column. Write either class on a field's frame, or on a form, a row of fields
@@ -1993,9 +1998,12 @@ leaves in its row.
 
 A control with a button beside it, such as a search with the button that runs it, sits in a
 `dk-field-action` under the field's label. The control takes the room the button leaves, and both
-stand one height, the taller of the two, at every width and text size. Where the button would leave
+stand one height, the taller of the two, at every width and text size, but in a `dk-fields` row,
+where the control keeps its own height at the foot of a taller button. Where the button would leave
 the control too narrow to type in, as at a large text size on a phone, the button moves under it.
-The button is a `dk-button`, and its words say what it does, as Search rather than Go.
+The button is a `dk-button`, and its words say what it does, as Search rather than Go. It keeps
+those words while the request it started runs, and shows the wait with `data-busy`, as [a busy
+button](#a-busy-button) does, so neither the button nor the control changes size.
 
 A page with React draws the same field from `InputField` or `SelectField` with an `action`, inside
 a form of its own. The field draws its label, hint and error as always, and puts the control and the
@@ -2012,6 +2020,35 @@ screen, and is named by its own words, not the field's label.
     />
 </form>
 ```
+
+##### A field with a button in a row
+
+In a [`dk-fields` row](#fields-side-by-side) a field with a button takes at least 16.5rem, or the
+whole row where that is less. Where the row has no room for that beside another field, the field
+takes a line of its own with its button still beside its control. The control starts from 8rem and
+the button from 6rem, and the button takes the width of its words where they fit and wraps them
+where they do not. So every text field, value and select in the row stands level with the others,
+but for a select too wide for its button, and a button whose words change moves no field sideways,
+though the row grows taller where they take another line. Give the button a short label there, since
+one on 3 lines leaves a gap between the field's label and its control.
+
+- **A plain field and one with a button** share a line where the row is at least 27.5rem wide, and 2
+  with a button where it is at least 34rem.
+- **3 fields, one with a button,** need 38.5rem, more than the measure, so they take 2 lines. A row
+  with `--dk-field-measure: none` holds them on one where its column has the room.
+- **A date, a month, a week or a time** with a button belongs on a line of its own, outside the row.
+  Each browser draws these fields at a width of its own, so the row gives one no more room than a
+  plain field, and its button can move under it, which leaves its control above the ones beside it.
+- **A short field** holds its control to 8rem, or to a `--dk-field-measure` the page sets on it, up
+  to the room its button leaves.
+- **A select** is never narrower than its widest option where its field has the room. Where the
+  select and the button do not both fit, the button moves under the select, which then stands above
+  the controls beside it. A short select keeps its button beside it instead, and cuts an option
+  wider than itself, as it does outside a row.
+- **A field with a `--dk-field-measure` of its own** under the least width above, and no
+  `dk-field-short`, grows to that least width where it has a button.
+- **These lengths** are counted in steps of `--dk-space-8`, 4rem until it is set again, so a widget
+  or a page that sets its steps again moves them all together.
 
 #### A field for code
 
@@ -2210,24 +2247,25 @@ Fields set side by side, such as a stepper's field beside a player's name, sit i
 which needs no rules of the page's own. Every field in the row starts from one length,
 `--dk-fields-least`, 10rem until a page sets it, a stepper's width rounded up, and the fields share
 what is left, so a field's width comes from the row alone and a long label, a hint or an error never
-moves the field beside it. Two fields share a line where the row is at least 21rem wide, two lengths
-and the gap, which in a page's column is a screen from 368 pixels, and a narrower row or a larger
-text size stacks them, each on a line of its own with its label whole. The fields stand
-`--dk-space-4` apart both ways, [a plain form's](#a-plain-form) step, and a row written straight in
-a panel, a dialog, a stack or anything else that spaces what it holds by `--dk-flow-step` stands its
-lines that step apart, so a wrapped field sits as far below as a field under another wherever the
-row is written. The fields line up along their foot, so their controls stand level where one label
-takes two lines or one field shows a hint or an error. A stepper is as tall as the fields beside it
-at every width, so its label stands level with theirs, and a tall stepper, at the larger target,
-stands its label above theirs. An inline stepper and a choice field each take a line of their own in
-the row. The row holds to `--dk-field-measure` as a field does, so in a page, a band or a stack it
-ends where the fields and the callout around it end, and a page sets `none` on the row for its
-column's width. A field in the row narrows by the same property, as a ZIP code's field with
-`--dk-field-measure: 6rem` does, and the others share the rest. The length a row sets for a stepper
-wider than 10rem, and for two fields on a screen 360 pixels wide, is under [a stepper in a
-row](#a-stepper-in-a-row). In a form with no class attribute the row is one of design-kit's blocks,
-as [a plain form](#a-plain-form) spaces them. A page with React writes the `div` around the fields'
-components.
+moves the field beside it. A field with a button beside its control asks for more, as [a field with
+a button in a row](#a-field-with-a-button-in-a-row) says. Two fields share a line where the row is
+at least 21rem wide, two lengths and the gap, which in a page's column is a screen from 368 pixels,
+and a narrower row or a larger text size stacks them, each on a line of its own with its label
+whole. The fields stand `--dk-space-4` apart both ways, [a plain form's](#a-plain-form) step, and a
+row written straight in a panel, a dialog, a stack or anything else that spaces what it holds by
+`--dk-flow-step` stands its lines that step apart, so a wrapped field sits as far below as a field
+under another wherever the row is written. The fields line up along their foot, so their controls
+stand level where one label takes two lines or one field shows a hint or an error. A stepper is as
+tall as the fields beside it at every width, so its label stands level with theirs, and a tall
+stepper, at the larger target, stands its label above theirs. An inline stepper and a choice field
+each take a line of their own in the row. The row holds to `--dk-field-measure` as a field does, so
+in a page, a band or a stack it ends where the fields and the callout around it end, and a page sets
+`none` on the row for its column's width. A field in the row narrows by the same property, as a ZIP
+code's field with `--dk-field-measure: 6rem` does, and the others share the rest. The length a row
+sets for a stepper wider than 10rem, and for two fields on a screen 360 pixels wide, is under [a
+stepper in a row](#a-stepper-in-a-row). In a form with no class attribute the row is one of
+design-kit's blocks, as [a plain form](#a-plain-form) spaces them. A page with React writes the
+`div` around the fields' components.
 
 ```tsx
 <div className="dk-fields">
