@@ -7711,10 +7711,24 @@ too. A button or a group of buttons after the figure takes a line under it. A fi
 one line wraps at a space and never inside an amount, which would read as two. An amount wider than
 the line, as "$12,400.00" can be in a tile in a panel at twice the text size on the narrowest phone,
 runs on past the line's end while the row keeps its width, so a short figure suits a tile there. The
-screen's width and the text size decide this, never a row's words or its figure, so one list never
-holds some figures beside their words and some under them. A screen at the usual text size, from 320
-pixels up, is wider than 18 times it, so there a row draws as it always has, in a popover or a
-table's column sized by its content as well as on a page.
+screen's width and the text size decide this, never a row's words or its figure, so outside a table
+one list never holds some figures beside their words and some under them. A screen at the usual text
+size, from 320 pixels up, is wider than 18 times it, so there a row on a page or in a popover draws
+its figure beside its title.
+
+A list written straight in a table's cell, `td > ul.dk-rows` or `th > ul.dk-rows`, has less room
+than the screen, so it differs where the screen is 18 to 40 times the text size wide, as a phone is
+at the usual size and a tablet at twice it. Each row there keeps its figure beside its title where
+the words have twelve characters, and sets it on a line under them where they would not, so one list
+can hold both. A figure with a sign keeps it on the figure's first line, and those figures end on
+one edge down the list. Every word of the title stays whole where the column is wide enough for it,
+but for one longer than about twelve characters beside a figure. The table takes no more width for
+the title, so a word still breaks where its column is narrower than it, as "Games" can beside
+another column on the narrowest phone. An amount never breaks inside its digits, and one wider than
+its cell runs on past the end. A button after a figure can take a line under it in one row and stand
+beside the figure in the next. A `dk-stepper` after a figure widens the column to hold it, and the
+table can then scroll further inside its frame, so a cell suits short titles and a figure alone.
+From 40 times the text size up, on paper that wide too, a row in a cell draws as it does on a page.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face

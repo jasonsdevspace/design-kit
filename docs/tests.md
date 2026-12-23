@@ -90,6 +90,8 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
 | A text field's or a select's button stays beside it in a row of fields and moves no neighbor          | [`e2e/field-measure.spec.tsx`](../packages/design-kit/e2e/field-measure.spec.tsx) |
 | A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
+| A figure in a table's cell is beside its title or under it, words whole where the column has room     | [`e2e/rows.spec.ts`](../packages/design-kit/e2e/rows.spec.ts)                     |
+| What ends a table's row at a large text size stays inside the row                                     | [`e2e/rows-table.spec.ts`](../packages/design-kit/e2e/rows-table.spec.ts)         |
 | The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
 
 ## The controls and hooks in the browser

@@ -153,6 +153,21 @@ a share no room even then. The rule undid the no width that hides words out of s
 dialog written in the row wider than the screen. Naming the pieces it reached left out a form or a
 span around a button, a plain link, a select, a stepper and a numeral.
 
+A list written straight in a table's cell differs again, since 0.9.19 ([#1488]). At the usual text
+size on a phone the grid gave a long figure its full width and left the title a letter a line. On a
+screen 18 to 40 times the text size wide, a row there with a figure is a flex row that wraps, as a
+tile in columns is. The figure stands beside the title where the words keep twelve characters and on
+a line under them where they would not. Each row chooses for itself, since a cell's width comes from
+every column, and a container to query would draw the column nothing wide. Under 18 the rule above
+stands alone, and from 40 the grid does, where a tablet at the usual size has room for both. The
+lines end by `safe flex-end`, since plain `flex-end` ran an amount wider than its cell off the
+table's start, where no scroll reaches it, and the figure breaks only at a space.
+
+Asking the column for the title's longest word was turned down twice. Beside the figure, it took
+most of a phone's width in a pinned column and ran some printed tables off the paper. With the
+figure under the title, it still widened a table by up to 61 pixels in the lists measured. So a word
+of the title stays whole where its column is wide enough for it, and breaks where it is not.
+
 ## Consequences
 
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
@@ -178,6 +193,16 @@ span around a button, a plain link, a select, a stepper and a numeral.
   spacing and past the tile under the wider one. The page scrolls sideways in none of these.
 - A title there has the sign's room less than it had, so a long word in it breaks sooner, as it does
   in a row with a sign and no figure, and in a narrow table's column too.
+- In a table's cell on a screen 18 to 40 times the text size wide, a title's word breaks where its
+  column is narrower than it. "Games" does in WebKit, at 320 wide in a list of options beside a
+  column of notes. Until then the same word took four lines there. A word longer than about twelve
+  characters can still break beside a figure. No title in the lists measured was whole before and
+  breaks now.
+- A `dk-stepper` after a figure in such a cell widens its column to hold it, by up to 51 pixels in
+  the lists measured, and a table with a pinned column scrolls up to 42 pixels further in its frame.
+  Until then the stepper ran over the next column.
+- A short figure in such a cell can stand under its title where it stood beside it, and one list can
+  hold both.
 
 ## How it is tested
 
@@ -206,13 +231,17 @@ The paths are in `packages/design-kit`.
   text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
   signs on one line down the list, each on its title's line. It finds a table's column wide enough
   for the figure in it and for what follows the figure, and at the usual text size every figure
-  beside its title's first line in each holder. The text size reaches a media query only through
-  Chromium's own setting, so the narrow cases run there.
+  beside its title's first line in each holder but a table's cell on a phone. The text size reaches
+  a media query only through Chromium's own setting, so the narrow cases run there.
 - `e2e/rows-table.spec.ts` writes each thing a page puts after a figure in a table's row, a native
   control and a plain link included, in rows, tiles and tiles in columns, in both directions, with
   signs and without, and with the wider text spacing. It finds each inside its row and out of the
   next column, the signs and the words at the end of their line and no sideways scroll. It runs in
   Chromium and in a Firefox launched at twice the text size.
+- The same two specs draw a list in a table's cell from 320 to 639 wide, at once and twice the text
+  size. They find each figure beside its title or wholly under the words, every word of the title
+  whole where the column is wide enough for it, no amount broken or cut off at its start, and the
+  figures with a sign on one edge. At 640 wide every figure is beside its title.
 
 ## Sources
 
@@ -229,6 +258,8 @@ The paths are in `packages/design-kit`.
 
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
 - 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
-  row's words on a narrow screen, for [#1483].
+  row's words on a narrow screen, for [#1483], and for a figure in a table's cell, which goes under
+  its title where the two do not fit, for [#1488].
 
 [#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
+[#1488]: https://github.com/jasonsdevspace/design-kit/issues/1488

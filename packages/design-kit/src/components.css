@@ -5977,19 +5977,21 @@
      * times the text size, a phone at the usual size and a tablet at twice it, a row with a figure
      * is lines that wrap. Its figure stands beside the title where the words keep twelve characters
      * there, and wholly under them where they would not, so a long figure never squeezes a title to
-     * a letter a line. The row chooses for itself, since a cell's width comes from every column and
-     * a container to query would draw the column nothing wide. It asks the column for no more width
-     * than its widest part does. A moved figure sits a small step under its words, nearer them than
-     * the next option's title, while a row with a picture keeps its own step. A sign takes only the
-     * room its figure keeps for it, so a wide one, or one under wider text spacing, stays on the
-     * figure's line and the figures end on one edge. An amount breaks only at a space, as on a
-     * narrower screen.
+     * a letter a line. A word of the title still breaks where its column is narrower than it, since
+     * keeping it whole would widen the table. The row chooses for itself, since a cell's width
+     * comes from every column and a container to query would draw the column nothing wide. It asks
+     * the column for no more width than its widest part does. A moved figure sits a small step
+     * under its words, nearer them than the next option's title, while a row with a picture keeps
+     * its own step. A sign takes only the room its figure keeps for it, so a wide one, or one under
+     * wider text spacing, stays on the figure's line and the figures end on one edge. An amount
+     * breaks only at a space, as on a narrower screen, and the lines end safely, so one wider than
+     * its row runs past the row's end and never off the table's start, where no scroll reaches it.
      */
     @media (18rem <= width < 40rem) {
         :where(:is(td, th) > .dk-rows > li > .dk-row:has(> .dk-row-figure)) {
             display: flex;
             flex-wrap: wrap;
-            justify-content: flex-end;
+            justify-content: safe flex-end;
         }
 
         :where(

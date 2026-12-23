@@ -59,7 +59,8 @@ import { doubled, textSize } from './text-size.js';
  * sign at the end of the title's line, every row of the list at once and beside a long figure too,
  * each word of the title whole and its name and keyboard order unchanged. In a table's cell on a
  * screen 18 to 40 times the text size wide, a figure stands beside its title or wholly under the
- * words, each word whole and the figures ending on one edge, and none from 40 up stands under them. There no row reaches past
+ * words, every word whole where the column is wide enough for it and the figures ending on one edge,
+ * and none from 40 up stands under them. An amount wider than a cell there starts inside its row. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
  * signs line up down the list, on a row with no figure too. In a table there, words out of sight
  * between a row's parts take no room, a dialog written in a row stays inside the screen, and a copy
@@ -4285,7 +4286,7 @@ const ONE_WORD_ROWS = [
 ] as const;
 
 for (const width of [320, 390, 1280])
-    test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, or in a phone's table cell beside it or under the words, in each list and every holder, in both directions`, async ({
+    test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, or in a phone's table cell beside it or under the words with every word whole where the column is wide enough for it, in each list and every holder, in both directions`, async ({
         page,
     }) => {
         const problems: string[] = [];
@@ -4373,7 +4374,7 @@ for (const [width, scale] of [
     });
 
 for (const spaced of [false, true])
-    test(`sets a long figure in a table's cell under its words where both do not fit, each word whole and the figures ending on one edge, at 320, 390 and 639px${spaced ? ' with the text spaced out and a wide sign' : ''}`, async ({
+    test(`sets a long figure in a table's cell under its words where both do not fit, every word whole where the column is wide enough for it and the figures ending on one edge, at 320, 390 and 639px${spaced ? ' with the text spaced out and a wide sign' : ''}`, async ({
         page,
     }) => {
         const problems: string[] = [];
@@ -4432,7 +4433,7 @@ test("sets a figure moved under its words in a table's cell nearer them than the
     expect(above).toBeLessThan(second.text.top - first.figure.bottom);
 });
 
-test("never breaks an amount in a table's cell narrower than it, nor a word of the title over it, on a 320px phone", async ({
+test("never breaks an amount in a table's cell narrower than it, nor cuts off its start, nor breaks a word of the title over it, on a 320px phone", async ({
     page,
 }) => {
     const problems: string[] = [];
@@ -4445,6 +4446,27 @@ test("never breaks an amount in a table's cell narrower than it, nor a word of t
         expect(signs, 'the rows that end in a sign').toBeGreaterThan(0);
         for (const word of await brokenWords(page, '.dk-row-title, .dk-row-figure'))
             problems.push(`${word} broken in ${listName(list)}`);
+        // With no sign to keep room for, an amount takes its whole width and runs past its cell.
+        await page.locator('.dk-row-sign').evaluateAll((found) => {
+            for (const sign of found) sign.remove();
+        });
+        await page
+            .locator('.dk-row-figure')
+            .first()
+            .evaluate((figure) => {
+                figure.textContent = '$12,400,000,000,000,000.00';
+            });
+        const [long] = await pricedParts(page);
+        if (!long?.figure) throw new Error('expected a long figure to measure');
+        const { left, right } = long.figure;
+        const cell = await box(page.locator('.dk-table td').first());
+        expect(right - left, 'an amount wider than its cell').toBeGreaterThan(cell.width);
+        check(
+            problems,
+            left >= long.row.left - 0.5,
+            () =>
+                `${listName(list)}, the amount ${(long.row.left - left).toFixed(1)}px before its row`
+        );
     }
     expect(problems).toEqual([]);
 });

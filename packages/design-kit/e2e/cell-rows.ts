@@ -14,9 +14,10 @@ export interface CellRow {
 
 /**
  * Each row in a table's cell, in order. A figure stands beside its title's first line or wholly
- * under the words, every line of both and all else in the row stays inside it on both sides, and
- * each word of the title and of the figure is whole. The figures with a sign end on one edge down
- * the list, each sign on its figure's first line.
+ * under the words, and every line of both and all else in the row stays inside it on both sides.
+ * Every word of the title stays whole where the column is wide enough for it, and every word of the
+ * figure stays whole. The figures with a sign end on one edge down the list, each sign on its
+ * figure's first line.
  */
 export const cellRows = (page: Page): Promise<CellRow[]> =>
     page.locator(':is(td, th) > .dk-rows').evaluateAll((lists) => {
@@ -45,6 +46,29 @@ export const cellRows = (page: Page): Promise<CellRow[]> =>
                 range.setEnd(text, word.index + word[0].length);
                 const tops = [...range.getClientRects()].map(({ top }) => Math.round(top));
                 return new Set(tops).size > 1 ? [word[0]] : [];
+            });
+        };
+        /** The words of a title that break though the row's own width would hold each on one line. */
+        const brokenWithRoom = (row: Element, title: Element): string[] => {
+            const style = getComputedStyle(row);
+            const edges = [
+                style.paddingLeft,
+                style.paddingRight,
+                style.borderLeftWidth,
+                style.borderRightWidth,
+            ].map(Number.parseFloat);
+            const room = edges.reduce(
+                (left, edge) => left - edge,
+                row.getBoundingClientRect().width
+            );
+            return broken(title).filter((word) => {
+                const whole = document.createElement('span');
+                whole.style.cssText = 'position: absolute; white-space: nowrap;';
+                whole.textContent = word;
+                title.append(whole);
+                const { width } = whole.getBoundingClientRect();
+                whole.remove();
+                return width <= room;
             });
         };
         const level = (line: DOMRect, part: DOMRect): boolean => {
@@ -90,7 +114,9 @@ export const cellRows = (page: Page): Promise<CellRow[]> =>
                 const { under, beside, signOff, edge } = place(row, title, figure, rtl);
                 const faults = [
                     ...pastRow(row, rtl),
-                    ...[...broken(title), ...broken(figure)].map((word) => `${word} broken`),
+                    ...[...brokenWithRoom(row, title), ...broken(figure)].map(
+                        (word) => `${word} broken`
+                    ),
                 ];
                 if (!under && !beside)
                     faults.push('its figure neither beside its title nor under its words');
