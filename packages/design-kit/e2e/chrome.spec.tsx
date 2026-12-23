@@ -671,31 +671,55 @@ test('keeps the skip link out of sight until the keyboard reaches it, and lands 
     await expect(page.locator('#main-content')).toBeFocused();
 });
 
-test('lets a page answer the skip link itself, its address and its history unchanged', async ({
+test('lets a page answer its skip links itself, landing where each does, its address and history unchanged', async ({
     page,
     browserName,
 }) => {
-    await servePage(page, {
-        title: 'Rounds',
-        body:
-            '<a class="dk-skip" href="#main-content">Skip to content</a><a href="#">Home</a>' +
-            '<main id="main-content" tabindex="-1"><a href="#" id="first">Notes</a></main>',
-        // As the reference writes it.
-        script: `document.querySelector('.dk-skip').addEventListener('click', (event) => {
+    // As the reference writes it.
+    const answer = `document.addEventListener('click', (event) => {
+    const link = event.target.closest('.dk-skip');
+    const target = link && document.getElementById(link.hash.slice(1));
+    if (!target) return;
     event.preventDefault();
-    document.querySelector('#main-content').focus();
+    target.focus({ preventScroll: true });
+    target.scrollIntoView();
 });
-window.ready = true;`,
-    });
-    await page.waitForFunction(() => 'ready' in window);
+`;
+    // Each target is out of sight and taller than the screen, so focus alone would center it.
+    const open = (script: string) =>
+        servePage(page, {
+            title: 'Rounds',
+            css: '.tall { height: 200vh; }',
+            body:
+                '<a class="dk-skip" href="#main-content">Skip to content</a><div class="tall"></div>' +
+                '<main id="main-content" tabindex="-1"><a href="#" id="first">Notes</a>' +
+                '<div class="tall"></div><a class="dk-skip" href="#results">Skip to results</a>' +
+                '<section id="results" tabindex="-1" aria-label="Results"><a href="#" id="found">Azul</a>' +
+                '<div class="tall"></div></section></main>',
+            script: `${script}window.ready = true;`,
+        });
     const place = () => page.evaluate(() => [location.href, history.length]);
-    const before = await place();
-    await page.locator('.dk-skip').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#main-content')).toBeFocused();
-    await page.keyboard.press(tabKey(browserName));
-    await expect(page.locator('#first')).toBeFocused();
-    expect(await place()).toEqual(before);
+    for (const [name, id, next] of [
+        ['Skip to content', 'main-content', 'first'],
+        ['Skip to results', 'results', 'found'],
+    ] as const) {
+        const tops: number[] = [];
+        for (const script of ['', answer]) {
+            await open(script);
+            await page.waitForFunction(() => 'ready' in window);
+            const before = await place();
+            await page.getByRole('link', { name }).focus();
+            await page.keyboard.press('Enter');
+            const target = page.locator(`#${id}`);
+            await expect(target, name).toBeFocused();
+            tops.push((await box(target, name)).y);
+            if (script) expect(await place(), name).toEqual(before);
+            await page.keyboard.press(tabKey(browserName));
+            await expect(page.locator(`#${next}`), name).toBeFocused();
+        }
+        const [own, answered] = tops;
+        expect(answered, name).toBeCloseTo(own ?? NaN, 0);
+    }
 });
 
 /** Where the focused skip link and its ring sit against the strip's first row and its rule. */
