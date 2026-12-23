@@ -162,8 +162,8 @@ script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [
 record](docs/benchmarks/site-pages.md) gives each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
-a part that keeps focus costs a page at most 0.250 ms of design-kit's own time per key as React
-draws a thousand result rows afresh on each key, and 0.142 ms per Tab through twenty fields nested
+a part that keeps focus costs a page at most 0.283 ms of design-kit's own time per key as React
+draws a thousand result rows afresh on each key, and 0.140 ms per Tab through twenty fields nested
 deep in a kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside design-kit
 before the change.
 

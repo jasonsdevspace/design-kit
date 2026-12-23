@@ -220,7 +220,8 @@ export const useKeptFocus: <Part extends HTMLElement>(
   and disconnects as it lets one go. A delivery of child changes alone, with the control still on
   the page, leaves the control held without the read of its style, which would work out the page's
   new style a frame early, 2.5 ms per key in Chromium slowed four times as React drew a thousand
-  rows, as the kept focus benchmark records, on every change of a child near the control.
+  rows, as the kept focus benchmark recorded for 0.9.15, on every change of a child near the
+  control.
 - **A home off the line is read as the landing runs.** A landing from a part that has gone walks
   the homes read at the last look, then the main content of the part's root, read from that root as
   it lands. Every other home is on the line or a child of a node on it, so a change to one brings a
@@ -274,8 +275,9 @@ kit's target there, so unless a double tap gives the link focus the kit had noth
 walks cannot tell the two apart. Both phones said "Filters" and neither reader was pulled back,
 which holds either way. The late case on iOS and Android stays a hand check below, settled by the
 walks on the kit's own page, whose target differs from where focus starts and whose focus log shows
-whether a double tap gave the filter focus. NVDA has not been walked. Each of these walks is kept,
-with what it did not record, in [the piece's file](../hand-checks/a-part-that-keeps-focus.md).
+whether a double tap gave the filter focus. NVDA was checked in Chrome on 0.9.18-rc.0, with no log
+kept. Each of the walks above is kept, with what it did not record, in [the piece's
+file](../hand-checks/a-part-that-keeps-focus.md).
 
 ## Consequences
 
@@ -484,8 +486,10 @@ walks above heard and what follows:
   a real window. Its walk is a criterion of [#1351]. With an answer pending, the results heading
   read `Results, 14 found` and had focus when the window came back, and Shift-Tab went to Under $20.
   With none, focus stayed on Ceramic, and pressing Enter landed it on the heading.
-- NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
-  The first two walks join the hand checks with NVDA in Chrome, on the owner's call of 2026-12-21.
+- NVDA in Chrome was checked on this page on 0.9.18-rc.0, as the [accessibility
+  statement](../ACCESSIBILITY.md#checked-by-hand) says. Nothing was found wrong, and no log was
+  kept. The first two walks joined the hand checks with NVDA in Chrome, on the owner's call of
+  2026-12-21.
 
 ## Amendments
 
