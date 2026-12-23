@@ -95,7 +95,7 @@ describe('the sheets the package ships', () => {
         'ships %s with a line for each rule, none of them indented or blank',
         (name) => {
             const lines = shipped(name).trimEnd().split('\n');
-            expect(lines.filter((line) => /^\s|^$|\}[^}]*\{/.test(line))).toEqual([]);
+            expect(lines.filter((line) => /^\s|^$|\{.*\{|\}[^}]*\{/.test(line))).toEqual([]);
         }
     );
 

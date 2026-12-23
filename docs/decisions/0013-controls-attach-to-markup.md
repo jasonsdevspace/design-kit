@@ -940,8 +940,8 @@ parentheses, so a sheet is measured compact, as it ships ([#1498]). Measured by 
 `tokens.css` from 3,053 to 2,713 and `base.css` from 1,505 to 1,386. On Jason's call of 2026-12-22
 the limit of `components.css` falls from 19 KiB to 16 KiB, with 1,119 to spare, and the other two
 stay, `tokens.css` at 3 KiB with 359 and `base.css` at 1.5 KiB with 150. By the rule of 0.9.6
-`components.css` would be held to 15.5 KiB, with 607, and 16 KiB keeps about the room the last raise
-gave. `tokens.css` would be held to 2.75 KiB, with 103, under the median piece of 183 bytes.
+`components.css` would be held to 15.25 KiB, with 351, and 16 KiB keeps about the room the last
+raise gave. `tokens.css` would be held to 2.75 KiB, with 103, under the median piece of 183 bytes.
 
 Only a page with no build step, or a shadow root that takes a sheet as raw text, downloads less,
 since Lightning CSS gives the same output from a sheet before and after. A minifier was considered
