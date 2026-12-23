@@ -18,9 +18,9 @@ uses a mouse and a keyboard together, on every page written as the reference sho
 
 ## Options
 
-**A. The theme script takes the tabindex off for the press alone.** Chosen. Every page has the
-script, so a page written as the last release's reference shows gets the fix with no change to its
-markup.
+**A. The theme script takes the tabindex off for the press alone.** Chosen. The reference has every
+page load the script, so a page written as the last release's reference shows gets the fix with no
+change to its markup.
 
 **B. The same in the controls.** Rejected. A page that loads none of them, such as a demo's
 explainer, is where the fault was seen, and it would stay there.
@@ -58,7 +58,8 @@ the window is the widget's host, so a widget inside the page's `main`, and words
 through a slot, still take the page's tabindex off.
 
 The theme script was about the theme alone until now. This is the one other thing it does, since it
-is the one script every page has. Nothing else joins it without a record of its own.
+is the one script the reference has every page load. Nothing else joins it without a record of its
+own.
 
 ## Consequences
 
@@ -69,7 +70,9 @@ is the one script every page has. Nothing else joins it without a record of its 
 - In Safari, which focuses no pressed button without a tabindex, a press on such a button in the
   main content leaves focus on nothing too, where the main content took it.
 - With no script, Chrome keeps the fault. So does a press whose `mousedown` the page stops before it
-  reaches the window.
+  reaches the window, and a press on a disabled control, for which a browser sends `pointerdown` and
+  no `mousedown`. Listening for `pointerdown` would hear it, but a touch sends that well before its
+  mouse events, so the tabindex could not be put back in the same way.
 - Chrome keeps the fault inside a widget that has a `main` of its own at `tabindex="-1"` in a shadow
   root. Looking an id up from the pressed element would let the script cover it, but it changes how
   every control finds an id, so it is left for a decision of its own.
@@ -78,6 +81,8 @@ is the one script every page has. Nothing else joins it without a record of its 
   The production build says nothing, and the tabindex is back either way. A press while hydration
   that began before it is still running logs nothing.
 - The script's hash changes, so a policy that holds the hash by hand takes the new one.
+- The script grows from 757 bytes gzipped to 928, in every page's HTML, inside the 1 KB record 13
+  holds it to.
 - It is let go when every Chrome at design-kit's floor starts Tab from the place of the press.
 
 ## How it is tested
@@ -86,13 +91,14 @@ The paths are in `packages/design-kit`.
 
 - `e2e/press.spec.ts`, in Chromium, WebKit and Firefox, clicks on plain text halfway down a page
   written as the reference shows it, with the theme script alone, and finds the next Tab on the next
-  control with the page where it was. It reads the tabindex back by the click after a press and a
-  tap, while a press is held and after a drag past the window's edge. It finds a press the page
-  cancels, a tabindex of 0, a section and a value the page sets during the press left alone, a
-  handler's own change kept, and a widget's own main content left alone while the page's around it
-  is not. With the script on the page, a pressed button in a widget that calls `focusOnArrival` or
-  `moveFocus` by an id lands on the widget's own heading. The skip link leads to the main content
-  and then its first control with the script and without it, and a page answers the link itself with
-  its address and history unchanged.
+  control with the page where it was, and Shift and Tab on the one before the click. It finds the
+  same after the skip link has given the main content focus. It reads the tabindex back by the click
+  after a press and, in Chromium and WebKit, a tap, while a press is held and after a drag past the
+  window's edge. It finds a press the page cancels, a tabindex of 0, a section and a value the page
+  sets during the press left alone, a handler's own change kept, and a widget's own main content
+  left alone while the page's around it is not. With the script on the page, a pressed button in a
+  widget that calls `focusOnArrival` or `moveFocus` by an id lands on the widget's own heading. The
+  skip link leads to the main content and then its first control with the script and without it, and
+  a page answers the link itself with its address and history unchanged.
 - `e2e/explainer.spec.tsx` follows an explainer's skip link with the script and without it.
 - `src/vite.test.ts` holds the script's hash to the committed file, as record 4 has it.

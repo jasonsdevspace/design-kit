@@ -8612,13 +8612,18 @@ content.
 The theme script does one thing that is not about the theme. In Chrome, a click on plain text in a
 `<main tabindex="-1">` gives the main content focus, and the next Tab goes back to its first control
 and scrolls the page there. So the script takes the tabindex off as a press begins and puts it back
-before the click, and Tab goes on from the press in every browser. The skip link, and a control that
-hands its focus on, still focus the main content. With no script, Chrome goes back to the top.
+before the click, and Tab goes on from a press on plain text in every browser. The skip link, and a
+control that hands its focus on, still focus the main content. With no script, Chrome goes back to
+the top.
 
-A main content with a tabindex of -1 therefore takes no focus from a press on its plain text. A page
-that wants it to writes `tabindex="0"`, as an app's scrolling body does, or focuses it from a click
-handler of its own. The script touches nothing but a `main` whose tabindex is exactly `-1`, and
-leaves alone a press whose `mousedown` the page cancels.
+A main content with a tabindex of -1 therefore takes no focus from a press on its plain text, nor in
+Safari from a press on a button in it that has no tabindex. A page that wants it to writes
+`tabindex="0"`, as an app's scrolling body does, or focuses it from a click handler of its own.
+Either one brings back Chrome's return to the first control, and a tabindex of 0 adds a stop for
+Tab, so keep it for a body that scrolls. The script touches nothing but a `main` whose tabindex is
+exactly `-1`, and leaves alone a press whose `mousedown` the page cancels. It does not hear a press
+on a disabled control, for which a browser sends no `mousedown`, or one whose `mousedown` the page
+stops, so Chrome still goes back to the first control there.
 
 A `main` of a widget's own inside a shadow root keeps its tabindex through a press. Safari gives a
 pressed button no focus, so that `main` takes it, and `moveFocus()` and `focusOnArrival()` find an id

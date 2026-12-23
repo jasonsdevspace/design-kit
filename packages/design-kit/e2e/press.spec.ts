@@ -48,19 +48,31 @@ const noteAt = (page: Page, ...types: string[]) =>
 const noted = (page: Page) =>
     page.evaluate(() => (window as unknown as { noted: (string | null)[] }).noted);
 
-test('goes on by Tab from a click on plain text, with the page where it was', async ({
-    page,
-    browserName,
-}) => {
-    await open(page, SCRIPT + SKIP + MAIN);
-    const { x, y } = await wordAt(page);
-    const before = await page.evaluate(() => window.scrollY);
-    expect(before).toBeGreaterThan(0);
-    await page.mouse.click(x, y);
-    await page.keyboard.press(tabKey(browserName));
-    await expect(page.locator('#words-20 + p > a')).toBeFocused();
-    expect(await page.evaluate(() => window.scrollY)).toBe(before);
-});
+for (const [where, skipped] of [
+    ['', false],
+    [' once the skip link has given the main content focus', true],
+] as const)
+    test(`goes on by Tab from a click on plain text, with the page where it was${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        await open(page, SCRIPT + SKIP + MAIN);
+        if (skipped) {
+            await page.locator('.dk-skip').focus();
+            await page.keyboard.press('Enter');
+            await expect(page.locator('main')).toBeFocused();
+        }
+        const { x, y } = await wordAt(page);
+        const before = await page.evaluate(() => window.scrollY);
+        expect(before).toBeGreaterThan(0);
+        await page.mouse.click(x, y);
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#words-20 + p > a')).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        await page.mouse.click(x, y);
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(page.locator('#words-19 + p > a')).toBeFocused();
+    });
 
 test('gives the tabindex back by the click, and while a press is held', async ({ page }) => {
     await open(page, SCRIPT + MAIN);
@@ -149,7 +161,7 @@ test('leaves alone a press the page cancels and any other tabindex', async ({ pa
         await page.mouse.click(x, y);
         await expect(page.locator('html'), what).toHaveAttribute('data-seen', value);
         await expect(page.locator(holder), what).toHaveAttribute('tabindex', value);
-        // What a page made a place for a press still takes focus from it.
+        // A place the page made to take focus still takes it from a press.
         if (!what.includes('cancels')) await expect(page.locator(holder), what).toBeFocused();
     }
     // A value the page sets during the press is the page's.

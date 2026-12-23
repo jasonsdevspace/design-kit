@@ -201,10 +201,11 @@ README shows.
   toast's height there.
 - Without script, a click on plain text in a main content with a tabindex of -1 gives it focus, and
   in Chrome the next Tab goes back to its first control. The theme script lets Tab go on from the
-  click, by taking the tabindex off for the length of a press, so a press gives that main content no
-  focus in any browser. A page that wants the focus writes `tabindex="0"` or focuses it from its own
-  click handler. In a widget whose shadow root holds a main content of its own, Chrome still goes
-  back to its first control, as [a press on the main
+  click, by taking the tabindex off as a press begins and putting it back before the click, so a
+  press on plain text gives that main content no focus in any browser. A page that wants the focus
+  writes `tabindex="0"` or focuses it from its own click handler. After a press on a disabled
+  control, for which a browser sends no `mousedown`, and in a widget whose shadow root holds a main
+  content of its own, Chrome still goes back to the first control, as [a press on the main
   content](../packages/design-kit/REFERENCE.md#a-press-on-the-main-content) has it.
 - Without script, Chromium and Safari leave a link or a button in a table's frame where it is when
   the keyboard reaches it partly in view. The frame's room at its end brings in one with no more

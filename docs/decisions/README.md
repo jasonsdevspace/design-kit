@@ -206,6 +206,6 @@ costs, and the test behind it.
     back, over the draft's full promise and a `focusin` listener on the document.
 57. [The theme script lets Tab go on from a press on the main
     content](0057-the-theme-script-lets-tab-go-on-from-a-press-on-the-main-content.md): the main
-    content's tabindex of -1 taken off for the press alone by the one script every page has, over
-    the same in the controls, a tabindex lent only while the main content has focus and one taken
-    off for good.
+    content's tabindex of -1 taken off for the press alone by the one script the reference has every
+    page load, over the same in the controls, a tabindex lent only while the main content has focus
+    and one taken off for good.

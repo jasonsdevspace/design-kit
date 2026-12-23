@@ -47,13 +47,14 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
  * with var and a named catch, so an older engine still parses it.
  *
  * It does one thing that is not about the theme, as record 57 has it, since it is the one script
- * every page has. Chrome starts Tab from what has focus rather than from the last press, and a
- * press on plain text gives focus to a main content with a tabindex of -1, so Tab would go back to
- * its first control. The script takes that tabindex off as a press the page has not canceled
- * begins, and puts it back at the release or in the next task, whichever comes first, unless the
- * page has set one by then. A press inside a shadow root is read by its host, so a widget's own
- * main content keeps its tabindex. Safari gives a pressed button no focus and that main content
- * takes it, which is how `moveFocus` and `focusOnArrival` know to look in the widget for an id.
+ * the reference has every page load. Chrome starts Tab from what has focus rather than from the
+ * last press, and a press on plain text gives focus to a main content with a tabindex of -1, so Tab
+ * would go back to its first control. The script takes that tabindex off as a press the page has
+ * not canceled begins, and puts it back at the release or in the next task, whichever comes first,
+ * unless the page has set one by then. A press inside a shadow root is read by its host, so a
+ * widget's own main content keeps its tabindex. Safari gives a pressed button no focus and that
+ * main content takes it, which is how `moveFocus` and `focusOnArrival` know to look in the widget
+ * for an id.
  */
 export const themeScript = `(function () {
     var root = document.documentElement;
