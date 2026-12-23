@@ -38,8 +38,9 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
  * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after
  * design-kit's, and its `ref` among them. The ref holds the callout drawn, for a page that moves
  * focus to a callout without `live`, such as a summary of what went wrong in a form. Never move
- * focus to a live callout, since it is empty and out of sight for a moment after it mounts. Its
- * `title` is the callout's, not the attribute.
+ * focus to a live callout, since its detail and actions take no focus for a moment after it mounts,
+ * and a live region that holds focus as its words change can be read twice. Its `title` is the
+ * callout's, not the attribute.
  */
 export type CalloutProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -59,7 +60,8 @@ export type CalloutProps = Omit<
     readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined;
     /**
      * A message a screen reader reads when it changes, politely or at once. Mounted on the client
-     * with words, it draws them a moment after it mounts, so they are a change.
+     * with words, it paints them at once and gives them to a screen reader a moment later, so they
+     * are a change. A component in the title or the message mounts twice for that.
      */
     readonly live?: 'status' | 'alert' | undefined;
     /** The word read before the title or the message, the tone's own unless given. */
@@ -89,7 +91,7 @@ const textOf = (node: ReactNode): string =>
  * Whether a callout is live with nothing to say yet: no title, no message, no detail and no
  * actions.
  */
-const waitingFor = (live: CalloutProps['live'], holds: readonly boolean[]): boolean =>
+const isEmpty = (live: CalloutProps['live'], holds: readonly boolean[]): boolean =>
     live !== undefined && !holds.includes(true);
 
 /**
@@ -105,8 +107,45 @@ const wordOf = (spoken: string) =>
     );
 
 /**
- * Draws a callout, with its title, message, detail and actions left out while `held`, so a live
- * callout that holds its words draws as one with nothing to say yet.
+ * A callout's title and message, each null where there is none, with the tone's word before
+ * whichever comes first.
+ */
+const messageOf = (
+    title: ReactNode,
+    said: ReactNode,
+    word: ReactNode,
+    Title: ReturnType<typeof titleOf>
+) => (
+    <>
+        {title === null ? null : (
+            <Title className="dk-callout-title">
+                {word}
+                {title}
+            </Title>
+        )}
+        {title === null && said !== null ? word : null}
+        {said}
+    </>
+);
+
+/**
+ * The detail or the actions, or nothing for an empty one. It is drawn once and is `inert` while the
+ * message waits, so it takes its room but no focus, and what is in it stays as it was.
+ */
+const partOf = (name: 'detail' | 'actions', part: ReactNode, waits: boolean) =>
+    filled(part) ? (
+        <div className={`dk-callout-${name}`} inert={waits}>
+            {part}
+        </div>
+    ) : null;
+
+/**
+ * Draws a callout. While `held`, one with something to say keeps its live region empty and out of
+ * sight, and paints its message beside it, at the size it will have and out of a screen reader's
+ * and the keyboard's reach, so nothing below it moves as the words go in. The region is the same
+ * element throughout and takes the words as nodes added to it, in the commit that takes the painted
+ * ones away, which is the change a screen reader reads. One with nothing to say draws the same held
+ * or not.
  */
 const drawCallout = (
     held: boolean,
@@ -125,10 +164,15 @@ const drawCallout = (
 ) => {
     const kind = toneOf(tone);
     const word = wordOf((prefix ?? TONE_WORDS[kind]).trim());
-    const Title = titleOf(headingLevel);
     const given = [filled(title), filled(children), filled(actions), filled(detail)] as const;
-    const [titled, said, acting, telling] = held ? [false, false, false, false] : given;
-    const waiting = waitingFor(live, [titled, said, acting, telling]);
+    const [titled, said] = given;
+    const waits = held && given.includes(true);
+    const message = messageOf(
+        titled ? title : null,
+        said ? children : null,
+        word,
+        titleOf(headingLevel)
+    );
     return (
         // The page's own props first and the kit's after, as a button's are, so a role, a style,
         // inner HTML or a live region plain JavaScript passes never lands on the callout, whose
@@ -137,7 +181,7 @@ const drawCallout = (
             // A live callout with nothing to say yet is marked, so it is out of sight and out of
             // the flow in every browser the kit supports, and the mark goes once it has words. It
             // comes before the page's own props, so a page that marks it itself is left to.
-            data-empty={waiting ? '' : undefined}
+            data-empty={isEmpty(live, given) ? '' : undefined}
             {...native}
             role={undefined}
             style={undefined}
@@ -147,20 +191,20 @@ const drawCallout = (
             aria-relevant={undefined}
             className={spaced('dk-callout', kind !== 'info' && `dk-callout-${kind}`, className)}
         >
+            {/* The region is not `dk-callout-body` while it waits, since the sheet takes a callout
+                with an empty body, and no detail or actions, out of sight. */}
             {titled || said || live !== undefined ? (
-                <div className="dk-callout-body" role={live}>
-                    {titled ? (
-                        <Title className="dk-callout-title">
-                            {word}
-                            {title}
-                        </Title>
-                    ) : null}
-                    {!titled && said ? word : null}
-                    {said ? children : null}
+                <div className={waits ? 'dk-visually-hidden' : 'dk-callout-body'} role={live}>
+                    {waits ? null : message}
                 </div>
             ) : null}
-            {telling ? <div className="dk-callout-detail">{detail}</div> : null}
-            {acting ? <div className="dk-callout-actions">{actions}</div> : null}
+            {waits ? (
+                <div className="dk-callout-body" aria-hidden inert>
+                    {message}
+                </div>
+            ) : null}
+            {partOf('detail', detail, waits)}
+            {partOf('actions', actions, waits)}
         </div>
     );
 };
@@ -170,19 +214,19 @@ const drawCallout = (
  * after it. It has no role unless the page gives `live`, whatever its tone, since a message on the
  * page when it loads is read in its place. A live message is drawn even when empty, so the page can
  * mount it first and fill it after, which is when a screen reader reads it, and a live callout
- * mounted on the client with words draws empty first and puts them in a moment later. The role sits
- * on the message, which holds the title and the tone's word too, so they are read with it, and the
- * detail and the actions are not. A detail that changes alone starts no wait, since only new words
- * of the message are a change a screen reader reads. Every callout is drawn through the client
- * component that holds, so giving `live`, taking it away or changing it changes only the message's
- * role, and the callout stays the same element.
+ * mounted on the client with words takes its full room at once and puts the words in its empty live
+ * region a moment later. The role sits on the message, which holds the title and the tone's word
+ * too, so they are read with it, and the detail and the actions are not. A detail that changes
+ * alone starts no wait, since only new words of the message are a change a screen reader reads.
+ * Every callout is drawn through the client component that holds, so giving `live`, taking it away
+ * or changing it changes only the message's role, and the callout stays the same element.
  */
 export const Callout = (props: CalloutProps) => (
     <LiveCallout
         live={props.live !== undefined}
         words={[props.title, props.children, props.actions, props.detail].some(filled)}
         text={textOf([props.title, props.children])}
-        empty={props.live === undefined ? null : drawCallout(true, props)}
+        waiting={props.live === undefined ? null : drawCallout(true, props)}
     >
         {drawCallout(false, props)}
     </LiveCallout>

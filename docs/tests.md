@@ -41,18 +41,18 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## The React components
 
-| Gotcha                                                                                        | Where it is tested                                                |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| The chrome draws the markup a page without React writes, and opens no link in a new tab       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button never submits unless a page says so, and an off one runs no click handler            | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A toggle has `aria-pressed` whether on or off, and an action has none                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button hands its ref on to the `<button>` it draws                                          | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a button's ref lands on the design-kit button                             | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a field's ref, after the field is drawn again, lands on its control       | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field lists only what it draws in `aria-describedby`, and is invalid only with an error     | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A callout has a role only when the page asks, and its actions sit outside the message         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A live callout is drawn empty, and success, warning and danger say their tone in words        | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Gotcha                                                                                                     | Where it is tested                                                |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The chrome draws the markup a page without React writes, and opens no link in a new tab                    | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A button never submits unless a page says so, and an off one runs no click handler                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A toggle has `aria-pressed` whether on or off, and an action has none                                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A button hands its ref on to the `<button>` it draws                                                       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Focus moved through a button's ref lands on the design-kit button                                          | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
+| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused              | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Focus moved through a field's ref, after the field is drawn again, lands on its control                    | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
+| A field lists only what it draws in `aria-describedby`, and is invalid only with an error                  | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A callout has a role only when the page asks, and its actions sit outside the message                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A live callout with nothing to say is still drawn, and success, warning and danger say their tone in words | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
 
 ## The page chrome in the browser
 
@@ -73,18 +73,19 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## Buttons, fields and callouts in the browser
 
-| Gotcha                                                                                                | Where it is tested                                                      |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Field text is 16px or more on a phone, and every control fits 320px wide                              | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| An off button stays in the tab order, and is drawn as a disabled one is                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| A pressed toggle has a thicker edge as well as a ground, and keeps its name                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| A field is named by its label, and described by its hint and then its error                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| The focus ring follows the keyboard, on the accent button and inside every callout                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
-| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
-| The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| Gotcha                                                                                                | Where it is tested                                                              |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Field text is 16px or more on a phone, and every control fits 320px wide                              | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| An off button stays in the tab order, and is drawn as a disabled one is                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| A pressed toggle has a thicker edge as well as a ground, and keeps its name                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| A field is named by its label, and described by its hint and then its error                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| The focus ring follows the keyboard, on the accent button and inside every callout                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| A control below a live callout stays where focus put it, in view, as the callout's words go in        | [`e2e/callout-room.spec.tsx`](../packages/design-kit/e2e/callout-room.spec.tsx) |
+| Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)             |
+| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)             |
+| The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
 
 ## The controls and hooks in the browser
 

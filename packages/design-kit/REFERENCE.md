@@ -3738,14 +3738,13 @@ explains. A message that arrives after the page has loaded is made live in three
    reads nothing, for `role="status"` and `role="alert"` alike. A callout with no role may hold
    detail in the message or in the detail.
 2. Leave the message empty at first, and mark the callout `data-empty`, as `Callout` does for a live
-   callout with no title, message, detail or actions, and for one mounted on the client with them
-   until it puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it
-   takes no room and opens no gap, the flow's step and the room kept for a toast pass over it, and
-   it stays in the tree a screen reader reads. The mark holds whatever the message holds, a space
-   left in it for one. A callout with an empty message and no detail or actions is also taken out of
-   sight unmarked, so one written without the mark is not drawn while its message is empty, though
-   [a plain form](#a-plain-form) still counts it as a block and stands the block after it a step
-   below, so a page marks it there too.
+   callout with no title, message, detail or actions. A marked callout leaves the flow, drawn as
+   visually hidden text is, so it takes no room and opens no gap, the flow's step and the room kept
+   for a toast pass over it, and it stays in the tree a screen reader reads. The mark holds whatever
+   the message holds, a space left in it for one. A callout with an empty message and no detail or
+   actions is also taken out of sight unmarked, so one written without the mark is not drawn while
+   its message is empty, though [a plain form](#a-plain-form) still counts it as a block and stands
+   the block after it a step below, so a page marks it there too.
 3. Fill the message when there is something to say, which is when a screen reader reads it, and take
    the mark away in the same step, as a page does when it gives the callout a detail or actions,
    since a callout left marked keeps its words out of sight. A page that empties the message again,
@@ -3816,19 +3815,34 @@ In React, the same callout passes the disclosure as its `detail`.
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
-title, a message, a detail or actions, it draws its message empty and marks itself `data-empty`,
-then puts the words, the detail and the actions in 100 ms later, so a screen reader reads them, and
-a callout mounted again with the same words is read again. A callout the server drew keeps its words
-through hydration and is not read again for them, a part of the page streamed in late included.
-Where React gives up on hydrating a part of the page and draws it again on the client, after a
-mismatch or an update that reaches it first, a live callout there waits as one mounted on the client
-does. Giving `live` or taking it away, or a different `live`, while a callout shows its words
-changes only the message's role, so the callout stays the same element, focus stays where it was,
-and the words stay in sight. Given `live` with words it did not show, as `Saving` becomes `Saved.`,
-it waits as one just mounted does, its detail and actions out of the page for the wait too, so focus
-in either falls to the page, and a page that gives `live` to a callout someone may be reading gives
-it new words in a later render. Taking `live` away ends a wait. A detail that changes alone starts
-no wait. A callout without `live` never waits.
+title, a message, a detail or actions, it draws at its full size at once, so a control below it
+stays where focus put it. Its live region is empty for 100 ms, then takes the words, so a screen
+reader reads them, and a callout mounted again with the same words is read again. Until then the
+title and the message are painted out of a screen reader's reach, and the detail and the actions are
+`inert`, so nothing in the callout takes focus.
+
+A page may notice three things from the wait. The words are seen a tenth of a second before they are
+read. A component inside the title or the message mounts twice, once as the words are painted and
+once as they go into the live region, while one in the detail or the actions mounts once.
+`autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
+as it mounts.
+
+A test that waits for the words by their text finds the painted copy, which goes after the wait, so
+it waits for them in the live region, as
+`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`.
+
+A callout the server drew keeps its words through hydration and is not read again for them, a part
+of the page streamed in late included. Where React gives up on hydrating a part of the page and
+draws it again on the client, after a mismatch or an update that reaches it first, a live callout
+there waits as one mounted on the client does. Giving `live` or taking it away, or a different
+`live`, while a callout shows its words changes only the message's role, so the callout stays the
+same element, focus stays where it was, and the words stay in sight. Given `live` with words it did
+not show, as `Saving` becomes `Saved.`, it waits as one just mounted does. Its detail and actions
+stay the same elements, so an open detail stays open, but they are `inert` for the wait, so focus in
+either falls to the page, and a page that gives `live` to a callout someone may be reading gives it
+new words in a later render. A callout left with nothing to say during a wait is marked
+`data-empty`. Taking `live` away ends a wait. A detail that changes alone starts no wait. A callout
+without `live` never waits.
 
 The wait runs for every live callout the client mounts with words, after a client-side navigation
 too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
@@ -3841,11 +3855,11 @@ through hydration, so a `status` there may go unread. A page whose streamed mess
 puts the live callout, empty, in the part of the page drawn first, and fills it when the message is
 ready, or says it on the status line.
 
-Never move focus to a live callout. For 100 ms after it mounts with its words it is empty and out of
-sight, so focus would land on nothing a visitor can see, and a live region that holds focus as its
-words change can be read twice, once for the focus and once for the change. A message a page moves
-focus to, such as a summary of what went wrong after a failed submit, is a callout without `live`,
-read because focus reaches it.
+Never move focus to a live callout. For 100 ms after it mounts with its words its live region is
+empty and its detail and actions take no focus, and a live region that holds focus as its words
+change can be read twice, once for the focus and once for the change. A message a page moves focus
+to, such as a summary of what went wrong after a failed submit, is a callout without `live`, read
+because focus reaches it.
 
 **`Callout` props**
 
@@ -3859,10 +3873,11 @@ read because focus reaches it.
 | `actions`      | none            | Drawn after the message, outside it                                                  |
 
 A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has words or actions. One mounted on the client with them
-holds them back for 100 ms first. Every other prop goes to the callout's `<div>`, `id`, `ref` and
-`className` included, except `style`, `role`, the `title` attribute, `dangerouslySetInnerHTML` and
-the live attributes, since the message takes its role from `live` alone.
+callout marks itself `data-empty` until it has a title, a message, a detail or actions. One mounted
+on the client with them puts its words in its live region 100 ms later. Every other prop goes to the
+callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
+attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
+`live` alone.
 
 #### An answer to a press
 

@@ -169,6 +169,9 @@ export default defineConfig({
                 // Focus moved to a heading as a load starts again, by each engine's own focus, and
                 // its words measured in the Mac's system font.
                 'design-kit/e2e/try-again.spec.tsx',
+                // A control kept in view as a live callout's words go in above it, by each engine's
+                // focus scroll, and what Tab reaches while they wait.
+                'design-kit/e2e/callout-room.spec.tsx',
                 // The list role Safari drops with a list's markers, and words measured in the Mac's
                 // system font.
                 'design-kit/e2e/stack.spec.ts',
@@ -385,6 +388,9 @@ export default defineConfig({
                 // by each engine's rounding of its least width, a long word broken inside a label,
                 // and a choice's box passing under a table's pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
+                // A control kept in view as a live callout's words go in above it, by each engine's
+                // focus scroll, and what Tab reaches while they wait.
+                'design-kit/e2e/callout-room.spec.tsx',
                 // A date or a time field's ring, drawn once where the field is focused two ways.
                 'design-kit/e2e/dated.spec.ts',
                 // A file field's ring and chooser, by the keys and clicks Firefox hands a file input.

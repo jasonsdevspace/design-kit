@@ -11,9 +11,10 @@ import { Button, Callout } from '../src/react.js';
  * profiler that counts the commits. The page mounts and sets what it shows at once, each drawn
  * before the call returns, and a set gives back what the callout shows then and the moment it was
  * asked for, as hydrating does. A log keeps each change to the callout as it lands in the page,
- * with the moment it landed: whether it is there and marked empty, its message's words and role,
- * its detail's words, how many controls in it take focus, how tall it is drawn, and whether the
- * page's ref holds it. A count keeps the elements taken out of the page.
+ * with the moment it landed: whether it is there and marked empty, its message's words and role, the
+ * words painted while its region waits for them, its detail's words, whether every part but the
+ * message is inert, how many controls in it are outside an inert part, how tall it is drawn, and
+ * whether the page's ref holds it. A count keeps the elements taken out of the page.
  */
 
 export type Shown = {
@@ -30,7 +31,11 @@ export type Seen = {
     readonly empty: boolean;
     readonly text: string | null;
     readonly role: string | null;
+    /** The message painted out of a screen reader's reach while the region waits, or null. */
+    readonly painted: string | null;
     readonly detail: string | null;
+    /** Whether every part of the callout but its message is inert. */
+    readonly inert: boolean;
     readonly focusable: number;
     readonly height: number;
     readonly reffed: boolean;
@@ -115,10 +120,28 @@ lab.hydrate = (state) => {
 const detailOf = (callout: Element | null | undefined) =>
     callout?.querySelector('.dk-callout-detail')?.textContent ?? null;
 
+/** The callout's message, its live region where it has one, whatever class it wears as it waits. */
+const messageOf = (callout: Element | null) =>
+    callout?.querySelector('[role="status"], [role="alert"]') ??
+    callout?.querySelector('.dk-callout-body');
+
+/** What the callout holds back while its region waits: the words it paints and what is inert. */
+const heldIn = (callout: Element | null) => {
+    const message = messageOf(callout);
+    const parts = [...(callout?.children ?? [])].filter((part) => part !== message);
+    const controls = [...(callout?.querySelectorAll('button, a[href], input') ?? [])];
+    const painted = callout?.querySelector('.dk-callout-body[aria-hidden="true"][inert]');
+    return {
+        painted: painted?.textContent ?? null,
+        inert: parts.every((part) => part.hasAttribute('inert')),
+        focusable: controls.filter((control) => !control.closest('[inert]')).length,
+    };
+};
+
 /** What the callout shows now. */
 const look = (): Seen => {
     const callout = document.querySelector('#root .dk-callout');
-    const body = callout?.querySelector('.dk-callout-body');
+    const body = messageOf(callout);
     return {
         at: performance.now(),
         present: callout !== null,
@@ -126,7 +149,7 @@ const look = (): Seen => {
         text: body?.textContent ?? null,
         role: body?.getAttribute('role') ?? null,
         detail: detailOf(callout),
-        focusable: callout?.querySelectorAll('button, a[href], input').length ?? 0,
+        ...heldIn(callout),
         height: callout?.getBoundingClientRect().height ?? 0,
         reffed: callout !== null && lab.ref === callout,
     };
@@ -141,8 +164,8 @@ lab.set = (state) => {
 };
 
 /** What the log compares between one change and the next. */
-const kept = ({ present, empty, text, role, detail, focusable }: Seen) =>
-    JSON.stringify([present, empty, text, role, detail, focusable]);
+const kept = ({ present, empty, text, role, painted, detail, inert, focusable }: Seen) =>
+    JSON.stringify([present, empty, text, role, painted, detail, inert, focusable]);
 
 new MutationObserver((records) => {
     for (const record of records)
