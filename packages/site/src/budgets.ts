@@ -2,12 +2,10 @@
  * The bytes of script and of sheets a page of the site may download, gzipped as GitHub Pages sends
  * them, which the audit holds every page to over the files the build wrote.
  *
- * Each budget is the larger of two measures, the site built over the kit it pins and over the kit
- * on main, which the next pin brings, with a twentieth more for headroom, rounded up to a quarter
- * of a kilobyte. The script of the pages with live examples is rounded up with no twentieth over
- * it, so the next piece added there is a choice too. A page past its budget either gives the bytes
- * back or raises the budget by its rule, in the pull request that adds them, so growth is always a
- * choice someone made.
+ * A page past its budget gives the bytes back, or the owner raises the budget on the measured
+ * figure, so no page grows past one without a decision. The figure is the larger of two, the site
+ * built over the design-kit it pins and over the one on main, which the next pin brings. A budget
+ * that moved by a rule with each change would not hold a page's growth.
  *
  * A page's script is every file its HTML loads or preloads, which is all it runs before it answers.
  * The theme script is inline in the page and is the kit's to budget, so it is not counted here.

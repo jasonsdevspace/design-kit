@@ -140,9 +140,9 @@ another, which the browser tests and the Lighthouse audit set to the local previ
   of the footer, under its text, so nothing on the page moves when it comes.
 - The kit's switch saves the portfolio's values, System and the kit's two themes, so `system` is
   saved as the portfolio saves it, and the theme script reads it as nothing saved.
-- Each page's script and its sheets have a budget in bytes, in `src/budgets.ts` with the rule that
-  sets it, so a page that grows past one fails the audit until the bytes are given back or the
-  budget is raised by that rule.
+- Each page's script and its sheets have a budget in bytes, in `src/budgets.ts`, so a page that
+  grows past one fails the audit until the bytes are given back or the owner raises the budget on
+  the measured figure.
 - The switch and the copy buttons are the kit's since record 13, which the site bundles into its own
   script from the version it pins, so they reach the site a release after they change in the kit.
   The code's tabs, the live copies and the preview note stay the site's own.
@@ -209,4 +209,5 @@ The paths are in `packages/site`.
 - 0.9.4: for the kit's controls in parts, which keep the code only the examples use on their page.
 - 0.9.11: for the switch in the site's own footer when the site moved to design-kit.dev, and then
   for the switch in the tools section of the site's header.
-- 0.9.19: for the live examples' code in a second script, loaded by the pages that show them.
+- 0.9.19: for the live examples' code in a second script, loaded by the pages that show them, and
+  then for a page's budget, which only the owner raises and no rule does.
