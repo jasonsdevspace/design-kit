@@ -68,7 +68,7 @@ An address the site has no page for shows a page of the site's own, `404.html` a
 build, which GitHub Pages serves with status 404 at whatever address was asked for. It is a route
 like any other, so every check holds it, but the sitemap leaves it out, it asks search engines not to
 list it, and no page links to it. It says the page isn't there and links to the front page and the
-main parts of the reference, and never sends the visitor on by itself, which would hide that the
+main parts of design-kit, and never sends the visitor on by itself, which would hide that the
 link was wrong. Each address on it starts from the site's root, since a relative one would lead
 nowhere from a folder the site does not have.
 

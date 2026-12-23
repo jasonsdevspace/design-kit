@@ -163,7 +163,7 @@ export const ROUTES = [
         title: 'Page not found · design-kit',
         nav: null,
         description:
-            'There is no page at this address on design-kit.dev. It links to the front page and the main parts of the reference.',
+            'There is no page at this address on design-kit.dev. You can start from the front page, or open a part of design-kit.',
     },
 ] as const;
 

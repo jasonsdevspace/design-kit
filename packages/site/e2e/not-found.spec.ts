@@ -36,7 +36,7 @@ const openMissing = async (page: Page, address: string) => {
     expect(response?.status()).toBe(404);
 };
 
-/** The parts of the reference the page leads to, those the site's navigation names. */
+/** The parts of design-kit the page leads to, those the site's navigation names. */
 const PARTS = ROUTES.filter(({ nav }) => nav !== null).map(({ path }) => path);
 
 for (const [where, address] of MISSING) {
@@ -122,7 +122,7 @@ for (const [where, address] of MISSING) {
     });
 }
 
-test('says the page was not found, and leads to the front page and the main parts of the reference', async ({
+test('says the page was not found, and leads to the front page and the main parts of design-kit', async ({
     page,
 }) => {
     await page.goto(NOT_FOUND);

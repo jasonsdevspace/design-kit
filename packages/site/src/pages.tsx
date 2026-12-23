@@ -2383,7 +2383,7 @@ export const Releases = ({ build, number }: { readonly build: Build; readonly nu
 
 /**
  * What GitHub Pages serves for an address the site has no page for: that it isn't there, then the
- * front page and the main parts of the reference. It never sends the visitor on by itself, which
+ * front page and the main parts of design-kit. It never sends the visitor on by itself, which
  * would hide that the link was wrong. GitHub Pages shows it at the address asked for, however many
  * folders down, so each address on it starts from the site's root, as the routes write them.
  */
@@ -2392,7 +2392,7 @@ const NotFound = ({ build }: { readonly build: Build }) => (
         build={build}
         current="404.html"
         title="Page not found"
-        lead="There is no page at this address. You can start from the front page, or go to a part of the reference."
+        lead="There is no page at this address. You can start from the front page, or open a part of design-kit, a design system for a web page or a small app."
     >
         <p className="dk-actions">
             <a className="dk-button dk-button-accent" href={BASE}>
@@ -2400,7 +2400,7 @@ const NotFound = ({ build }: { readonly build: Build }) => (
             </a>
         </p>
         <section>
-            <h2 id="reference">The main parts of the reference</h2>
+            <h2 id="in-design-kit">What is in design-kit</h2>
             <ul className="dk-rows dk-rows-tiles" role="list">
                 {ROUTES.filter(isCarded).map((route) => (
                     <PageRow key={route.file} route={route} detail={route.card} />
