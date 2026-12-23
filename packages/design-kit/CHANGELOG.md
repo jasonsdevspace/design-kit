@@ -7,6 +7,94 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.18
+
+The code, styles and types of `0.9.18-rc.0`, so a page on that prerelease changes nothing. No public
+token is added or renamed since 0.9.17. The theme script is unchanged since 0.9.17, so
+`themeScriptHash` is the same. size-limit holds the budgets `0.9.18-rc.0` held, and every figure is
+the one it gives.
+
+For a page coming from 0.9.17, the release adds what follows. A page about one thing, such as a
+product, a game or a place, can set its picture beside its facts, and a text area can be a field for
+code. A refused form scrolls the field it focuses into view with its label or legend and its error.
+A short field with a button keeps the button beside its control wherever both fit. At twice the text
+size on a narrow phone, a page's title keeps a long word whole and a row's figure moves under its
+words. A heading inside a summary draws at the summary's size, a step with a long web address keeps
+inside the screen, and an accent button keeps its words readable in every frame as it changes. A
+part that keeps focus lands a loss that came while the visitor was in another window as the window
+comes back. No page has to change its markup. A page with a sticky header of its own, or one that
+sets a title size to a keyword, has one property to check, as Upgrading says. The public API adds
+the `dk-subject` and `dk-textarea-code` classes, `code` on `TextareaField`, and a property a page
+may set, `--dk-subject-picture`.
+
+- **Upgrading.** A page with a sticky header of its own that uses `attachForm` or `useFormRefusal`
+  sets `scroll-padding-top` on the root to the header's height, if it does not already, or a refused
+  field's label and error can land under the header. A page with a pinned `dk-site-header` changes
+  nothing. `--dk-band-heading-size`, `--dk-page-title-size` and, on a screen narrower than 48rem,
+  `--dk-hero-title-size` take a length alone. A keyword such as `xx-large`, which 0.9.17 drew a
+  band's heading, a page's title and a hero's title on a phone at, now leaves them at the body size,
+  so a page that set one writes a length, or a `clamp()`, `min()` or `max()` of lengths. Nothing
+  else asks for a change, and the markup the 0.9.17 reference shows still draws and works. A page
+  may see these differ with nothing to do. A short field with a button beside its control grows to
+  `--dk-measure`, so the button sits beside the control and not under it. An `h1`, `h2` or `h3` in a
+  `summary` is smaller, and an `h5` or `h6` is larger. On a phone, a title and a band's or a
+  section's heading are smaller where a long word would break, as at a large text size, or at the
+  usual one where the page sets a size much larger than design-kit's. At a large text size on a
+  phone, a row's figure stands under its words. An accent button changes its edge and ground at once
+  where it faded them. A refused field that was wholly off the screen lands at the nearest edge of
+  it and not in the middle. One the screen cut, or one that already had focus, now scrolls until its
+  label and error show. A step breaks a word too long for it where it pushed the page sideways. A
+  click on a blank area just after a kept control goes leaves focus on the body.
+- **Tokens.** `dk-widget` resets `--dk-subject-picture`, so a host page's value never reaches a
+  widget.
+- **Sheets.** `dk-subject` holds a picture and then its facts in a `dk-stack`, side by side where
+  the subject is wider than 48rem and the picture over the facts where it is not, no wider than
+  `--dk-subject-picture` there. An image's or a video's `width` and `height` attributes hold its
+  room while its file loads, over the facts too in Chrome 133, Firefox 155 and Safari 27.3 and
+  later. `dk-textarea-code` on a `dk-textarea` writes in `--dk-font-mono` at a field's size. A field
+  with `dk-field-short` and a button beside its control, in a page, a band or a stack and outside a
+  row of fields, a dialog and a popover, holds the control to 8rem and grows to `--dk-measure`, so
+  the button stays beside the control wherever both fit. A title, a band's heading and a section's
+  heading give way to the screen's width where their size would break a long word on a phone. On a
+  screen narrower than 18 times the visitor's text size, a `dk-row-figure` moves under the row's
+  words, in a row with no picture or `dk-row-actions` and outside `dk-rows-columns`. A heading
+  written straight inside a `summary` takes the summary's size. `dk-steps` breaks a word too long
+  for a step inside it. `dk-button-accent` changes its edge and ground at once, as its words change.
+  `dk-input`, `dk-select`, `dk-textarea` and `dk-choice` take a `scroll-margin-block` of the focus
+  ring's width and offset, so one scrolled to an edge of the screen keeps its ring whole.
+- **Controls.** `attachForm` scrolls a refused field's legend or label, its error and its control
+  into view, each by the least scroll that shows it, before focus lands on the control. Where the
+  screen cannot hold all three, the control is the one kept in view. A field already in view moves
+  nothing, the label stops below a pinned site header, and the scroll is a jump. `keepFocus` reads a
+  loss once, a task after the second frame, and lands only where focus is still on the body, or on
+  the place its last landing stands in on, with no focus moved, no pointer pressed and the page
+  never out of sight since the change. A loss while the window lacks focus lands when the window
+  comes back. A loss after an inner watch was stopped lands on the places of the watched part around
+  it, where nothing moved. A part outside a closed shadow root hears focus inside it as the root's
+  host, however focus was read.
+- **React.** `TextareaField` takes `code`, which writes `dk-textarea-code` and turns off capitals,
+  correction, suggestions and the spelling check, each of which a page can set again.
+  `useFormRefusal` scrolls a refused field into view as `attachForm` does, and `useKeptFocus` reads
+  and lands a loss as `keepFocus` does.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.17` tag and over this release,
+  gives `components.css` at 18,470 bytes, up from 17,982, `tokens.css` at 3,053, up from 3,045, and
+  `base.css` at 1,505, up from 1,503. Every function of the controls is at 23,024 bytes, up from
+  22,576, `attachForm` alone at 7,350, up from 7,330, `keepFocus` alone at 3,625, up from 3,570, and
+  `useKeptFocus` alone at 4,012, down from 4,038. The status hooks with `useFocusAfterDraw`,
+  `moveFocus`, `useArrivalFocus` and `useKeptFocus` are at 8,204 bytes, up from 8,010. Every other
+  figure is the one 0.9.17 gives. The limit of `components.css` rose from 17.75 KB to 19 KB, as
+  record 13 gives, and no other limit moved.
+- **Docs.** The reference adds [a picture beside its
+  facts](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/REFERENCE.md#a-picture-beside-its-facts),
+  [a field for
+  code](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/REFERENCE.md#a-field-for-code)
+  and [an answer to a
+  press](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/REFERENCE.md#an-answer-to-a-press).
+  The accessibility statement names the hand checks made on `0.9.18-rc.0`. The package README's
+  links pinned to a tag, and the reference's own link to the accessibility statement, point at the
+  `design-kit-v0.9.18` tag. Record 13 gives the figures as 0.9.18 released them. The entry for
+  `0.9.18-rc.0` gives each change in full.
+
 ## 0.9.18-rc.0
 
 A page about one thing, such as a product, a game or a place, can set its picture beside its facts,
