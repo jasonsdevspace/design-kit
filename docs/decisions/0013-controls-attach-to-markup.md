@@ -929,6 +929,10 @@ hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from 8,010 to 8,
 `attachForm` alone from 7,330 to 7,350, with 842. Every other entry keeps the figure 0.9.17
 released.
 
+As released in 0.9.18, which holds the code of 0.9.18-rc.0, every figure is as 0.9.18-rc.0 released
+it. `components.css` is 18,470 bytes with 986 to spare, `tokens.css` 3,053 with 19, `base.css` 1,505
+with 31 and every function of the controls 23,024 with 16.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1195,4 +1199,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.18: for the limit of `components.css`, raised ahead of a row's figure moving under its words
   ([#1441]) and a page title that keeps a long word whole ([#1480]), and raised again to 19 KiB with
   the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
-  with the figures as 0.9.18-rc.0 released them.
+  with the figures as 0.9.18-rc.0 and 0.9.18 released them.

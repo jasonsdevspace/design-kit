@@ -87,6 +87,14 @@ no walk kept. [A panel under its button](hand-checks/README.md#a-panel-under-its
 was walked with VoiceOver on an iPhone and TalkBack on a Pixel before 0.9.17, and with VoiceOver in
 Safari on a Mac, with no log kept.
 
+Before 0.9.18, the pages of [an answer to a press](hand-checks/README.md#an-answer-to-a-press), [a
+refused form](hand-checks/README.md#a-refused-form) and [a part that keeps
+focus](hand-checks/README.md#a-part-that-keeps-focus) were checked on 0.9.18-rc.0 with TalkBack in
+Chrome on a Pixel 10, with its keyboard on the screen, with VoiceOver in Chrome on an iPad Pro with
+a keyboard attached, with VoiceOver in Chrome and in Safari on a Mac, and with NVDA in Chrome. The
+refused form was checked again on the iPad with VoiceOver and its keyboard on the screen, in Chrome
+and in Safari. Nothing was found wrong, and no log was kept.
+
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
