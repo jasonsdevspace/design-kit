@@ -836,9 +836,9 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
  * screen reader that passes over the picture hears what it holds. A state drawn alone has its live
  * copy only, which holds what the page shows the state
  * with, such as a button that shows it, before the state itself, apart from the state's own
- * markup. It draws nothing until a script shows it, so its copy waits hidden until the site's
- * script attaches it, and with no script the card holds its name and its code. The code is closed
- * until a reader opens it: its markup, with the main, the rule a page writes for it where no sheet
+ * markup. It draws nothing until a script shows it, so its copy waits hidden until `live-script.ts`
+ * attaches it, and with no script the card holds its name and its code. The code is closed until a
+ * reader opens it: its markup, with the main, the rule a page writes for it where no sheet
  * of the kit holds one, and the React a page writes for it where a component draws it, which the
  * site's script shows as tabs. A piece that only an explainer holds is drawn inside one in each
  * copy, so it takes the sizes and the measure an explainer gives it.

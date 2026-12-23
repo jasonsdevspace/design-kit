@@ -193,8 +193,8 @@ The paths are in `packages/site`.
   page with live examples.
 - `e2e/site.spec.ts` also reads each page as the build wrote it, with the selectors the live script
   attaches by, and finds the live script on every page that shows a live example and on no other. It
-  finds one script on each page, and two on those pages and the behavior page. It finds Escape
-  closing an open panel and leaving the preview note.
+  finds two scripts on those pages and on the behavior page, and one on every other page. It finds
+  Escape closing an open panel and leaving the preview note.
 - `bench/lighthouse.ts` also holds each page's script and its sheets, gzipped, to the budgets in
   `src/budgets.ts`, measured over the files the build wrote. `src/budgets.test.ts` finds the scripts
   a page loads or preloads and the sheets it links counted, however their tags are written, a file
