@@ -8,8 +8,9 @@ import { servePage } from './page.js';
 
 /*
  * A live callout a React page mounts with its words, which a screen reader reads only where its
- * region is in the page before the words are: drawn empty, marked and out of sight first, with no
- * control that takes focus, then its words and its actions together at least 100 ms later, for a
+ * region is in the page before the words are: its region drawn empty first, with the words painted
+ * beside it and every part but the region inert, so no control takes focus, then the words in the
+ * region and its actions in reach together at least 100 ms later, at one height throughout, for a
  * status and an alert, and its detail with its words. The latest words show once the hold ends,
  * nothing shows after an unmount in it, under `StrictMode` too, and a remount with the same words
  * holds again. A live callout mounted empty shows its words as they are given, a callout without
@@ -72,6 +73,16 @@ const setTwice = (page: Page, first: Shown, second: Shown) =>
         { first, second }
     );
 
+/**
+ * A callout that waits: drawn in the page with the words given painted, its region empty, every
+ * other part inert and no control in reach.
+ */
+const waits = (painted: string) => ({ empty: false, text: '', painted, inert: true, focusable: 0 });
+
+/** The entries of the log that hold words back, drawn empty or painting them. */
+const holding = (log: readonly Seen[]) =>
+    log.filter((entry) => entry.empty || entry.painted !== null);
+
 const settle = (page: Page) => page.waitForTimeout(SETTLE);
 
 /** The first entry of the log that shows the words, marked empty no longer. */
@@ -97,11 +108,14 @@ for (const live of ['status', 'alert'] as const)
         await settle(page);
         const log = await present(page);
         const [first] = log;
-        expect(first).toMatchObject({ empty: true, text: '', focusable: 0, reffed: true });
-        expect(first?.height).toBeLessThanOrEqual(1);
+        expect(first).toMatchObject({ ...waits('Error: Not loaded.'), role: live, reffed: true });
+        expect(first?.height).toBeGreaterThan(1);
         await expect(page.getByRole(live)).toHaveText('Error: Not loaded.');
         const filled = filledWith(log, 'Error: Not loaded.');
         expect(filled).toMatchObject({ focusable: 1, reffed: true });
+        expect(filled?.height).toBe(first?.height);
+        // The painted words go in the commit that puts the region's in, neither both nor neither.
+        expect(log.filter((entry) => (entry.painted === null) === (entry.text === ''))).toEqual([]);
         expect((filled?.at ?? 0) - shown.started).toBeGreaterThanOrEqual(100);
         expect(log.filter((entry) => entry.focusable > 0 && entry.text === '')).toEqual([]);
     });
@@ -137,7 +151,8 @@ test('shows the latest words once the hold ends, under StrictMode', async ({ pag
     await settle(page);
     const log = await present(page);
     const [first] = log;
-    expect(first).toMatchObject({ empty: true, text: '' });
+    expect(first).toMatchObject(waits('Error: First.'));
+    expect(log.filter((entry) => entry.painted === 'Error: Second.')).not.toEqual([]);
     expect(log.filter((entry) => entry.text?.includes('First.'))).toEqual([]);
     const filled = filledWith(log, 'Error: Second.');
     expect((filled?.at ?? 0) - one.started).toBeGreaterThanOrEqual(100);
@@ -172,7 +187,7 @@ test('fills again on a remount with the same words', async ({ page }) => {
     await set(page, words);
     await settle(page);
     const log = await present(page, before);
-    expect(log[0]).toMatchObject({ empty: true, text: '' });
+    expect(log[0]).toMatchObject(waits('Error: Not loaded.'));
     expect(filledWith(log, 'Error: Not loaded.')).toBeDefined();
 });
 
@@ -209,7 +224,7 @@ test('keeps the words of a callout the server drew through hydration, and holds 
     await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
     await settle(page);
     const later = await present(page);
-    expect(later[0]).toMatchObject({ empty: true, text: '' });
+    expect(later[0]).toMatchObject(waits('Error: Not loaded.'));
     expect(filledWith(later, 'Error: Not loaded.')).toBeDefined();
     expect(errors).toEqual([]);
 });
@@ -280,7 +295,7 @@ test('keeps the element and focus of a callout showing its words as it is given 
     });
     expect(shown).toMatchObject({ empty: false, text: 'Error: Not loaded.', role: 'status' });
     await settle(page);
-    expect((await seen(page)).slice(before).filter((entry) => entry.empty)).toEqual([]);
+    expect(holding((await seen(page)).slice(before))).toEqual([]);
     expect(await kept(page)).toEqual({ marked: true, focused: 'Try again', removed: 0 });
 });
 
@@ -292,7 +307,7 @@ test('holds a callout that drew nothing as it is given live and words at once', 
     await settle(page);
     const before = (await seen(page)).length;
     const shown = await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
-    expect(shown).toMatchObject({ empty: true, text: '' });
+    expect(shown).toMatchObject(waits('Error: Not loaded.'));
     await settle(page);
     const log = await present(page, before);
     const filled = filledWith(log, 'Error: Not loaded.');
@@ -315,7 +330,7 @@ test('holds a live callout React draws again after a mismatch with the server', 
     expect(await page.evaluate(() => (window as unknown as Lab).errors)).toHaveLength(1);
     const log = (await present(page)).filter((entry) => !entry.text?.includes('Old.'));
     const [first] = log;
-    expect(first).toMatchObject({ empty: true, text: '' });
+    expect(first).toMatchObject(waits('Error: Not loaded.'));
     const filled = filledWith(log, 'Error: Not loaded.');
     expect((filled?.at ?? 0) - started).toBeGreaterThanOrEqual(100);
 });
@@ -326,7 +341,7 @@ test('holds a callout given live with words it did not show, its actions too', a
     await settle(page);
     const before = (await seen(page)).length;
     const shown = await set(page, { shown: true, live: 'status', words: 'Saved.', actions: true });
-    expect(shown).toMatchObject({ empty: true, text: '', focusable: 0 });
+    expect(shown).toMatchObject(waits('Error: Saved.'));
     await settle(page);
     const log = await present(page, before);
     expect(log.filter((entry) => entry.focusable > 0 && entry.text === '')).toEqual([]);
@@ -346,10 +361,10 @@ test('holds a detail with the words while a live callout waits, and holds nothin
         words: 'Not loaded.',
         detail: 'The file is empty.',
     });
-    expect(shown).toMatchObject({ empty: true, text: '', detail: null });
+    expect(shown).toMatchObject({ ...waits('Error: Not loaded.'), detail: 'The file is empty.' });
     await settle(page);
     const log = await present(page);
-    expect(log.filter((entry) => entry.empty && entry.detail !== null)).toEqual([]);
+    expect(holding(log).filter((entry) => entry.empty || !entry.inert)).toEqual([]);
     expect(filledWith(log, 'Error: Not loaded.')).toMatchObject({ detail: 'The file is empty.' });
     await set(page, { shown: false });
     await set(page, { shown: true, words: 'Saved.', detail: 'Three kept.' });
@@ -369,7 +384,8 @@ test('holds a detail with the words while a live callout waits, and holds nothin
     });
     await settle(page);
     const after = (await seen(page)).slice(before);
-    expect(after.filter((entry) => entry.empty || entry.detail === null)).toEqual([]);
+    expect(holding(after)).toEqual([]);
+    expect(after.filter((entry) => entry.detail === null)).toEqual([]);
 });
 
 test('ends the hold as live is taken away, and holds no more as it is given back', async ({
@@ -378,7 +394,7 @@ test('ends the hold as live is taken away, and holds no more as it is given back
     await open(page);
     await mount(page, { shown: false });
     const held = await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
-    expect(held).toMatchObject({ empty: true });
+    expect(held).toMatchObject(waits('Error: Not loaded.'));
     const { one, two } = await setTwice(
         page,
         { shown: true, words: 'Not loaded.' },
@@ -389,5 +405,5 @@ test('ends the hold as live is taken away, and holds no more as it is given back
     expect(two.started - held.started).toBeLessThan(100);
     await settle(page);
     const after = (await seen(page)).filter((entry) => entry.at >= one.started);
-    expect(after.filter((entry) => entry.empty)).toEqual([]);
+    expect(holding(after)).toEqual([]);
 });

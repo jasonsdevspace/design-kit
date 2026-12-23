@@ -1,6 +1,6 @@
 # 20. The kit's React hooks wrap its attach functions
 
-**Status:** accepted, amended in 0.9.14
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -198,23 +198,24 @@ region is in the page before its words is a matter of when React draws, which a 
 does not have, as with the focus hooks: a page writing the markup by hand mounts the callout empty
 and fills it later, so the hold is written once, for React. Every callout renders through
 `LiveCallout`, a client component in a module of its own that starts with `'use client'`. `Callout`
-hands it the callout drawn with its words and, where it is live, drawn empty, both by the callout's
-own markup, and the client component shows the empty one for 100 ms from the commit that draws it,
-where its words were not on screen before that commit, as it mounts or as it is given `live` with
-words it did not show. That is the status line's put-in wait, which React Aria's announcer keeps
-since it found shorter waits unreliable in Safari. The exception covers every callout, not only a
-live one, so that giving `live`, taking it away or changing it changes only the message's role, and
-the callout stays the same element with focus inside it kept, as WCAG 2.4.3 asks. A live branch of
-its own was rejected, since switching `live` changed the component at the callout's root, so React
-removed the callout and drew it again, a focused Try again in it was lost to the page's body, and
-the callout went empty for the wait. The wait is `useHeld`, a hook in a module of its own that no
-entry exports and `hooks.tsx` does not gather, which imports only React and the wait's length and
-reads whether React hydrates through `useSyncExternalStore`, so a callout the server drew keeps its
-words and its markup. It holds wherever React draws a live callout with words on the client, server
-markup React draws again after a mismatch or after an update that reaches its part of the page
-before it hydrates included, and never for markup the server drew that hydrates, a part of the page
-streamed in late included. Its bytes are held to a size limit of their own, `Callout` alone, so they
-do not grow out of sight, the other cost option B was rejected for.
+hands it the callout drawn with its words and, where it is live, drawn as it waits, its live region
+empty, as record 7 has it, both by the callout's own markup, and the client component shows the
+waiting one for 100 ms from the commit that draws it, where its words were not on screen before that
+commit, as it mounts or as it is given `live` with words it did not show. That is the status line's
+put-in wait, which React Aria's announcer keeps since it found shorter waits unreliable in Safari.
+The exception covers every callout, not only a live one, so that giving `live`, taking it away or
+changing it changes only the message's role, and the callout stays the same element with focus
+inside it kept, as WCAG 2.4.3 asks. A live branch of its own was rejected, since switching `live`
+changed the component at the callout's root, so React removed the callout and drew it again, a
+focused Try again in it was lost to the page's body, and the callout went empty for the wait. The
+wait is `useHeld`, a hook in a module of its own that no entry exports and `hooks.tsx` does not
+gather, which imports only React and the wait's length and reads whether React hydrates through
+`useSyncExternalStore`, so a callout the server drew keeps its words and its markup. It holds
+wherever React draws a live callout with words on the client, server markup React draws again after
+a mismatch or after an update that reaches its part of the page before it hydrates included, and
+never for markup the server drew that hydrates, a part of the page streamed in late included. Its
+bytes are held to a size limit of their own, `Callout` alone, so they do not grow out of sight, the
+other cost option B was rejected for.
 
 The hooks import `./controls`, and the markup components, in the modules `react.tsx` gathers beside
 `hooks.tsx`, import no effect from React and no hook's module but the callout's one import of its
@@ -255,11 +256,11 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   modules to taking from React only types and what React's server build exports.
 - `src/react.test.tsx` renders the markup components with `renderToStaticMarkup` in plain Node,
   which fails if one reaches for the browser as it renders.
-- `e2e/live-callout.spec.tsx` finds a live callout mounted with its words committed empty before
-  them and a callout the server drew keeping its words through hydration, as record 7 has it, and a
-  callout without `live` hydrated in one commit. It finds a callout keeping its element, and focus
-  on its Try again, as `live` is given or taken away. `.size-limit.json` holds `Callout` alone,
-  its hold included, to a limit.
+- `e2e/live-callout.spec.tsx` finds a live callout mounted with its words committed with its region
+  empty before them and a callout the server drew keeping its words through hydration, as record 7
+  has it, and a callout without `live` hydrated in one commit. It finds a callout keeping its
+  element, and focus on its Try again, as `live` is given or taken away. `.size-limit.json` holds
+  `Callout` alone, its hold included, to a limit.
 - Each hook adds browser tests in `e2e/`, since the unit tests run in Node with no document. They
   mount it, find the attach ran on its element, swap the element and find the new one attached,
   render again with the same options and find them not set again, drop an option and find it
@@ -332,3 +333,5 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
 - 0.9.12: by record 48, for `useKeptFocus`, which reads its target and options as the control goes.
 - 0.9.14: by record 48, for `useKeptFocus`, which lands focus as its part unmounts or React hides
   it.
+- 0.9.19: by record 7, under which a live callout that waits draws at its full size with its live
+  region empty.

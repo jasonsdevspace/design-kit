@@ -410,26 +410,23 @@ export const servePage = async (
     if ('goto' in target) await target.goto(`${origin}/`);
 };
 
+/** What a page holds for one case, with the theme and direction its root takes, or none. */
+interface Case {
+    readonly body: string;
+    readonly theme?: 'light' | 'dark';
+    readonly dir?: 'ltr' | 'rtl';
+}
+
 /**
- * Draws a case on a page already open, in place of the case before it, for a test whose cases share
- * a page. The body is written anew, so focus, an open dialog, a frame's scroll and any mark a case
- * left on a piece go with the old one. The root's theme and direction are set again, or cleared
- * where the case names none, the page goes back to its top and the pointer to its corner. The
- * sheets, the width and the text size stay as the test set them.
+ * Writes a case into a page already open, in place of the case before it. The body is written anew,
+ * so focus, an open dialog, a frame's scroll and any mark a case left on a piece go with the old
+ * one. The root's theme and direction are set again, or cleared where the case names none, and the
+ * page goes back to its top. The sheets, the width and the text size stay as the test set them. The
+ * pointer stays too, so this is for a test that never moves it, since moving it waits for a frame,
+ * which can take longer than writing the whole page.
  */
-export const drawCase = async (
-    page: Page,
-    {
-        body,
-        theme,
-        dir,
-    }: {
-        readonly body: string;
-        readonly theme?: 'light' | 'dark';
-        readonly dir?: 'ltr' | 'rtl';
-    }
-): Promise<void> => {
-    await page.evaluate(
+export const writeCase = (page: Page, { body, theme, dir }: Case): Promise<void> =>
+    page.evaluate(
         ([written, wanted, way]) => {
             const root = document.documentElement;
             document.body.innerHTML = written;
@@ -441,6 +438,10 @@ export const drawCase = async (
         },
         [body, theme, dir] as const
     );
+
+/** Writes a case into a page already open, as above, and puts the pointer back in its corner. */
+export const drawCase = async (page: Page, drawn: Case): Promise<void> => {
+    await writeCase(page, drawn);
     await page.mouse.move(0, 0);
 };
 

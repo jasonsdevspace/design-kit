@@ -20,7 +20,11 @@ test.beforeAll(async () => {
     app = await bundle('callout-detail-page.tsx');
 });
 
-/** Opens the page, draws the callout and waits out its hold, until its detail shows. */
+/**
+ * Opens the page, draws the callout and waits out its hold, until its live region holds its words
+ * and its detail is in reach. The words and the detail are in sight before that, so neither being
+ * visible ends the wait.
+ */
 const drawn = async (page: Page, drawing: Drawing, dir?: 'ltr' | 'rtl') => {
     await servePage(page, {
         title: 'Try to break it',
@@ -31,7 +35,11 @@ const drawn = async (page: Page, drawing: Drawing, dir?: 'ltr' | 'rtl') => {
     await page.evaluate((drawing) => {
         (window as unknown as Lab).draw(drawing);
     }, drawing);
-    await expect(page.locator('.dk-callout:not([data-empty]) summary')).toBeVisible();
+    await expect(page.locator(`[role="${drawing.live}"]`)).toHaveText(
+        'Error: The store refused a quantity below one.'
+    );
+    await expect(page.locator('.dk-callout-detail')).not.toHaveAttribute('inert');
+    await expect(page.locator('summary')).toBeVisible();
 };
 
 for (const live of ['status', 'alert'] as const)
