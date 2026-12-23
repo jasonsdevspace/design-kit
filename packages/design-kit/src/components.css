@@ -5741,17 +5741,17 @@
     /*
      * Any other row with a figure keeps the grid's columns wherever the screen is at least 18 times
      * the visitor's text size wide, as at the usual size from 320 pixels up, so a list sized by its
-     * content, in a popover, a table's cell or an auto track, asks for the width it always did and
-     * draws as it did. On a narrower screen, as at a large text size on a phone, every row with a
-     * figure sets its words and its sign on one line and the figure on a full line under them, so a
-     * long figure never squeezes a title or pushes its row past what holds it. The sign has a track
-     * of its own, so the signs line up down the list, a row with no figure included, and anything
-     * else at the row's end takes a line after the figure. A figure breaks only at a space, since
-     * one broken inside its digits reads as two amounts, so an amount wider than its line runs on
-     * past the line's end. A list of options sets a moved figure right under its words, since no
-     * rule runs between options to say which row it belongs to. The query reads the visitor's text
-     * size, and it needs no container, which would draw a row nothing wide in what sizes it by its
-     * content.
+     * content, in a popover or an auto track, asks for the width it always did and draws as it did.
+     * A list in a table's cell differs, by the last rules here. On a narrower screen, as at a large
+     * text size on a phone, every row with a figure sets its words and its sign on one line and the
+     * figure on a full line under them, so a long figure never squeezes a title or pushes its row
+     * past what holds it. The sign has a track of its own, so the signs line up down the list, a
+     * row with no figure included, and anything else at the row's end takes a line after the
+     * figure. A figure breaks only at a space, since one broken inside its digits reads as two
+     * amounts, so an amount wider than its line runs on past the line's end. A list of options sets
+     * a moved figure right under its words, since no rule runs between options to say which row it
+     * belongs to. The query reads the visitor's text size, and it needs no container, which would
+     * draw a row nothing wide in what sizes it by its content.
      */
     @media (width < 18rem) {
         :where(.dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))) {
@@ -5834,6 +5834,44 @@
                 .dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture, > .dk-row-actions))
         ) {
             row-gap: 0;
+        }
+    }
+
+    /*
+     * A list written straight in a table's cell has less room than the screen, so between 18 and 40
+     * times the text size, a phone at the usual size and a tablet at twice it, a row with a figure
+     * is lines that wrap. Its figure stands beside the title where the words keep twelve characters
+     * there, and wholly under them where they would not, so a long figure never squeezes a title to
+     * a letter a line. The row chooses for itself, since a cell's width comes from every column and
+     * a container to query would draw the column nothing wide. It asks the column for no more width
+     * than its widest part does. A moved figure sits a small step under its words, nearer them than
+     * the next option's title, while a row with a picture keeps its own step. A sign takes only the
+     * room its figure keeps for it, so a wide one, or one under wider text spacing, stays on the
+     * figure's line and the figures end on one edge. An amount breaks only at a space, as on a
+     * narrower screen.
+     */
+    @media (18rem <= width < 40rem) {
+        :where(:is(td, th) > .dk-rows > li > .dk-row:has(> .dk-row-figure)) {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        :where(
+            :is(td, th) > .dk-rows > li > .dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))
+        ) {
+            row-gap: var(--dk-space-1);
+        }
+
+        :where(:is(td, th) > .dk-rows > li > .dk-row > .dk-row-figure:has(+ .dk-row-sign)) {
+            max-width: calc(100% - 1em - var(--dk-space-3));
+            margin-inline-end: calc(1em + var(--dk-space-3));
+            overflow-wrap: normal;
+        }
+
+        :where(:is(td, th) > .dk-rows > li > .dk-row > .dk-row-figure + .dk-row-sign) {
+            max-width: 1em;
+            margin-inline-start: calc(-1em - var(--dk-space-3));
         }
     }
 

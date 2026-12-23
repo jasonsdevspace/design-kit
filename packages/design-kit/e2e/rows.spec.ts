@@ -9,6 +9,7 @@ import {
     tileCards,
     tilePicturesFlush,
 } from '../examples/examples.js';
+import { cellRows } from './cell-rows.js';
 import {
     box,
     colorOf,
@@ -53,10 +54,12 @@ import { doubled, textSize } from './text-size.js';
  * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
  * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
  * sets. A row with a figure and no picture keeps its figure beside its title's first line at the
- * usual text size in every holder, a popover and a table's column sized by their content
- * included, and at a large text size on a phone moves it to a full line under its words, its sign
- * at the end of the title's line, every row of the list at once and beside a long figure too, each
- * word of the title whole and its name and keyboard order unchanged. There no row reaches past
+ * usual text size in every holder, a popover and a table's column sized by their content on a wide
+ * screen included, and at a large text size on a phone moves it to a full line under its words, its
+ * sign at the end of the title's line, every row of the list at once and beside a long figure too,
+ * each word of the title whole and its name and keyboard order unchanged. In a table's cell on a
+ * screen 18 to 40 times the text size wide, a figure stands beside its title or wholly under the
+ * words, each word whole and the figures ending on one edge, and none from 40 up stands under them. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
  * signs line up down the list, on a row with no figure too. In a table there, words out of sight
  * between a row's parts take no room, a dialog written in a row stays inside the screen, and a copy
@@ -4282,7 +4285,7 @@ const ONE_WORD_ROWS = [
 ] as const;
 
 for (const width of [320, 390, 1280])
-    test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, in each list and every holder, in both directions`, async ({
+    test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, or in a phone's table cell beside it or under the words, in each list and every holder, in both directions`, async ({
         page,
     }) => {
         const problems: string[] = [];
@@ -4295,12 +4298,17 @@ for (const width of [320, 390, 1280])
         );
         for (const { within, rows, list, dir } of cases) {
             await openPriced(page, { list, width, dir, within, rows });
+            const where = `in ${listName(list)}, held by ${within}, ${dir}`;
+            // A list in a table's cell may set a figure under its words on a screen this narrow.
+            if (width < 640 && (within === 'table' || within === 'columns')) {
+                const drawn = await cellRows(page);
+                check(problems, drawn.length === rows.length, () => `${where}, a row not drawn`);
+                for (const { title, faults } of drawn)
+                    problems.push(...faults.map((fault) => `${title} ${where}, ${fault}`));
+                continue;
+            }
             for (const part of await pricedParts(page))
-                besideWords(
-                    part,
-                    `${part.name} in ${listName(list)}, held by ${within}, ${dir}`,
-                    problems
-                );
+                besideWords(part, `${part.name} ${where}`, problems);
         }
         expect(problems).toEqual([]);
     });
@@ -4363,6 +4371,83 @@ for (const [width, scale] of [
         }
         expect(problems).toEqual([]);
     });
+
+for (const spaced of [false, true])
+    test(`sets a long figure in a table's cell under its words where both do not fit, each word whole and the figures ending on one edge, at 320, 390 and 639px${spaced ? ' with the text spaced out and a wide sign' : ''}`, async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        const cases = [320, 390, 639].flatMap((width) =>
+            (['table', 'columns'] as const).flatMap((within) =>
+                FIGURE_LISTS.flatMap((list) =>
+                    (['ltr', 'rtl'] as const).map((dir) => ({ width, within, list, dir }))
+                )
+            )
+        );
+        for (const { width, within, list, dir } of cases) {
+            await openPriced(page, { list, width, dir, within, rows: LONG_FIGURES });
+            if (spaced) {
+                await page.addStyleTag({ content: SPACED });
+                // An arrow, spaced out, is wider than the room a figure keeps for its sign.
+                await page.locator('.dk-row-sign').evaluateAll((signs) => {
+                    for (const sign of signs) sign.textContent = '→';
+                });
+            }
+            const where = `in ${listName(list)}, held by ${within}, ${dir}, at ${String(width)}px`;
+            const drawn = await cellRows(page);
+            check(problems, drawn.length === 4, () => `${where}, a row not drawn`);
+            check(
+                problems,
+                width > 320 || Boolean(drawn[0]?.under),
+                () => `${where}, the long figure beside its words`
+            );
+            for (const { title, faults } of drawn)
+                problems.push(...faults.map((fault) => `${title} ${where}, ${fault}`));
+            const past = await sideways(page);
+            check(problems, past === 0, () => `${where}, ${String(past)}px sideways`);
+        }
+        expect(problems).toEqual([]);
+    });
+
+test("moves a figure under its words in a table's cell on a screen under 40 times the text size, and keeps it beside its title from there", async ({
+    page,
+}) => {
+    const under = async (width: number): Promise<number> => {
+        await openPriced(page, { list: 'plain', width, within: 'columns', rows: LONG_FIGURES });
+        return (await cellRows(page)).filter((row) => row.under).length;
+    };
+    expect(await under(639), 'the figures under their words at 639px').toBeGreaterThan(0);
+    expect(await under(640), 'the figures under their words at 640px').toBe(0);
+});
+
+test("sets a figure moved under its words in a table's cell nearer them than the next option's title", async ({
+    page,
+}) => {
+    await openPriced(page, { list: 'options', width: 320, within: 'columns', rows: LONG_FIGURES });
+    const [first, second] = await pricedParts(page);
+    if (!first?.text || !first.figure || !second?.text)
+        throw new Error('expected options to measure');
+    const above = first.figure.top - first.text.bottom;
+    expect(above, 'the room over the figure').toBeGreaterThanOrEqual(0);
+    expect(above).toBeLessThan(second.text.top - first.figure.bottom);
+});
+
+test("never breaks an amount in a table's cell narrower than it, nor a word of the title over it, on a 320px phone", async ({
+    page,
+}) => {
+    const problems: string[] = [];
+    for (const list of ['plain', 'tiles'] as const) {
+        await openPriced(page, { list, width: 320, within: 'columns', rows: LONG_FIGURES });
+        await page.addStyleTag({
+            content: '.dk-table { table-layout: fixed; width: 100%; }',
+        });
+        const signs = await page.locator('.dk-row-sign').count();
+        expect(signs, 'the rows that end in a sign').toBeGreaterThan(0);
+        for (const word of await brokenWords(page, '.dk-row-title, .dk-row-figure'))
+            problems.push(`${word} broken in ${listName(list)}`);
+    }
+    expect(problems).toEqual([]);
+});
 
 /**
  * Each kind of list the narrow screen's rule draws, by its classes and the picture its rows start
