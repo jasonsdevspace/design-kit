@@ -20,6 +20,8 @@ export const HELD = {
         'e2e/marks.spec.tsx',
         'e2e/readonly.spec.tsx',
         'e2e/file.spec.ts',
+        'e2e/field-measure.spec.tsx',
+        'e2e/code-field.spec.tsx',
     ],
     'Checkbox field': ['src/react.test.tsx', 'e2e/checkbox.spec.tsx', 'e2e/controls.spec.tsx'],
     Callouts: [
@@ -57,6 +59,7 @@ export const HELD = {
     Footer: ['src/react.test.tsx', 'e2e/chrome.spec.tsx', 'e2e/explainer.spec.tsx'],
     'Footer page': ['e2e/footer-page.spec.ts'],
     'Content page': ['e2e/layouts.spec.ts', 'e2e/bands.spec.ts'],
+    'Picture beside its facts': ['e2e/subject.spec.ts'],
     'Bands and a hero': ['e2e/bands.spec.ts', 'e2e/hero.spec.ts'],
     'Dark part': ['e2e/dark-part.spec.tsx', 'e2e/look.spec.ts'],
     'Groups of sections': ['e2e/bands.spec.ts', 'e2e/split.spec.ts'],

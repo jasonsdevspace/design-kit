@@ -3548,6 +3548,34 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         }
     });
 
+    test('keeps the button of a short field beside its control, on a wide screen and a phone', async ({
+        page,
+    }) => {
+        for (const width of [1280, 320]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/controls/');
+            const field = page.locator('.site-copy:not([inert]) .dk-field-short');
+            const control = await field.getByLabel('Game code').boundingBox();
+            const button = await field.getByRole('button', { name: 'Join' }).boundingBox();
+            if (control === null || button === null) throw new Error('the field draws no box');
+            expect(button.x, String(width)).toBeGreaterThanOrEqual(control.x + control.width);
+            expect(Math.abs(button.y - control.y), String(width)).toBeLessThan(2);
+        }
+    });
+
+    test('draws a field for code in the face of a code block, with a phone’s corrections off', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const field = page.locator('.site-copy:not([inert])').getByLabel('Query');
+        await expect(field).toHaveAttribute('autocorrect', 'off');
+        await expect(field).toHaveAttribute('spellcheck', 'false');
+        const face = (element: Element) => getComputedStyle(element).fontFamily;
+        expect(await field.evaluate(face)).toBe(
+            await page.locator('pre code').first().evaluate(face)
+        );
+    });
+
     test('shows a badge in a line of text and one on a tile, and sends a set of names to a pill', async ({
         page,
     }) => {
@@ -4165,22 +4193,23 @@ test.describe('the app pieces page', () => {
 });
 
 test.describe('the layouts page', () => {
-    test("starts every picture's words at one edge, and draws the content page's list with discs", async ({
+    test("starts what every picture holds at one edge, and draws the content page's list with discs", async ({
         page,
     }) => {
         await page.goto('/layouts/');
         for (const width of [390, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             const drawn = await page.evaluate(() => ({
-                // How far each picture's first heading starts from its frame's outer edge.
+                // How far what comes first in each picture, its first heading or the picture of a
+                // subject, starts from its frame's outer edge.
                 starts: [...document.querySelectorAll('.site-state-pictured .site-copy')].map(
                     (copy) => {
-                        const heading = copy.querySelector(':is(h1, h2)');
-                        if (!heading) return { name: 'a picture with no heading', start: NaN };
+                        const first = copy.querySelector(':is(h1, h2, .dk-subject > img)');
+                        if (!first) return { name: 'a picture with no heading', start: NaN };
                         return {
-                            name: heading.textContent,
+                            name: first.textContent || first.getAttribute('alt'),
                             start: Math.round(
-                                heading.getBoundingClientRect().left -
+                                first.getBoundingClientRect().left -
                                     copy.getBoundingClientRect().left
                             ),
                         };
@@ -4240,7 +4269,7 @@ test.describe('the layouts page', () => {
         await expect(pair.locator('> :last-child')).not.toHaveClass(/\bdk-note\b/);
     });
 
-    test("starts a pictured content page's words at the page's own inset, its copy keeping no room on its sides", async ({
+    test("starts what a pictured page opens with at the page's own inset, its copy keeping no room on its sides", async ({
         page,
     }) => {
         await page.goto('/layouts/');
@@ -4249,23 +4278,45 @@ test.describe('the layouts page', () => {
             const drawn = await page.locator('.site-copy:has(> .dk-page)').evaluateAll((copies) =>
                 copies.map((copy) => {
                     const held = copy.querySelector(':scope > .dk-page');
-                    const heading = held?.querySelector(':scope > h1');
-                    if (!held || !heading) return { room: 'none', off: NaN };
+                    const first = held?.firstElementChild;
+                    if (!held || !first) return { room: 'none', off: NaN };
                     const edge = copy.getBoundingClientRect().left + copy.clientLeft;
                     const inset = parseFloat(getComputedStyle(held).paddingInlineStart);
                     return {
                         room: getComputedStyle(copy).getPropertyValue('--site-copy-inline').trim(),
-                        off: heading.getBoundingClientRect().left - edge - inset,
+                        off: first.getBoundingClientRect().left - edge - inset,
                     };
                 })
             );
             const at = `at ${String(width)}`;
-            expect(drawn, at).toHaveLength(2);
+            // The content page, and the subject's page on a wide screen and on a phone, each in both
+            // themes.
+            expect(drawn, at).toHaveLength(6);
             for (const { room, off } of drawn) {
                 expect(room, at).toBe('0px');
                 expect(off, at).toBeCloseTo(0, 1);
             }
         }
+    });
+
+    test('pictures a subject with its picture beside its facts, and above them on a phone', async ({
+        page,
+    }) => {
+        await page.goto('/layouts/');
+        // Where each subject's facts stand against its picture, and whether both fit its copy.
+        const drawn = await page
+            .locator('section:has(> #picture-beside-its-facts) .dk-subject')
+            .evaluateAll((subjects) =>
+                subjects.map((subject) => {
+                    const picture = subject.querySelector('img')?.getBoundingClientRect();
+                    const facts = subject.querySelector('.dk-stack')?.getBoundingClientRect();
+                    if (picture === undefined || facts === undefined) return 'missing';
+                    if (facts.left >= picture.right && Math.abs(facts.top - picture.top) < 2)
+                        return 'beside';
+                    return facts.top >= picture.bottom ? 'under' : 'neither';
+                })
+            );
+        expect(drawn).toEqual(['beside', 'beside', 'under', 'under']);
     });
 
     test('keeps its dark part dark in both themes, and opens its panel in the colors of the page', async ({
@@ -4321,7 +4372,7 @@ test.describe('the layouts page', () => {
             await expect(found, holder).toHaveCount(2);
             return found.allTextContents();
         };
-        expect(await actions('.dk-band-hero')).toEqual(await actions('.dk-page'));
+        expect(await actions('.dk-band-hero')).toEqual(await actions('.dk-page > h1'));
     });
 });
 

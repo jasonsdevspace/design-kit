@@ -1343,10 +1343,51 @@ export const APP: readonly Control[] = [
 ];
 
 /**
- * A page's layouts: a content page, a landing page in bands with a hero and a group of sections,
- * as pictures, since a live copy would give the page a second main and a second h1, and a band that
- * stays dark, the stacks, the split row, the note and the numeral, live. Each picture is written in
- * the main a page writes it in, which a page that shows it draws as a div.
+ * A game's page that opens with its picture and then its facts. The picture is described, since it
+ * shows the thing the page is about.
+ */
+export const subjectPage: State = {
+    name: 'A game’s page on a wide screen, its picture beside its facts',
+    attribute: 'class="dk-subject"',
+    draw: (_kit, id, asset = asWritten) => (
+        <main id={id('main-content')} tabIndex={-1} className="dk-page">
+            <div className="dk-subject">
+                <img
+                    src={asset('hero.svg')}
+                    width="880"
+                    height="1008"
+                    alt="Three cards, a 7, a 9 and a 12, fanned above a phone"
+                />
+                <div className="dk-stack">
+                    <h1>Skyjo</h1>
+                    <p className="dk-lead">Turn over your cards and swap the high ones away.</p>
+                    <dl className="dk-terms">
+                        <div>
+                            <dt>Players</dt>
+                            <dd>2 to 8</dd>
+                        </div>
+                        <div>
+                            <dt>A game takes</dt>
+                            <dd>30 to 45 minutes</dd>
+                        </div>
+                    </dl>
+                    <p>
+                        <a className="dk-button dk-button-accent" href="../">
+                            Start a game
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </main>
+    ),
+};
+
+/**
+ * A page's layouts: a content page, a picture beside its facts, a landing page in bands with a hero
+ * and a group of sections, as pictures, since a live copy would give the page a second main and a
+ * second h1, and a band that stays dark, the stacks, the split row, the note and the numeral, live.
+ * Each picture is written in the main a page writes it in, which a page that shows it draws as a
+ * div.
  */
 export const LAYOUTS: readonly Control[] = [
     {
@@ -1382,6 +1423,20 @@ export const LAYOUTS: readonly Control[] = [
                         </section>
                     </main>
                 ),
+            },
+        ],
+    },
+    {
+        name: 'Picture beside its facts',
+        lead: 'A page about one thing, such as a product, a game or a place, opens with its picture and then its facts. The two sit side by side where there is room, with the picture above the facts on a phone.',
+        pictured: true,
+        laidOut: true,
+        states: [
+            subjectPage,
+            {
+                ...subjectPage,
+                name: 'The same page on a phone, its picture above its facts',
+                phone: true,
             },
         ],
     },

@@ -567,6 +567,28 @@ export const Values = () => {
                 ),
             },
             {
+                name: 'A short field that keeps its button beside it',
+                attribute: 'class="dk-field dk-field-short"',
+                react: `<div className="dk-stack">
+    <InputField
+        id="game-code"
+        label="Game code"
+        measure="short"
+        action={<Button type="submit">Join</Button>}
+    />
+</div>`,
+                draw: ({ InputField, Button }, id) => (
+                    <div className="dk-stack">
+                        <InputField
+                            id={id('game-code')}
+                            label="Game code"
+                            measure="short"
+                            action={<Button type="submit">Join</Button>}
+                        />
+                    </div>
+                ),
+            },
+            {
                 name: 'A file field, a button that opens the chooser',
                 attribute: 'class="dk-button dk-file"',
                 draw: (_kit, id) => (
@@ -665,6 +687,28 @@ export const Values = () => {
                 react: `<TextareaField id="note" label="Note" hint="Shown to the picker" />`,
                 draw: ({ TextareaField }, id) => (
                     <TextareaField id={id('note')} label="Note" hint="Shown to the picker" />
+                ),
+            },
+            {
+                name: 'A field for code, such as a query',
+                attribute: 'class="dk-textarea dk-textarea-code"',
+                react: `<TextareaField
+    id="query"
+    label="Query"
+    hint="One SQL statement"
+    rows={4}
+    code
+    defaultValue={'SELECT player, score\\nFROM rounds;'}
+/>`,
+                draw: ({ TextareaField }, id) => (
+                    <TextareaField
+                        id={id('query')}
+                        label="Query"
+                        hint="One SQL statement"
+                        rows={4}
+                        code
+                        defaultValue={'SELECT player, score\nFROM rounds;'}
+                    />
                 ),
             },
             {
