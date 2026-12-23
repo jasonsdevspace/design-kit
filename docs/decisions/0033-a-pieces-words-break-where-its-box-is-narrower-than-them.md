@@ -139,11 +139,19 @@ picture stays a flex row that wraps, since its picture stands beside the words o
 room there is, and sets its sign and its figure on the same lines. So does a row with a picture and
 no figure in a list that has one.
 
-What crosses both of the grid's tracks adds nothing to the grid's least width, since a grid item
-that spans a flexible track has no automatic least width. A table's column would then narrow under
-the figure, and under a button, a group of buttons or a pill after it, which would run over the next
-column. So in a table each asks for its content's width by `min-width: min-content`, the figure with
-the sign's room beside it as before, and the column still grows to hold them.
+What crosses both of the grid's tracks adds nothing to the grid's least width where one of them is a
+share of the row, since a grid item that spans a flexible track has no automatic least width. A
+table's column would then narrow under the figure, and under whatever is written after it, which
+would run over the next column. So in a table neither track is a share. Both start from their
+content by `minmax(min-content, 100%) minmax(min-content, 0)`, and the column grows to hold what
+ends the row, the figure with the sign's room beside it as before. The caps decide which track takes
+the room a wide end needs. With `auto` and `min-content` the browser split it between the two, and a
+title wrapped beside a gap.
+
+A `min-width: min-content` on each thing that ends a row was turned down. Firefox gives what crosses
+a share no room even then. The rule undid the no width that hides words out of sight, and held a
+dialog written in the row wider than the screen. Naming the pieces it reached left out a form or a
+span around a button, a plain link, a select, a stepper and a numeral.
 
 ## Consequences
 
@@ -200,6 +208,11 @@ The paths are in `packages/design-kit`.
   for the figure in it and for what follows the figure, and at the usual text size every figure
   beside its title's first line in each holder. The text size reaches a media query only through
   Chromium's own setting, so the narrow cases run there.
+- `e2e/rows-table.spec.ts` writes each thing a page puts after a figure in a table's row, a native
+  control and a plain link included, in rows, tiles and tiles in columns, in both directions, with
+  signs and without, and with the wider text spacing. It finds each inside its row and out of the
+  next column, the signs and the words at the end of their line and no sideways scroll. It runs in
+  Chromium and in a Firefox launched at twice the text size.
 
 ## Sources
 
