@@ -26,12 +26,12 @@ concurrency:
 jobs:
     # Whether a pull request has already passed every check over the files now on main, so the
     # browser and Lighthouse jobs need not run over them again. It counts only a run of ci.yml on a
-    # pull request from this repository, not on a draft, whose latest attempt lists every job as
-    # passed, each required one among them, and whose checked commit has main's exact git tree. That
-    # commit is the branch merged into its base as it was then, so the branch's own tree only narrows
-    # the search and never settles it. Anything else, an error or a list cut short included, answers
-    # false, which runs every check. A job of its own, which checks out and installs nothing, so no
-    # dependency shares its token.
+    # pull request from this repository, whose latest attempt lists every job as passed, each
+    # required one among them, and whose checked commit has main's exact git tree. That commit is the
+    # branch merged into its base as it was then, so the branch's own tree only narrows the search
+    # and never settles it. A draft's run counts too, since a draft runs every check here. Anything
+    # else, an error or a list cut short included, answers false, which runs every check. A job of
+    # its own, which checks out and installs nothing, so no dependency shares its token.
     passed:
         name: Look for a pass over the same files
         runs-on: ubuntu-26.04

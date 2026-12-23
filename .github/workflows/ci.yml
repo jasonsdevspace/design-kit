@@ -284,9 +284,8 @@ jobs:
         steps:
             # Named with the commit every job of the run checked, which on a pull request is the
             # branch merged into its base. GitHub's account of a run gives the branch's own commit
-            # alone, so the deploy's lookup reads this one here. A run that began on a draft says so
-            # after it, which the lookup never takes for a pass.
-            - name: Every browser job passed on ${{ github.sha }}${{ github.event.pull_request.draft == true && ', on a draft' || '' }}
+            # alone, so the deploy's lookup reads this one here.
+            - name: Every browser job passed on ${{ github.sha }}
               env:
                   RESULTS: ${{ join(needs.*.result, ' ') }}
                   LEFT_OUT: ${{ inputs.browser-checks-passed == true }}

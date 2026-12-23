@@ -62,14 +62,8 @@ const OTHER = 'c'.repeat(40);
 const MAIN = 'b'.repeat(40);
 const CHECKED = 'd'.repeat(40);
 
-/** The gate step's name as GitHub writes it, on a pull request that is ready or a draft. */
-const stepName = (draft: boolean) =>
-    (gate.steps?.[0]?.name ?? '')
-        .replace('${{ github.sha }}', CHECKED)
-        .replace(
-            "${{ github.event.pull_request.draft == true && ', on a draft' || '' }}",
-            draft ? ', on a draft' : ''
-        );
+/** The gate step's name as GitHub writes it, alike on a draft, whose run checks everything too. */
+const stepName = (gate.steps?.[0]?.name ?? '').replace('${{ github.sha }}', CHECKED);
 
 const passing = {
     id: 7,
@@ -84,7 +78,7 @@ const passing = {
 };
 
 /** The jobs of a run that passed, the gate naming the commit it checked. */
-const jobsWith = (gateName = stepName(false), gateStep = 'success') =>
+const jobsWith = (gateName = stepName, gateStep = 'success') =>
     [...required, 'Browser tests in WebKit, shard 1 of 5'].map((name) => ({
         name,
         conclusion: 'success',
@@ -169,7 +163,7 @@ describe('looking for a pass over the files a merge puts on main', () => {
         expect(
             answer({
                 runs: [{ ...passing, id: 8 }, passing],
-                jobs: { '7-2': page(passed), '8-2': page(jobsWith(stepName(true))) },
+                jobs: { '7-2': page(passed), '8-2': page(jobsWith('Every job passed')) },
             })
         ).toBe('passed=true');
     });
@@ -187,7 +181,6 @@ describe('looking for a pass over the files a merge puts on main', () => {
         ['a run started by hand', { runs: [{ ...passing, event: 'workflow_dispatch' }] }],
         ['a run started again and still going', { runs: [{ ...passing, status: 'in_progress' }] }],
         ['a run that failed', { runs: [{ ...passing, conclusion: 'failure' }] }],
-        ["a draft's run", { jobs: { '7-2': page(jobsWith(stepName(true))) } }],
         [
             'a pass on an earlier attempt alone',
             { jobs: { '7-1': page(passed), '7-2': page(ending('Browser tests', 'failure')) } },
@@ -243,6 +236,11 @@ describe('leaving the browser and Lighthouse jobs out', () => {
         expect(given).toEqual({
             'browser-checks-passed': "${{ needs.passed.outputs.passed == 'true' }}",
         });
+    });
+
+    it("runs every job on a draft, so a draft's run is as good a pass as any", () => {
+        expect(ci.on['pull_request']).toBeNull();
+        expect(JSON.stringify(ci.jobs)).not.toContain('draft');
     });
 
     it('leaves out those jobs alone, and only where the input says so', () => {
