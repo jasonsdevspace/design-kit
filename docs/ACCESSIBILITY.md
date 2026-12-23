@@ -199,6 +199,11 @@ README shows.
 - Safari keeps no scroll position by what is on screen, so in an app's frame on a screen too short
   for it, a phone on its side at a large text size, showing or hiding a toast moves the dock by the
   toast's height there.
+- In Chrome, a click on plain text in a main content with a tabindex of -1, which the skip link
+  needs, gives it focus, and the next Tab goes to its first control and scrolls the page there.
+  Firefox and Safari go on from the click. A page cannot read where Chrome will start the next Tab,
+  and each script tried for it sent focus out of the main content on some pages, so design-kit
+  leaves this to Chrome.
 - Without script, Chromium and Safari leave a link or a button in a table's frame where it is when
   the keyboard reaches it partly in view. The frame's room at its end brings in one with no more
   than a target's width showing, and `attachTable` brings in the rest.

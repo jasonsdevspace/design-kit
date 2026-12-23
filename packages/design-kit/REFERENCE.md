@@ -664,6 +664,8 @@ strip's first row at the column's inset, where the strip's links start, its ring
 and wraps where its row is too narrow for its words. Following it moves focus to the page's main
 content, which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which
 forced colors draw in the link's color, so a page that resets the link's border loses its box there.
+In Chrome, a click on plain text in the main content gives it focus too, and the next Tab goes to
+its first control, where Firefox and Safari go on from the click.
 
 <!-- example: skipLink -->
 
@@ -678,6 +680,22 @@ forced colors draw in the link's color, so a page that resets the link's border 
 A skip link can also sit inside a box on the page, such as one at the top of a column of filters
 that leads past them to the results. It stays hidden and takes no clicks until the keyboard reaches
 it. Give the box a position, and the link shows at the top of that box when it takes focus.
+
+</details>
+
+<details>
+<summary>A page that answers the skip link itself</summary>
+
+Following the skip link puts `#main-content` in the page's address and adds a step to its history. A
+page that reads its own address, as one whose router keeps the route in the fragment does, answers
+the link itself, and both stay as they were:
+
+```js
+document.querySelector('.dk-skip').addEventListener('click', (event) => {
+    event.preventDefault();
+    document.querySelector('#main-content').focus();
+});
+```
 
 </details>
 

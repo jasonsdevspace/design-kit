@@ -671,6 +671,33 @@ test('keeps the skip link out of sight until the keyboard reaches it, and lands 
     await expect(page.locator('#main-content')).toBeFocused();
 });
 
+test('lets a page answer the skip link itself, its address and its history unchanged', async ({
+    page,
+    browserName,
+}) => {
+    await servePage(page, {
+        title: 'Rounds',
+        body:
+            '<a class="dk-skip" href="#main-content">Skip to content</a><a href="#">Home</a>' +
+            '<main id="main-content" tabindex="-1"><a href="#" id="first">Notes</a></main>',
+        // As the reference writes it.
+        script: `document.querySelector('.dk-skip').addEventListener('click', (event) => {
+    event.preventDefault();
+    document.querySelector('#main-content').focus();
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const place = () => page.evaluate(() => [location.href, history.length]);
+    const before = await place();
+    await page.locator('.dk-skip').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(page.locator('#first')).toBeFocused();
+    expect(await place()).toEqual(before);
+});
+
 /** Where the focused skip link and its ring sit against the strip's first row and its rule. */
 const skipInRow = async (page: Page) =>
     page.evaluate(() => {
