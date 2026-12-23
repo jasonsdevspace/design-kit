@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { KIT, lengthOf, ORIGIN } from './page.js';
+import { KIT, lengthOf, ORIGIN, softly, writeCase } from './page.js';
 
 /*
  * Every rule of the kit's that clips a box away, drawn in every setup a page gives it. The page
@@ -117,7 +117,11 @@ const draw = (box: string, writing: Writing, holder: Holder, last: boolean): str
     }
 };
 
-/** A page reading the way given, with the kit, the page's rules above and the body given. */
+/**
+ * A page reading the way given, with the kit, the page's rules above and the body given. The setups
+ * of a test share one, each drawn on it in turn, since writing the sheets anew takes longer than
+ * reading a setup.
+ */
 const write = (page: Page, dir: 'ltr' | 'rtl', body: string) =>
     page.setContent(
         `<!doctype html><html lang="en" dir="${dir}" data-theme="light"><head><title>Players</title>` +
@@ -139,6 +143,13 @@ const scrolls = (page: Page) =>
         ];
     });
 
+/** The body as the page holds it, or a failure where the words a setup writes are not drawn. */
+const heldBody = (page: Page): Promise<string> =>
+    page.evaluate(() => {
+        if (!document.body.innerText.includes('Ana')) throw new Error('expected words drawn');
+        return document.body.innerHTML;
+    });
+
 const DIRS = ['ltr', 'rtl'] as const;
 
 /** Every setup: the page's way, the holder's way, the holder, and the box first or last. */
@@ -155,8 +166,9 @@ const setupsIn = (dir: (typeof DIRS)[number], holder: string) =>
     SETUPS.filter((setup) => setup.dir === dir && setup.holder === holder);
 
 /**
- * Writes each setup given, and lists what scrolled, and where a box to read is named, each setup
- * that draws it otherwise than as hidden words are drawn.
+ * Draws each setup given on the page already open, which reads the setups' way, and lists what
+ * scrolled, and where a box to read is named, each setup that draws it otherwise than as hidden
+ * words are drawn.
  */
 const scrollsIn = async (
     page: Page,
@@ -165,33 +177,45 @@ const scrollsIn = async (
     { hidden }: { readonly hidden?: string | undefined } = {}
 ): Promise<string[]> => {
     await page.setViewportSize({ width: 390, height: 700 });
+    // Each setup fails within its own wait, so one that hangs leaves time for the setups after it.
+    page.setDefaultTimeout(5_000);
+    test.setTimeout(60_000);
     const failed: string[] = [];
+    const wanted = new Set<string>();
+    const drawn = new Set<string>();
     for (const { dir, writing, holder, last } of setups) {
-        await write(page, dir, draw(box, writing, holder, last));
         const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
+        const body = draw(box, writing, holder, last);
+        wanted.add(body);
         const measure = async (when: string) => {
             (await scrolls(page)).forEach((past, at) => {
                 if (past) failed.push(`${where}${when}: ${SCROLLS[at] ?? ''} ${String(past)}`);
             });
         };
-        await measure('');
-        if (!hidden) continue;
-        // A modal dialog moves focus to the first thing in it a keyboard reaches, which shows a link
-        // hidden until focused. What scrolls is measured with it shown, then again once focus
-        // leaves it and it is hidden, and its box is read hidden.
-        const shown = await page.locator(hidden).evaluate((element) => {
-            if (element !== document.activeElement) return false;
-            (element as HTMLElement).blur();
-            return true;
+        await softly(where, async () => {
+            await writeCase(page, { body, theme: 'light', dir });
+            await measure('');
+            drawn.add(await heldBody(page));
+            if (!hidden) return;
+            // A modal dialog moves focus to the first thing in it a keyboard reaches, which shows a
+            // link hidden until focused. What scrolls is measured with it shown, then again once
+            // focus leaves it and it is hidden, and its box is read hidden.
+            const shown = await page.locator(hidden).evaluate((element) => {
+                if (element !== document.activeElement) return false;
+                (element as HTMLElement).blur();
+                return true;
+            });
+            if (shown) await measure(', hidden again');
+            // Drawn as hidden text is, with no width and a pixel of height.
+            const read = await page.locator(hidden).boundingBox();
+            if (read?.width !== 0 || read.height !== 1)
+                failed.push(
+                    `${where}: drawn ${read ? `${String(read.width)} by ${String(read.height)}` : 'not at all'}`
+                );
         });
-        if (shown) await measure(', hidden again');
-        // Drawn as hidden text is, with no width and a pixel of height.
-        const drawn = await page.locator(hidden).boundingBox();
-        if (drawn?.width !== 0 || drawn.height !== 1)
-            failed.push(
-                `${where}: drawn ${drawn ? `${String(drawn.width)} by ${String(drawn.height)}` : 'not at all'}`
-            );
     }
+    // With no rule under test, the box is nothing, so first and last are written alike.
+    expect.soft(drawn.size, 'the setups drawn, each its own').toBe(wanted.size);
     return failed;
 };
 
@@ -201,6 +225,7 @@ for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
             // A skip link opens the page, so it never sits in a span of the page's own.
             if (rule === 'a skip link' && holder === 'positioned words at a full line') continue;
             test(`scrolls nothing with ${rule}, ${dir} page, ${holder}`, async ({ page }) => {
+                await write(page, dir, '');
                 expect(
                     await scrollsIn(page, setupsIn(dir, holder), box, {
                         hidden: DRAWN_HIDDEN[rule as keyof typeof RULES],
@@ -267,10 +292,12 @@ const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"
 test('keeps what hidden words say, and an empty callout a status, in every way of writing', async ({
     page,
 }) => {
-    for (const dir of ['ltr', 'rtl'] as const)
+    for (const dir of DIRS) {
+        await write(page, dir, '');
         for (const writing of Object.keys(WRITINGS) as Writing[]) {
             const where = `${dir} page, ${writing}`;
-            await write(page, dir, `<main class="dk-page" ${WRITINGS[writing]}>${READ}</main>`);
+            const body = `<main class="dk-page" ${WRITINGS[writing]}>${READ}</main>`;
+            await writeCase(page, { body, theme: 'light', dir });
             // A screen reader's name for the row, as a browser joins its parts, the pause and all.
             await expect(page.getByRole('link'), where).toHaveAccessibleName('Flip 7 , 212 points');
             await expect(
@@ -286,6 +313,7 @@ test('keeps what hidden words say, and an empty callout a status, in every way o
             });
             await expect(status, `${where}, filled`).toHaveText('Saved');
         }
+    }
 });
 
 /*
