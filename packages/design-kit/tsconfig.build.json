@@ -2,7 +2,8 @@
     "extends": "../../tsconfig.json",
     "compilerOptions": {
         "noEmit": false,
-        "declaration": true,
+        "declaration": false,
+        "removeComments": true,
         "rootDir": "src",
         "outDir": "dist"
     },

@@ -953,6 +953,20 @@ reads a sheet as text relies on, the site's tokens page among it, and a line for
 keeps a search and a line number useful to a person. A second, readable copy in the package was
 turned down, since the commented source is in the repository at each release's tag.
 
+In 0.9.19 the modules ship without their comments too, where until then they shipped with them
+([#1498]). No bundler reads any comment they hold, and every entry size-limit holds measures the
+same byte for byte. A page that loads `controls.js` with no bundler downloads 48,215 bytes gzipped
+where it downloaded 113,162, and the package packs about 127 KB where 0.9.18 packed 202.0 KB, the
+compact sheets counted in both. Names stay as they are written, so an error's stack names the
+function it came from, and the types keep their docs, which an editor shows.
+
+Minifying each module was turned down on Jason's call of 2026-12-22. It would save a page with no
+bundler about 11 KB more, and an error's stack would name one-letter functions. A source map beside
+each module does not mend that everywhere. Tried on Vite 8.3.8, a production build does not follow a
+package's map, so a site's own map would lead to minified code, and Node reads no map unless it is
+told to. The maps would also take the package past the size 0.9.18 packed. One bundled and minified
+file of every control, for a page with no bundler, waits until a page needs it.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1117,6 +1131,8 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
   its source but its comments and space, finds that Lightning CSS gives the same rules from both,
   with the browser floor and without, and reads the same tokens and values from both as text.
+  `smoke/modules.test.ts` finds no comment in a module the build writes, and the docs of every
+  function of the controls in the types.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.
@@ -1222,4 +1238,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
   with the figures as 0.9.18-rc.0 and 0.9.18 released them.
 - 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
-  KiB, for [#1498].
+  KiB, and for the modules shipped without their comments, for [#1498].
