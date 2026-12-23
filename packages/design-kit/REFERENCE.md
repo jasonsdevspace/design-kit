@@ -6354,12 +6354,15 @@ since the crop grows as a visitor's text does, and a picture with words in it go
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
 A drawing, an `svg` written in the page, is as wide as an `img` in its place, straight in the hero
-or straight in its `figure`, whatever `width` and `height` it names. It takes its shape from its
-`viewBox` and is never cropped, so on a phone a tall one stands taller than
-`--dk-band-hero-picture`. A page that wants it smaller gives it a width in a rule of its own. Colors
-named by the tokens follow the theme. Give it `role="img"` and an `aria-label` that says what it
-shows, or `aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an
-icon in a link or a caption, keeps its own size, and so does a `dk-icon` anywhere in it.
+or straight in its `figure`, whatever `width` it names. It needs a `viewBox`, and one without keeps
+its own size. It is never cropped, so on a phone a tall one stands taller than
+`--dk-band-hero-picture`. A `width` and `height` on it, where it names them, keep its `viewBox`'s
+proportions, since a browser takes its shape from them and leaves empty bands beside a drawing of
+another shape. A page that wants it smaller gives it a width in a rule of its own. Colors named by
+the tokens follow the theme. Give it `role="img"` and an `aria-label` that says what it shows, or
+`aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an icon in a
+link or a caption, keeps its own size, and so does a `dk-icon`, a `dk-site-mark` or a
+`dk-visually-hidden` one anywhere in it.
 
 <!-- example: heroDrawing -->
 
@@ -6372,7 +6375,7 @@ icon in a link or a caption, keeps its own size, and so does a `dk-icon` anywher
     <svg viewBox="0 0 320 240" role="img" aria-label="Three cards laid out on a table">
         <rect width="320" height="240" rx="12" fill="var(--dk-surface)"></rect>
         <rect x="40" y="64" width="72" height="112" rx="8" fill="var(--dk-accent)"></rect>
-        <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-highlight)"></rect>
+        <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-control)"></rect>
         <rect x="208" y="64" width="72" height="112" rx="8" fill="var(--dk-success)"></rect>
     </svg>
 </div>

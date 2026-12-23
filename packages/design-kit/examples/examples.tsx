@@ -675,7 +675,7 @@ export const heroDrawing: ReactElement = (
         <svg viewBox="0 0 320 240" role="img" aria-label="Three cards laid out on a table">
             <rect width="320" height="240" rx="12" fill="var(--dk-surface)" />
             <rect x="40" y="64" width="72" height="112" rx="8" fill="var(--dk-accent)" />
-            <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-highlight)" />
+            <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-control)" />
             <rect x="208" y="64" width="72" height="112" rx="8" fill="var(--dk-success)" />
         </svg>
     </div>

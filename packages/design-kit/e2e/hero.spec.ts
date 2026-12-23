@@ -608,15 +608,18 @@ for (const [place, placed] of [
             }
     });
 
-test('keeps an icon in a hero, and a drawing the page sizes, at their own size', async ({
+test('keeps an icon, an svg out of sight or with no viewBox, and a drawing the page sizes at their own size in a hero', async ({
     page,
 }) => {
     const icon =
         '<svg id="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h16" /></svg>';
     const classed = icon.replace('<svg ', '<svg class="dk-icon" ');
     const own = icon.replace('<svg ', '<svg class="own" ');
+    const mark = icon.replace('<svg ', '<svg class="dk-site-mark" ');
+    const unseen = '<svg id="icon" class="dk-visually-hidden" viewBox="0 0 800 600"></svg>';
+    const boxless = '<svg id="icon" width="100" height="50"><path d="M4 12h16" /></svg>';
     const picture = /<img id="picture"[^>]*>/;
-    for (const [name, body, size] of [
+    for (const [name, body, size, tall] of [
         [
             'in a button',
             hero().replace(
@@ -644,14 +647,36 @@ test('keeps an icon in a hero, and a drawing the page sizes, at their own size',
             hero().replace(picture, inFigure(own)),
             '5rem',
         ],
+        ['out of sight, straight in the hero', hero().replace(picture, unseen), '0px', '1px'],
+        [
+            'out of sight, straight in a figure',
+            hero().replace(picture, inFigure(unseen)),
+            '0px',
+            '1px',
+        ],
+        [
+            'with no viewBox, straight in the hero',
+            hero().replace(picture, boxless),
+            '100px',
+            '50px',
+        ],
+        [
+            'with no viewBox, straight in a figure',
+            hero().replace(picture, inFigure(boxless)),
+            '100px',
+            '50px',
+        ],
+        ["a site's mark, straight in the hero", hero().replace(picture, mark), '1.75rem'],
+        ["a site's mark, straight in a figure", hero().replace(picture, inFigure(mark)), '1.75rem'],
     ] as const)
         for (const width of [390, 1280]) {
             await draw(page, width, { body, css: '.own { width: 5rem; }' });
             const drawn = await box(page.locator('#icon'));
-            const wanted = await lengthOf(page, size ?? '24px');
+            const wide = size ?? '24px';
             const at = `${name} at ${String(width)}`;
-            expect(drawn.width, at).toBeCloseTo(wanted, 0);
-            expect(drawn.height, at).toBeCloseTo(wanted, 0);
+            expect(drawn.width, at).toBeCloseTo(await lengthOf(page, wide), 0);
+            expect(drawn.height, at).toBeCloseTo(await lengthOf(page, tall ?? wide), 0);
+            expect(await sideways(page), at).toBe(0);
         }
 });
 
