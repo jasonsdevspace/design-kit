@@ -43,6 +43,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'loadingByLine',
     'waiting',
     'progress',
+    'heroDrawing',
     'stacks',
     'subject',
     'subjectDrawing',
