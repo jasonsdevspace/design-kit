@@ -1111,7 +1111,8 @@ On paper the header prints its brand and its rule alone, since a link on paper l
 nav that holds the pages' list, the pills marked `popover`, does not print, at any depth in the
 header, the Pages button and an open list with it, nor do the tools. A nav of the page's own in the
 header still prints, pills with no `popover` of its own included, and a site that wants its pages on
-paper shows the nav again with a print rule of its own.
+paper shows the nav again with a print rule of its own. The pages then print in the header, and not
+their button, in [a header that folds](#a-site-header-that-folds) too.
 
 ```js
 import { attachSitePages } from '@jasonsdevspace/design-kit/controls';
@@ -1217,10 +1218,10 @@ paper the section does not print.
 #### A site header that folds
 
 A site whose pages take more than one line of their own on a phone puts them behind the button there
-by writing `dk-site-header-fold` beside `dk-site-header`. Under 40rem the header then shows the
-button, and from 40rem the pages, and a header without the class keeps its pages in view down to
-20rem. Three short pages fit one line at most phone widths, so a header with those leaves the class
-off, since a page behind a button is found less often than one in view.
+by writing `dk-site-header-fold` beside `dk-site-header`. On a screen under 40rem the header then
+shows the button, and from 40rem the pages, and a header without the class keeps its pages in view
+down to 20rem. Three short pages fit one line at most phone widths, so a header with those leaves
+the class off, since a page behind a button is found less often than one in view.
 
 ```html
 <header class="dk-site-header dk-site-header-fold">...</header>

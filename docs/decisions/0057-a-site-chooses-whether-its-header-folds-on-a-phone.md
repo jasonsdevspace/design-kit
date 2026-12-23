@@ -37,8 +37,8 @@ would write them once, but needs browsers newer than design-kit supports.
 
 ## Decision
 
-Option A. `dk-site-header-fold`, beside `dk-site-header`, puts the pages behind their button under
-40rem, where the header's tools already change. The markup, the button, the list and
+Option A. `dk-site-header-fold`, beside `dk-site-header`, puts the pages behind their button on a
+screen under 40rem, where the header's tools already change. The markup, the button, the list and
 `attachSitePages` are those the header has under 20rem, so the class asks nothing new of a page that
 follows the reference. While it folds, the header's gap across is `--dk-space-3` rather than
 `--dk-space-5`, which is what fits design-kit.dev's brand, the switch and a button worded Menu on
@@ -49,6 +49,10 @@ draw inside the header between the 2 widths. The open list's own rule has no wid
 phone turned with the list open hides the button and leaves the list open, so the list keeps its
 ground, its column and its place inside the screen until it closes, and only then draws in the
 header. The rules that draw it in place leave an open list out for the same reason.
+
+The class folds the header on a screen alone. Letter with an inch on each side is 624 pixels wide,
+under 40rem, and a site that shows its header's pages on paper, with a print rule of its own, would
+otherwise print the button and no pages.
 
 The theme switch stays out of the list, since it is a setting and not a page and opens a list of its
 own.
@@ -70,7 +74,7 @@ own.
 - A site that adds the class to a header whose list is a popover with no button puts its pages out
   of reach under 40rem, as that markup does under 20rem without the class, and the reference says
   what the class needs.
-- `components.css` grows by 61 bytes, to 15,476 measured by size-limit, and no script changes.
+- `components.css` grows by 67 bytes, to 15,482 measured by size-limit, and no script changes.
 
 ## How it is tested
 
@@ -85,7 +89,8 @@ it also holds a list left open as a phone turns, with the class and without, in 
 The checks a header has under 20rem run again with the class at widths where it alone folds the
 header, as cases of the same tests, in `chrome.spec.tsx`, `attach.spec.tsx`, `print.spec.tsx`,
 `dark-part.spec.tsx` and `shadow.spec.ts`, a turn that `attachSitePages` closes the list on among
-them. `site-header-pinned.spec.ts` holds a pinned header that folds, with its button on the brand's
-row and on a row under it.
+them. `print.spec.tsx` also holds the pages of a header that folds printing as they do without the
+class, at 624 wide, where the site shows its nav on paper. `site-header-pinned.spec.ts` holds a
+pinned header that folds, with its button on the brand's row and on a row under it.
 
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219

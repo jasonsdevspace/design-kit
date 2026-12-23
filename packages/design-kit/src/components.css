@@ -3900,11 +3900,12 @@
     /*
      * A site's pages may sit behind a button first in the nav, the list its popover, so the list
      * opens and closes with no script. The button shows on a phone with the text set larger,
-     * under 20rem, and in a header marked dk-site-header-fold under 40rem. Since a media query
-     * can't read a class, the rules are written once for each width. The button is a pill as the
-     * theme switch's is, and the list opens under it over the page. Elsewhere the list draws in
-     * the header as pills do. These come after the pills and the button, whose display they
-     * replace.
+     * under 20rem, and in a header marked dk-site-header-fold on a screen under 40rem. Paper is
+     * often narrower than that, and a site that shows its pages there prints them and no button.
+     * Since a media query can't read a class, the rules are written once for each width. The
+     * button is a pill as the theme switch's is, and the list opens under it over the page.
+     * Elsewhere the list draws in the header as pills do. These come after the pills and the
+     * button, whose display they replace.
      */
     :where(.dk-site-pages-button) {
         display: none;
@@ -3949,7 +3950,7 @@
         }
     }
 
-    @media (width >= 40rem) {
+    @media print, (width >= 40rem) {
         :where(.dk-site-header-fold .dk-pills[popover]:not(:popover-open)) {
             position: static;
             inset: auto;
@@ -3972,7 +3973,7 @@
         }
     }
 
-    @media (width < 40rem) {
+    @media screen and (width < 40rem) {
         /* Less room across, so the brand, a switch and the button share a phone's row. */
         :where(.dk-site-header-fold) {
             column-gap: var(--dk-space-3);
