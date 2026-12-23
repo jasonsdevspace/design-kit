@@ -89,11 +89,12 @@ Safari on a Mac, with no log kept.
 
 Before 0.9.18, the pages of [an answer to a press](hand-checks/README.md#an-answer-to-a-press), [a
 refused form](hand-checks/README.md#a-refused-form) and [a part that keeps
-focus](hand-checks/README.md#a-part-that-keeps-focus) were checked on 0.9.18-rc.0 with TalkBack in
-Chrome on a Pixel 10, with its keyboard on the screen, with VoiceOver in Chrome on an iPad Pro with
-a keyboard attached, with VoiceOver in Chrome and in Safari on a Mac, and with NVDA in Chrome. The
-refused form was checked again on the iPad with VoiceOver and its keyboard on the screen, in Chrome
-and in Safari. Nothing was found wrong, and no log was kept.
+focus](hand-checks/README.md#a-part-that-keeps-focus) were checked on 0.9.18-rc.0. The readers were
+TalkBack in Chrome on a Pixel 10, used with its on-screen keyboard, VoiceOver in Chrome on an iPad
+Pro with a keyboard attached, VoiceOver in Chrome and in Safari on a Mac, and NVDA in Chrome. The
+refused form was checked again with VoiceOver on the iPad, in Chrome and in Safari, with the
+on-screen keyboard. The iPad stood in for the iPhone the guide names. Nothing was found wrong, and
+no log was kept.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one

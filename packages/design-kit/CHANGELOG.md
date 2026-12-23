@@ -50,26 +50,28 @@ may set, `--dk-subject-picture`.
 - **Sheets.** `dk-subject` holds a picture and then its facts in a `dk-stack`, side by side where
   the subject is wider than 48rem and the picture over the facts where it is not, no wider than
   `--dk-subject-picture` there. An image's or a video's `width` and `height` attributes hold its
-  room while its file loads. `dk-textarea-code` on a `dk-textarea` writes in `--dk-font-mono` at a
-  field's size. A field with `dk-field-short` and a button beside its control, in a page, a band or
-  a stack outside a row of fields, holds the control to 8rem and grows to `--dk-measure`, so the
-  button stays beside the control wherever both fit. A title, a band's heading and a section's
+  room while its file loads, over the facts too in Chrome 133, Firefox 155 and Safari 27.3 and
+  later. `dk-textarea-code` on a `dk-textarea` writes in `--dk-font-mono` at a field's size. A field
+  with `dk-field-short` and a button beside its control, in a page, a band or a stack and outside a
+  row of fields, a dialog and a popover, holds the control to 8rem and grows to `--dk-measure`, so
+  the button stays beside the control wherever both fit. A title, a band's heading and a section's
   heading give way to the screen's width where their size would break a long word on a phone. On a
-  screen narrower than 18 times the visitor's text size, a `dk-row-figure` in a row with no picture
-  moves under the row's words. A heading written straight inside a `summary` takes the summary's
-  size. `dk-steps` breaks a word too long for a step inside it. `dk-button-accent` changes its edge
-  and ground at once, as its words change. `dk-input`, `dk-select`, `dk-textarea` and `dk-choice`
-  take a `scroll-margin-block` of the focus ring's width and offset, so one scrolled to an edge of
-  the screen keeps its ring whole.
+  screen narrower than 18 times the visitor's text size, a `dk-row-figure` moves under the row's
+  words, in a row with no picture or `dk-row-actions` and outside `dk-rows-columns`. A heading
+  written straight inside a `summary` takes the summary's size. `dk-steps` breaks a word too long
+  for a step inside it. `dk-button-accent` changes its edge and ground at once, as its words change.
+  `dk-input`, `dk-select`, `dk-textarea` and `dk-choice` take a `scroll-margin-block` of the focus
+  ring's width and offset, so one scrolled to an edge of the screen keeps its ring whole.
 - **Controls.** `attachForm` scrolls a refused field's legend or label, its error and its control
-  into view, each by the least scroll that shows it, before focus lands on the control. A field
-  already in view moves nothing, the label stops below a pinned site header, and the scroll is a
-  jump. `keepFocus` reads a loss once, a task after the second frame, and lands only where focus is
-  still on the body, or on the place its last landing stands in on, with no focus moved, no pointer
-  pressed and the page never out of sight since the change. A loss while the window lacks focus
-  lands when the window comes back. A loss after an inner watch was stopped lands on the places of
-  the watched part around it, where nothing moved. A part outside a closed shadow root hears focus
-  inside it as the root's host, however focus was read.
+  into view, each by the least scroll that shows it, before focus lands on the control. Where the
+  screen cannot hold all three, the control is the one kept in view. A field already in view moves
+  nothing, the label stops below a pinned site header, and the scroll is a jump. `keepFocus` reads a
+  loss once, a task after the second frame, and lands only where focus is still on the body, or on
+  the place its last landing stands in on, with no focus moved, no pointer pressed and the page
+  never out of sight since the change. A loss while the window lacks focus lands when the window
+  comes back. A loss after an inner watch was stopped lands on the places of the watched part around
+  it, where nothing moved. A part outside a closed shadow root hears focus inside it as the root's
+  host, however focus was read.
 - **React.** `TextareaField` takes `code`, which writes `dk-textarea-code` and turns off capitals,
   correction, suggestions and the spelling check, each of which a page can set again.
   `useFormRefusal` scrolls a refused field into view as `attachForm` does, and `useKeptFocus` reads
