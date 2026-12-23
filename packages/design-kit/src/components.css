@@ -5802,7 +5802,9 @@
         /*
          * A picture stands beside the words or above them by the room there is, so its row stays
          * lines that wrap. The words keep the sign's room after them, and the sign takes none of
-         * its own, so the two never part. A row with a picture and no figure is left as it is.
+         * its own, so the two never part. So it goes for a row with no figure in a list that has
+         * one, whose sign would otherwise drop under its words while the others stand beside
+         * theirs. A list of pictures with no figure in it is left as it is.
          */
         :where(
             .dk-row:has(> .dk-row-figure):has(> .dk-row-picture)
@@ -5812,13 +5814,15 @@
         }
 
         :where(
-            .dk-row:has(> .dk-row-figure):has(> .dk-row-picture):has(> .dk-row-sign) > .dk-row-text
+            .dk-rows:has(.dk-row-figure)
+                .dk-row:has(> .dk-row-picture):has(> .dk-row-sign)
+                > .dk-row-text
         ) {
             flex-basis: min(12ch, 100% - 1em - var(--dk-space-3));
             margin-inline-end: calc(1em + var(--dk-space-3));
         }
 
-        :where(.dk-row:has(> .dk-row-figure):has(> .dk-row-picture) > .dk-row-sign) {
+        :where(.dk-rows:has(.dk-row-figure) .dk-row:has(> .dk-row-picture) > .dk-row-sign) {
             margin-inline-start: calc(-1em - var(--dk-space-3));
         }
 

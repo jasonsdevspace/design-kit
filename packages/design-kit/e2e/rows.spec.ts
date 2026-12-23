@@ -3695,9 +3695,9 @@ for (const scale of [1, 2])
                         // The figure and the sign stay inside the tile.
                         inside(figure, drawn.row, `${at}, the figure`, problems);
                         inside(sign, drawn.row, `${at}, the sign`, problems);
-                        // The sign stays on the figure's line, or on the words' where the screen is
+                        // The sign stays on the figure's line, or on the title's where the screen is
                         // under 18 times the text size and the figure has a line of its own.
-                        const beside = width < 18 * 16 * scale ? text : figure;
+                        const beside = width < 18 * 16 * scale ? drawn.title : figure;
                         if (beside && sign)
                             check(
                                 problems,
@@ -4425,12 +4425,7 @@ for (const spaced of [false, true])
                     const row = `row ${String(at + 1)} of ${where}`;
                     check(problems, past <= 0.5, () => `${row}, ${past.toFixed(1)}px past it`);
                     check(problems, out <= 0.5, () => `${row}, its figure ${out.toFixed(1)}px out`);
-                    // A picture row with no figure drops a sign that does not fit to the next line.
-                    check(
-                        problems,
-                        onTitle || (at === 3 && picture !== ''),
-                        () => `${row}, its sign off the title's line`
-                    );
+                    check(problems, onTitle, () => `${row}, its sign off the title's line`);
                 }
                 const ends = drawn.map(({ signEnd }) => signEnd);
                 check(
@@ -4451,7 +4446,7 @@ test("wraps a long figure under its words at a space, ending at the row's end, o
 }) => {
     const problems: string[] = [];
     for (const list of ['plain', 'tiles'] as const) {
-        await openPriced(page, { list, width: 320, rows: LONG_FIGURES.slice(1) });
+        await openPriced(page, { list, width: 320, rows: LONG_FIGURES });
         await doubled(page, browserName, { setting: true });
         for (const part of await pricedParts(page))
             movedUnder(part, `${part.name} in ${listName(list)}`, problems);

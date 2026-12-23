@@ -136,7 +136,8 @@ included. Dropping the sign to make room was turned down, since it is the cue th
 somewhere, at the size where a phone needs it. A tile there sets `min-width: 0`, so a figure too
 wide for its line never widens the tile past the panel or the page that holds it. A row with a
 picture stays a flex row that wraps, since its picture stands beside the words or above them by the
-room there is, and sets its sign and its figure on the same lines.
+room there is, and sets its sign and its figure on the same lines. So does a row with a picture and
+no figure in a list that has one.
 
 A figure across both of the grid's tracks adds nothing to the grid's least width, since a grid item
 that spans a flexible track has no automatic least width. A table's column would then narrow under
@@ -167,7 +168,7 @@ the sign's room beside it as before, and the column keeps the width it had.
   to allow it runs into the tile's padding. "$12,400.00" runs into the padding there at the usual
   spacing and past the tile under the wider one. The page scrolls sideways in none of these.
 - A title there has the sign's room less than it had, so a long word in it breaks sooner, as it does
-  in a row with a sign and no figure.
+  in a row with a sign and no figure, and in a narrow table's column too.
 
 ## How it is tested
 
@@ -194,10 +195,10 @@ The paths are in `packages/design-kit`.
 - `e2e/rows.spec.ts` draws a list, a list of options, tiles and tiles in columns, with pictures and
   without, in a panel and on a page at 320 wide and twice the text size, with and without the wider
   text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
-  signs on one line down the list, each on its title's line where the row has a figure or no
-  picture. It finds a table's column as wide as the figure in it, and at the usual text size every
-  figure beside its title's first line in each holder. The text size reaches a media query only
-  through Chromium's own setting, so the narrow cases run there.
+  signs on one line down the list, each on its title's line. It finds a table's column as wide as
+  the figure in it, and at the usual text size every figure beside its title's first line in each
+  holder. The text size reaches a media query only through Chromium's own setting, so the narrow
+  cases run there.
 
 ## Sources
 
