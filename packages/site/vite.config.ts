@@ -237,8 +237,9 @@ const pagesPlugin = (): Plugin => ({
 
 /**
  * Writes the sitemap and robots.txt at the site's root, from the routes, so a page added to them is
- * in the sitemap by itself. Both name the deployed origin, whatever origin a local build's policy is
- * written for, since a crawler reads them only there.
+ * in the sitemap by itself, all but the page for an address the site does not have. Both
+ * name the deployed origin, whatever origin a local build's policy is written for, since a crawler
+ * reads them only there.
  */
 const crawlerFilesPlugin = (): Plugin => ({
     name: 'design-kit-site-crawler-files',

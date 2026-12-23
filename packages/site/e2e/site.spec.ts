@@ -24,7 +24,7 @@ import { listedIn, SECTIONS } from '../src/classes.js';
 import { livePages } from '../src/live-pages.js';
 import { LIVE_PARTS } from '../src/live-parts.js';
 import { readChangelog, releasePages } from '../src/releases.js';
-import { ABOUT, BASE, PRIVACY, RELEASES, ROUTES, SOURCE } from '../src/routes.js';
+import { ABOUT, BASE, NOT_FOUND, PRIVACY, RELEASES, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
 /**
@@ -906,10 +906,10 @@ test.describe('the landing page', () => {
             .locator(':is(.site-pages, .site-pages ~ ul.dk-rows) > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         // The landing page is where a reader stands, the explainer is the hero's own action, as it
-        // is the footer's on every page, and the privacy page and the releases are the footer's
-        // alone.
+        // is the footer's on every page, the privacy page and the releases are the footer's
+        // alone, and nothing leads to the page for an address the site does not have.
         const pages = ROUTES.filter(
-            ({ path }) => ![BASE, ABOUT, PRIVACY, RELEASES].includes(path)
+            ({ path }) => ![BASE, ABOUT, PRIVACY, RELEASES, NOT_FOUND].includes(path)
         ).map(({ path }) => path);
         expect(reached).toEqual(pages);
     });
@@ -1370,10 +1370,15 @@ test.describe('the built sheet', () => {
 });
 
 test.describe("the files a crawler reads at the site's root", () => {
-    /** Each page in the routes at its address on the deployed site, written out here. */
-    const DEPLOYED = ROUTES.map(({ path }) => `https://design-kit.dev${path}`);
+    /**
+     * Each page in the routes at its address on the deployed site, written out here, but for the
+     * page served for an address the site does not have.
+     */
+    const DEPLOYED = ROUTES.filter(({ path }) => path !== NOT_FOUND).map(
+        ({ path }) => `https://design-kit.dev${path}`
+    );
 
-    test('the sitemap lists each route at its design-kit.dev address and nothing else', async ({
+    test('the sitemap lists each route at its design-kit.dev address, leaves out the page for an address the site does not have, and lists nothing else', async ({
         request,
     }) => {
         const response = await request.get('/sitemap.xml');
@@ -1382,7 +1387,8 @@ test.describe("the files a crawler reads at the site's root", () => {
         const xml = await response.text();
         const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1] ?? '');
         expect(xml.match(/<url>/g) ?? []).toHaveLength(listed.length);
-        // Every route once, and no address the routes do not hold, a 404 page among them.
+        expect(xml).not.toContain('404');
+        // Every other route once, and no address the routes do not hold.
         expect(listed.toSorted()).toEqual(DEPLOYED.toSorted());
     });
 
