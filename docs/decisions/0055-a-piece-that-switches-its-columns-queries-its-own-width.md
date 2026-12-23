@@ -87,10 +87,10 @@ width, which a property inside the query reads as well as outside it.
   page's column there.
 - A picture still loading has no size of its own for a browser to scale, so over the facts a browser
   drew it at none or at a size of its own until its file arrived, and the facts moved: an image in
-  Chromium, a `picture` element's image in every engine and a video with a poster in Firefox. Over
-  the facts the picture's width is therefore also worked out from its `width` and `height`
-  attributes, with `attr()`: the smaller of the width they name and the width their shape gives half
-  the screen's height. A width of 100% or the attribute's own width held the room but stretched a
+  Chromium, and a `picture` element's image and a video with a poster in every engine. Over the
+  facts the picture's width is therefore also worked out from its `width` and `height` attributes,
+  with `attr()`: the smaller of the width they name and the width their shape gives half the
+  screen's height. A width of 100% or the attribute's own width held the room but stretched a
   picture whose height was capped, since a browser scales a capped height back only into an
   automatic width. A picture draws no wider than its `width` attribute there, and one without the
   two attributes, a drawing with a `viewBox` alone among them, keeps the automatic width, as it does

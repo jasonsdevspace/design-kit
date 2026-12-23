@@ -1093,12 +1093,11 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
-  and each sheet to their budgets, on the built package. `smoke/sheets.test.ts` finds each sheet
-  the build writes equal to its source with only its comments and the blank lines they leave taken
-  out.
-  `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
-  in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
-  written in quotes as JSON writes it.
+  `attachPopover` alone, `pageWindow` alone, `Callout` alone and each sheet to their budgets, on the
+  built package. `smoke/sheets.test.ts` finds each sheet the build writes equal to its source with
+  only its comments and the blank lines they leave taken out. `scripts/controls.test.ts` holds the
+  theme script to its own and finds nothing of the theme script in a bundle of the theme names the
+  controls import. `src/theme.test.ts` finds each theme word written in quotes as JSON writes it.
 - `e2e/attach.spec.tsx` serves the components' markup and the module from an origin of its own under
   a policy that allows scripts only from it or by the theme script's hash and styles only from it.
   It finds both controls hidden with no script, the switch's line for a visitor without script in

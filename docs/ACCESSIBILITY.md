@@ -6,8 +6,8 @@ and are tested to that level. EN 301 549, the European standard the European Acc
 relies on for services such as e-commerce, holds web content to the WCAG success criteria in its
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
-its own conformance. This statement was last checked on December 15, 2026, against design-kit at
-0.9.15.
+its own conformance. This statement was last checked on December 22, 2026, against design-kit at
+0.9.18.
 
 ## How it is checked
 
@@ -222,9 +222,18 @@ README shows.
   page goes out of reach.
 - Chrome and Edge 125 to 132, Firefox before 155 and Safari before 27.3 read no number from an
   attribute, so there a [subject's](../packages/design-kit/REFERENCE.md#a-picture-beside-its-facts)
-  picture over its facts takes an automatic width and keeps no room while its file loads, an image
-  in Chrome and Edge and a `picture` element or a video with a poster in the others, and the facts
-  move down once the file arrives. Beside its facts the picture holds its room in each of them.
+  picture over its facts takes an automatic width and keeps too little room while its file loads, or
+  none, and the facts move down once the file arrives. A `picture` element and a video with a poster
+  do so in all of them, and an image in Chrome and Edge alone. A `picture` element whose `source`
+  carries a `width` of its own does so in every browser. Beside its facts the picture holds its room
+  in each of them.
+- On a page whose root sets `scroll-behavior: smooth`, Chrome drops the place Back or Forward leads
+  to when either is pressed before a scroll to a section has ended. The address changes, and the
+  page goes on to where the scroll was going. design-kit adds no script for it, so the reference
+  asks a page that links to its own sections to leave smooth scrolling off.
+- A part that keeps focus does not see its focused control hidden by a class or a style, or lost
+  inside a closed shadow root the part sits outside, so focus stays where the browser leaves it. The
+  reference lists each change that is not watched.
 - Chrome 125 to 133 lets a page refuse a dialog's close only once, so a dialog attached to stay
   closes on a second Escape or Back there. Chrome 134 and later keep it open by its `closedby`
   attribute.

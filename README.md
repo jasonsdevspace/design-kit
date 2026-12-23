@@ -155,15 +155,15 @@ loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and g
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
-content within 1.2 seconds with nothing jumping as it loads, and downloads 43.2 to 69.0 KB in four
+content within 1.1 seconds with nothing jumping as it loads, and downloads 43.7 to 70.2 KB in four
 to six requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
 takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
 script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
 record](docs/benchmarks/site-pages.md) gives each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
-a part that keeps focus costs a page at most 0.250 ms of design-kit's own time per key as React
-draws a thousand result rows afresh on each key, and 0.142 ms per Tab through twenty fields nested
+a part that keeps focus costs a page at most 0.283 ms of design-kit's own time per key as React
+draws a thousand result rows afresh on each key, and 0.140 ms per Tab through twenty fields nested
 deep in a kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside design-kit
 before the change.
 

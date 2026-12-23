@@ -116,6 +116,9 @@ The paths are in `packages/design-kit`.
   wider text spacing WCAG allows together, nothing is cut off or scrolls sideways.
 - `e2e/bands.spec.ts` holds the bands, the stack, the group, the measure, the reach, the held sides
   on an app's page and a phone at twice the text size.
+- `e2e/field-measure.spec.tsx` finds a short field's button beside its control at 390 and 1280 wide
+  in a page, a band and a stack, and under it at 320 with twice the text size, and a short field in
+  a dialog or a popover left as it was.
 - `e2e/stack.spec.ts` finds a field in a wide stack, a page and a band at 1280 no wider than the
   measure, a form's and one with a button beside its control too, a callout in the form ending where
   its fields end, a callout after the form, with no field beside it, at the column's width, a field

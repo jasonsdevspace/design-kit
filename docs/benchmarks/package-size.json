@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-12-19",
-        "commit": "441b5e4b",
+        "date": "2026-12-22",
+        "commit": "93bc2a9f",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.17",
-    "size": 203994,
-    "sheets": 22288,
+    "version": "0.9.18",
+    "size": 206851,
+    "sheets": 22797,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -52,8 +52,8 @@
         },
         {
             "path": "dist/base.css",
-            "size": 5669,
-            "gzip": 1512
+            "size": 5697,
+            "gzip": 1515
         },
         {
             "path": "dist/busy-hook.d.ts",
@@ -117,8 +117,8 @@
         },
         {
             "path": "dist/components.css",
-            "size": 179401,
-            "gzip": 18623
+            "size": 183526,
+            "gzip": 19132
         },
         {
             "path": "dist/contents.d.ts",
@@ -162,13 +162,13 @@
         },
         {
             "path": "dist/fields.d.ts",
-            "size": 10054,
-            "gzip": 2988
+            "size": 10437,
+            "gzip": 3130
         },
         {
             "path": "dist/fields.js",
-            "size": 12303,
-            "gzip": 3716
+            "size": 13069,
+            "gzip": 4009
         },
         {
             "path": "dist/find.d.ts",
@@ -202,23 +202,23 @@
         },
         {
             "path": "dist/form-hook.d.ts",
-            "size": 2703,
-            "gzip": 1213
+            "size": 2814,
+            "gzip": 1257
         },
         {
             "path": "dist/form-hook.js",
-            "size": 5222,
-            "gzip": 1955
+            "size": 5333,
+            "gzip": 2000
         },
         {
             "path": "dist/form.d.ts",
-            "size": 6061,
-            "gzip": 2252
+            "size": 6463,
+            "gzip": 2400
         },
         {
             "path": "dist/form.js",
-            "size": 24905,
-            "gzip": 7791
+            "size": 27043,
+            "gzip": 8450
         },
         {
             "path": "dist/frames-held.d.ts",
@@ -272,13 +272,13 @@
         },
         {
             "path": "dist/kept.d.ts",
-            "size": 3092,
-            "gzip": 1270
+            "size": 3176,
+            "gzip": 1294
         },
         {
             "path": "dist/kept.js",
-            "size": 17581,
-            "gzip": 5602
+            "size": 20742,
+            "gzip": 6634
         },
         {
             "path": "dist/leaving.d.ts",
@@ -432,13 +432,13 @@
         },
         {
             "path": "dist/request.d.ts",
-            "size": 5495,
-            "gzip": 2076
+            "size": 5459,
+            "gzip": 2058
         },
         {
             "path": "dist/request.js",
-            "size": 9103,
-            "gzip": 3337
+            "size": 9137,
+            "gzip": 3344
         },
         {
             "path": "dist/roving-hook.d.ts",
@@ -622,8 +622,8 @@
         },
         {
             "path": "dist/tokens.css",
-            "size": 24471,
-            "gzip": 3104
+            "size": 24510,
+            "gzip": 3112
         },
         {
             "path": "dist/tokens.resolver.json",
@@ -668,19 +668,19 @@
         {
             "path": "package.json",
             "size": 2541,
-            "gzip": 829
+            "gzip": 828
         },
         {
             "path": "README.md",
-            "size": 16439,
-            "gzip": 5744
+            "size": 16489,
+            "gzip": 5757
         }
     ],
     "since": {
-        "date": "2026-12-16",
-        "commit": "9d60c220",
-        "version": "0.9.16",
-        "size": 246108,
-        "sheets": 21499
+        "date": "2026-12-19",
+        "commit": "441b5e4b",
+        "version": "0.9.17",
+        "size": 203994,
+        "sheets": 22288
     }
 }

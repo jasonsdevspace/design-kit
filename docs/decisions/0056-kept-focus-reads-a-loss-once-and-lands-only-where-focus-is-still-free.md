@@ -108,8 +108,8 @@ Option A, in `src/kept.ts`.
   open root and the host outside a closed one. In Chromium the observer does not deliver before the
   `focusout` itself, which fires as the attribute is set or the node removed, so design-kit reads
   focus a microtask after it.
-- Sizes stay within their limits. `keepFocus` alone is 3,605 bytes of 4,096, `useKeptFocus` alone
-  3,989 of 4,352 and every function of the controls 22,897 of 23,040.
+- Sizes stay within their limits. In 0.9.18 `keepFocus` alone is 3,625 bytes of 4,096,
+  `useKeptFocus` alone 4,012 of 4,352 and every function of the controls 23,024 of 23,040.
 
 ## How it is tested
 
