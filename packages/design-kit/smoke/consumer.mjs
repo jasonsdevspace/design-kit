@@ -53,6 +53,19 @@ for (const unwanted of [
     assert.deepEqual(found, [], `ships nothing matching ${unwanted}`);
 }
 
+// The modules ship without their comments, which no page or bundler reads, and the types keep
+// theirs, which an editor shows beside a name.
+const text = (path) => readFileSync(join(installed, path), 'utf8');
+const commented = shipped.filter(
+    (path) => /^dist\/.*\.js$/.test(path) && /^\s*(?:\/\/|\/\*)/m.test(text(path))
+);
+assert.deepEqual(commented, [], 'ships no module with a comment');
+assert.match(
+    text('dist/table.d.ts'),
+    /\*\/\s*export declare const attachTable/,
+    'ships the types with their docs'
+);
+
 // Every sheet resolves to a file, and the tokens declare the kit's layers before any rule.
 for (const sheet of SHEETS) {
     const path = fileURLToPath(import.meta.resolve(sheet));

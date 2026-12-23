@@ -8482,7 +8482,8 @@ The three sheets ship compact: a line for each rule, with no comments or indenta
 [`tokens.css`](src/tokens.css), [`base.css`](src/base.css) and
 [`components.css`](src/components.css), hold the comments that explain each rule. Code that reads a
 sheet as text is best given a CSS parser, since the space between a sheet's parts can change in any
-release.
+release. The modules ship with their names as written and no comments, for a page's bundler to
+minify, and their types keep the docs an editor shows.
 
 ### `@jasonsdevspace/design-kit/tokens.css`
 
