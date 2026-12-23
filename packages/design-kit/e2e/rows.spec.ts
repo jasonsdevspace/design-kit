@@ -54,9 +54,11 @@ import { doubled, textSize } from './text-size.js';
  * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
  * sets. A row with a figure and no picture keeps its figure beside its title's first line at the
  * usual text size in every holder, a popover and a table's column sized by their content
- * included, and at a large text size on a phone moves it under its words to the row's end with
- * its sign, every row of the list at once and beside a long figure too, each word of the title
- * whole and its name and keyboard order unchanged.
+ * included, and at a large text size on a phone moves it to a full line under its words, its sign
+ * at the end of the title's line, every row of the list at once and beside a long figure too, each
+ * word of the title whole and its name and keyboard order unchanged. There no row reaches past
+ * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
+ * signs line up down the list, on a row with no figure too.
  */
 
 const GAMES = [
@@ -1128,7 +1130,11 @@ test("starts a row's words and an empty state's on the line of a page's own colu
             'tileEnd',
         ] as const)
             expect.soft(parts[part], `${part}, ${dir} at twice the text size`).toBeCloseTo(0, 0);
-        expect.soft(parts.figure, `the figure, ${dir} at twice the text size`).toBeGreaterThan(0);
+        // On so narrow a screen the figure has a line of its own under the words and ends the row as
+        // the sign does. Only Chromium's text size reaches the query that moves it.
+        const figure = expect.soft(parts.figure, `the figure, ${dir} at twice the text size`);
+        if (browserName === 'chromium') figure.toBeCloseTo(0, 0);
+        else figure.toBeGreaterThan(0);
         expect(await sideways(page), dir).toBe(0);
     }
 });
@@ -3689,13 +3695,15 @@ for (const scale of [1, 2])
                         // The figure and the sign stay inside the tile.
                         inside(figure, drawn.row, `${at}, the figure`, problems);
                         inside(sign, drawn.row, `${at}, the sign`, problems);
-                        // The sign stays on the figure's line, beside it or under the words with it.
-                        if (figure && sign)
+                        // The sign stays on the figure's line, or on the words' where the screen is
+                        // under 18 times the text size and the figure has a line of its own.
+                        const beside = width < 18 * 16 * scale ? text : figure;
+                        if (beside && sign)
                             check(
                                 problems,
-                                sign.y < bottom(figure) && figure.y < bottom(sign),
+                                sign.y < bottom(beside) && beside.y < bottom(sign),
                                 () =>
-                                    `${at}, the sign runs ${across(sign, 'y', 'height')} and the figure ${across(figure, 'y', 'height')}`
+                                    `${at}, the sign runs ${across(sign, 'y', 'height')} and what it stands beside ${across(beside, 'y', 'height')}`
                             );
                         // A picture is beside the text at its floor, or above it at its start.
                         const place =
@@ -4176,34 +4184,39 @@ for (const list of ['plain', 'tiles'] as const)
 type PricedPart = Awaited<ReturnType<typeof pricedParts>>[number];
 
 /**
- * A figure under its row's words, adding what fails to problems: the sign after it on its line and
- * ending the row, or the figure ending it where there is no sign, so the figures line up down the
- * list.
+ * A figure under its row's words, adding what fails to problems: the figure ending the row, and the
+ * sign, where there is one, ending it on the title's first line, so each lines up down the list.
  */
 const movedUnder = (part: PricedPart, where: string, problems: string[]): void => {
-    const { text, figure, sign } = part;
-    if (!text || !figure) {
+    const { text, figure, sign, firstLine } = part;
+    if (!text || !figure || !firstLine) {
         problems.push(`${where}, not drawn`);
         return;
     }
     check(problems, figure.top >= text.bottom - 0.5, () => `${where}, the figure beside its words`);
-    const last = sign ?? figure;
-    const end = part.rtl ? part.start - last.left : last.right - part.end;
-    check(
-        problems,
-        Math.abs(end) <= 1,
-        () => `${where}, the end ${end.toFixed(1)}px off the row's end`
-    );
+    for (const [name, last] of [
+        ['figure', figure],
+        ['sign', sign],
+    ] as const) {
+        if (!last) continue;
+        const end = part.rtl ? part.start - last.left : last.right - part.end;
+        check(
+            problems,
+            Math.abs(end) <= 1,
+            () => `${where}, the ${name} ${end.toFixed(1)}px off the row's end`
+        );
+    }
     if (!sign) return;
+    const middle = (sign.top + sign.bottom) / 2;
     check(
         problems,
-        sign.top < figure.bottom && sign.bottom > figure.top,
-        () => `${where}, the sign off the figure's line`
+        middle > firstLine.top && middle < firstLine.bottom,
+        () => `${where}, the sign off the title's first line`
     );
     check(
         problems,
-        part.rtl ? sign.right <= figure.left + 0.5 : sign.left >= figure.right - 0.5,
-        () => `${where}, the sign before the figure`
+        part.rtl ? sign.right <= text.left + 0.5 : sign.left >= text.right - 0.5,
+        () => `${where}, the sign over the words`
     );
 };
 
@@ -4228,7 +4241,7 @@ const besideWords = (part: PricedPart, where: string, problems: string[]): void 
 };
 
 for (const width of [320, 390])
-    test(`moves every figure under its words to the row's end, its sign after it, in each list on a ${String(width)}px phone at twice the text size, in both directions`, async ({
+    test(`moves every figure under its words to the row's end, its sign ending the title's line, in each list on a ${String(width)}px phone at twice the text size, in both directions`, async ({
         page,
         browserName,
     }) => {
@@ -4334,57 +4347,141 @@ for (const [width, scale] of [
         expect(problems).toEqual([]);
     });
 
-test("keeps the sign on a long figure's last line, at the row's end, where the figure wraps under its words on a 320px phone at twice the text size", async ({
+/** The rows the narrow screen's rule draws: a row on its own, and with each piece beside a figure. */
+const NARROW_ROWS = {
+    plain: ['', ''],
+    options: ['dk-rows-options', ''],
+    tiles: ['dk-rows-tiles', ''],
+    columns: ['dk-rows-tiles dk-rows-columns', ''],
+    picture: ['', IMAGE],
+    'picture tiles': ['dk-rows-tiles', IMAGE],
+    'picture columns': ['dk-rows-tiles dk-rows-columns', IMAGE],
+} as const;
+
+for (const spaced of [false, true])
+    test(`keeps a row with a long figure inside what holds it, the figure whole and every sign on its title's line, on a 320px phone at twice the text size${spaced ? ' with the text spaced out' : ''}`, async ({
+        page,
+        browserName,
+    }) => {
+        const problems: string[] = [];
+        for (const [kind, [classes, picture]] of Object.entries(NARROW_ROWS))
+            for (const within of ['page', 'panel'] as const) {
+                const tiles = ['$1,240.00', '1,204 of 2,000', '212', '']
+                    .map(
+                        (figure, at) =>
+                            `<li><a class="dk-row" href="#t${String(at)}">${picture}${wordsOf('Harbor mug')}` +
+                            `${figure && `<span class="dk-row-figure">${figure}</span>`}${SIGN}</a></li>`
+                    )
+                    .join('');
+                await writePage(page, {
+                    width: 320,
+                    height: 700,
+                    title: 'Shop',
+                    body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS[within](
+                        `<ul class="dk-rows ${classes}" role="list" aria-label="Shop">${tiles}</ul>`
+                    )}</main>`,
+                    css: spaced ? SPACED : '',
+                });
+                await doubled(page, browserName, { setting: true });
+                const where = `${kind} in a ${within}`;
+                const wide = await sideways(page);
+                check(problems, wide === 0, () => `${where}, ${String(wide)}px sideways`);
+                const drawn = await page.locator('[aria-label="Shop"]').evaluate((list) => {
+                    const holder = (
+                        list.closest('.dk-panel') ?? document.documentElement
+                    ).getBoundingClientRect();
+                    return [...list.querySelectorAll('.dk-row')].map((row) => {
+                        const { left, right } = row.getBoundingClientRect();
+                        const sign = row.querySelector('.dk-row-sign')?.getBoundingClientRect();
+                        const title = document.createRange();
+                        const words = row.querySelector('.dk-row-title');
+                        if (words) title.selectNodeContents(words);
+                        const line = title.getClientRects()[0];
+                        const figure = row.querySelector('.dk-row-figure');
+                        const amount = document.createRange();
+                        if (figure) amount.selectNodeContents(figure);
+                        // The room WCAG's spacing leaves after a line's last letter draws nothing.
+                        const blank = figure
+                            ? parseFloat(getComputedStyle(figure).letterSpacing)
+                            : 0;
+                        const ink = [...amount.getClientRects()].map((rect) => ({
+                            left: rect.left,
+                            right: rect.right - (blank || 0),
+                        }));
+                        const middle = sign ? (sign.top + sign.bottom) / 2 : Number.NaN;
+                        return {
+                            past: Math.max(right - holder.right, holder.left - left),
+                            out: Math.max(
+                                0,
+                                ...ink.map((rect) => Math.max(rect.right - right, left - rect.left))
+                            ),
+                            signEnd: sign?.right ?? Number.NaN,
+                            onTitle: Boolean(line && middle > line.top && middle < line.bottom),
+                        };
+                    });
+                });
+                check(problems, drawn.length === 4, () => `${where}, a row not drawn`);
+                for (const [at, { past, out, onTitle }] of drawn.entries()) {
+                    const row = `row ${String(at + 1)} of ${where}`;
+                    check(problems, past <= 0.5, () => `${row}, ${past.toFixed(1)}px past it`);
+                    check(problems, out <= 0.5, () => `${row}, its figure ${out.toFixed(1)}px out`);
+                    // A picture row with no figure drops a sign that does not fit to the next line.
+                    check(
+                        problems,
+                        onTitle || (at === 3 && picture !== ''),
+                        () => `${row}, its sign off the title's line`
+                    );
+                }
+                const ends = drawn.map(({ signEnd }) => signEnd);
+                check(
+                    problems,
+                    Math.max(...ends) - Math.min(...ends) <= 0.5,
+                    () =>
+                        `${where}, the signs end at ${ends.map((end) => end.toFixed(1)).join(', ')}`
+                );
+                for (const word of await brokenWords(page, '.dk-row-figure'))
+                    problems.push(`${where}, the figure breaks in ${word}`);
+            }
+        expect(problems).toEqual([]);
+    });
+
+test("wraps a long figure under its words at a space, ending at the row's end, on a 320px phone at twice the text size", async ({
     page,
     browserName,
 }) => {
     const problems: string[] = [];
     for (const list of ['plain', 'tiles'] as const) {
-        await openPriced(page, { list, width: 320, rows: LONG_FIGURES });
+        await openPriced(page, { list, width: 320, rows: LONG_FIGURES.slice(1) });
         await doubled(page, browserName, { setting: true });
         for (const part of await pricedParts(page))
             movedUnder(part, `${part.name} in ${listName(list)}`, problems);
-        // Where the figure's last line is drawn, and where the figure's box ends, in each row.
-        const lasts = await page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) =>
-            rows.map((row) => {
-                const figure = row.querySelector('.dk-row-figure');
-                const range = document.createRange();
-                if (figure) range.selectNodeContents(figure);
-                const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
-                const last = lines.at(-1);
-                const box = figure?.getBoundingClientRect();
-                const sign = row.querySelector('.dk-row-sign')?.getBoundingClientRect();
-                return {
-                    lines: new Set(lines.map(({ top }) => Math.round(top))).size,
-                    last: last ? { top: last.top, bottom: last.bottom } : null,
-                    end: box ? box.right : 0,
-                    sign: sign ? { top: sign.top, bottom: sign.bottom } : null,
-                };
-            })
-        );
-        const [long] = lasts;
-        if (!long || long.lines < 2)
-            problems.push(`${listName(list)}, the long figure on one line, so nothing to check`);
-        for (const [at, drawn] of lasts.entries()) {
-            if (!drawn.sign || !drawn.last) continue;
-            const middle = (drawn.sign.top + drawn.sign.bottom) / 2;
-            check(
-                problems,
-                middle > drawn.last.top && middle < drawn.last.bottom,
-                () =>
-                    `row ${String(at + 1)} in ${listName(list)}, the sign off the figure's last line`
-            );
-        }
-        // Every figure ends on one line down the list, the long one's too.
-        const ends = lasts.filter(({ sign }) => sign).map(({ end }) => end);
+        const lines = await lineTops(page.locator('.dk-row-figure').first());
         check(
             problems,
-            Math.max(...ends) - Math.min(...ends) <= 1,
-            () =>
-                `${listName(list)}, the figures end at ${ends.map((end) => end.toFixed(1)).join(', ')}`
+            lines.length > 1,
+            () => `${listName(list)}, the long figure on one line, so nothing to check`
         );
+        for (const word of await brokenWords(page, '.dk-row-figure'))
+            problems.push(`${listName(list)}, the figure breaks in ${word}`);
     }
     expect(problems).toEqual([]);
+});
+
+test("grows a table's column to hold a figure on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    for (const list of ['plain', 'tiles'] as const) {
+        await openPriced(page, { list, width: 320, within: 'columns' });
+        await doubled(page, browserName, { setting: true });
+        for (const { name, figure, start, end } of await pricedParts(page)) {
+            if (!figure) throw new Error(`expected a figure for ${name}`);
+            expect(figure.left, `${name} in ${listName(list)}`).toBeGreaterThanOrEqual(start - 0.5);
+            expect(figure.right, `${name} in ${listName(list)}`).toBeLessThanOrEqual(end + 0.5);
+        }
+        const cut = await cutOff(page, '.dk-row-figure');
+        expect(cut, listName(list)).toEqual([]);
+    }
 });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({
