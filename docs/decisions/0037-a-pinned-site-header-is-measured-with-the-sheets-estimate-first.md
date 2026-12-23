@@ -1,6 +1,6 @@
 # 37. A pinned site header is measured, with the sheets' estimate first
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -67,10 +67,15 @@ away. It follows record 22, so attaching twice attaches once, a signal already a
 nothing, and its teardown takes off the observer, the listener, the mark and the working property,
 leaving the estimate.
 
-Without the script the header lets go under 20rem, where its pages sit behind the Pages button, and
-on a screen under 24rem tall, as a tab bar does. A header in a picture does not stick and is not
-counted on the root. On paper it prints where it is written, since a scrolled sticky box prints in
-its place differently in each engine.
+Without the script the header lets go under 20rem, a phone with the text set larger, and on a screen
+under 24rem tall, as a tab bar does. A header in a picture does not stick and is not counted on the
+root. On paper it prints where it is written, since a scrolled sticky box prints in its place
+differently in each engine.
+
+A header's pages sit behind their button under 20rem, and under 40rem where the site adds
+`dk-site-header-fold`, as [record 57](0057-a-site-chooses-whether-its-header-folds-on-a-phone.md)
+has it. A header that folds lets go at the same width and height as any other, and at the usual text
+size the reference's two rows cover it.
 
 ## Consequences
 
@@ -99,4 +104,14 @@ in smaller words, a header in a picture left alone, the estimate back after the 
 left, forced colors and the audit. The Shift+Tab test fails with the estimate alone. The teardown
 table in `teardown-pieces.tsx` holds the function to record 22's contract, `detach.spec.tsx` holds a
 late detach leaving a newer attach in place, `print.spec.tsx` holds the header on paper, and
-`scope.test.ts` holds the root rule to record 27 and the property to the reference's list.
+`scope.test.ts` holds the root rule to record 27 and the property to the reference's list. With
+`dk-site-header-fold` and six pages, at 320 by 568 and 390 by 844, with the script and without, the
+open list stays under its button as the page scrolls, and Tab and Shift+Tab leave focus under the
+header no times.
+
+## Amendments
+
+- 0.9.19: for a header whose pages sit behind their button under 40rem, by `dk-site-header-fold`,
+  for [#1547].
+
+[#1547]: https://github.com/jasonsdevspace/design-kit/issues/1547

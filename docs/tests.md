@@ -56,20 +56,24 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## The page chrome in the browser
 
-| Gotcha                                                                                             | Where it is tested                                                  |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| The strip is one row over its rule on a wide screen, and rows of links on a phone                  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A demo's switches sit beside the links on a wide screen, and on a row below them on a phone        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A strip's switches keep clear of its edges on a phone, with a select as tall as their row          | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The strip keeps the room of switches on their way, at the height they give it at every width       | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The skip link is out of sight until the keyboard reaches it, and lands on the content              | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A skip link inside a positioned box stays out of sight and out of the way of a click until focused | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A page can answer the skip link itself, with its address and its history unchanged                 | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The focused skip link is a box in forced colors, by an edge in the link's color                    | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The footer's rule spans the page, and its text and the strip's links line up in the column         | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome's link to the current page stands apart by its weight, in each theme and forced colors  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome has no axe findings in either theme, at both widths, on a demo and its explainer        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome draws with no inline style, under a policy that allows styles only from its origin      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
+| Gotcha                                                                                                                           | Where it is tested                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| The strip is one row over its rule on a wide screen, and rows of links on a phone                                                | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A demo's switches sit beside the links on a wide screen, and on a row below them on a phone                                      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A strip's switches keep clear of its edges on a phone, with a select as tall as their row                                        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The strip keeps the room of switches on their way, at the height they give it at every width                                     | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The skip link is out of sight until the keyboard reaches it, and lands on the content                                            | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A skip link inside a positioned box stays out of sight and out of the way of a click until focused                               | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A page can answer the skip link itself, with its address and its history unchanged                                               | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The focused skip link is a box in forced colors, by an edge in the link's color                                                  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The footer's rule spans the page, and its text and the strip's links line up in the column                                       | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The chrome's link to the current page stands apart by its weight, in each theme and forced colors                                | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A site header that folds shows its button under 40rem and its pages from there, and one without the class folds only under 20rem | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| A site header's open list is inside the screen, each page a thumb tall, and closes with no script                                | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| The theme switch's list and a site header's pages are never open together                                                        | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| A pinned site header that folds keeps its open list under its button, and never covers focus                                     | [`e2e/site-header-pinned.spec.ts`](../packages/design-kit/e2e/site-header-pinned.spec.ts) |
+| The chrome has no axe findings in either theme, at both widths, on a demo and its explainer                                      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The chrome draws with no inline style, under a policy that allows styles only from its origin                                    | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
 
 ## Buttons, fields and callouts in the browser
 

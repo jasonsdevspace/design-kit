@@ -16,6 +16,7 @@ both themes.
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
+        - [A site header that folds](#a-site-header-that-folds)
         - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
 - [Controls](#controls)
@@ -1089,12 +1090,13 @@ target tall. There is no component for it, since each site renders its links thr
 
 The nav starts with a `button class="dk-button dk-site-pages-button"` worded for the pages, Pages in
 design-kit's words, whose `popovertarget` names the pills' list, and the list carries `popover` and
-that id. Under 20rem, a phone with the text set larger, the header shows the button in the pills'
-place, and the list opens under it over the page with no script, and closes on Escape, a tap outside
-or a second press. While the list is open the button takes the pressed look, a button the page wraps
-in an element of its own included. The button carries no `aria-expanded`, since the browser says
-whether its list is open. A browser without anchor positioning draws the open list at the screen's
-top start rather than under the button, with every page still in reach.
+that id. Under 20rem, a phone with the text set larger, or under 40rem in [a header that
+folds](#a-site-header-that-folds), the header shows the button in the pills' place, and the list
+opens under it over the page with no script, and closes on Escape, a tap outside or a second press.
+While the list is open the button takes the pressed look, a button the page wraps in an element of
+its own included. The button carries no `aria-expanded`, since the browser says whether its list is
+open. A browser without anchor positioning draws the open list at the screen's top start rather than
+under the button, with every page still in reach.
 
 `attachSitePages(button)`, from `@jasonsdevspace/design-kit/controls`, closes the list as well when
 focus leaves the button and the list for another part of the page or a frame in it, when the button
@@ -1109,7 +1111,8 @@ On paper the header prints its brand and its rule alone, since a link on paper l
 nav that holds the pages' list, the pills marked `popover`, does not print, at any depth in the
 header, the Pages button and an open list with it, nor do the tools. A nav of the page's own in the
 header still prints, pills with no `popover` of its own included, and a site that wants its pages on
-paper shows the nav again with a print rule of its own.
+paper shows the nav again with a print rule of its own. The pages then print in the header, and not
+their button, in [a header that folds](#a-site-header-that-folds) too.
 
 ```js
 import { attachSitePages } from '@jasonsdevspace/design-kit/controls';
@@ -1212,6 +1215,28 @@ page's script never runs, as when the controls fail to load, the switch stays hi
 keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
 paper the section does not print.
 
+#### A site header that folds
+
+A site whose pages take more than one line of their own on a phone puts them behind the button there
+by writing `dk-site-header-fold` beside `dk-site-header`. On a screen under 40rem the header then
+shows the button, and from 40rem the pages, and a header without the class keeps its pages in view
+down to 20rem. Three short pages fit one line at most phone widths, so a header with those leaves
+the class off, since a page behind a button is found less often than one in view.
+
+```html
+<header class="dk-site-header dk-site-header-fold">...</header>
+```
+
+The class needs the markup above: the button first in the nav, `popover` on the list the button
+names, and the tools written before the nav, so the brand, the switch and the button share a row
+where they fit. While the header folds, its pieces stand `--dk-space-3` apart across the row rather
+than `--dk-space-5`. The button is worded for what it opens, as Pages or Menu, and `attachSitePages`
+closes the list as it does under 20rem. A list marked `popover` with no button to open it is out of
+reach under 40rem.
+
+The closed header no longer marks the current page, which only the open list does, so each page of
+the site names itself in its main heading, its `h1`.
+
 #### A pinned site header
 
 A long page of sections keeps its header in reach by writing `dk-site-header-pinned` beside
@@ -1250,11 +1275,12 @@ const header = useRef<HTMLElement>(null);
 useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
 ```
 
-Without the function, the header scrolls with the page on a phone at a large text size, under
-20rem, where its pages are behind the Pages button, and on a screen under 24rem tall. A pinned
-header in a picture stays where it is drawn and keeps no room, and on paper it prints where it is
-written. `--dk-sticky-top` holds the header's height in px on the root, and 0px where no header is
-pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-top` included.
+Without the function, the header scrolls with the page on a phone at a large text size, under 20rem,
+and on a screen under 24rem tall, one that folds included. While a header that folds is pinned, its
+open list stays under its button as the page scrolls. A pinned header in a picture stays where it is
+drawn and keeps no room, and on paper it prints where it is written. `--dk-sticky-top` holds the
+header's height in px on the root, and 0px where no header is pinned, so a part that sticks under it
+reads how far down to stop, `--dk-safe-top` included.
 
 The header is a child of the element that holds the whole page, the body or an app's root, with no
 ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.

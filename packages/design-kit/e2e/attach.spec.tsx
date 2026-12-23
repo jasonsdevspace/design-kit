@@ -8,6 +8,7 @@ import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
 import {
     colorOf,
+    folding,
     frames,
     hearing,
     ORIGIN,
@@ -662,15 +663,17 @@ test("hears a site header's collapsed switch as its button alone, the name hidde
 const sitePages = async (
     page: Page,
     browserName: string,
-    { wrapped = false, framed = false } = {}
+    { fold = false, wrapped = false, framed = false } = {}
 ) => {
-    // Chromium sets the text size, which shows the button on a phone, and the others show it on a
-    // screen narrower than 20rem at the usual size.
-    await page.setViewportSize({ width: browserName === 'chromium' ? 390 : 300, height: 900 });
+    // A header that folds shows the button on any phone. In one that does not, Chromium sets the
+    // text size, which shows the button on a phone, and the others show it on a screen narrower
+    // than 20rem at the usual size.
+    const larger = browserName === 'chromium' && !fold;
+    await page.setViewportSize({ width: larger || fold ? 390 : 300, height: 900 });
     await servePage(page, {
         title: 'Scorekeeper',
         head: `<script>${themeScript}</script>`,
-        body: HEADED,
+        body: fold ? folding(HEADED) : HEADED,
         script: `import { attachSitePages, attachThemeSwitch } from './controls.js';
 attachThemeSwitch(document.querySelector('.dk-site-header-tools'));
 const button = document.querySelector('.dk-site-pages-button');
@@ -698,7 +701,7 @@ window.ready = true;`,
         headers: { 'content-security-policy': POLICY },
     });
     await page.waitForFunction(() => 'ready' in window);
-    if (browserName === 'chromium') await textSize(page, 2);
+    if (larger) await textSize(page, 2);
     const button = page.getByRole('button', { name: 'Pages' });
     await expect(button).toBeVisible();
     const list = page.locator('.dk-site-header .dk-pills');
@@ -725,138 +728,148 @@ const call = (page: Page, name: string, ...args: unknown[]) =>
         [name, args] as const
     );
 
-test("closes a site header's pages when focus leaves the button and the list, or a page is picked", async ({
-    page,
-    browserName,
-}) => {
-    const tab = tabKey(browserName);
-    const { button, isOpen, open } = await sitePages(page, browserName);
-    await page.evaluate(() => {
-        Object.assign(window, {
-            detachPages: (window as unknown as { attachPages: () => () => void }).attachPages(),
+for (const fold of [false, true]) {
+    const where = fold ? ', in a header that folds on any phone' : '';
+    test(`closes a site header's pages when focus leaves the button and the list, or a page is picked${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        const tab = tabKey(browserName);
+        const { button, isOpen, open } = await sitePages(page, browserName, { fold });
+        await page.evaluate(() => {
+            Object.assign(window, {
+                detachPages: (window as unknown as { attachPages: () => () => void }).attachPages(),
+            });
         });
-    });
-    // Tab through every page and once more, and focus lands on the first link in main.
-    await open();
-    for (let step = 0; step < PAGES; step += 1) {
+        // Tab through every page and once more, and focus lands on the first link in main.
+        await open();
+        for (let step = 0; step < PAGES; step += 1) {
+            await page.keyboard.press(tab);
+            expect(await isOpen(), `page ${String(step + 1)}`).toBe(true);
+        }
         await page.keyboard.press(tab);
-        expect(await isOpen(), `page ${String(step + 1)}`).toBe(true);
-    }
-    await page.keyboard.press(tab);
-    await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
-    expect(await isOpen()).toBe(false);
-    // Shift+Tab from the button closes it, with focus on the tools.
-    await open();
-    await page.keyboard.press(`Shift+${tab}`);
-    await expect(page.locator('.dk-site-header-tools > .dk-theme-switch button')).toBeFocused();
-    expect(await isOpen()).toBe(false);
-    // A page picked closes it, and one opened in a new tab or window leaves it open.
-    await open();
-    await page.getByRole('link', { name: 'Rules' }).click({ modifiers: ['ControlOrMeta'] });
-    expect(await isOpen()).toBe(true);
-    await page.getByRole('link', { name: 'Rules' }).click();
-    await expect.poll(isOpen).toBe(false);
-    // Tab into the list leaves it open.
-    await open();
-    await page.keyboard.press(tab);
-    await expect(page.locator('#routed')).toBeFocused();
-    expect(await isOpen()).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect.poll(isOpen).toBe(false);
-    // Taken down, Tab past leaves it open, as a bare popover does.
-    await call(page, 'detachPages');
-    await open();
-    for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
-    await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
-    expect(await isOpen()).toBe(true);
-    await page.keyboard.press('Escape');
-    // Attached under two signals and let go by one, it still closes.
-    await page.evaluate(() => {
-        const attach = (window as unknown as { attachPages: (signal: AbortSignal) => void })
-            .attachPages;
-        const one = new AbortController();
-        attach(one.signal);
-        attach(new AbortController().signal);
-        one.abort();
+        await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
+        expect(await isOpen()).toBe(false);
+        // Shift+Tab from the button closes it, with focus on the tools.
+        await open();
+        await page.keyboard.press(`Shift+${tab}`);
+        await expect(page.locator('.dk-site-header-tools > .dk-theme-switch button')).toBeFocused();
+        expect(await isOpen()).toBe(false);
+        // A page picked closes it, and one opened in a new tab or window leaves it open.
+        await open();
+        await page.getByRole('link', { name: 'Rules' }).click({ modifiers: ['ControlOrMeta'] });
+        expect(await isOpen()).toBe(true);
+        await page.getByRole('link', { name: 'Rules' }).click();
+        await expect.poll(isOpen).toBe(false);
+        // Tab into the list leaves it open.
+        await open();
+        await page.keyboard.press(tab);
+        await expect(page.locator('#routed')).toBeFocused();
+        expect(await isOpen()).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect.poll(isOpen).toBe(false);
+        // Taken down, Tab past leaves it open, as a bare popover does.
+        await call(page, 'detachPages');
+        await open();
+        for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
+        await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
+        expect(await isOpen()).toBe(true);
+        await page.keyboard.press('Escape');
+        // Attached under two signals and let go by one, it still closes.
+        await page.evaluate(() => {
+            const attach = (window as unknown as { attachPages: (signal: AbortSignal) => void })
+                .attachPages;
+            const one = new AbortController();
+            attach(one.signal);
+            attach(new AbortController().signal);
+            one.abort();
+        });
+        await open();
+        await page.keyboard.press(`Shift+${tab}`);
+        expect(await isOpen()).toBe(false);
+        await expect(button).not.toBeFocused();
     });
-    await open();
-    await page.keyboard.press(`Shift+${tab}`);
-    expect(await isOpen()).toBe(false);
-    await expect(button).not.toBeFocused();
-});
 
-test("presses a site header's pages button in a wrapper of its own, and lets Tab into its pages", async ({
-    page,
-    browserName,
-}) => {
-    const tab = tabKey(browserName);
-    const { isOpen, open } = await sitePages(page, browserName, { wrapped: true });
-    await expect(page.locator('#wrap > .dk-site-pages-button')).toHaveCount(1);
-    await call(page, 'attachPages');
-    await open();
-    // The button takes the pressed look while its list is open, wrapped as it is.
-    await expect(page.locator('.dk-site-pages-button')).toHaveCSS(
-        'background-color',
-        await colorOf(page, 'var(--dk-highlight)')
-    );
-    await page.keyboard.press(tab);
-    await expect(page.locator('#routed')).toBeFocused();
-    expect(await isOpen()).toBe(true);
-    // Tab past the last page still closes it.
-    for (let step = 1; step <= PAGES; step += 1) await page.keyboard.press(tab);
-    await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
-    expect(await isOpen()).toBe(false);
-});
+    test(`presses a site header's pages button in a wrapper of its own, and lets Tab into its pages${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        const tab = tabKey(browserName);
+        const { isOpen, open } = await sitePages(page, browserName, { fold, wrapped: true });
+        await expect(page.locator('#wrap > .dk-site-pages-button')).toHaveCount(1);
+        await call(page, 'attachPages');
+        await open();
+        // The button takes the pressed look while its list is open, wrapped as it is.
+        await expect(page.locator('.dk-site-pages-button')).toHaveCSS(
+            'background-color',
+            await colorOf(page, 'var(--dk-highlight)')
+        );
+        await page.keyboard.press(tab);
+        await expect(page.locator('#routed')).toBeFocused();
+        expect(await isOpen()).toBe(true);
+        // Tab past the last page still closes it.
+        for (let step = 1; step <= PAGES; step += 1) await page.keyboard.press(tab);
+        await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
+        expect(await isOpen()).toBe(false);
+    });
 
-test("closes a site header's pages on a pick a router opens in place, letting focus go rather than back to the button", async ({
-    page,
-    browserName,
-}) => {
-    const { button, isOpen, open } = await sitePages(page, browserName);
-    await call(page, 'attachPages');
-    // A keyboard pick of a page the site's router opens in place, its click's default prevented.
-    await open();
-    await page.locator('#routed').focus();
-    await page.keyboard.press('Enter');
-    await expect.poll(isOpen).toBe(false);
-    expect(await page.evaluate(() => location.pathname)).toBe('/rounds/');
-    await expect(button).not.toBeFocused();
-    // A keyboard pick of a part of the page, which the page itself scrolls to.
-    await open();
-    await page.getByRole('link', { name: 'Rules' }).focus();
-    await page.keyboard.press('Enter');
-    await expect.poll(isOpen).toBe(false);
-    expect(await page.evaluate(() => location.hash)).toBe('#rules');
-    await expect(button).not.toBeFocused();
-    // A link that opens another window, or downloads, leaves the list open.
-    await open();
-    await page.locator('#away').click();
-    expect(await isOpen()).toBe(true);
-    await page.locator('#saved').click();
-    expect(await isOpen()).toBe(true);
-});
+    test(`closes a site header's pages on a pick a router opens in place, letting focus go rather than back to the button${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        const { button, isOpen, open } = await sitePages(page, browserName, { fold });
+        await call(page, 'attachPages');
+        // A keyboard pick of a page the site's router opens in place, its click's default prevented.
+        await open();
+        await page.locator('#routed').focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(isOpen).toBe(false);
+        expect(await page.evaluate(() => location.pathname)).toBe('/rounds/');
+        await expect(button).not.toBeFocused();
+        // A keyboard pick of a part of the page, which the page itself scrolls to.
+        await open();
+        await page.getByRole('link', { name: 'Rules' }).focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(isOpen).toBe(false);
+        expect(await page.evaluate(() => location.hash)).toBe('#rules');
+        await expect(button).not.toBeFocused();
+        // A link that opens another window, or downloads, leaves the list open.
+        await open();
+        await page.locator('#away').click();
+        expect(await isOpen()).toBe(true);
+        await page.locator('#saved').click();
+        expect(await isOpen()).toBe(true);
+    });
 
-test("closes a site header's pages as focus moves into a frame", async ({ page, browserName }) => {
-    const tab = tabKey(browserName);
-    const { isOpen, open } = await sitePages(page, browserName, { framed: true });
-    await call(page, 'attachPages');
-    await open();
-    for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
-    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Inside' })).toBeFocused();
-    await expect.poll(isOpen).toBe(false);
-});
+    test(`closes a site header's pages as focus moves into a frame${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        const tab = tabKey(browserName);
+        const { isOpen, open } = await sitePages(page, browserName, { fold, framed: true });
+        await call(page, 'attachPages');
+        await open();
+        for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
+        await expect(
+            page.frameLocator('iframe').getByRole('button', { name: 'Inside' })
+        ).toBeFocused();
+        await expect.poll(isOpen).toBe(false);
+    });
 
-test("closes a site header's pages as its button goes out of sight, as when a phone turns", async ({
-    page,
-    browserName,
-}) => {
-    const { isOpen, open } = await sitePages(page, browserName);
-    await call(page, 'attachPages');
-    await open();
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.locator('.dk-site-pages-button')).toBeHidden();
-    await expect.poll(isOpen).toBe(false);
-});
+    test(`closes a site header's pages as its button goes out of sight, as when a phone turns${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        const { isOpen, open } = await sitePages(page, browserName, { fold });
+        await call(page, 'attachPages');
+        await open();
+        await page.setViewportSize(
+            fold ? { width: 844, height: 390 } : { width: 1280, height: 900 }
+        );
+        await expect(page.locator('.dk-site-pages-button')).toBeHidden();
+        await expect.poll(isOpen).toBe(false);
+    });
+}
 
 /** A site's page with a toolbar and a toast, beside the header and its pages button. */
 const UNSIZED = renderToStaticMarkup(
