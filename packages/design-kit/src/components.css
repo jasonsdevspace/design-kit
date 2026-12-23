@@ -2400,7 +2400,18 @@
         object-fit: cover;
     }
 
-    :where(.dk-band-hero > figure :is(img, video)) {
+    /*
+     * A drawing, an svg written in the page, fills the width of its cell, whatever width and height
+     * it names, and takes its height from its shape, so unlike a photo it is never cropped, nor
+     * held to a height that would draw it smaller. Only an svg straight in the hero or in its
+     * figure is a drawing, since one deeper may be an icon in a link, a caption or a demo, which
+     * keeps its own size.
+     */
+    :where(
+        .dk-band-hero > svg,
+        .dk-band-hero > figure > svg,
+        .dk-band-hero > figure :is(img, video)
+    ) {
         display: block;
         width: 100%;
         height: auto;

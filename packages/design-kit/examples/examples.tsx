@@ -663,6 +663,25 @@ export const heroThird: ReactElement = (
 );
 
 /**
+ * A hero with a drawing in place of a photo, its shape from its viewBox and its colors from the
+ * tokens, so it follows the theme.
+ */
+export const heroDrawing: ReactElement = (
+    <div className="dk-band-hero">
+        <div className="dk-stack">
+            <h1>Scorekeeper</h1>
+            <p className="dk-lead">Keep score for any card game on one phone.</p>
+        </div>
+        <svg viewBox="0 0 320 240" role="img" aria-label="Three cards laid out on a table">
+            <rect width="320" height="240" rx="12" fill="var(--dk-surface)" />
+            <rect x="40" y="64" width="72" height="112" rx="8" fill="var(--dk-accent)" />
+            <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-highlight)" />
+            <rect x="208" y="64" width="72" height="112" rx="8" fill="var(--dk-success)" />
+        </svg>
+    </div>
+);
+
+/**
  * A hero of words alone, with no picture, whose words take the hero's whole width from 48rem, the
  * lead still held to the measure.
  */
@@ -2072,6 +2091,7 @@ export const EXAMPLES = {
     contentPage,
     bands,
     heroThird,
+    heroDrawing,
     heroWords,
     bandSplit,
     stacks,
