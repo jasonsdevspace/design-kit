@@ -693,7 +693,7 @@ as a route. A page with one answers the link itself, so its address and history 
 ```js
 document.addEventListener('click', (event) => {
     const link = event.target.closest('.dk-skip');
-    const target = link && document.getElementById(link.hash.slice(1));
+    const target = link && document.getElementById(link.getAttribute('href').slice(1));
     if (!target) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
@@ -701,9 +701,10 @@ document.addEventListener('click', (event) => {
 });
 ```
 
-It listens on the document, so it answers every skip link on the page, one drawn later included. The
-scroll of its own puts the start of the target at the top of the screen, as the link does, where
-focus alone can leave a long one partway down.
+Each skip link's target needs a `tabindex` of -1, as the main content has, or focus stays on the
+link. The handler listens on the document, so it answers every skip link on the page, one drawn
+later included. Its own scroll puts the start of the target at the top of the screen, as the link
+does, where focus alone can leave a long one partway down.
 
 </details>
 
