@@ -125,12 +125,31 @@
 }
 
 /*
- * The landing page's six tiles take a wider least width than the kit's, so on a laptop's screen
- * they stand in two rows of three rather than four with two left under them.
+ * The six tiles of the landing page, and of the page for an address the site does not have, take a
+ * wider least width than design-kit's, so on a laptop's screen they stand in two rows of three
+ * rather than four with two left under them.
  */
 .site-pages {
     --dk-tile-least: 18rem;
     --dk-tile-picture-height: 5rem;
+}
+
+/*
+ * The drawing on the page for an address the site does not have. A hero sizes a picture and not an
+ * svg, so the drawing takes the width a picture has there, over the words on a phone and beside
+ * them on a wider screen. It keeps its colors in forced colors, on a ground of its own, as the
+ * tiles' drawings do.
+ */
+.site-loose-tile {
+    width: 100%;
+    max-width: var(--dk-band-hero-picture, 28rem);
+}
+
+.site-loose-tile svg {
+    forced-color-adjust: none;
+    display: block;
+    width: 100%;
+    background: var(--dk-bg);
 }
 
 /*

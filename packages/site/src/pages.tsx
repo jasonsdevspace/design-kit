@@ -16,6 +16,7 @@ import { asShown, type Control, CONTROLS, type State } from '../../design-kit/ex
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
 import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
+import { LooseTile } from './loose-tile.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
 import { PRIVACY_LEAD, PrivacyPolicy } from './privacy.js';
@@ -2388,20 +2389,27 @@ export const Releases = ({ build, number }: { readonly build: Build; readonly nu
  * folders down, so each address on it starts from the site's root, as the routes write them.
  */
 const NotFound = ({ build }: { readonly build: Build }) => (
-    <Page
-        build={build}
-        current="404.html"
-        title="Page not found"
-        lead="There is no page at this address. You can start from the front page, or open a part of design-kit, a design system for a web page or a small app."
-    >
-        <p className="dk-actions">
-            <a className="dk-button dk-button-accent" href={BASE}>
-                Go to the front page
-            </a>
-        </p>
+    <Page build={build} current="404.html">
+        <div className="dk-band-hero">
+            <div className="dk-stack">
+                <p className="dk-eyebrow">Error 404</p>
+                <h1>Page not found</h1>
+                <p className="dk-lead">
+                    There is no page at this address. The link might be out of date, or the address
+                    might have a typo.
+                </p>
+                <p className="dk-actions">
+                    <a className="dk-button dk-button-accent" href={BASE}>
+                        Go to the front page
+                    </a>
+                </p>
+            </div>
+            <LooseTile />
+        </div>
         <section>
             <h2 id="in-design-kit">What is in design-kit</h2>
-            <ul className="dk-rows dk-rows-tiles" role="list">
+            <p>design-kit is a design system for a web page or a small app.</p>
+            <ul className="dk-rows dk-rows-tiles dk-rows-columns site-pages" role="list">
                 {ROUTES.filter(isCarded).map((route) => (
                     <PageRow key={route.file} route={route} detail={route.card} />
                 ))}

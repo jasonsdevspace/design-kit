@@ -134,6 +134,33 @@ test('says the page was not found, and leads to the front page and the main part
     expect(links).toEqual([BASE, ...PARTS]);
 });
 
+test("answers on a phone's first screen, before a drawing that is named and whole", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto(NOT_FOUND);
+    const main = page.getByRole('main');
+    const front = main.getByRole('link', { name: 'Go to the front page' });
+    await expect(main.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(front).toBeInViewport({ ratio: 1 });
+    const drawing = main.getByRole('img', { name: /tile marked 404/ });
+    const spill = await drawing.evaluate((svg) => {
+        const frame = svg.getBoundingClientRect();
+        return [...svg.querySelectorAll('rect, path, circle, text')].filter((each) => {
+            const box = each.getBoundingClientRect();
+            return (
+                box.left < frame.left ||
+                box.right > frame.right ||
+                box.top < frame.top ||
+                box.bottom > frame.bottom
+            );
+        }).length;
+    });
+    expect(spill, "shapes past the drawing's frame").toBe(0);
+    const [button, picture] = [await front.boundingBox(), await drawing.boundingBox()];
+    expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThan(picture?.y ?? 0);
+});
+
 test('asks search engines not to list it, claims no address as its own and sends no visitor on', async ({
     page,
 }) => {

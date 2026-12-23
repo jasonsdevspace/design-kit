@@ -69,8 +69,9 @@ build, which GitHub Pages serves with status 404 at whatever address was asked f
 like any other, so every check holds it, but the sitemap leaves it out, it asks search engines not to
 list it, and no page links to it. It says the page isn't there and links to the front page and the
 main parts of design-kit, and never sends the visitor on by itself, which would hide that the
-link was wrong. Each address on it starts from the site's root, since a relative one would lead
-nowhere from a folder the site does not have.
+link was wrong. Its words and its button come before its drawing of a tile out of its place, so on a
+phone the answer is on the first screen. Each address on it starts from the site's root, since a
+relative one would lead nowhere from a folder the site does not have.
 
 ## Consequences
 
