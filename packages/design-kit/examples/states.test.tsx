@@ -192,6 +192,7 @@ describe('the states a page shows', () => {
             )?.[0];
         const pages: Readonly<Record<string, ReactElement>> = {
             'Content page': contentPage,
+            'Picture beside its facts': contentPage,
             'Bands and a hero': bands,
             'Groups of sections': bands,
         };

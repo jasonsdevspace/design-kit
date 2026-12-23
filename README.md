@@ -56,9 +56,9 @@ says what it counts of a visit, and how a browser turns the count off.
   code that draws each.
 - **[App pieces](https://design-kit.dev/app-pieces/)** shows the frame, dock, tab
   bar, grids, rows and tables of a phone app.
-- **[Layouts](https://design-kit.dev/layouts/)** shows the content page, bands with a
-  hero, a part that stays dark on a light page, groups of sections, stacks and split rows a page is
-  laid out with.
+- **[Layouts](https://design-kit.dev/layouts/)** shows the content page, a picture
+  beside its facts, bands with a hero, a part that stays dark on a light page, groups of sections,
+  stacks and split rows a page is laid out with.
 - **[Page chrome](https://design-kit.dev/page-chrome/)** shows the skip link, strip, site header and
   footer around a demo.
 - **[Explainer pieces](https://design-kit.dev/explainer-pieces/)** shows the layout,

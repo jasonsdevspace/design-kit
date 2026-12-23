@@ -1536,10 +1536,10 @@ export const Together = ({ build }: { readonly build: Build }) => (
 );
 
 /**
- * A content page, bands with a hero and a group of sections as pictures, each the column's full
- * width, as a band runs the width of the screen, and a band that stays dark, the stacks, split
- * rows, notes and numerals, live, each in the order the layouts list them, as the list of sections
- * is.
+ * A content page, a picture beside its facts, bands with a hero and a group of sections as
+ * pictures, each the column's full width, as a band runs the width of the screen, and a band that
+ * stays dark, the stacks, split rows, notes and numerals, live, each in the order the layouts list
+ * them, as the list of sections is.
  */
 export const Layouts = ({ build }: { readonly build: Build }) => (
     <Page
@@ -1549,20 +1549,22 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
         lead={
             <>
                 Layouts set out a page and the parts inside it: a content page for a page of words,
-                bands with a hero for a landing page, groups of sections side by side, and the
-                stacks, split rows, notes and numerals that go inside any of them. Each spaces what
-                it holds, so a page needs no spacing rules of its own. A dark part changes only the
-                colors, and keeps a band or another part dark on a light page.
+                a picture beside its facts for a page about one thing, bands with a hero for a
+                landing page, groups of sections side by side, and the stacks, split rows, notes and
+                numerals that go inside any of them. Each spaces what it holds, so a page needs no
+                spacing rules of its own. A dark part changes only the colors, and keeps a band or
+                another part dark on a light page.
             </>
         }
         intro={
             <StatesIntro
                 own={
                     <>
-                        The content page, the bands with a hero and the groups of sections are
-                        pictures in both themes instead, since a live copy would give this page a
-                        second main heading. Each picture fits this column, and so does the live
-                        dark band, though on a real page a band runs the full width of the screen.
+                        Content page, Picture beside its facts, Bands and a hero, and Groups of
+                        sections are shown as pictures in both themes instead, since a live copy
+                        would give this page a second main heading. Each picture fits this column,
+                        and so does the live dark band, though on a real page a band runs the full
+                        width of the screen.
                     </>
                 }
             />
