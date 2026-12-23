@@ -6,16 +6,16 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-19 | `441b5e4b` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-22 | `93bc2a9f` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.17`, 199.2 KB packed. The sheets a page loads come to 21.8 KB gzipped together. Since the record of version 0.9.16 on 2026-12-16 at `9d60c220`, it packs 199.2 KB where it packed 240.3 KB, and the sheets together came to 21.0 KB.
+`@jasonsdevspace/design-kit@0.9.18`, 202.0 KB packed. The sheets a page loads come to 22.3 KB gzipped together. Since the record of version 0.9.17 on 2026-12-19 at `441b5e4b`, it packs 202.0 KB where it packed 199.2 KB, and the sheets together came to 21.8 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
-| dist/base.css       | 5.5 KB   | 1.5 KB  |
-| dist/components.css | 175.2 KB | 18.2 KB |
+| dist/base.css       | 5.6 KB   | 1.5 KB  |
+| dist/components.css | 179.2 KB | 18.7 KB |
 | dist/tokens.css     | 23.9 KB  | 3.0 KB  |
 
 The modules a page's build imports:
@@ -36,18 +36,18 @@ The modules a page's build imports:
 | dist/controls.js        | 3.4 KB  | 1.3 KB  |
 | dist/copy.js            | 5.0 KB  | 1.8 KB  |
 | dist/dialog.js          | 14.7 KB | 4.9 KB  |
-| dist/fields.js          | 12.0 KB | 3.6 KB  |
+| dist/fields.js          | 12.8 KB | 3.9 KB  |
 | dist/find.js            | 15.7 KB | 5.2 KB  |
 | dist/focus-hook.js      | 4.4 KB  | 1.7 KB  |
 | dist/focus.js           | 13.6 KB | 4.5 KB  |
-| dist/form-hook.js       | 5.1 KB  | 1.9 KB  |
-| dist/form.js            | 24.3 KB | 7.6 KB  |
+| dist/form-hook.js       | 5.2 KB  | 2.0 KB  |
+| dist/form.js            | 26.4 KB | 8.3 KB  |
 | dist/frames-held.js     | 3.9 KB  | 1.4 KB  |
 | dist/hold-hook.js       | 2.8 KB  | 1.1 KB  |
 | dist/hook-ref.js        | 2.0 KB  | 0.8 KB  |
 | dist/hooks.js           | 1.8 KB  | 0.8 KB  |
 | dist/kept-hook.js       | 1.9 KB  | 0.8 KB  |
-| dist/kept.js            | 17.2 KB | 5.5 KB  |
+| dist/kept.js            | 20.3 KB | 6.5 KB  |
 | dist/leaving.js         | 2.5 KB  | 1.1 KB  |
 | dist/line.js            | 12.7 KB | 3.9 KB  |
 | dist/live-callout.js    | 0.8 KB  | 0.4 KB  |
@@ -104,18 +104,18 @@ Every other file the package carries, which a page never loads:
 | dist/controls.d.ts        | 1.5 KB  | 0.5 KB  |
 | dist/copy.d.ts            | 1.3 KB  | 0.6 KB  |
 | dist/dialog.d.ts          | 4.1 KB  | 1.6 KB  |
-| dist/fields.d.ts          | 9.8 KB  | 2.9 KB  |
+| dist/fields.d.ts          | 10.2 KB | 3.1 KB  |
 | dist/find.d.ts            | 9.6 KB  | 3.2 KB  |
 | dist/focus-hook.d.ts      | 2.6 KB  | 1.1 KB  |
 | dist/focus.d.ts           | 9.3 KB  | 3.1 KB  |
-| dist/form-hook.d.ts       | 2.6 KB  | 1.2 KB  |
-| dist/form.d.ts            | 5.9 KB  | 2.2 KB  |
+| dist/form-hook.d.ts       | 2.7 KB  | 1.2 KB  |
+| dist/form.d.ts            | 6.3 KB  | 2.3 KB  |
 | dist/frames-held.d.ts     | 1.1 KB  | 0.5 KB  |
 | dist/hold-hook.d.ts       | 1.1 KB  | 0.5 KB  |
 | dist/hook-ref.d.ts        | 1.3 KB  | 0.6 KB  |
 | dist/hooks.d.ts           | 0.5 KB  | 0.2 KB  |
 | dist/kept-hook.d.ts       | 0.9 KB  | 0.5 KB  |
-| dist/kept.d.ts            | 3.0 KB  | 1.2 KB  |
+| dist/kept.d.ts            | 3.1 KB  | 1.3 KB  |
 | dist/leaving.d.ts         | 0.8 KB  | 0.4 KB  |
 | dist/line.d.ts            | 5.7 KB  | 2.0 KB  |
 | dist/live-callout.d.ts    | 0.7 KB  | 0.4 KB  |
@@ -131,7 +131,7 @@ Every other file the package carries, which a page never loads:
 | dist/put-in.d.ts          | 0.2 KB  | 0.2 KB  |
 | dist/react-parts.d.ts     | 1.6 KB  | 0.8 KB  |
 | dist/react.d.ts           | 1.2 KB  | 0.4 KB  |
-| dist/request.d.ts         | 5.4 KB  | 2.0 KB  |
+| dist/request.d.ts         | 5.3 KB  | 2.0 KB  |
 | dist/roving-hook.d.ts     | 0.7 KB  | 0.4 KB  |
 | dist/roving.d.ts          | 2.9 KB  | 1.2 KB  |
 | dist/said-hook.d.ts       | 0.8 KB  | 0.4 KB  |
