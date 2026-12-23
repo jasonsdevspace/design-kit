@@ -2716,8 +2716,8 @@ A row keeps the rows' target height at every width, its ring inside it, and its 
 column in a container that pads its content. A figure stands at the row's end on the title's first
 line, so a long title wraps with the figure still beside where it starts. On a screen narrower than
 18 times the visitor's text size, as at a large text size on a phone, every figure in the list moves
-under its words to the row's end, right under them with no gap, so it reads as its own row's. In
-forced colors a button row takes `LinkText`, as the link rows beside it do.
+to a line of its own under its words, at the row's end and with no gap, so it reads as its own
+row's. In forced colors a button row takes `LinkText`, as the link rows beside it do.
 
 </details>
 
@@ -7598,13 +7598,17 @@ which forced colors keep as an edge, and a row takes no ground of its own, so a 
 or a panel alike. The end sits on the line of the title's first line, so a long title wraps and the
 row grows with its end still beside where the title starts, and a row of one line sits in the middle
 of its height. On a screen narrower than 18 times the visitor's text size, as at a large text size
-on a phone, every row with a figure moves its figure under its words to the row's end, the sign with
-it, so the words read across however long the figure is, and the figures still line up down the
-list. A figure too long for one line wraps there and keeps the sign beside its last line. The line
-is the screen's, never a row's words or its figure, so one list never holds some figures beside
-their words and some under them. A screen at the usual text size, from 320 pixels up, is wider than
-18 times it, so there a row draws as it always has, in a popover or a table's column sized by its
-content as well as on a page.
+on a phone, every row with a figure moves its figure to a full line under its words, ending at the
+row's end, and its sign ends the title's line, so the words read across however long the figure is
+and the figures and the signs each line up down the list, with the sign of a row that has no figure
+too. A button or a group of buttons after the figure takes a line under it. A figure too long for
+one line wraps at a space and never inside an amount, which would read as two. An amount wider than
+the line, as "$12,400.00" can be in a tile in a panel at twice the text size on the narrowest phone,
+runs on past the line's end while the row keeps its width, so a short figure suits a tile there. The
+screen's width and the text size decide this, never a row's words or its figure, so one list never
+holds some figures beside their words and some under them. A screen at the usual text size, from 320
+pixels up, is wider than 18 times it, so there a row draws as it always has, in a popover or a
+table's column sized by its content as well as on a page.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
@@ -7829,11 +7833,13 @@ word of about ten letters at a tile's title size, with the sign beside it. Where
 narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
 where the text and the sign don't fit on one line, the sign ends the row on the line under it.
 Beside a figure or a group of buttons the text keeps twelve characters instead, and where it would
-have less the figure or the group moves under the words, a figure with the sign after it. Rows of
-one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
-at the same width. The title names the link, so the picture has empty alt text, and the link's name
-starts with its title. It sits inside the room the row keeps for its focus ring, so the ring never
-covers it.
+have less the figure or the group moves under the words, a figure with the sign after it. On a
+screen narrower than 18 times the visitor's text size, in a list that has a figure, every figure
+stands under its words and every sign ends its title's line, as in [any row with a figure](#rows).
+Rows of one kind, those that end in a sign alone, in a figure or in a group of buttons, make the
+same choice at the same width. The title names the link, so the picture has empty alt text, and the
+link's name starts with its title. It sits inside the room the row keeps for its focus ring, so the
+ring never covers it.
 
 #### Tiles
 
@@ -7926,11 +7932,13 @@ there is cut to a strip, and a picture with words or figures in it, which the cr
 its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` and
 `--dk-row-picture-ratio` instead. A figure at a tile's end, such as a price, keeps twelve characters
 of the text beside it, as a row's group of buttons does, and where the tile is narrower it moves
-under the words to the tile's end, with the sign after it. The tiles on one line end together, and a
-short tile beside a tall one starts its picture and title at its top, level with the tall one's,
-with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A
-card that leads to several places is not one link tile. Where one of them is the card's own, it is a
-card covered by one link, below, and where none is, a tile with actions.
+under the words to the tile's end, with the sign after it. On a screen narrower than 18 times the
+visitor's text size, in a list that has a figure, every figure stands under its words and every sign
+ends its title's line. The tiles on one line end together, and a short tile beside a tall one starts
+its picture and title at its top, level with the tall one's, with the room it gains under its text.
+Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several places is
+not one link tile. Where one of them is the card's own, it is a card covered by one link, below, and
+where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
@@ -7966,14 +7974,16 @@ word of about ten letters at a tile's title size, with the sign beside it. Where
 narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
 where the text and the sign don't fit on one line, the sign ends the row on the line under it.
 Beside a figure or a group of buttons the text keeps twelve characters instead, and where it would
-have less the figure or the group moves under the words, a figure with the sign after it. Rows of
-one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
-at the same width. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
-sets it, or the shape `--dk-row-picture-ratio` gives, and beside the words its top is level with the
-title's first line, so a tile is no taller than its words or its picture asks. The sign stays at the
-tile's end, a group of buttons at its end moves under the words where the tile is narrow, as a row's
-does, and the picture keeps to the start in either direction of writing. Without the class the
-picture stays across the top, which suits a preview of a page.
+have less the figure or the group moves under the words, a figure with the sign after it. On a
+screen narrower than 18 times the visitor's text size, in a list that has a figure, every figure
+stands under its words and every sign ends its title's line, as in [any row with a figure](#rows).
+Rows of one kind, those that end in a sign alone, in a figure or in a group of buttons, make the
+same choice at the same width. The picture is `--dk-row-picture-size` wide and tall, the target
+unless the page sets it, or the shape `--dk-row-picture-ratio` gives, and beside the words its top
+is level with the title's first line, so a tile is no taller than its words or its picture asks. The
+sign stays at the tile's end, a group of buttons at its end moves under the words where the tile is
+narrow, as a row's does, and the picture keeps to the start in either direction of writing. Without
+the class the picture stays across the top, which suits a preview of a page.
 
 A picture that should reach the tile's edges, as a shop's or a gallery's often does, takes
 `dk-rows-pictures-flush` on the list.

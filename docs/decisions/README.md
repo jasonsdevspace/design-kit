@@ -119,7 +119,7 @@ costs, and the test behind it.
 33. [A piece's words break where its box is narrower than
     them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a choice's words alone
     giving way, with a marked choice's words spanning its box's column, over a cap on each piece, a
-    label element and breaking anywhere.
+    label element and breaking anywhere, and a row's figure breaking only at a space.
 34. [A field reports its longest word to a frame that sizes by content and gives way to a
     squeeze](0034-a-field-reports-its-longest-word-to-a-frame-that-sizes-by-content-and-gives-way-to-a-squeeze.md):
     a field's column of `minmax(auto, 100%)` that gives way to a squeeze, with a checkbox field's

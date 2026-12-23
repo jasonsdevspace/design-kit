@@ -5705,7 +5705,8 @@
      * name never squeezes to a letter wide at a large text size. Measured in the text's own size,
      * the point it moves at grows as the text does. A group wider than the row, at twice the text
      * size on the narrowest phone, wraps inside itself rather than push the page sideways. A figure
-     * moves so in a tile in columns or a row with a picture, its sign with it.
+     * moves so in a tile in columns or a row with a picture, its sign with it, except on a screen
+     * narrower than 18 times the text size, where the rule for every figure below places both.
      */
     :where(.dk-row:has(> .dk-row-actions)) {
         display: flex;
@@ -5719,7 +5720,8 @@
 
     /*
      * The figure keeps room for the sign after it and the sign takes none of its own, so a line
-     * that holds the figure holds the sign too and the two never part.
+     * that holds the figure holds the sign too and the two never part. On a screen narrower than 18
+     * times the text size the rules below place both instead.
      */
     :where(
         :is(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row)
@@ -5740,57 +5742,93 @@
      * Any other row with a figure keeps the grid's columns wherever the screen is at least 18 times
      * the visitor's text size wide, as at the usual size from 320 pixels up, so a list sized by its
      * content, in a popover, a table's cell or an auto track, asks for the width it always did and
-     * draws as it did. On a narrower screen, as at a large text size on a phone, the words take the
-     * whole line and every figure moves under its words to the row's end, its sign with it, so a
-     * long figure never squeezes a title and the figures still line up down the list. The figure
-     * fills the line that holds it and the sign, so a figure too long for one line wraps inside it,
-     * still ends where the others do, and keeps the sign beside its last line. A list of
-     * options sets a moved figure right under its words, since no rule runs between options to say
-     * which row it belongs to. The query reads the visitor's text size, and it needs no container,
-     * which would draw a row nothing wide in what sizes it by its content.
+     * draws as it did. On a narrower screen, as at a large text size on a phone, every row with a
+     * figure sets its words and its sign on one line and the figure on a full line under them, so a
+     * long figure never squeezes a title or pushes its row past what holds it. The sign has a track
+     * of its own, so the signs line up down the list, a row with no figure included, and anything
+     * else at the row's end takes a line after the figure. A figure breaks only at a space, since
+     * one broken inside its digits reads as two amounts, so an amount wider than its line runs on
+     * past the line's end. A list of options sets a moved figure right under its words, since no
+     * rule runs between options to say which row it belongs to. The query reads the visitor's text
+     * size, and it needs no container, which would draw a row nothing wide in what sizes it by its
+     * content.
      */
     @media (width < 18rem) {
-        :where(.dk-row:has(> .dk-row-figure)) {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
+        :where(.dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))) {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            grid-auto-flow: row dense;
+            align-items: baseline;
+            column-gap: 0;
         }
 
         :where(
-            .dk-row:has(> .dk-row-figure):not(
-                    :has(> .dk-row-picture, > .dk-row-actions),
-                    .dk-rows-columns *
-                )
+            .dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))
+                > :not(.dk-row-text, .dk-row-sign)
+        ) {
+            grid-column: 1 / -1;
+            justify-self: safe end;
+        }
+
+        :where(.dk-row:has(> .dk-row-figure) > .dk-row-sign) {
+            margin-inline-start: var(--dk-space-3);
+        }
+
+        :where(.dk-row > .dk-row-figure) {
+            flex: 1 1 100%;
+            min-width: 0;
+            justify-self: stretch;
+            margin-inline-end: 0;
+            overflow-wrap: normal;
+        }
+
+        :where(
+            :is(.dk-rows-tiles > li, .dk-rows-tiles .dk-row):has(.dk-row-figure):not(.dk-table *)
+        ) {
+            min-width: 0;
+        }
+
+        /*
+         * What crosses both tracks asks a table's column for no width, so in a table a figure, and
+         * a button, a group or a pill after it, asks by a least width, the figure with its sign's
+         * room, as it does on a wider screen.
+         */
+        :where(
+            .dk-table
+                .dk-row:has(> .dk-row-figure)
+                > :not(.dk-row-text, .dk-row-sign, .dk-row-picture)
+        ) {
+            min-width: min-content;
+        }
+
+        :where(.dk-table .dk-row-figure:has(+ .dk-row-sign)) {
+            padding-inline-start: calc(1em + var(--dk-space-3));
+        }
+
+        /*
+         * A picture stands beside the words or above them by the room there is, so its row stays
+         * lines that wrap. The words keep the sign's room after them, and the sign takes none of
+         * its own, so the two never part. So it goes for a row with no figure in a list that has
+         * one, whose sign would otherwise drop under its words while the others stand beside
+         * theirs. A list of pictures with no figure in it is left as it is.
+         */
+        :where(
+            .dk-row:has(> .dk-row-figure):has(> .dk-row-picture)
+                > :is(.dk-row-picture, .dk-row-text, .dk-row-sign)
+        ) {
+            order: -1;
+        }
+
+        :where(
+            .dk-rows:has(.dk-row-figure)
+                .dk-row:has(> .dk-row-picture):has(> .dk-row-sign)
                 > .dk-row-text
         ) {
-            flex-basis: 100%;
-        }
-
-        :where(
-            .dk-row:has(> .dk-row-figure):not(
-                    :has(> .dk-row-picture, > .dk-row-actions),
-                    .dk-rows-columns *
-                )
-                > :is(.dk-row-figure, .dk-row-sign)
-        ) {
-            align-self: last baseline;
-        }
-
-        :where(
-            .dk-row:has(> .dk-row-figure):not(
-                    :has(> .dk-row-picture, > .dk-row-actions),
-                    .dk-rows-columns *
-                )
-                > .dk-row-figure
-        ) {
-            flex: 1 1 0;
-        }
-
-        :where(.dk-row > .dk-row-figure:has(+ .dk-row-sign)) {
+            flex-basis: min(12ch, 100% - 1em - var(--dk-space-3));
             margin-inline-end: calc(1em + var(--dk-space-3));
         }
 
-        :where(.dk-row > .dk-row-figure + .dk-row-sign) {
+        :where(.dk-rows:has(.dk-row-figure) .dk-row:has(> .dk-row-picture) > .dk-row-sign) {
             margin-inline-start: calc(-1em - var(--dk-space-3));
         }
 

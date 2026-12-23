@@ -1,6 +1,6 @@
 # 33. A piece's words break where its box is narrower than them
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -126,6 +126,25 @@ A callout and its message are grids of one column, `minmax(auto, 100%)`, and the
 message set `overflow-wrap: break-word`, so a callout on a page without the base sheet breaks a
 long word too. Buttons, pills, tabs and a dock's main action are left as they are.
 
+A figure at a row's end is the exception, since 0.9.19 ([#1483]). On a screen narrower than 18 times
+the visitor's text size it sets `overflow-wrap: normal`, so it breaks only at a space. An amount
+broken inside its digits reads as two, which is why a `dk-numeral` never breaks either. It gets its
+room from the layout instead. The row is a grid there, the words and the sign on one line and the
+figure on a full line under them, where until then the sign stood after the figure and took its room
+from it. The sign has a track of its own, so the signs line up down a list, a row with no figure
+included. Dropping the sign to make room was turned down, since it is the cue that a row leads
+somewhere, at the size where a phone needs it. A tile there sets `min-width: 0`, so a figure too
+wide for its line never widens the tile past the panel or the page that holds it. A row with a
+picture stays a flex row that wraps, since its picture stands beside the words or above them by the
+room there is, and sets its sign and its figure on the same lines. So does a row with a picture and
+no figure in a list that has one.
+
+What crosses both of the grid's tracks adds nothing to the grid's least width, since a grid item
+that spans a flexible track has no automatic least width. A table's column would then narrow under
+the figure, and under a button, a group of buttons or a pill after it, which would run over the next
+column. So in a table each asks for its content's width by `min-width: min-content`, the figure with
+the sign's room beside it as before, and the column still grows to hold them.
+
 ## Consequences
 
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
@@ -145,6 +164,12 @@ long word too. Buttons, pills, tabs and a dock's main action are left as they ar
   does, so a change to the box's size changes all three together.
 - A mark a page draws in a marked choice's `::after` leaves a word too long for the choice running
   past it by the mark's width.
+- An amount wider than its line runs past the line's end. At twice the text size on a 320px phone,
+  in a tile in a panel, "$1,240.00" fits its line, and under the wider text spacing WCAG asks a page
+  to allow it runs into the tile's padding. "$12,400.00" runs into the padding there at the usual
+  spacing and past the tile under the wider one. The page scrolls sideways in none of these.
+- A title there has the sign's room less than it had, so a long word in it breaks sooner, as it does
+  in a row with a sign and no figure, and in a narrow table's column too.
 
 ## How it is tested
 
@@ -168,6 +193,13 @@ The paths are in `packages/design-kit`.
   with room to spare, and places each choice's box and words where main draws them.
 - `e2e/checkbox.spec.tsx` toggles the box by its words, sits it beside the words' first line and
   keeps a mark after the words beside them.
+- `e2e/rows.spec.ts` draws a list, a list of options, tiles and tiles in columns, with pictures and
+  without, in a panel and on a page at 320 wide and twice the text size, with and without the wider
+  text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
+  signs on one line down the list, each on its title's line. It finds a table's column wide enough
+  for the figure in it and for what follows the figure, and at the usual text size every figure
+  beside its title's first line in each holder. The text size reaches a media query only through
+  Chromium's own setting, so the narrow cases run there.
 
 ## Sources
 
@@ -176,10 +208,14 @@ The paths are in `packages/design-kit`.
 - W3C, [CSS Flexible Box Layout Module Level 1, automatic minimum size of flex
   items](https://www.w3.org/TR/css-flexbox-1/#min-size-auto), read 2026-12-03.
 - W3C, [CSS Grid Layout Module Level 2, automatic minimum size of grid
-  items](https://www.w3.org/TR/css-grid-2/#min-size-auto), read 2026-12-03.
+  items](https://www.w3.org/TR/css-grid-2/#min-size-auto), read 2026-12-03 and 2026-12-22.
 - W3C, [CSS Grid Layout Module Level 2, resolving intrinsic track
   sizes](https://drafts.csswg.org/css-grid-2/#algo-content), read 2026-12-03.
 
 ## Amendments
 
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
+- 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
+  row's words on a narrow screen, for [#1483].
+
+[#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
