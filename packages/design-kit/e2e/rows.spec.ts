@@ -13,6 +13,7 @@ import {
     box,
     colorOf,
     contrast,
+    drawCase,
     forceColors,
     groundOf,
     lengthOf,
@@ -20,6 +21,7 @@ import {
     servePage,
     shadowOf,
     sideways,
+    softly,
     style,
     tabKey,
     writePage,
@@ -58,7 +60,8 @@ import { doubled, textSize } from './text-size.js';
  * at the end of the title's line, every row of the list at once and beside a long figure too, each
  * word of the title whole and its name and keyboard order unchanged. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
- * signs line up down the list, on a row with no figure too.
+ * signs line up down the list, on a row with no figure too. In a table's column a title keeps each
+ * word whole at either text size, its figure clear of it, and the table scrolls inside its frame.
  */
 
 const GAMES = [
@@ -4064,6 +4067,7 @@ const SHOP_ROWS = [
 /**
  * A row with a figure as the reference writes it: a link row, a button row and a row that leads
  * nowhere in turn, the first two ending in a sign, and in a list of options a button row with none.
+ * A row given no detail holds its title and its figure alone.
  */
 const pricedRow = (
     list: FigureList,
@@ -4073,7 +4077,7 @@ const pricedRow = (
     const kind = list === 'options' ? 'button' : (['link', 'button', 'nowhere'] as const)[at % 3];
     const words =
         `<span class="dk-row-text"><span class="dk-row-title">${title}</span>` +
-        `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${detail}</span></span>` +
+        `${detail && `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${detail}</span>`}</span>` +
         `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} ` +
         `<span class="dk-visually-hidden">each</span></span>`;
     const sign = list === 'options' ? '' : '<span class="dk-row-sign" aria-hidden="true">›</span>';
@@ -4264,13 +4268,27 @@ const COUNTS = [
     ['Music', 'Records', '87'],
 ] as const;
 
+/** Titles of one word with no detail, which leave a popover sized by them no room to spare. */
+const ONE_WORD_ROWS = [
+    [
+        ['Books', '', '1,204'],
+        ['Music', '', '87'],
+        ['Games', '', '212'],
+    ],
+    [
+        ['Open', '', '12'],
+        ['Late', '', '3'],
+        ['Done', '', '140'],
+    ],
+] as const;
+
 for (const width of [320, 390, 1280])
     test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, in each list and every holder, in both directions`, async ({
         page,
     }) => {
         const problems: string[] = [];
         const cases = HOLDER_NAMES.flatMap((within) =>
-            [SHOP_ROWS, COUNTS].flatMap((rows) =>
+            [SHOP_ROWS, COUNTS, ...ONE_WORD_ROWS].flatMap((rows) =>
                 FIGURE_LISTS.flatMap((list) =>
                     (['ltr', 'rtl'] as const).map((dir) => ({ within, rows, list, dir }))
                 )
@@ -4518,6 +4536,99 @@ test("grows a table's column to hold what ends a row after its figure on a 320px
     }
     expect(problems).toEqual([]);
 });
+
+/**
+ * Rows for a table's narrow column: a short title and one long word, each beside a figure longer
+ * than its line, a short count, and a row that ends in its sign alone. No words out of sight stand
+ * between a row's parts, so only the table can widen the page.
+ */
+const COLUMN_ROWS = [
+    ['Harbor mug', '$12,400.00 a month'],
+    ['Subscription', '1,204 of 2,000'],
+    ['Groceries', '212'],
+    ['Shelf space', ''],
+] as const;
+
+const COLUMN_LIST = COLUMN_ROWS.map(
+    ([title, figure], at) =>
+        `<li><a class="dk-row" href="#c${String(at)}">${wordsOf(title)}` +
+        `${figure && ` <span class="dk-row-figure">${figure}</span>`}` +
+        '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>'
+).join('');
+
+/**
+ * The titles whose drawn letters meet their figure's, read from the lines of each and not from
+ * their boxes, since a letter wider than its box is drawn past it.
+ */
+const figuresOverWords = (page: Page): Promise<string[]> =>
+    page.locator('[aria-label="Shop"] .dk-row:has(.dk-row-figure)').evaluateAll((rows) => {
+        if (rows.length === 0) throw new Error('expected a row with a figure');
+        const linesOf = (row: Element, selector: string): DOMRect[] => {
+            const found = row.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector} in a row`);
+            const range = document.createRange();
+            range.selectNodeContents(found);
+            return [...range.getClientRects()];
+        };
+        return rows
+            .filter((row) => {
+                const figure = linesOf(row, '.dk-row-figure');
+                return linesOf(row, '.dk-row-title').some((line) =>
+                    figure.some(
+                        (other) =>
+                            line.left < other.right - 0.5 &&
+                            other.left < line.right - 0.5 &&
+                            line.top < other.bottom - 2 &&
+                            other.top < line.bottom - 2
+                    )
+                );
+            })
+            .map((row) => row.querySelector('.dk-row-title')?.textContent ?? '');
+    });
+
+for (const twice of [false, true])
+    for (const spaced of [false, true])
+        test(`keeps each word of a title in a table's column of three whole and clear of its figure, the table scrolling in its frame, on a 320px phone${twice ? ' at twice the text size' : ''}${spaced ? ' with the text spaced out' : ''}`, async ({
+            page,
+            browserName,
+        }) => {
+            await writePage(page, {
+                width: 320,
+                title: 'Shop',
+                body: '<main class="dk-page"><h1>Shop</h1></main>',
+                css: spaced ? SPACED : '',
+            });
+            if (twice) await doubled(page, browserName, { setting: true });
+            for (const classes of ['', ' dk-rows-tiles'])
+                for (const dir of ['ltr', 'rtl'] as const) {
+                    const what = `${classes ? 'tiles' : 'rows'}, ${dir}`;
+                    await softly(what, async () => {
+                        const list = `<ul class="dk-rows${classes}" role="list" aria-label="Shop">${COLUMN_LIST}</ul>`;
+                        await drawCase(page, {
+                            dir,
+                            body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(list)}</main>`,
+                        });
+                        expect
+                            .soft(
+                                await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
+                                `the title words broken, ${what}`
+                            )
+                            .toEqual([]);
+                        const over = await figuresOverWords(page);
+                        expect.soft(over, `the figures over their words, ${what}`).toEqual([]);
+                        const scrolls = await page
+                            .locator('.dk-table-scroll')
+                            .evaluate((found) => found.scrollWidth - found.clientWidth);
+                        if (twice)
+                            expect
+                                .soft(scrolls, `how far the frame scrolls, ${what}`)
+                                .toBeGreaterThan(0);
+                        expect
+                            .soft(await sideways(page), `how far the page scrolls, ${what}`)
+                            .toBe(0);
+                    });
+                }
+        });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({
     page,

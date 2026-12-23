@@ -145,6 +145,13 @@ the figure, and under a button, a group of buttons or a pill after it, which wou
 column. So in a table each asks for its content's width by `min-width: min-content`, the figure with
 the sign's room beside it as before, and the column still grows to hold them.
 
+A row's title in a table keeps its longest word whole, since 0.9.19 ([#1488]). A table's column
+takes its width from its cells, and a row told it nothing of its words, so beside a long figure a
+short title broke a letter to a line. The row's first track there is `minmax(min-content, 1fr)` and
+the title sets `overflow-wrap: break-word`, at every text size, so the column holds the word and the
+table scrolls inside its frame, which it has and a page or a panel does not. The detail still breaks
+anywhere, so its words never widen the column.
+
 ## Consequences
 
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
@@ -198,8 +205,9 @@ The paths are in `packages/design-kit`.
   text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
   signs on one line down the list, each on its title's line. It finds a table's column wide enough
   for the figure in it and for what follows the figure, and at the usual text size every figure
-  beside its title's first line in each holder. The text size reaches a media query only through
-  Chromium's own setting, so the narrow cases run there.
+  beside its title's first line in each holder. In a column of three at 320 wide it finds each word
+  of a title whole and clear of its figure, at once and twice the text size. The text size reaches
+  a media query only through Chromium's own setting, so the narrow cases run there.
 
 ## Sources
 
@@ -216,6 +224,8 @@ The paths are in `packages/design-kit`.
 
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
 - 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
-  row's words on a narrow screen, for [#1483].
+  row's words on a narrow screen, for [#1483], and for a row's title in a table, whose longest word
+  the column holds, for [#1488].
 
 [#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
+[#1488]: https://github.com/jasonsdevspace/design-kit/issues/1488

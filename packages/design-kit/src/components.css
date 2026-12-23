@@ -5559,6 +5559,16 @@
     }
 
     /*
+     * In a table a column takes its width from its cells, so there a row tells it the longest word
+     * of its title rather than nothing, and a long figure wraps at its spaces before the title
+     * runs a letter to a line. The table scrolls in its frame where the column then needs more
+     * than the screen has.
+     */
+    :where(.dk-table .dk-row) {
+        grid-template-columns: minmax(min-content, 1fr);
+    }
+
+    /*
      * In what pads its content, an explainer, a content page, a band, a panel, a callout, an app's
      * body, a dialog or a page's column marked dk-padded, a row and an empty state reach past the
      * column by that room, as the pills and the choices do, so its words start on the column's line
@@ -5741,17 +5751,18 @@
     /*
      * Any other row with a figure keeps the grid's columns wherever the screen is at least 18 times
      * the visitor's text size wide, as at the usual size from 320 pixels up, so a list sized by its
-     * content, in a popover, a table's cell or an auto track, asks for the width it always did and
-     * draws as it did. On a narrower screen, as at a large text size on a phone, every row with a
-     * figure sets its words and its sign on one line and the figure on a full line under them, so a
-     * long figure never squeezes a title or pushes its row past what holds it. The sign has a track
-     * of its own, so the signs line up down the list, a row with no figure included, and anything
-     * else at the row's end takes a line after the figure. A figure breaks only at a space, since
-     * one broken inside its digits reads as two amounts, so an amount wider than its line runs on
-     * past the line's end. A list of options sets a moved figure right under its words, since no
-     * rule runs between options to say which row it belongs to. The query reads the visitor's text
-     * size, and it needs no container, which would draw a row nothing wide in what sizes it by its
-     * content.
+     * content, in a popover or an auto track, asks for the width it always did and draws as it did,
+     * and one in a table asks for its titles' longest word as well. On a narrower screen, as at a
+     * large text size on a phone, every row with a figure sets its words and its sign on one line
+     * and the figure on a full line under them, so a long figure never squeezes a title or pushes
+     * its row past what holds it, and in a table its words keep that word's width. The sign has a
+     * track of its own, so the signs line up down the list, a row with no figure included, and
+     * anything else at the row's end takes a line after the figure. A figure breaks only at a
+     * space, since one broken inside its digits reads as two amounts, so an amount wider than its
+     * line runs on past the line's end. A list of options sets a moved figure right under its
+     * words, since no rule runs between options to say which row it belongs to. The query reads the
+     * visitor's text size, and it needs no container, which would draw a row nothing wide in what
+     * sizes it by its content.
      */
     @media (width < 18rem) {
         :where(.dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))) {
@@ -5760,6 +5771,10 @@
             grid-auto-flow: row dense;
             align-items: baseline;
             column-gap: 0;
+        }
+
+        :where(.dk-table .dk-row:has(> .dk-row-figure)) {
+            grid-template-columns: minmax(min-content, 1fr) auto;
         }
 
         :where(
@@ -5974,6 +5989,15 @@
 
     :where(.dk-row-title) {
         font-weight: var(--dk-weight-medium);
+    }
+
+    /*
+     * A row's words break anywhere, which counts no whole word in the least width a table's column
+     * is measured by. A title there still breaks a word wider than its line, but counts each word
+     * whole. The detail keeps the row's way, so a long word in it never widens the table.
+     */
+    :where(.dk-table .dk-row-title) {
+        overflow-wrap: break-word;
     }
 
     /*

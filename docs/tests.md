@@ -73,18 +73,19 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## Buttons, fields and callouts in the browser
 
-| Gotcha                                                                                                | Where it is tested                                                      |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Field text is 16px or more on a phone, and every control fits 320px wide                              | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| An off button stays in the tab order, and is drawn as a disabled one is                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| A pressed toggle has a thicker edge as well as a ground, and keeps its name                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| A field is named by its label, and described by its hint and then its error                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| The focus ring follows the keyboard, on the accent button and inside every callout                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
-| Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
-| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
-| The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| Gotcha                                                                                                 | Where it is tested                                                      |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Field text is 16px or more on a phone, and every control fits 320px wide                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| An off button stays in the tab order, and is drawn as a disabled one is                                | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| A pressed toggle has a thicker edge as well as a ground, and keeps its name                            | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| A field is named by its label, and described by its hint and then its error                            | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| The focus ring follows the keyboard, on the accent button and inside every callout                     | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| An empty live callout draws nothing, and takes the callout's look once it is filled                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
+| Fields side by side share a line where they fit and stack where they do not, every label whole         | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
+| A row's title in a table's column keeps each word whole and clear of its figure, at twice the text too | [`e2e/rows.spec.ts`](../packages/design-kit/e2e/rows.spec.ts)           |
+| A field's placeholder is read in both themes, in the page's own quiet text                             | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)     |
+| The controls have no axe findings in any state, in either theme, wide and on a phone                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx) |
 
 ## The controls and hooks in the browser
 

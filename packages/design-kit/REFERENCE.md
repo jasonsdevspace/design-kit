@@ -7634,8 +7634,13 @@ the line, as "$12,400.00" can be in a tile in a panel at twice the text size on 
 runs on past the line's end while the row keeps its width, so a short figure suits a tile there. The
 screen's width and the text size decide this, never a row's words or its figure, so one list never
 holds some figures beside their words and some under them. A screen at the usual text size, from 320
-pixels up, is wider than 18 times it, so there a row draws as it always has, in a popover or a
-table's column sized by its content as well as on a page.
+pixels up, is wider than 18 times it, so there a row draws as it always has, in a popover sized by
+its content as well as on a page.
+
+In a [table](#tables) the column that holds a list of rows is at least as wide as the longest word
+of their titles, at every text size, so a title there never breaks inside a word and a long figure
+wraps at its spaces instead. The table scrolls sideways inside its frame where its columns need more
+than the screen has. A long word in a row's detail still breaks, so it never widens the column.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
