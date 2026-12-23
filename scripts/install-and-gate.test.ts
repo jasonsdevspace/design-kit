@@ -10,9 +10,9 @@ import { parse } from 'yaml';
  * required Browser tests job waits on every job that runs browser tests, in each engine and over
  * the site, and fails when any of them did, so a browser job added to CI cannot pass a pull request
  * unseen, and the deploy puts only the commit at the head of main on Pages. The installed Playwright
- * splits the Firefox shards by the weights CI gives them. No workflow writes an expression into a
- * shell line, and the run that repeats a test by hand runs on its engine's CI runner and worker
- * count and refuses an input outside its bounds.
+ * splits the WebKit and Firefox shards by the weights CI gives them. No workflow writes an
+ * expression into a shell line, and the run that repeats a test by hand runs on its engine's CI
+ * runner and worker count and refuses an input outside its bounds.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -110,36 +110,41 @@ describe('the kit and CI', () => {
     // dropped it would split the shards evenly again with no error, and the slowest would lose its
     // room under the time limit. The heaviest shard is listed with the weights and without, which
     // opens no browser, and the weights must give it more tests.
-    it('split the Firefox shards by weights the installed Playwright reads', () => {
-        const { strategy, steps } = workflow('ci').jobs['firefox'] ?? {};
-        const total = strategy?.matrix?.shard?.length ?? 0;
-        const name = 'PWTEST_SHARD_WEIGHTS';
-        const weights =
-            (steps ?? []).map(({ env }) => env?.[name]).find((value) => value !== undefined) ?? '';
-        const shares = weights.split(':').map(Number);
-        const heaviest = shares.indexOf(Math.max(...shares)) + 1;
-        const listed = (value: string) =>
-            execFileSync(
-                process.execPath,
-                [
-                    'node_modules/@playwright/test/cli.js',
-                    'test',
-                    '--list',
-                    '--project=firefox',
-                    `--shard=${String(heaviest)}/${String(total)}`,
-                ],
-                {
-                    cwd: new URL('..', import.meta.url),
-                    env: { ...process.env, [name]: value },
-                    encoding: 'utf8',
-                }
-            )
-                .split('\n')
-                .filter((line) => line.includes('[firefox]')).length;
-        const even = listed('');
-        expect(even).toBeGreaterThan(0);
-        expect(listed(weights)).toBeGreaterThan(even);
-    }, 60_000);
+    it.each(['webkit', 'firefox'])(
+        'split the %s shards by weights the installed Playwright reads',
+        (engine) => {
+            const { strategy, steps } = workflow('ci').jobs[engine] ?? {};
+            const total = strategy?.matrix?.shard?.length ?? 0;
+            const name = 'PWTEST_SHARD_WEIGHTS';
+            const weights =
+                (steps ?? []).map(({ env }) => env?.[name]).find((value) => value !== undefined) ??
+                '';
+            const shares = weights.split(':').map(Number);
+            const heaviest = shares.indexOf(Math.max(...shares)) + 1;
+            const listed = (value: string) =>
+                execFileSync(
+                    process.execPath,
+                    [
+                        'node_modules/@playwright/test/cli.js',
+                        'test',
+                        '--list',
+                        `--project=${engine}`,
+                        `--shard=${String(heaviest)}/${String(total)}`,
+                    ],
+                    {
+                        cwd: new URL('..', import.meta.url),
+                        env: { ...process.env, [name]: value },
+                        encoding: 'utf8',
+                    }
+                )
+                    .split('\n')
+                    .filter((line) => line.includes(`[${engine}]`)).length;
+            const even = listed('');
+            expect(even).toBeGreaterThan(0);
+            expect(listed(weights)).toBeGreaterThan(even);
+        },
+        60_000
+    );
 });
 
 describe('the deploy', () => {

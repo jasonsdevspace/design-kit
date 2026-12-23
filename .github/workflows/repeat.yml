@@ -43,9 +43,9 @@ jobs:
         name: Repeat in ${{ inputs.engine }}
         # WebKit on a Mac and the other engines on Ubuntu, as their CI shards run.
         runs-on: ${{ inputs.engine == 'webkit' && 'macos-26' || 'ubuntu-26.04' }}
-        # A WebKit shard runs about 400 tests in under four minutes, so 30 minutes holds about 3000
-        # runs, a spec of 150 tests repeated 20 times. A larger spec takes a title or fewer repeats,
-        # since a longer hold on a Mac runner keeps a pull request's WebKit shards waiting.
+        # A WebKit shard runs about 600 tests in just over five minutes, so 30 minutes holds about
+        # 3000 runs, a spec of 150 tests repeated 20 times. A larger spec takes a title or fewer
+        # repeats, since a longer hold on a Mac runner keeps a pull request's WebKit shards waiting.
         timeout-minutes: 30
         steps:
             - name: Checkout
