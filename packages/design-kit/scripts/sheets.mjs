@@ -1,12 +1,15 @@
 /**
- * Writes the three sheets into the build without their comments, which stay in the source for its
- * readers. A page that links a sheet, or loads its text into a shadow root, downloads every byte it
- * ships, and no browser reads a comment.
+ * Writes the three sheets into the build compact: without their comments, indentation and blank
+ * lines, which stay in the source for its readers. A page that links a sheet, or loads its text into
+ * a shadow root, downloads every byte it ships, and no browser reads a comment or an indent.
  *
- * Vite's own PostCSS reads each sheet and takes out its comment nodes, and prints the rest as the
- * source writes it, with nothing minified or moved. Vite would also rewrite a `url()` and inline an
- * `@import` as it reads a sheet, and the sheets hold neither, as `smoke/sheets.test.ts` shows by
- * holding each shipped sheet to its source. Run as a script, it writes into the folder it is given.
+ * Vite's own PostCSS reads each sheet, and only the space between its parts is set here, so no
+ * selector, value or order changes, where a minifier rewrites rules and can drop a fallback. Three
+ * things stay for code that reads a sheet as text and for a person who opens one: each block's last
+ * semicolon, the space after a declaration's colon, and a line for each rule. Vite would also
+ * rewrite a `url()` and inline an `@import` as it reads a sheet, and the sheets hold neither, as
+ * `smoke/sheets.test.ts` shows by holding each shipped sheet to its source. Run as a script, it
+ * writes into the folder it is given.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +25,49 @@ export const SHEETS = ['tokens.css', 'base.css', 'components.css'];
 const sources = fileURLToPath(new URL('../src', import.meta.url));
 
 /**
- * Writes each sheet into the folder given without its comments.
+ * Text written over several lines, on one.
+ *
+ * @param {string} text
+ */
+const joined = (text) => text.replace(/\s*\n\s*/g, ' ');
+
+/**
+ * Takes the comments out of a sheet and sets the space between its parts.
+ *
+ * @param {import('postcss').Root} root
+ */
+const compact = (root) => {
+    root.walkComments((comment) => {
+        comment.remove();
+    });
+    root.walk((node) => {
+        const opensSheet = node.parent === root && !node.prev();
+        node.raws.before = node.type === 'decl' || opensSheet ? '' : '\n';
+        if (node.type === 'decl') {
+            node.raws.between = ': ';
+            // An empty value is one space, which a custom property needs to count as set.
+            if (node.value.trim() === '') node.raws.between = ':';
+            else node.value = joined(node.value);
+        }
+        if (node.type === 'rule') {
+            // Prettier breaks a long list inside parentheses, which leaves a space at either end.
+            node.selector = joined(node.selector).replace(/\( /g, '(').replace(/ \)/g, ')');
+        }
+        if (node.type === 'atrule') {
+            node.raws.afterName = ' ';
+            node.params = joined(node.params);
+        }
+        if ((node.type === 'rule' || node.type === 'atrule') && node.nodes) {
+            node.raws.between = '';
+            node.raws.semicolon = true;
+            node.raws.after = node.nodes.some(({ type }) => type !== 'decl') ? '\n' : '';
+        }
+    });
+    root.raws.after = '\n';
+};
+
+/**
+ * Writes each sheet into the folder given, compact.
  *
  * @param {string} into
  */
@@ -40,23 +85,8 @@ export const writeSheets = async (into) => {
                 postcss: {
                     plugins: [
                         {
-                            postcssPlugin: 'design-kit-without-comments',
-                            Once(root) {
-                                root.walkComments((comment) => {
-                                    // A comment on lines of its own hands the space before it to
-                                    // what follows, so the blank line that set it apart stays and
-                                    // the lines it took go, and one that opens the sheet hands on
-                                    // its empty space, so the sheet opens on its first rule. One
-                                    // after code on its line goes with the space before it.
-                                    const before = comment.raws.before ?? '';
-                                    const next = comment.next();
-                                    const opensSheet = comment.parent === root && !comment.prev();
-                                    if (next && (before.includes('\n') || opensSheet)) {
-                                        next.raws.before = before;
-                                    }
-                                    comment.remove();
-                                });
-                            },
+                            postcssPlugin: 'design-kit-compact',
+                            Once: compact,
                         },
                     ],
                 },

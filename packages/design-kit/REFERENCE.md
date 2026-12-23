@@ -8478,6 +8478,12 @@ const showScreen = () => {
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. Each heading here lists what that entry holds.
 
+The three sheets ship compact: a line for each rule, with no comments or indentation. Their sources,
+[`tokens.css`](src/tokens.css), [`base.css`](src/base.css) and
+[`components.css`](src/components.css), hold the comments that explain each rule. Code that reads a
+sheet as text is best given a CSS parser, since the space between a sheet's parts can change in any
+release.
+
 ### `@jasonsdevspace/design-kit/tokens.css`
 
 The layer order and every named value, each under the `--dk-` prefix, set on the root, on a shadow

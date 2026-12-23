@@ -149,8 +149,9 @@ script to 1 KB by `scripts/controls.test.ts`. [Record
 13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets) sets each budget and says why.
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
-sends a page only what it imports. The package npm publishes holds the sheets and modules a page
-loads, and the README, the types and the tokens in the design tokens format, which a page never
+sends a page only what it imports. The sheets ship compact, without the comments and indentation of
+their [source](packages/design-kit/src). The package npm publishes holds the sheets and modules a
+page loads, and the README, the types and the tokens in the design tokens format, which a page never
 loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its

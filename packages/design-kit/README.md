@@ -235,6 +235,11 @@ Import each entry by the package name and the entry's own, such as
 exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
 
+The sheets ship compact, with a line for each rule. To read one with the comments that explain it,
+open its source: [`tokens.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/src/tokens.css),
+[`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/src/base.css) or
+[`components.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/src/components.css).
+
 ## The theme and a strict policy
 
 The theme script sets `data-theme` on the root from the theme saved in `localStorage` under `theme`,
