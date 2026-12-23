@@ -969,6 +969,20 @@ lead to minified code, and Node reads no map unless it is told to. The maps woul
 package past the size 0.9.18 packed. One bundled and minified file of every control, for a page with
 no bundler, waits until a page needs it.
 
+In 0.9.19 `controls.ts` exports its modules in groups that do the same kind of work, by name in each
+group, where it exported them all by name ([#1523]). A bundle holds the modules in the order the
+entry first reaches them, and gzip finds repeated text only in the 32 KB before it, while every
+control minified comes to 63 KB, so two modules that repeat each other save bytes only where they
+land near each other. Measured by size-limit, every function of the controls falls from 23,024 bytes
+to 22,873, with 167 to spare under the same 22.5 KiB. `attachForm` alone falls from 7,350 to 7,348,
+and every other entry keeps its figure. Under Brotli, whose window holds the whole bundle, the
+saving is 59 bytes, and a page with no bundler downloads 4 more, 48,219. It is room under the limit
+more than a gain for a visitor, and a later change to any control can take some of it back.
+
+The smallest order a search found, with no grouping, is 22,831 bytes, 42 fewer. It was turned down,
+since no one could say where a new piece goes in it. The modules that add listeners as they load,
+the state and the presses, still run in the order they did, ahead of every piece.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -996,6 +1010,7 @@ no bundler, waits until a page needs it.
 [#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
 [#1501]: https://github.com/jasonsdevspace/design-kit/issues/1501
 [#1503]: https://github.com/jasonsdevspace/design-kit/issues/1503
+[#1523]: https://github.com/jasonsdevspace/design-kit/issues/1523
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1240,4 +1255,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
   with the figures as 0.9.18-rc.0 and 0.9.18 released them.
 - 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
-  KiB, and for the modules shipped without their comments, for [#1498].
+  KiB, and for the modules shipped without their comments, for [#1498], and for the controls
+  exported in groups, so the whole has room under its limit ([#1523]).
