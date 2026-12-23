@@ -13,7 +13,6 @@ import {
     box,
     colorOf,
     contrast,
-    drawCase,
     forceColors,
     groundOf,
     lengthOf,
@@ -21,7 +20,6 @@ import {
     servePage,
     shadowOf,
     sideways,
-    softly,
     style,
     tabKey,
     writePage,
@@ -60,10 +58,9 @@ import { doubled, textSize } from './text-size.js';
  * at the end of the title's line, every row of the list at once and beside a long figure too, each
  * word of the title whole and its name and keyboard order unchanged. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
- * signs line up down the list, on a row with no figure too. In a table's column a title keeps each
- * word whole at either text size, its figure clear of it, and the table scrolls inside its frame,
- * the hidden words between a row's parts taking no room and a button holding its words, a row that
- * wraps moves its end off the title, and tiles in columns and what a cell opens keep their own room.
+ * signs line up down the list, on a row with no figure too. In a table there, words out of sight
+ * between a row's parts take no room, a dialog written in a row stays inside the screen, and a copy
+ * button waiting for its script keeps its room.
  */
 
 const GAMES = [
@@ -4539,246 +4536,91 @@ test("grows a table's column to hold what ends a row after its figure on a 320px
     expect(problems).toEqual([]);
 });
 
-/**
- * Rows for a table's narrow column, written with the hidden words the reference puts between a
- * row's parts: a short title and two of one long word, each beside a figure longer than its line, a
- * short count and a row that ends in its sign alone. The rows after them end in a link hidden until
- * it takes focus, which is out of sight the same way, and in a button.
- */
-const COLUMN_ROWS = [
-    ['Harbor mug', '$12,400.00 a month'],
-    ['Infrastructure', '$12,400.00 a month'],
-    ['Subscription', '1,204 of 2,000'],
-    ['Groceries', '212'],
-    ['Shelf space', ''],
-] as const;
-
-const FIGURE_COLUMN = COLUMN_ROWS.map(
-    ([title, figure], at) =>
-        `<li><a class="dk-row" href="#c${String(at)}">${wordsOf(title)}` +
-        `${figure && `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} <span class="dk-visually-hidden">each</span></span>`}` +
-        '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>'
-).join('');
-
-const BUTTON_COLUMN =
-    `<li><div class="dk-row">${wordsOf('Books')} <span class="dk-row-figure">87</span><a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li>` +
-    `<li><div class="dk-row">${wordsOf('Records')}<button type="button" class="dk-button">Remove</button></div></li>`;
-
-/** A shop's list of the rows given, tiles where the classes name them. */
-const shopList = (rows: string, classes = ''): string =>
-    `<ul class="dk-rows ${classes}" role="list" aria-label="Shop">${rows}</ul>`;
-
-/**
- * The titles whose drawn letters meet what stands beside them in the row or run out of it, each
- * with what it meets. The letters are read from their lines and not from their boxes, since a word
- * wider than its box is drawn past it.
- */
-const titlesCrossed = (page: Page): Promise<string[]> =>
-    page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) => {
-        if (rows.length === 0) throw new Error('expected a row to measure');
-        const linesOf = (found: Element): DOMRect[] => {
-            const range = document.createRange();
-            range.selectNodeContents(found);
-            return [...range.getClientRects()];
-        };
-        return rows.flatMap((row) => {
-            const title = row.querySelector('.dk-row-title');
-            if (!title) throw new Error('expected a title in a row');
-            const name = title.textContent;
-            const lines = linesOf(title);
-            const { left, right } = row.getBoundingClientRect();
-            const past = lines.some((line) => line.right > right + 0.5 || line.left < left - 0.5);
-            const met = [
-                ...row.querySelectorAll(
-                    '.dk-row-figure, .dk-button, .dk-row-sign, .dk-row-picture'
-                ),
-            ].filter((end) =>
-                (end.matches('.dk-row-figure') ? linesOf(end) : [end.getBoundingClientRect()]).some(
-                    (other) =>
-                        lines.some(
-                            (line) =>
-                                line.left < other.right - 0.5 &&
-                                other.left < line.right - 0.5 &&
-                                line.top < other.bottom - 2 &&
-                                other.top < line.bottom - 2
-                        )
-                )
-            );
-            return [
-                ...(past ? [`${name} past its row`] : []),
-                ...met.map((end) => `${name} over its ${end.classList.item(0) ?? end.localName}`),
-            ];
-        });
+for (const spaced of [false, true])
+    test(`gives words out of sight between a row's parts in a table no room, the page never scrolling sideways, on a 320px phone at twice the text size${spaced ? ' with the text spaced out' : ''}`, async ({
+        page,
+        browserName,
+    }) => {
+        const problems: string[] = [];
+        for (const list of ['plain', 'tiles'] as const)
+            for (const dir of ['ltr', 'rtl'] as const) {
+                await openPriced(page, {
+                    list,
+                    width: 320,
+                    within: 'columns',
+                    rows: LONG_FIGURES,
+                });
+                // On the page itself, since a page reading left to right never scrolls to its left.
+                await page.evaluate((way) => {
+                    document.documentElement.dir = way;
+                    document.querySelector('main')?.removeAttribute('dir');
+                }, dir);
+                if (spaced) await page.addStyleTag({ content: SPACED });
+                await doubled(page, browserName, { setting: true });
+                const past = await sideways(page);
+                check(
+                    problems,
+                    past === 0,
+                    () => `${listName(list)}, ${dir}, ${String(past)}px of sideways scroll`
+                );
+            }
+        expect(problems).toEqual([]);
     });
 
-for (const twice of [false, true])
-    for (const spaced of [false, true])
-        test(`keeps each word of a title in a table's column of three whole and clear of its figure, the table scrolling in its frame, on a 320px phone${twice ? ' at twice the text size' : ''}${spaced ? ' with the text spaced out' : ''}`, async ({
-            page,
-            browserName,
-        }) => {
-            await writePage(page, {
-                width: 320,
-                title: 'Shop',
-                body: '<main class="dk-page"><h1>Shop</h1></main>',
-                css: spaced ? SPACED : '',
-            });
-            if (twice) await doubled(page, browserName, { setting: true });
-            // A row that ends in a button is wider than its title, so the figures' rows are drawn
-            // without it as well, where the titles alone hold the column open.
-            for (const [held, rows] of [
-                ['figures', FIGURE_COLUMN],
-                ['figures and buttons', FIGURE_COLUMN + BUTTON_COLUMN],
-            ] as const)
-                for (const classes of ['', 'dk-rows-tiles'])
-                    for (const dir of ['ltr', 'rtl'] as const) {
-                        const what = `${classes ? 'tiles' : 'rows'} of ${held}, ${dir}`;
-                        await softly(what, async () => {
-                            await drawCase(page, {
-                                dir,
-                                body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(shopList(rows, classes))}</main>`,
-                            });
-                            expect
-                                .soft(
-                                    await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
-                                    `the title words broken, ${what}`
-                                )
-                                .toEqual([]);
-                            expect
-                                .soft(await titlesCrossed(page), `the titles crossed, ${what}`)
-                                .toEqual([]);
-                            const scrolls = await page
-                                .locator('.dk-table-scroll')
-                                .evaluate((found) => found.scrollWidth - found.clientWidth);
-                            expect
-                                .soft(scrolls, `how far the frame scrolls, ${what}`)
-                                .toBeGreaterThan(0);
-                            expect
-                                .soft(await sideways(page), `how far the page scrolls, ${what}`)
-                                .toBe(0);
-                            if (rows === FIGURE_COLUMN) return;
-                            const pastButton = await page
-                                .locator('.dk-row > .dk-button')
-                                .evaluate((button) => {
-                                    const words = document.createRange();
-                                    words.selectNodeContents(button);
-                                    const drawn = words.getBoundingClientRect();
-                                    const box = button.getBoundingClientRect();
-                                    return Math.max(box.left - drawn.left, drawn.right - box.right);
-                                });
-                            expect
-                                .soft(pastButton, `the button's words past its edges, ${what}`)
-                                .toBeLessThanOrEqual(0);
-                        });
-                    }
-        });
-
-test('keeps a title in a table whole and clear of the picture, the figure and the buttons its row wraps around', async ({
-    page,
-}) => {
-    await writePage(page, { width: 768, title: 'Shop', body: '<main class="dk-page"></main>' });
-    const figure = ' <span class="dk-row-figure">$1,240.00</span>';
-    const buttons =
-        '<div class="dk-row-actions"><button type="button" class="dk-button">Edit</button></div>';
-    for (const [what, picture, end] of [
-        ['a picture and a figure', IMAGE, figure],
-        ['buttons', '', buttons],
-        ['a picture and buttons', IMAGE, buttons],
-    ] as const)
-        for (const classes of ['', 'dk-rows-tiles'])
-            for (const size of ['auto', '190px']) {
-                const where = `${classes ? 'tiles' : 'rows'} with ${what}, ${size} wide`;
-                await softly(where, async () => {
-                    const rows = ['Accommodation', 'Telecommunications']
-                        .map(
-                            (title) =>
-                                `<li><div class="dk-row">${picture}${wordsOf(title)}${end}</div></li>`
-                        )
-                        .join('');
-                    await drawCase(page, {
-                        body: `<main class="dk-page"><div class="dk-table-scroll" style="width: ${size}"><table class="dk-table"><tbody><tr><td>${shopList(rows, classes)}</td>${size === 'auto' ? '<td>Restocked every Tuesday morning before the doors open</td>'.repeat(3) : ''}</tr></tbody></table></div></main>`,
-                    });
-                    expect
-                        .soft(
-                            await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
-                            `the title words broken, ${where}`
-                        )
-                        .toEqual([]);
-                    expect
-                        .soft(await titlesCrossed(page), `the titles crossed, ${where}`)
-                        .toEqual([]);
-                });
-            }
-});
-
-test("shows a link hidden until focus with each of its words whole at the end of a row in a table's column of three, on a 320px phone", async ({
-    page,
-}) => {
-    await writePage(page, { width: 320, title: 'Shop', body: '<main class="dk-page"></main>' });
-    for (const classes of ['', 'dk-rows-tiles']) {
-        const what = classes ? 'a tile' : 'a row';
-        await softly(what, async () => {
-            const row = `<li><div class="dk-row">${wordsOf('Subscription')}<a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li>`;
-            await drawCase(page, {
-                body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(shopList(row, classes))}</main>`,
-            });
-            const link = page.locator('.dk-hidden-until-focus');
-            await link.focus();
-            await expect(link).toBeFocused();
-            expect
-                .soft(
-                    await brokenWords(page, '.dk-hidden-until-focus'),
-                    `the words broken, ${what}`
-                )
-                .toEqual([]);
-        });
-    }
-});
-
-test("keeps each tile in columns in a table's cell inside its own track, a long title breaking there", async ({
-    page,
-}) => {
-    const rows = ['Telecommunications', 'Mug']
-        .map((title) => `<li><a class="dk-row" href="#t">${wordsOf(title)}</a></li>`)
-        .join('');
-    await writePage(page, {
+/** A table wider than a phone, its last cell one row with a figure and what is written after it. */
+const openEnded = (page: Page, after: string): Promise<void> =>
+    writePage(page, {
         width: 320,
         title: 'Shop',
         body:
-            '<main class="dk-page"><div class="dk-table-scroll" style="width: 260px"><table class="dk-table"><tbody><tr><td>' +
-            `${shopList(rows, 'dk-rows-tiles dk-rows-columns')}</td></tr></tbody></table></div></main>`,
-        css: '.dk-rows { --dk-tile-least: 7rem; }',
+            '<main class="dk-page"><h1>Shop</h1><div class="dk-table-scroll" role="region" aria-label="Shelves" tabindex="0"><table class="dk-table"><tbody><tr><td>Unavailable</td><td>Unavailable</td>' +
+            `<td><ul class="dk-rows" role="list"><li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">Mug</span></span><span class="dk-row-figure">$12</span>${after}</div></li></ul></td>` +
+            '</tr></tbody></table></div></main>',
     });
-    const first = await box(page.locator('.dk-row').first());
-    const second = await box(page.locator('.dk-row').last());
-    expect(second.y, 'the tiles side by side').toBeLessThan(first.y + first.height);
-    expect(first.x + first.width, 'where the first tile ends').toBeLessThanOrEqual(second.x);
-});
 
-test("keeps a row in a popover or a dialog opened from a table's cell inside it, on a 320px phone at twice the text size", async ({
+test("keeps a dialog written in a table's row inside a 320px screen at twice the text size", async ({
     page,
     browserName,
 }) => {
-    await writePage(page, { width: 320, title: 'Shop', body: '<main class="dk-page">Shop</main>' });
+    await openEnded(
+        page,
+        '<dialog class="dk-dialog" id="note"><h2>Telecommunications</h2><p>Restocked on Tuesday.</p></dialog>'
+    );
     await doubled(page, browserName, { setting: true });
-    for (const [kind, open, close] of [
-        ['popover', '<div class="dk-popover" popover="manual" id="held">', '</div>'],
-        ['dialog', '<dialog class="dk-dialog" id="held"><h2>Items</h2>', '</dialog>'],
-    ] as const)
-        for (const classes of ['', 'dk-rows-tiles']) {
-            const what = `${classes ? 'tiles' : 'rows'} in a ${kind}`;
-            await softly(what, async () => {
-                await drawCase(page, {
-                    body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.table(`Mugs ${open}${shopList(FIGURE_COLUMN, classes)}${close}`)}</main>`,
-                });
-                const past = await page.locator('#held').evaluate((held) => {
-                    if (held instanceof HTMLDialogElement) held.showModal();
-                    else if (held instanceof HTMLElement) held.showPopover();
-                    return held.scrollWidth - held.clientWidth;
-                });
-                expect.soft(past, `how far it scrolls sideways, ${what}`).toBeLessThanOrEqual(0);
-            });
-        }
+    const dialog = page.locator('#note');
+    await dialog.evaluate((found) => {
+        if (found instanceof HTMLDialogElement) found.showModal();
+    });
+    const { x, width } = await box(dialog);
+    expect(x, 'where the dialog starts').toBeGreaterThanOrEqual(0);
+    expect(x + width, 'where the dialog ends').toBeLessThanOrEqual(320);
+});
+
+test("holds the room of a copy button waiting for its script in a table's row, on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    const drawn = async (waits: string) => {
+        await openEnded(
+            page,
+            `<button type="button" class="dk-button dk-copy"${waits}>Copy the invitation</button>`
+        );
+        await doubled(page, browserName, { setting: true });
+        return {
+            row: await box(page.locator('.dk-row')),
+            button: await box(page.locator('.dk-copy')),
+        };
+    };
+    const waiting = await drawn(' hidden data-waits');
+    const shown = await drawn('');
+    expect(
+        waiting.button.x + waiting.button.width,
+        'where the waiting button ends, inside its row'
+    ).toBeLessThanOrEqual(waiting.row.x + waiting.row.width);
+    expect(
+        Math.abs(waiting.row.width - shown.row.width),
+        'how much the row grows as the button shows'
+    ).toBeLessThan(0.5);
 });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({

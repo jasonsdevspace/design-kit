@@ -5559,21 +5559,6 @@
     }
 
     /*
-     * In a table a column takes its width from its cells, so there a row tells it the longest word
-     * of its title rather than nothing, and a long figure wraps at its spaces before the title
-     * runs a letter to a line. What ends the row keeps its own least width too, since a button
-     * asks for the target alone and its words would run past its edges. The table scrolls in its
-     * frame where the column then needs more than the screen has. The same rows here and below are
-     * left out in tiles in columns, whose list sizes its own tracks and would let a wider tile over
-     * the next, and in a popover or a dialog written in a cell, which gives the table no width and
-     * has no frame of its own to scroll.
-     */
-    :where(.dk-table .dk-row:not(.dk-rows-columns *, .dk-table :is(dialog, [popover]) *)) {
-        grid-template-columns: 1fr;
-        grid-auto-columns: minmax(min-content, auto);
-    }
-
-    /*
      * In what pads its content, an explainer, a content page, a band, a panel, a callout, an app's
      * body, a dialog or a page's column marked dk-padded, a row and an empty state reach past the
      * column by that room, as the pills and the choices do, so its words start on the column's line
@@ -5756,18 +5741,17 @@
     /*
      * Any other row with a figure keeps the grid's columns wherever the screen is at least 18 times
      * the visitor's text size wide, as at the usual size from 320 pixels up, so a list sized by its
-     * content, in a popover or an auto track, asks for the width it always did and draws as it did,
-     * and one in a table asks for its titles' longest word as well. On a narrower screen, as at a
-     * large text size on a phone, every row with a figure sets its words and its sign on one line
-     * and the figure on a full line under them, so a long figure never squeezes a title or pushes
-     * its row past what holds it, and in a table its words keep that word's width. The sign has a
-     * track of its own, so the signs line up down the list, a row with no figure included, and
-     * anything else at the row's end takes a line after the figure. A figure breaks only at a
-     * space, since one broken inside its digits reads as two amounts, so an amount wider than its
-     * line runs on past the line's end. A list of options sets a moved figure right under its
-     * words, since no rule runs between options to say which row it belongs to. The query reads the
-     * visitor's text size, and it needs no container, which would draw a row nothing wide in what
-     * sizes it by its content.
+     * content, in a popover, a table's cell or an auto track, asks for the width it always did and
+     * draws as it did. On a narrower screen, as at a large text size on a phone, every row with a
+     * figure sets its words and its sign on one line and the figure on a full line under them, so a
+     * long figure never squeezes a title or pushes its row past what holds it. The sign has a track
+     * of its own, so the signs line up down the list, a row with no figure included, and anything
+     * else at the row's end takes a line after the figure. A figure breaks only at a space, since
+     * one broken inside its digits reads as two amounts, so an amount wider than its line runs on
+     * past the line's end. A list of options sets a moved figure right under its words, since no
+     * rule runs between options to say which row it belongs to. The query reads the visitor's text
+     * size, and it needs no container, which would draw a row nothing wide in what sizes it by its
+     * content.
      */
     @media (width < 18rem) {
         :where(.dk-row:has(> .dk-row-figure):not(:has(> .dk-row-picture))) {
@@ -5806,23 +5790,15 @@
 
         /*
          * What crosses both tracks asks a table's column for no width, so in a table a figure, and
-         * a button, a group or a pill after it, asks by a least width, the figure with its sign's
-         * room, as it does on a wider screen. What is out of sight there asks for none, since a
-         * least width would undo the no width that hides it and scroll the page sideways.
+         * a button, a group, a pill or a badge after it, asks by a least width, the figure with its
+         * sign's room, as it does on a wider screen. Each is named, since a least width would undo
+         * the no width that hides words out of sight, and would hold a dialog written in the row
+         * wider than the screen.
          */
         :where(
             .dk-table
                 .dk-row:has(> .dk-row-figure)
-                > :not(.dk-row-text, .dk-row-sign, .dk-row-picture):not(
-                    .dk-visually-hidden,
-                    .dk-hidden-until-focus:not(:focus-within),
-                    [hidden]:not([hidden='until-found' i]),
-                    .dk-callout[data-empty],
-                    :root[data-theme='dark'] .dk-only-light,
-                    :root[data-theme='light'] .dk-only-dark,
-                    dialog:not(.dk-picture[inert] *),
-                    [popover]
-                )
+                > :is(.dk-row-figure, .dk-row-actions, .dk-button, .dk-pill, .dk-badge)
         ) {
             min-width: min-content;
         }
@@ -6000,29 +5976,6 @@
 
     :where(.dk-row-title) {
         font-weight: var(--dk-weight-medium);
-    }
-
-    /*
-     * In a table a row's words are never narrower than the longest word of its title, so a row that
-     * wraps moves its figure or its buttons under them rather than over them. A row's words break
-     * anywhere, which counts no whole word in that width. A title there still breaks a word wider
-     * than its line, but counts each word whole, as does a link hidden until it takes focus, which
-     * would show a letter or two to a line. The detail keeps the row's way, so a long word in it
-     * never widens the table.
-     */
-    :where(
-        .dk-table .dk-row:not(.dk-rows-columns *, .dk-table :is(dialog, [popover]) *) > .dk-row-text
-    ) {
-        min-width: min-content;
-    }
-
-    :where(
-        .dk-table .dk-row:not(.dk-rows-columns *, .dk-table :is(dialog, [popover]) *) .dk-row-title,
-        .dk-table
-            .dk-row:not(.dk-rows-columns *, .dk-table :is(dialog, [popover]) *)
-            > .dk-hidden-until-focus
-    ) {
-        overflow-wrap: break-word;
     }
 
     /*

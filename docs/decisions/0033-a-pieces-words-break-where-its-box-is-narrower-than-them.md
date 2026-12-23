@@ -143,23 +143,10 @@ What crosses both of the grid's tracks adds nothing to the grid's least width, s
 that spans a flexible track has no automatic least width. A table's column would then narrow under
 the figure, and under a button, a group of buttons or a pill after it, which would run over the next
 column. So in a table each asks for its content's width by `min-width: min-content`, the figure with
-the sign's room beside it as before, and the column still grows to hold them.
-
-A row's title in a table keeps its longest word whole, since 0.9.19 ([#1488]). A table's column
-takes its width from its cells, and a row told it nothing of its words, so beside a long figure a
-short title broke a letter to a line. The row's first track there is `1fr`, its words ask for
-`min-width: min-content` and its title sets `overflow-wrap: break-word`, at every text size, so the
-column holds the word and the table scrolls inside its frame, which it has and a page or a panel
-does not. A row that wraps, with a picture or a group of buttons, moves its end under the words. The
-detail still breaks anywhere, so its words never widen the column. What ends the row stands in a
-track of `minmax(min-content, auto)`, since a button's own least width is the target and not its
-words. On a narrow screen what is out of sight in the row is left out of the least width above,
-which would undo the no width that hides it.
-
-Two kinds of rows in a table are left as they are outside one, their titles breaking to fit. Tiles
-in columns stand in tracks their list sizes, so a tile wider than its track would run over the next.
-Rows in a popover or a dialog opened from a cell give the column no width, and nothing there scrolls
-for them, so their titles keep the rules of a row outside a table.
+the sign's room beside it as before, and the column still grows to hold them. The rule names what it
+reaches, a figure, a group, a button, a pill and a badge, since a least width would undo the no
+width that hides words out of sight, and would hold a dialog written in the row wider than the
+screen.
 
 ## Consequences
 
@@ -214,12 +201,8 @@ The paths are in `packages/design-kit`.
   text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
   signs on one line down the list, each on its title's line. It finds a table's column wide enough
   for the figure in it and for what follows the figure, and at the usual text size every figure
-  beside its title's first line in each holder. In a column of three at 320 wide it finds each word
-  of a title whole and clear of its figure, a button's words inside it and no sideways scroll beside
-  hidden words, at once and twice the text size. It finds a title clear of what ends a row that
-  wraps, tiles in columns inside their tracks, rows in a popover and a dialog opened from a cell
-  inside them, and a link hidden until focus with its words whole. The text size reaches a media
-  query only through Chromium's own setting, so the narrow cases run there.
+  beside its title's first line in each holder. The text size reaches a media query only through
+  Chromium's own setting, so the narrow cases run there.
 
 ## Sources
 
@@ -236,8 +219,6 @@ The paths are in `packages/design-kit`.
 
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
 - 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
-  row's words on a narrow screen, for [#1483], and for a row's title in a table, whose longest word
-  the column holds, for [#1488].
+  row's words on a narrow screen, for [#1483].
 
 [#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
-[#1488]: https://github.com/jasonsdevspace/design-kit/issues/1488
