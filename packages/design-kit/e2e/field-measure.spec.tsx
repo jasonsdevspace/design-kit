@@ -1,7 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import { Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Button, InputField, SelectField } from '../src/react.js';
+import { Button, InputField, SelectField, ValueField } from '../src/react.js';
 import { box, forceColors, lengthOf, sideways, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -13,7 +14,10 @@ import { doubled } from './text-size.js';
  * class on what holds it, and a short field with a long error at 320 wide and twice the text size
  * keeping its error inside it, every word whole, and the page never scrolling sideways. A short
  * field with a button keeps the button beside its short control wherever both fit, under it at 320
- * wide and twice the text size, while a length a page sets still holds the whole field.
+ * wide and twice the text size, while a length a page sets still holds the whole field. In a row
+ * of fields a field with a button keeps it beside its control too, on a line of its own where the
+ * row is too narrow, each control level with the others, and no label, error or button moves the
+ * field beside it.
  */
 
 const LONG_ERROR =
@@ -222,31 +226,363 @@ const ROWS: Readonly<Record<string, { readonly row: string; readonly nameShort: 
     },
 };
 
+/** How far apart two places may be drawn and still be one, a pixel for each engine's rounding. */
+const SAME = 1;
+
 for (const [where, { row, nameShort }] of Object.entries(ROWS))
-    test(`leaves a short field with a button in a row of fields as it was, and the plain field beside it, by ${where}, at 1280 wide`, async ({
+    for (const width of [390, 1280])
+        test(`keeps a short field's button beside its 8rem control in a row of fields, by ${where}, at ${String(width)} wide`, async ({
+            page,
+        }) => {
+            await writePage(page, {
+                width,
+                title: 'Order',
+                body: `<main class="dk-page">${row}</main>`,
+            });
+            const short = await lengthOf(page, '8rem');
+            const field = await box(page.locator('.dk-field:has(#quantity)'), 'the short field');
+            const name = await box(page.locator('.dk-field:has(> #name)'), 'the name');
+            const { control } = await controlAndButton(page, 'quantity');
+            await beside(page, 'quantity');
+            expect(Math.abs(control.width - short)).toBeLessThanOrEqual(SAME);
+            if (width === 390) {
+                expect(field.y, 'a line of its own').toBeGreaterThan(name.y + name.height);
+            } else {
+                expect(
+                    Math.abs(field.y + field.height - (name.y + name.height))
+                ).toBeLessThanOrEqual(SAME);
+                // The name shares the line equally, or holds to 8rem where the class on what
+                // holds the row reaches it too.
+                expect(
+                    Math.abs(name.width - (nameShort ? short : field.width))
+                ).toBeLessThanOrEqual(SAME);
+            }
+            expect(await sideways(page)).toBe(0);
+        });
+
+/** A field that holds a button beside the control its name gives, the first control's id `held`. */
+const CONTROLS: Readonly<Record<string, (action: ReactElement) => ReactElement>> = {
+    'an input': (action) => <InputField id="held" label="Quantity" action={action} />,
+    'a short input': (action) => (
+        <InputField id="held" label="Quantity" measure="short" action={action} />
+    ),
+    'a full input': (action) => (
+        <InputField id="held" label="Quantity" measure="full" action={action} />
+    ),
+    'a value': (action) => (
+        <ValueField id="held" label="Dealer" defaultValue="Ana" action={action} />
+    ),
+    'a select': (action) => (
+        <SelectField id="held" label="Pick up" action={action}>
+            <option>Today</option>
+        </SelectField>
+    ),
+    'a short select': (action) => (
+        <SelectField id="held" label="Pick up" measure="short" action={action}>
+            <option>Today</option>
+        </SelectField>
+    ),
+    'a date': (action) => <InputField id="held" label="Pick up on" type="date" action={action} />,
+    'a short date': (action) => (
+        <InputField id="held" label="Pick up on" type="date" measure="short" action={action} />
+    ),
+};
+
+/** A label of one word, one that wraps in a narrow button, and one word wider than the button. */
+const LABELS = {
+    short: 'Search',
+    usual: 'Place an order',
+    wrapped: 'Check stock at a store near me',
+    'one long word': 'Zahlungspflichtigbestellen',
+} as const;
+
+const button = (words: string): ReactElement => <Button type="submit">{words}</Button>;
+
+/** A row of a plain field for a name and the fields given, the row's id `row`. */
+const inRow = (...fields: ReactElement[]): string =>
+    `<main class="dk-page" id="holder"><h1>Order</h1>${renderToStaticMarkup(
+        <div className="dk-fields" id="row">
+            <InputField id="name" label="Name" />
+            {fields.map((field, at) => (
+                <Fragment key={at}>{field}</Fragment>
+            ))}
+        </div>
+    )}</main>`;
+
+/** How each field in the row is drawn, its control and its button beside it, and what runs out of it. */
+const rowOf = (page: Page) =>
+    page.locator('#row').evaluate((row) =>
+        [...row.children].map((field) => {
+            const drawn = (part: Element | null) => {
+                if (!part) return undefined;
+                const { left, right, top, bottom, width, height } = part.getBoundingClientRect();
+                return { left, right, top, bottom, width, height };
+            };
+            const whole = field.getBoundingClientRect();
+            const control = drawn(
+                field.querySelector('.dk-stepper, .dk-input, .dk-select, .dk-value')
+            );
+            if (!control) throw new Error('expected a control in each field');
+            return {
+                left: whole.left,
+                right: whole.right,
+                width: whole.width,
+                bottom: whole.bottom,
+                control,
+                button: drawn(field.querySelector('.dk-field-action > .dk-button')),
+                out: [...field.querySelectorAll('*:not(.dk-visually-hidden, option)')]
+                    .filter((part) => {
+                        const { left, right } = part.getBoundingClientRect();
+                        return left < whole.left - 0.5 || right > whole.right + 0.5;
+                    })
+                    .map((part) => part.className || part.localName),
+            };
+        })
+    );
+
+type Drawn = Awaited<ReturnType<typeof rowOf>>[number];
+
+/** Whether a field's button shares a line with its control. */
+const sharesLine = ({ control, button: its }: Drawn): boolean =>
+    its !== undefined && its.top < control.bottom - SAME && control.top < its.bottom - SAME;
+
+/** Fails unless the controls whose fields end on one line stand level with each other. */
+const level = (fields: readonly Drawn[], what: string): void => {
+    for (const one of fields)
+        for (const other of fields)
+            if (Math.abs(one.bottom - other.bottom) <= SAME)
+                expect(
+                    Math.abs(one.control.bottom - other.control.bottom),
+                    `${what}, the controls level`
+                ).toBeLessThanOrEqual(SAME);
+};
+
+for (const width of [390, 1280])
+    test(`keeps a button beside every kind of control in a row of fields, each control level with the others, at ${String(width)} wide`, async ({
         page,
     }) => {
+        for (const [kind, field] of Object.entries(CONTROLS))
+            for (const [length, words] of Object.entries(LABELS)) {
+                const what = `${kind} with a ${length} label`;
+                await writePage(page, { width, title: 'Order', body: inRow(field(button(words))) });
+                const fields = await rowOf(page);
+                expect(fields.filter(sharesLine), `${what}, the button beside`).toHaveLength(1);
+                level(fields, what);
+                // On a wide screen both share the line, and on a phone each has its own.
+                const [name, held] = fields;
+                const oneLine = Math.abs((name?.bottom ?? 0) - (held?.bottom ?? 0)) <= SAME;
+                expect(oneLine, `${what}, on one line`).toBe(width === 1280);
+            }
+    });
+
+test('keeps a select as wide as its widest option in a row of fields, its button under it where both do not fit', async ({
+    page,
+}) => {
+    const field = (option: string) => (
+        <SelectField id="held" label="Pick up" action={button(LABELS.usual)}>
+            <option>{option}</option>
+        </SelectField>
+    );
+    for (const [option, fits] of [
+        ['Today', true],
+        ['By the weekend after next', false],
+    ] as const) {
+        await writePage(page, { width: 1280, title: 'Order', body: inRow(field(option)) });
+        const [name, held] = await rowOf(page);
+        if (!name || !held) throw new Error('expected two fields');
+        const needs = await page.locator('#held').evaluate((select) => {
+            if (!(select instanceof HTMLElement)) throw new Error('expected a select');
+            select.style.cssText = 'position: absolute; width: max-content; max-width: none';
+            return select.getBoundingClientRect().width;
+        });
+        expect(needs, 'the option narrower than its field').toBeLessThan(held.width);
+        expect(held.control.width, option).toBeGreaterThanOrEqual(needs - 0.5);
+        expect(sharesLine(held), option).toBe(fits);
+        expect(Math.abs(name.width - held.width)).toBeLessThanOrEqual(SAME);
+    }
+});
+
+test("shares a wide row's line equally between a plain field and one with a button, and between 2 with buttons", async ({
+    page,
+}) => {
+    const search = (id: string) => (
+        <InputField id={id} label="Product" action={button(LABELS.short)} />
+    );
+    await writePage(page, { width: 1280, title: 'Order', body: inRow(search('product')) });
+    const pair = await rowOf(page);
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: inRow(search('product'), search('maker')).replace(
+            /<div class="dk-field"><label[^>]*>Name.*?<\/div>/,
+            ''
+        ),
+    });
+    const both = await rowOf(page);
+    for (const fields of [pair, both]) {
+        const [first, second] = fields;
+        if (!first || !second || fields.length !== 2) throw new Error('expected two fields');
+        expect(Math.abs(first.width - second.width)).toBeLessThanOrEqual(SAME);
+        expect(Math.abs(first.bottom - second.bottom), 'on one line').toBeLessThanOrEqual(SAME);
+        expect(sharesLine(second)).toBe(true);
+    }
+});
+
+test('asks no least width of a row for a field with no button, a short one keeping to 8rem', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: inRow(<InputField id="held" label="Quantity" measure="short" />),
+    });
+    const [name, held] = await rowOf(page);
+    if (!name || !held) throw new Error('expected two fields');
+    const row = await box(page.locator('#row'), 'the row');
+    const gap = await lengthOf(page, 'var(--dk-space-4)');
+    expect(Math.abs(held.width - (await lengthOf(page, '8rem')))).toBeLessThanOrEqual(SAME);
+    // The name takes the rest of the line.
+    expect(Math.abs(name.width + gap + held.width - row.width)).toBeLessThanOrEqual(SAME);
+});
+
+test('gives a date or a time with a button 10rem in a row of fields, and a short one its measure', async ({
+    page,
+}) => {
+    for (const type of ['date', 'datetime-local', 'month', 'week', 'time'])
+        for (const measure of [undefined, 'short'] as const) {
+            await writePage(page, {
+                width: 1280,
+                title: 'Order',
+                body: inRow(
+                    <InputField
+                        id="held"
+                        label="Pick up"
+                        type={type}
+                        measure={measure}
+                        action={button(LABELS.wrapped)}
+                    />
+                ),
+            });
+            const [name, held] = await rowOf(page);
+            if (!name || !held) throw new Error('expected two fields');
+            const what = `${type}, ${measure ?? 'no measure'}`;
+            const ten = await lengthOf(page, '10rem');
+            expect(sharesLine(held), what).toBe(true);
+            if (measure) {
+                expect(held.control.width, what).toBeLessThan(ten);
+                // Its field asks no more of the row than any short field with a button.
+                expect(Math.abs(held.width - name.width), what).toBeLessThanOrEqual(SAME);
+            } else expect(held.control.width, what).toBeGreaterThanOrEqual(ten - SAME);
+        }
+});
+
+test('moves no neighbor in a row of fields as the words of a button change or an error shows', async ({
+    page,
+}) => {
+    for (const kind of ['an input', 'a short input'] as const) {
+        const field = CONTROLS[kind];
+        if (!field) throw new Error(`expected ${kind}`);
         await writePage(page, {
             width: 1280,
             title: 'Order',
-            body: `<main class="dk-page">${row}</main>`,
+            body: inRow(field(button(LABELS.short))),
         });
-        const short = await lengthOf(page, '8rem');
-        const gap = await lengthOf(page, 'var(--dk-space-4)');
-        const rowBox = await box(page.locator('#row'), 'the row');
-        const field = await box(page.locator('.dk-field:has(#quantity)'), 'the short field');
-        const name = await box(page.locator('.dk-field:has(> #name)'), 'the plain field');
-        // The short field holds to 8rem, its button under its control.
-        expect(Math.round(field.width)).toBe(Math.round(short));
-        const { control, button } = await controlAndButton(page, 'quantity');
-        expect(button.y, 'the button under the control').toBeGreaterThanOrEqual(
-            control.y + control.height
+        const places = async () => {
+            const [name, held] = await rowOf(page);
+            if (!name || !held?.button) throw new Error('expected a name and a button');
+            return {
+                name: { left: name.left, width: name.width },
+                field: { left: held.left, width: held.width },
+                oneLine: Math.abs(name.bottom - held.bottom) <= SAME,
+                button: { top: held.button.top, height: held.button.height },
+            };
+        };
+        const before = await places();
+        expect(before.oneLine).toBe(true);
+        await page.locator('#row .dk-button-label').evaluate((words, longer) => {
+            words.textContent = longer;
+        }, LABELS.wrapped);
+        const changed = await places();
+        expect(changed.button.height, 'the words on more lines').toBeGreaterThan(
+            before.button.height + SAME
         );
-        // The name takes the rest of the row's line, or holds to 8rem where the class on what
-        // holds the row reaches it too.
-        const expected = nameShort ? short : rowBox.width - short - gap;
-        expect(Math.abs(name.width - expected)).toBeLessThanOrEqual(1);
+        expect(Math.abs(changed.button.top - before.button.top)).toBeLessThanOrEqual(SAME);
+        const { button: _before, ...stays } = before;
+        expect(changed).toMatchObject(stays);
+        for (const id of ['held', 'name']) {
+            await page
+                .locator(`.dk-field:has(#${id}) > .dk-field-label`)
+                .evaluate((label, words) => {
+                    const error = document.createElement('p');
+                    error.className = 'dk-field-error';
+                    error.textContent = words;
+                    label.after(error);
+                }, LONG_ERROR);
+            expect(await places(), `an error on ${id}`).toMatchObject(stays);
+        }
+    }
+});
+
+/** Fails unless every part of the row stays in its field, at a field's height or more, and the page still. */
+const fitsRow = async (page: Page, what: string): Promise<void> => {
+    const least = await lengthOf(page, 'var(--dk-field-height)');
+    for (const { out, control, button: its } of await rowOf(page)) {
+        expect(out, what).toEqual([]);
+        expect(control.height, `${what}, the control`).toBeGreaterThanOrEqual(least - 0.5);
+        if (its) expect(its.height, `${what}, the button`).toBeGreaterThanOrEqual(least - 0.5);
+    }
+    expect(await cutOff(page, '#row :is(.dk-field, .dk-field-label, .dk-button)'), what).toEqual(
+        []
+    );
+    expect(await sideways(page), what).toBe(0);
+};
+
+/** Each way a visitor or a page draws the row that leaves its parts the least room. */
+const TIGHT: Readonly<
+    Record<string, { readonly width: number; readonly css?: string; readonly dir?: 'rtl' }>
+> = {
+    'at 1280 wide': { width: 1280 },
+    'at 320 wide': { width: 320 },
+    'right to left': { width: 1280, dir: 'rtl' },
+    'under WCAG text spacing': { width: 1280, css: SPACED },
+    'under WCAG text spacing at 320 wide': { width: 320, css: SPACED },
+};
+
+for (const [where, { width, css, dir }] of Object.entries(TIGHT))
+    test(`keeps every control and button of a row of fields inside its field and as tall as a field, ${where}`, async ({
+        page,
+    }) => {
+        for (const [kind, field] of Object.entries(CONTROLS))
+            for (const [length, words] of Object.entries(LABELS)) {
+                const body = inRow(field(button(words)));
+                await writePage(page, {
+                    width,
+                    title: 'Order',
+                    body: dir ? body.replace('<main', `<main dir="${dir}"`) : body,
+                    ...(css && { css }),
+                });
+                await fitsRow(page, `${kind} with a ${length} label`);
+            }
     });
+
+test('keeps every control and button of a row of fields inside its field at 320 wide and twice the text size, the measure none too', async ({
+    page,
+    browserName,
+}) => {
+    for (const style of ['', ' style="--dk-field-measure: none"'])
+        for (const [kind, field] of Object.entries(CONTROLS)) {
+            await writePage(page, {
+                width: 320,
+                title: 'Order',
+                body: inRow(
+                    field(button(LABELS.wrapped)),
+                    <InputField id="code" label="Code" action={button(LABELS['one long word'])} />
+                ).replaceAll('<div class="dk-field', `<div${style} class="dk-field`),
+            });
+            await doubled(page, browserName);
+            await fitsRow(page, `${kind}${style}`);
+        }
+});
 
 /**
  * What opens over a page, written inside a content page, around what it holds. Each is wider than
@@ -358,6 +694,7 @@ const UNCAPPED: Readonly<Record<string, string>> = {
         'class="dk-field dk-field-short dk-field-full"'
     ),
     'a full holder inside a short one': `<div class="dk-field-short"><div class="dk-field-full">${sorted('pick')}</div></div>`,
+    'a page setting none on a short field in a row of fields': `<div class="dk-fields">${sorted('pick').replace('class="dk-field"', 'class="dk-field dk-field-short" style="--dk-field-measure: none"')}</div>`,
     'a page setting none on a frame inside a short holder': `<div class="dk-field-short">${sorted('pick').replace('class="dk-field"', 'class="dk-field" style="--dk-field-measure: none"')}</div>`,
 };
 

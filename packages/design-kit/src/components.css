@@ -1131,6 +1131,39 @@
         flex: 1 1 var(--dk-fields-least, 10rem);
     }
 
+    /*
+     * A field with a button beside its control asks a least width of the row: 8rem of control, the
+     * gap and 8rem of button, or the whole row where that is less, so the field takes a line of its
+     * own before its button moves under its control. It is a least width rather than a longer length
+     * to start from, since a longer start would take room from the fields beside it on a line where
+     * both fit. A date or a time draws its value in parts beside an icon, which 8rem cuts, so its
+     * field asks for 10rem of control. A short field's control holds to its measure whatever it
+     * draws, so its field asks no more than the first length.
+     */
+    :where(.dk-fields > .dk-field:has(> .dk-field-action)) {
+        min-width: min(100%, 16.5rem);
+    }
+
+    :where(
+        .dk-fields
+            > .dk-field:has(
+                > .dk-field-action
+                    > :is([type^='date'], [type='month'], [type='week'], [type='time'])
+            )
+    ) {
+        min-width: min(100%, 18.5rem);
+    }
+
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):has(> .dk-field-action):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
+    ) {
+        min-width: min(100%, 16.5rem);
+    }
+
     :where(
         .dk-fields
             > :is(
@@ -1345,8 +1378,7 @@
      * not. The control takes the measure as its width rather than as a cap, so it keeps the 100% of
      * its row a control takes, and a select with a long option never runs past the field, even
      * where a page sets `none`. A field without the class keeps a length a page sets as the widest
-     * of the whole field. A short field in a row of fields keeps to its measure, button and all,
-     * so the fields beside it keep the room the row gives them.
+     * of the whole field.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack)
@@ -1369,6 +1401,36 @@
     ) {
         flex: 0 1 auto;
         width: var(--dk-field-measure);
+    }
+
+    /*
+     * In a row of fields a short field is as wide as the least the row gives it, and its control
+     * holds to the measure inside that. The measure is a cap here, so a longer one a page sets
+     * still leaves the button its room. A select stays at the length it starts from by not growing,
+     * since a cap a page sets to `none` would let a long option run past the field.
+     */
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
+            > .dk-field-action
+            > :not(.dk-button, .dk-select)
+    ) {
+        max-width: var(--dk-field-measure);
+    }
+
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
+            > .dk-field-action
+            > .dk-select
+    ) {
+        flex-grow: 0;
     }
 
     /*
@@ -1440,6 +1502,27 @@
      */
     :where(.dk-field > .dk-select, .dk-field-action > .dk-select) {
         min-width: auto;
+    }
+
+    /*
+     * In a row of fields the control starts from 8rem, or 10rem for a date or a time, as the
+     * field's least width counts it, and stands at the foot of its line. Every field in the row
+     * ends there too, so the controls stay level where a button's words take two lines. A select
+     * keeps the least width above, so in a row too it is never narrower than its widest option
+     * where the field has the room, and its button moves under it where both do not fit.
+     */
+    :where(.dk-fields > .dk-field > .dk-field-action > :is(.dk-input, .dk-select, .dk-value)) {
+        flex-basis: 8rem;
+        align-self: end;
+    }
+
+    :where(
+        .dk-fields
+            > .dk-field
+            > .dk-field-action
+            > :is([type^='date'], [type='month'], [type='week'], [type='time'])
+    ) {
+        flex-basis: 10rem;
     }
 
     /*
@@ -4183,6 +4266,18 @@
         .dk-pills > li:has(> .dk-pill > .dk-pill-label)
     ) {
         max-width: 100%;
+    }
+
+    /*
+     * In a row of fields a button starts from 8rem, twice --dk-space-8 so it follows a widget's own
+     * size, and never wider than its words. So its words wrap beside the control, and a word wider
+     * than the button breaks in it, before the button moves under. It takes the spare room ahead of
+     * the control until its words stand on one line. The cap follows the one above, which would let
+     * a short button stretch.
+     */
+    :where(.dk-fields > .dk-field > .dk-field-action > .dk-button) {
+        flex: 999 1 calc(2 * var(--dk-space-8));
+        max-width: max-content;
     }
 
     /*
