@@ -87,14 +87,15 @@ start also shifts how spare room is shared, and took a plain field beside a butt
 pixels at 1280 wide.
 
 Inside the field the control starts from 8rem and stands at the foot of its line, and the button
-starts from 6rem, never wider than its words, so its words wrap before it drops. With the gap that
-comes to 14.5rem, 2rem under the least width. A least width that was the exact sum of its parts
-dropped the button in Firefox at a root size of 20.8 pixels, where the parts round to a hair more
-than the field. Every length is counted in steps of `--dk-space-8`, so they fit together in a widget
-that writes its steps again in em, as [record
-50](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md) has it. A short field's control is
-capped at its measure, a select's included. A select that is not short keeps the width of its widest
-option, so a long one still moves its button under it.
+starts from 6rem, never wider than its words, so its words wrap before it drops. A word longer than
+the button breaks inside it, in a button written with no label span too, since beside its control
+the button is narrower than on a line of its own. With the gap that comes to 14.5rem, 2rem under the
+least width. A least width that was the exact sum of its parts dropped the button in Firefox at a
+root size of 20.8 pixels, where the parts round to a hair more than the field. Every length is
+counted in steps of `--dk-space-8`, so they fit together in a widget that writes its steps again in
+em, as [record 50](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md) has it. A short
+field's control is capped at its measure, a select's included. A select that is not short keeps the
+width of its widest option, so a long one still moves its button under it.
 
 A date, a month, a week, a time and a date with a time are left out of these rules, and draw as they
 did before them. Each browser draws those fields at a width of its own, so no one length holds them
@@ -184,9 +185,10 @@ The paths are in `packages/design-kit`.
   beside it, and no field moved by a button's words, a hint or an error. It finds the button beside
   its control at a root size of 20.8 pixels, in a widget that writes its steps in em and on a page
   that sets a longer step. It finds a date, a month, a week, a time and a date with a time drawn the
-  same with the row's rules for a button taken out of the sheet. It finds every part inside its
-  field, and each target a field's height or more, at 320 and 1280 wide, right to left, under wider
-  text spacing and at 320 with twice the text size.
+  same with the row's rules for a button taken out of the sheet. It finds a long word inside a
+  button written with no label span, at 320, 390 and 1280 wide and at twice the text size. It finds
+  every part inside its field, and each target a field's height or more, at 320 and 1280 wide, right
+  to left, under wider text spacing and at 320 with twice the text size.
 
 ## Amendments
 

@@ -4262,8 +4262,9 @@
     /*
      * In a row of fields a button starts from 6rem, never wider than its words, so its words wrap
      * beside the control, and a word wider than the button breaks in it, before the button moves
-     * under. It takes the spare room ahead of the control until its words stand on one line. The
-     * cap follows the one above, which would let a short button stretch.
+     * under. It takes the spare room ahead of the control until its words stand on one line. Words
+     * written in it with no dk-button-label break by the wrap set here, as a label's do by its own.
+     * The cap follows the one above, which would let a short button stretch.
      */
     :where(
         .dk-fields
@@ -4280,6 +4281,7 @@
     ) {
         flex: 999 1 calc(1.5 * var(--dk-space-8));
         max-width: max-content;
+        overflow-wrap: anywhere;
     }
 
     /*

@@ -44,7 +44,7 @@ const LISTED: readonly string[] = [
     // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
     ":where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover])) { margin-block-start: var(--dk-space-4) }",
     // The button's share, after the cap on any button with a label.
-    ":where(.dk-fields > .dk-field > .dk-field-action:has(> :is(.dk-input, .dk-select, .dk-value):not([type^='date'], [type='month'], [type='week'], [type='time'])) > .dk-button) { flex: 999 1 calc(1.5 * var(--dk-space-8)); max-width: max-content }",
+    ":where(.dk-fields > .dk-field > .dk-field-action:has(> :is(.dk-input, .dk-select, .dk-value):not([type^='date'], [type='month'], [type='week'], [type='time'])) > .dk-button) { flex: 999 1 calc(1.5 * var(--dk-space-8)); max-width: max-content; overflow-wrap: anywhere }",
 ];
 
 /** A rule's selector, with what each `:has()` in it asks for left out. */
@@ -206,7 +206,8 @@ const PARTS: readonly string[] = [CONTROL, '.dk-button'];
 
 /**
  * What a rule for a part may set, none of which gives the field a width. A control may be as wide as
- * its field too, which keeps a long option inside it.
+ * its field too, which keeps a long option inside it, and a button may break a long word, which keeps
+ * bare words inside it.
  */
 const FOR_A_PART: readonly string[] = [
     'flex',
@@ -223,6 +224,8 @@ const faultsOfPart = (rule: string): string[] => {
         ...(PARTS.includes(part) ? [] : [`reaches ${part}, not the control or the button`]),
         ...declarationsOf(rule).flatMap(([name, value]) => {
             if (part === CONTROL && name === 'width' && value === '100%') return [];
+            if (part === '.dk-button' && name === 'overflow-wrap' && value === 'anywhere')
+                return [];
             if (!FOR_A_PART.includes(name)) return [`sets ${name} on a part`];
             if (name.startsWith('flex') && FROM_CONTENT.test(value))
                 return [`takes a part's basis from its content, by ${value}`];
@@ -366,6 +369,9 @@ describe('a row of fields', () => {
             'min-width: 8rem',
             'width: 8rem',
             'width: auto',
+            'overflow-wrap: break-word',
+            'overflow-wrap: normal',
+            'word-break: break-all',
             'width: max-content',
             'width: var(--dk-field-measure)',
             'flex: 0 1 auto',
@@ -383,6 +389,8 @@ describe('a row of fields', () => {
                 ).toHaveLength(1);
         expect(faultsOfPart(inside(CONTROL, 'width: 100%'))).toEqual([]);
         expect(faultsOfPart(inside('.dk-button', 'width: 100%'))).toHaveLength(1);
+        expect(faultsOfPart(inside('.dk-button', 'overflow-wrap: anywhere'))).toEqual([]);
+        expect(faultsOfPart(inside(CONTROL, 'overflow-wrap: anywhere'))).toHaveLength(1);
     });
 
     for (const [way, rule] of Object.entries(WAYS_AROUND))

@@ -1398,12 +1398,14 @@ its link's width.
 
 A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
 as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
-writes the label around words alone, and a page writes it around the words of a button that holds
-an icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
-whole and wider than its place. A frame that sizes the button by its content, such as a table's
-cell, a float or an inline block, keeps a short word such as Remove whole. A track the page makes
-narrower than a short word, such as a `minmax(0, 1fr)` column beside others or in a table's cell,
-squeezes the button, and the word breaks inside it rather than running past its track.
+writes the label around words alone, and a page writes it around the words of a button that holds an
+icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
+whole and wider than its place, but for one beside a text field, a value or a select in [a row of
+fields](#a-field-with-a-button-in-a-row), where the word breaks inside. A frame that sizes the
+button by its content, such as a table's cell, a float or an inline block, keeps a short word such
+as Remove whole. A track the page makes narrower than a short word, such as a `minmax(0, 1fr)`
+column beside others or in a table's cell, squeezes the button, and the word breaks inside it rather
+than running past its track.
 
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an

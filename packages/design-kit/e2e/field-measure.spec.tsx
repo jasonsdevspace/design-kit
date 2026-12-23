@@ -763,6 +763,34 @@ test('keeps every control and button of a row of fields inside its field at 320 
         }
 });
 
+for (const width of [320, 390, 1280])
+    test(`keeps a long word inside a button written with no label span in a row of fields, at ${String(width)} wide, once and twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        const bare = (kind: string, words: string): string => {
+            const field = CONTROLS[kind];
+            if (!field) throw new Error(`expected ${kind}`);
+            return inRow(field(button(words))).replace(
+                `<span class="dk-button-label">${words}</span>`,
+                words
+            );
+        };
+        // The doubled size outlasts a page in Chromium, so every row is drawn at the first size
+        // before any is at the second.
+        for (const twice of [false, true])
+            for (const words of [
+                'Zahlungspflichtigbestellen',
+                'Benachrichtigungseinstellungen ändern',
+            ])
+                for (const kind of ['an input', 'a short input', 'a select']) {
+                    await writePage(page, { width, title: 'Order', body: bare(kind, words) });
+                    await expect(page.locator('#row .dk-button-label')).toHaveCount(0);
+                    if (twice) await doubled(page, browserName);
+                    await fitsRow(page, `${kind}, ${words}${twice ? ', twice the text size' : ''}`);
+                }
+    });
+
 /**
  * What opens over a page, written inside a content page, around what it holds. Each is wider than
  * the measure, as a page may make it, so a field that held to the measure there would show.
