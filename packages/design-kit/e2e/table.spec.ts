@@ -1,6 +1,15 @@
 import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
-import { box, capture, forceColors, ringByKeyboard, servePage, tabKey } from './page.js';
+import {
+    box,
+    capture,
+    drawCase,
+    forceColors,
+    ringByKeyboard,
+    servePage,
+    softly,
+    tabKey,
+} from './page.js';
 import { doubled } from './text-size.js';
 
 /*
@@ -1500,18 +1509,30 @@ const expectRingsInside = async (page: Page, selector: string, what: string): Pr
 };
 
 /**
- * Serves the body given at the width given, the page reading the way given and its modal dialog
- * open where it holds one, and at twice the text size where asked.
+ * Opens the one page the cells of a framed table share, empty, at the width given, reading the way
+ * given, and at twice the text size where asked, which holds for every cell drawn on it.
  */
-const serveAt = async (
+const openAt = async (
     page: Page,
     browserName: string,
-    { width, twice, dir, body }: { width: number; twice: boolean; dir: 'ltr' | 'rtl'; body: string }
+    { width, twice, dir }: { width: number; twice: boolean; dir: 'ltr' | 'rtl' }
 ): Promise<void> => {
     await page.setViewportSize({ width, height: 700 });
-    await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body });
-    await showModal(page);
+    await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body: '<main></main>' });
     if (twice) await doubled(page, browserName);
+    // Each case fails within its own wait, so one that hangs leaves time for the cases after it.
+    page.setDefaultTimeout(5_000);
+    test.setTimeout(60_000);
+};
+
+/**
+ * Draws a cell's case on the open page, its modal dialog open where it holds one, and hands back
+ * the framed table as the page holds it, so a test can tell that each of its cases was drawn.
+ */
+const drawCell = async (page: Page, dir: 'ltr' | 'rtl', body: string): Promise<string> => {
+    await drawCase(page, { body, dir });
+    await showModal(page);
+    return page.locator('.dk-table-scroll').innerHTML();
 };
 
 /**
@@ -1537,69 +1558,73 @@ const expectEachChoiceRingInside = async (
 for (const [where, hold] of PADDED)
     for (const dir of ['ltr', 'rtl'] as const) {
         const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        const cases = [
+            ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`, false],
+            ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`, false],
+            ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`, false],
+            [
+                'first, reading the other way',
+                `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
+                false,
+            ],
+            [
+                'first, in a cell reading the other way',
+                `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                false,
+            ],
+            [
+                'last, in a cell reading the other way',
+                `<td>4</td><td>5</td><td dir="${other}">${THEME_SWITCH}</td>`,
+                false,
+            ],
+            [
+                'first, in a table reading the other way from the page',
+                `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                true,
+            ],
+            [
+                'last, in a table reading the other way from the page',
+                `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`,
+                true,
+            ],
+        ] as const;
         for (const [width, twice] of [
             [390, false],
             [320, true],
-        ] as const)
-            for (const [at, cells, turned] of [
-                ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`, false],
-                ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`, false],
-                ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`, false],
-                [
-                    'first, reading the other way',
-                    `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
-                    false,
-                ],
-                [
-                    'first, in a cell reading the other way',
-                    `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
-                    false,
-                ],
-                [
-                    'last, in a cell reading the other way',
-                    `<td>4</td><td>5</td><td dir="${other}">${THEME_SWITCH}</td>`,
-                    false,
-                ],
-                [
-                    'first, in a table reading the other way from the page',
-                    `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`,
-                    true,
-                ],
-                [
-                    'last, in a table reading the other way from the page',
-                    `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`,
-                    true,
-                ],
-            ] as const) {
-                const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
-                // Kept in WebKit for each choice's ring reached by the keyboard, which Safari's
-                // focus scroll brings into the frame its own way. The containment failed the same
-                // way in every engine.
-                test(
-                    `keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${what}`,
-                    { tag: '@no-firefox' },
-                    async ({ page, browserName }) => {
-                        await serveAt(page, browserName, {
-                            width,
-                            twice,
-                            dir,
-                            body: hold(framed(cells, { table: turned ? ` dir="${other}"` : '' })),
+        ] as const) {
+            const place = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}`;
+            // Kept in WebKit for each choice's ring reached by the keyboard, which Safari's focus
+            // scroll brings into the frame its own way. The containment failed the same way in
+            // every engine.
+            test(
+                `keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${place}`,
+                { tag: '@no-firefox' },
+                async ({ page, browserName }) => {
+                    await openAt(page, browserName, { width, twice, dir });
+                    const drawn = new Set<string>();
+                    for (const [at, cells, turned] of cases) {
+                        const what = `${place}, the switch in the ${at} cell`;
+                        await softly(what, async () => {
+                            const table = framed(cells, { table: turned ? ` dir="${other}"` : '' });
+                            drawn.add(await drawCell(page, dir, hold(table)));
+                            await expectRingsInside(page, '.dk-theme-switch', what);
+                            // The switch scrolls sideways itself, so a ring cut at its own edge
+                            // would pass the frame's check.
+                            expect
+                                .soft(
+                                    await page
+                                        .locator('.dk-theme-switch')
+                                        .evaluate((found) => found.scrollWidth - found.clientWidth),
+                                    `how far the switch scrolls, ${what}`
+                                )
+                                .toBeLessThanOrEqual(0);
+                            await expectEachChoiceRingInside(page, browserName, what);
                         });
-                        await expectRingsInside(page, '.dk-theme-switch', what);
-                        // The switch scrolls sideways itself, so a ring cut at its own edge would
-                        // pass the frame's check.
-                        expect
-                            .soft(
-                                await page
-                                    .locator('.dk-theme-switch')
-                                    .evaluate((found) => found.scrollWidth - found.clientWidth),
-                                `how far the switch scrolls, ${what}`
-                            )
-                            .toBeLessThanOrEqual(0);
-                        await expectEachChoiceRingInside(page, browserName, what);
                     }
-                );
-            }
+                    expect(drawn.size, 'the cells drawn, each its own').toBe(cases.length);
+                }
+            );
+        }
     }
 
 /** A list of one tile, its title short so a narrow table still fits its frame. */
@@ -1614,7 +1639,7 @@ for (const [where, hold] of [
 ] as const)
     for (const dir of ['ltr', 'rtl'] as const) {
         const other = dir === 'ltr' ? 'rtl' : 'ltr';
-        for (const [at, table] of [
+        const cases = [
             ['first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`)],
             ['last', framed(`<td>4</td><td>5</td><td>${TILES}</td>`)],
             ['spanning', framed(`<td colspan="3">${TILES}</td>`)],
@@ -1629,30 +1654,26 @@ for (const [where, hold] of [
                     `<td>${TILES.replace('role="list"', `role="list" dir="${other}"`)}</td><td>4</td><td>5</td>`
                 ),
             ],
-        ] as const)
-            // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll
-            // brings into the frame its own way. The containment failed the same way in every
-            // engine.
-            test(
-                `draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir}, the tile in the ${at} cell`,
-                { tag: '@no-firefox' },
-                async ({ page, browserName }) => {
-                    await page.setViewportSize({ width: 390, height: 700 });
-                    await servePage(page, {
-                        title: 'Games',
-                        dir,
-                        css: COLUMN_CSS,
-                        body: hold(table),
+        ] as const;
+        // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll brings
+        // into the frame its own way. The containment failed the same way in every engine.
+        test(
+            `draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir} at 390`,
+            { tag: '@no-firefox' },
+            async ({ page, browserName }) => {
+                await openAt(page, browserName, { width: 390, twice: false, dir });
+                const drawn = new Set<string>();
+                for (const [at, table] of cases) {
+                    const what = `${where}, ${dir} at 390, the tile in the ${at} cell`;
+                    await softly(what, async () => {
+                        drawn.add(await drawCell(page, dir, hold(table)));
+                        await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
+                        await expectRingsInside(page, '.dk-rows-tiles .dk-row', what);
                     });
-                    await showModal(page);
-                    await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
-                    await expectRingsInside(
-                        page,
-                        '.dk-rows-tiles .dk-row',
-                        `${where}, ${dir}, the tile in the ${at} cell`
-                    );
                 }
-            );
+                expect(drawn.size, 'the cells drawn, each its own').toBe(cases.length);
+            }
+        );
     }
 
 test("starts a tile's edge on its column's header line in a framed inner cell, and in by its ring's room in a framed first cell", async ({
