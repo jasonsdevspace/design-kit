@@ -4,9 +4,10 @@
  *
  * Each budget is the larger of two measures, the site built over the kit it pins and over the kit
  * on main, which the next pin brings, with a twentieth more for headroom, rounded up to a quarter
- * of a kilobyte. The script of the pages with live examples is rounded up with no twentieth over it,
- * so the next piece added there is a choice too. A page past its budget either gives the bytes back or raises the budget by the
- * same rule, in the pull request that adds them, so growth is always a choice someone made.
+ * of a kilobyte. The script of the pages with live examples is rounded up with no twentieth over
+ * it, so the next piece added there is a choice too. A page past its budget either gives the bytes
+ * back or raises the budget by the same rule, in the pull request that adds them, so growth is
+ * always a choice someone made.
  *
  * A page's script is the file its HTML loads and each one it preloads, which is all it runs before
  * it answers. The theme script is inline in the page and is the kit's to budget, so it is not
