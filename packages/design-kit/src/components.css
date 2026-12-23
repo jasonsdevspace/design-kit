@@ -5814,12 +5814,15 @@
         :where(
             .dk-table
                 .dk-row:has(> .dk-row-figure)
-                > :not(
-                    .dk-row-text,
-                    .dk-row-sign,
-                    .dk-row-picture,
+                > :not(.dk-row-text, .dk-row-sign, .dk-row-picture):not(
                     .dk-visually-hidden,
-                    .dk-hidden-until-focus:not(:focus-within)
+                    .dk-hidden-until-focus:not(:focus-within),
+                    [hidden]:not([hidden='until-found' i]),
+                    .dk-callout[data-empty],
+                    :root[data-theme='dark'] .dk-only-light,
+                    :root[data-theme='light'] .dk-only-dark,
+                    dialog:not(.dk-picture[inert] *),
+                    [popover]
                 )
         ) {
             min-width: min-content;
