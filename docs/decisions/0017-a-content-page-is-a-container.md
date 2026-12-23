@@ -1,6 +1,6 @@
 # 17. A content page is a container of its own
 
-**Status:** accepted, amended in 0.9.18
+**Status:** accepted, amended in 0.9.18 and 0.9.19
 
 ## Context
 
@@ -91,7 +91,9 @@ A short field with a button beside its control, in a page, a band or a stack out
 fields, by `dk-field-short` on the field or on what holds it, holds the control to its measure and
 grows itself to the larger of its measure and `--dk-measure`, so the button stays beside the short
 control wherever both fit. A length a page sets on a field without the class still holds the whole
-field.
+field. In a row of fields the control holds to the measure too, and the field takes the least width
+the row gives a field with a button, as [record
+25](0025-a-row-of-fields-sizes-each-field-by-a-length-never-by-its-content.md) has it.
 
 ## Consequences
 
@@ -118,7 +120,8 @@ The paths are in `packages/design-kit`.
   on an app's page and a phone at twice the text size.
 - `e2e/field-measure.spec.tsx` finds a short field's button beside its control at 390 and 1280 wide
   in a page, a band and a stack, and under it at 320 with twice the text size, and a short field in
-  a dialog or a popover left as it was.
+  a dialog or a popover left as it was. In a row of fields it finds the button beside an 8rem control
+  at 390 and 1280 wide.
 - `e2e/stack.spec.ts` finds a field in a wide stack, a page and a band at 1280 no wider than the
   measure, a form's and one with a button beside its control too, a callout in the form ending where
   its fields end, a callout after the form, with no field beside it, at the column's width, a field
@@ -137,3 +140,5 @@ The paths are in `packages/design-kit`.
   section's step from it.
 - 0.9.18: for a short field with a button beside its control, whose control holds to the short
   measure while the field grows to `--dk-measure`, so the button stays beside the control.
+- 0.9.19: for that field in a row of fields, whose control holds to the short measure beside its
+  button.

@@ -292,7 +292,7 @@ const CONTROLS: Readonly<Record<string, (action: ReactElement) => ReactElement>>
 const LABELS = {
     short: 'Search',
     usual: 'Place an order',
-    wrapped: 'Check stock at a store near me',
+    wrapped: 'Check what the store near me has in stock today',
     'one long word': 'Zahlungspflichtigbestellen',
 } as const;
 
@@ -361,13 +361,17 @@ for (const width of [390, 1280])
     test(`keeps a button beside every kind of control in a row of fields, each control level with the others, at ${String(width)} wide`, async ({
         page,
     }) => {
+        let short = 0;
         for (const [kind, field] of Object.entries(CONTROLS))
             for (const [length, words] of Object.entries(LABELS)) {
                 const what = `${kind} with a ${length} label`;
                 await writePage(page, { width, title: 'Order', body: inRow(field(button(words))) });
+                short ||= await lengthOf(page, '8rem');
                 const fields = await rowOf(page);
                 expect(fields.filter(sharesLine), `${what}, the button beside`).toHaveLength(1);
                 level(fields, what);
+                if (kind.startsWith('a short'))
+                    expect(fields[1]?.control.width, what).toBeLessThanOrEqual(short + SAME);
                 // On a wide screen both share the line, and on a phone each has its own.
                 const [name, held] = fields;
                 const oneLine = Math.abs((name?.bottom ?? 0) - (held?.bottom ?? 0)) <= SAME;
@@ -426,6 +430,16 @@ test("shares a wide row's line equally between a plain field and one with a butt
         expect(Math.abs(first.bottom - second.bottom), 'on one line').toBeLessThanOrEqual(SAME);
         expect(sharesLine(second)).toBe(true);
     }
+    // The button is as wide as its words, and leaves the rest of the field to the control.
+    const words = await page
+        .locator('#row .dk-button')
+        .first()
+        .evaluate((its: HTMLElement) => {
+            its.style.cssText = 'position: absolute; width: max-content';
+            return its.getBoundingClientRect().width;
+        });
+    for (const fields of [pair, both])
+        expect(Math.abs((fields.at(-1)?.button?.width ?? 0) - words)).toBeLessThanOrEqual(SAME);
 });
 
 test('asks no least width of a row for a field with no button, a short one keeping to 8rem', async ({

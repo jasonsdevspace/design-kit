@@ -1,6 +1,6 @@
 # 25. A row of fields sizes each field by a length, never by its content
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -75,7 +75,22 @@ of two figures needs and nothing rests on `:has()`. An inline stepper and a choi
 of their own by a basis of the whole line. The row holds to `--dk-field-measure` as a field does,
 and a field in it narrows by the same property, so width by the expected answer, a ZIP code's for
 one, needs no new property. A rule for what the row holds sets only how a field flexes, from a
-length, and never reaches a field's own parts.
+length, and never reaches a field's own parts, but for the control and the button of a field that
+holds both, as below.
+
+A field with a button beside its control has a least width too, 16.5rem or the whole row where that
+is less: 8rem of control, the gap and 8rem of button. The field takes a line of its own before its
+button moves under its control, which had lifted the control above its neighbors, since the row lines
+its fields up along their foot. The least width is a length and never the size of the button's
+words, so words that change or are translated move no field beside them. It is a least width rather
+than a longer length to start from, since a longer start also shifts how spare room is shared, and
+took a plain field beside a button from 264 to 196 pixels at 1280 wide. Inside the field the control
+starts from 8rem and stands at the foot of its line, and the button starts from 8rem, never wider
+than its words, so its words wrap before it drops. A date, a month, a week and a time start from
+10rem, and their field from 18.5rem, since 8rem cuts the value or the empty pattern of each in at
+least one engine. A short field's control holds to its measure, and its field to 16.5rem. A select
+keeps the width of its widest option, so a long one still moves its button under it, the one case
+where a control does not stand level.
 
 ## Consequences
 
@@ -101,6 +116,19 @@ length, and never reaches a field's own parts.
 - A field's own rules, a stepper's least width and a long word breaking inside a field's column
   among them, hold in the row as they do outside it.
 
+- A plain field beside a short one with a button narrows from 400 to 264 pixels at 1280 wide, since
+  the 2 fields and the button do not fit otherwise. One beside a date with a button narrows from 264
+  to 232.
+- 2 fields with a button share a line from 34rem, and one with a button and a plain field from
+  27.5rem, so 2 with a short label, such as "Search", stand one above the other in a row from 31 to
+  34rem wide, where both fit beside their buttons.
+- 3 fields share no line at the measure where one has a button, so the field with the button, or the
+  third, takes the next line.
+- A field with a measure of its own under 16.5rem, without the short class, grows to 16.5rem where it
+  has a button.
+- A plain field's control can be narrower beside a long label than with the button under it, 135
+  pixels beside "Place an order" at 1280 wide, where it had 264. A date with a time is cut at 10rem.
+
 ## How it is tested
 
 The paths are in `packages/design-kit`.
@@ -125,9 +153,26 @@ The paths are in `packages/design-kit`.
 - `src/fields.test.ts` searches the sheets for every place a row of fields is named, in a selector,
   a list, a nested rule or an at-rule, and holds the rules found to a list written in the test, each
   whole: the row's own rule, its lines' step in a column, the two rules for what it holds directly,
-  the measure and a plain form's step. A rule that names the row and is not on the list fails, with
-  a message that sends its author here first, as does a listed rule that changes. The two rules for
-  what the row holds directly are held to how a field flexes, from a basis that is a length.
+  the measure, a plain form's step and the rules for a field with a button. A rule that names the
+  row and is not on the list fails, with a message that sends its author here first, as does a
+  listed rule that changes. The two rules for what the row holds directly are held to how a field
+  flexes, from a basis that is a length. The rules for a field with a button set a least width
+  alone, written as `min(100%, <length>)` with no content size in it, and the rules that reach
+  inside a field name only its control and its button.
+- `e2e/field-measure.spec.tsx`, in Chromium, WebKit and Firefox, finds a button beside every kind of
+  control in a row at 390 and 1280 wide, each control level with the others, on a line of its own at
+  390, whatever the length of its label, and a select at its option's width with its button under
+  it. It finds a plain field and one with "Search" at equal widths, and 2 with "Search" on one line,
+  at 1280, a date at 10rem, and no field moved by a button's words or an error. It finds every part
+  inside its field, and each target a field's height or more, at 320 and 1280 wide, right to left,
+  under wider text spacing and at 320 with twice the text size.
+
+## Amendments
+
+- 0.9.19: for a field with a button beside its control, which has a least width in a row, a length as
+  a field's start is, and whose control and button share it by rules of the row's own. A row gave
+  every field the same length and never counted the button, so the button moved under its control and
+  left the controls unlevel.
 
 ## Sources
 
