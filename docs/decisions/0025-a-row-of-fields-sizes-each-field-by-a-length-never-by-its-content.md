@@ -71,26 +71,29 @@ foot. A row written straight in what holds a column of pieces, a panel, a dialog
 them, stands its lines that column's step apart, `--dk-flow-step`, so a wrapped field sits as far
 below as a field under another there too. Every field starts from `--dk-fields-least`, 10rem until a
 page sets it, a stepper's width rounded up, so a field in the row is never narrower than a stepper
-of two figures needs and nothing rests on `:has()`. An inline stepper and a choice field take a line
-of their own by a basis of the whole line. The row holds to `--dk-field-measure` as a field does,
-and a field in it narrows by the same property, so width by the expected answer, a ZIP code's for
-one, needs no new property. A rule for what the row holds sets only how a field flexes, from a
-length, and never reaches a field's own parts, but for the control and the button of a field that
-holds both, as below.
+of two figures needs, and that length does not rest on `:has()`, though the least width of a field
+with a button, below, does. An inline stepper and a choice field take a line of their own by a basis
+of the whole line. The row holds to `--dk-field-measure` as a field does, and a field in it narrows
+by the same property, so width by the expected answer, a ZIP code's for one, needs no new property.
+A rule for what the row holds sets only how a field flexes, from a length, and never reaches a
+field's own parts, but for the control and the button of a field that holds both, as below.
 
 A field with a button beside its control has a least width too, 16.5rem or the whole row where that
 is less: 8rem of control, the gap and 8rem of button. The field takes a line of its own before its
-button moves under its control, which had lifted the control above its neighbors, since the row lines
-its fields up along their foot. The least width is a length and never the size of the button's
+button moves under its control, which had lifted the control above its neighbors, since the row
+lines its fields up along their foot. The least width is a length and never the size of the button's
 words, so words that change or are translated move no field beside them. It is a least width rather
 than a longer length to start from, since a longer start also shifts how spare room is shared, and
 took a plain field beside a button from 264 to 196 pixels at 1280 wide. Inside the field the control
 starts from 8rem and stands at the foot of its line, and the button starts from 8rem, never wider
 than its words, so its words wrap before it drops. A date, a month, a week and a time start from
-10rem, and their field from 18.5rem, since 8rem cuts the value or the empty pattern of each in at
-least one engine. A short field's control holds to its measure, and its field to 16.5rem. A select
-keeps the width of its widest option, so a long one still moves its button under it, the one case
-where a control does not stand level.
+10rem, and their field takes at least 18.5rem, since 8rem cuts the value or the empty pattern of
+each in at least one engine. A date with a time starts from 16.5rem, and its field takes at least
+25rem, since Firefox needs 244 pixels for one on a 12 hour clock. A short field's control holds to
+its measure, and its field takes the least width its control asks for. A short select starts from
+the measure instead, since a cap a page sets to `none` would let a long option run past the field. A
+select keeps the width of its widest option, so a long one still moves its button under it, the one
+case where a control does not stand level.
 
 ## Consequences
 
@@ -115,19 +118,23 @@ where a control does not stand level.
   the field beside it up to 385. Every browser at the floor in 0.9.9 reads `:has()`.
 - A field's own rules, a stepper's least width and a long word breaking inside a field's column
   among them, hold in the row as they do outside it.
-
 - A plain field beside a short one with a button narrows from 400 to 264 pixels at 1280 wide, since
   the 2 fields and the button do not fit otherwise. One beside a date with a button narrows from 264
-  to 232.
+  to 232, and from 400 where the date is short.
 - 2 fields with a button share a line from 34rem, and one with a button and a plain field from
   27.5rem, so 2 with a short label, such as "Search", stand one above the other in a row from 31 to
   34rem wide, where both fit beside their buttons.
-- 3 fields share no line at the measure where one has a button, so the field with the button, or the
-  third, takes the next line.
-- A field with a measure of its own under 16.5rem, without the short class, grows to 16.5rem where it
-  has a button.
-- The control of a field that is not short can be narrower beside its button than over it, 135 pixels
-  beside "Place an order" at 1280 wide, where it had 264. A date with a time is cut at 10rem.
+- A date with a button shares a line with a plain field from 29.5rem, with another field that has a
+  button from 36rem and with a second such date from 38rem, so the last 2 stand one above the other
+  at the measure, where a short label left them on one line before.
+- A date with a time and a button shares a line with a plain field from 36rem, more than the
+  measure, and with another field that has a button from 42.5rem. On a phone its button moves under
+  it.
+- 3 fields, one with a button, need 38.5rem, more than the measure, so they take 2 lines.
+- A field with a measure of its own under its least width, without the short class, grows to that
+  least width where it has a button.
+- The control of a field that is not short can be narrower beside its button than over it, 135
+  pixels beside "Place an order" at 1280 wide, where it had 264.
 
 ## How it is tested
 
@@ -163,9 +170,11 @@ The paths are in `packages/design-kit`.
   control in a row at 390 and 1280 wide, each control level with the others, on a line of its own at
   390, whatever the length of its label, and a select at its option's width with its button under
   it. It finds a plain field and one with "Search" at equal widths, and 2 with "Search" on one line,
-  at 1280, a date at 10rem, and no field moved by a button's words or an error. It finds every part
-  inside its field, and each target a field's height or more, at 320 and 1280 wide, right to left,
-  under wider text spacing and at 320 with twice the text size.
+  at 1280, the whole value drawn of a date, a week, a time and a date with a time, a short date
+  beside its button and a short select at the measure a page sets, and no field moved by a button's
+  words, a hint or an error. It finds every part inside its field, and each target a field's height
+  or more, at 320 and 1280 wide, right to left, under wider text spacing and at 320 with twice the
+  text size.
 
 ## Amendments
 
