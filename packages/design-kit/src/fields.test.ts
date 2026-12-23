@@ -8,13 +8,14 @@ import { withoutComments } from '../examples/palette.js';
  * A row of fields sizes each field by a length, never by its content, as record 25 has it, and no
  * rule reaches inside a field from the row, since a rule on a field's own parts would be content
  * reaching a width again. The one exception is a field with a button beside its control, whose
- * least width is a length too, and whose control and button share that width. A check that looked for the forms such a rule can take was walked around
- * three times, so the rules that name the row are listed here instead, each whole, and the sheets
- * must hold exactly those. A rule that names the row anywhere, in a selector, a list, a nested
- * rule or an at-rule, fails until it is added to the list on purpose, by someone who has read the
- * record. The rules for what the row holds directly are short enough to read, and are held to how
- * a field flexes from a length, to a least width that is a length or the whole row, and, inside a
- * field, to how its control and its button flex.
+ * least width is a length too, and whose control and button share that width. A check that looked
+ * for the forms such a rule can take was walked around three times, so the rules that name the row
+ * are listed here instead, each whole, and the sheets must hold exactly those. A rule that names
+ * the row anywhere, in a selector, a list, a nested rule or an at-rule, fails until it is added to
+ * the list on purpose, by someone who has read the record. The rules for what the row holds
+ * directly are short enough to read, and are held to how a field flexes from a length, to a least
+ * width that is a length or the whole row, and, inside a field, to how its control and its button
+ * flex.
  */
 
 /** The rules that name a row of fields, each as its selector and declarations on one line. */
@@ -29,22 +30,23 @@ const LISTED: readonly string[] = [
     // What the row holds directly: every field from one length, and a line each for two kinds.
     ':where(.dk-fields > .dk-field) { flex: 1 1 var(--dk-fields-least, 10rem) }',
     // A field with a button's least width: its control's length, the gap and its button's, more
-    // for a date or a time, whose value a shorter control cuts, and the first again for a short
-    // field, whose control holds to its measure.
+    // for a date or a time, whose value a shorter control cuts, and more again for both in one.
     ':where(.dk-fields > .dk-field:has(> .dk-field-action)) { min-width: min(100%, 16.5rem) }',
     ":where(.dk-fields > .dk-field:has(> .dk-field-action > :is([type^='date'], [type='month'], [type='week'], [type='time']))) { min-width: min(100%, 18.5rem) }",
-    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):has(> .dk-field-action):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)) { min-width: min(100%, 16.5rem) }',
+    ":where(.dk-fields > .dk-field:has(> .dk-field-action > [type^='datetime'])) { min-width: min(100%, 25rem) }",
     ':where(.dk-fields > :is(.dk-stepper-inline, .dk-choice-field, .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice, > .dk-choices))) { flex-basis: 100% }',
     // A short field with a button grows past its measure outside a row alone, so in a row it
     // keeps to the least width the row gives it.
     ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):has(> .dk-field-action):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)) { max-width: max(var(--dk-field-measure, var(--dk-measure)), var(--dk-measure)) }',
     ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)) > .dk-field-action > :not(.dk-button):not(.dk-dialog *, dialog *, [popover] *, .dk-fields *)) { flex: 0 1 auto; width: var(--dk-field-measure) }',
-    // In a row a short field's control holds to its measure, its select by not growing.
+    // In a row a short field's control holds to its measure.
     ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *) > .dk-field-action > :not(.dk-button, .dk-select)) { max-width: var(--dk-field-measure) }',
-    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *) > .dk-field-action > .dk-select) { flex-grow: 0 }',
     // The control's share of the field's width, from the length the field's least width counts.
     ':where(.dk-fields > .dk-field > .dk-field-action > :is(.dk-input, .dk-select, .dk-value)) { flex-basis: 8rem; align-self: end }',
     ":where(.dk-fields > .dk-field > .dk-field-action > :is([type^='date'], [type='month'], [type='week'], [type='time'])) { flex-basis: 10rem }",
+    ":where(.dk-fields > .dk-field > .dk-field-action > [type^='datetime']) { flex-basis: 16.5rem }",
+    // A short field's select starts from its measure.
+    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *) > .dk-field-action > .dk-select) { flex: 0 1 var(--dk-field-measure) }',
     // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
     ":where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover])) { margin-block-start: var(--dk-space-4) }",
     // The button's share, after the cap on any button with a label.
@@ -197,6 +199,7 @@ const PARTS: readonly string[] = [
     ':is(.dk-input, .dk-select, .dk-value)',
     ':not(.dk-button, .dk-select)',
     ":is([type^='date'], [type='month'], [type='week'], [type='time'])",
+    "[type^='datetime']",
 ];
 
 /** What a rule for a part may set, none of which gives the field a width. */
@@ -257,7 +260,7 @@ describe('a row of fields', () => {
     });
 
     it('reaches inside a field only for its control and its button', () => {
-        expect(FOR_ITS_PARTS).toHaveLength(5);
+        expect(FOR_ITS_PARTS).toHaveLength(6);
         expect(FOR_ITS_PARTS.flatMap(faultsOfPart)).toEqual([]);
     });
 

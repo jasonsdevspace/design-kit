@@ -1137,8 +1137,7 @@
      * own before its button moves under its control. It is a least width rather than a longer length
      * to start from, since a longer start would take room from the fields beside it on a line where
      * both fit. A date or a time draws its value in parts beside an icon, which 8rem cuts, so its
-     * field asks for 10rem of control. A short field's control holds to its measure whatever it
-     * draws, so its field asks no more than the first length.
+     * field asks for 10rem of control, and a date with a time for 16.5rem.
      */
     :where(.dk-fields > .dk-field:has(> .dk-field-action)) {
         min-width: min(100%, 16.5rem);
@@ -1154,14 +1153,8 @@
         min-width: min(100%, 18.5rem);
     }
 
-    :where(
-        :is(.dk-page, .dk-band, .dk-stack)
-            :is(.dk-field-short, .dk-field-short .dk-field):not(
-                .dk-field-full,
-                .dk-field-full .dk-field:not(.dk-field-short)
-            ):has(> .dk-field-action):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
-    ) {
-        min-width: min(100%, 16.5rem);
+    :where(.dk-fields > .dk-field:has(> .dk-field-action > [type^='datetime'])) {
+        min-width: min(100%, 25rem);
     }
 
     :where(
@@ -1406,8 +1399,7 @@
     /*
      * In a row of fields a short field is as wide as the least the row gives it, and its control
      * holds to the measure inside that. The measure is a cap here, so a longer one a page sets
-     * still leaves the button its room. A select stays at the length it starts from by not growing,
-     * since a cap a page sets to `none` would let a long option run past the field.
+     * still leaves the button its room.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack)
@@ -1419,18 +1411,6 @@
             > :not(.dk-button, .dk-select)
     ) {
         max-width: var(--dk-field-measure);
-    }
-
-    :where(
-        :is(.dk-page, .dk-band, .dk-stack)
-            :is(.dk-field-short, .dk-field-short .dk-field):not(
-                .dk-field-full,
-                .dk-field-full .dk-field:not(.dk-field-short)
-            ):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
-            > .dk-field-action
-            > .dk-select
-    ) {
-        flex-grow: 0;
     }
 
     /*
@@ -1505,8 +1485,8 @@
     }
 
     /*
-     * In a row of fields the control starts from 8rem, or 10rem for a date or a time, as the
-     * field's least width counts it, and stands at the foot of its line. Every field in the row
+     * In a row of fields the control starts from the length the field's least width counts for it,
+     * 8rem, 10rem for a date or a time and 16.5rem for a date with a time, and stands at the foot of its line. Every field in the row
      * ends there too, so the controls stay level where a button's words take two lines. A select
      * keeps the least width above, so in a row too it is never narrower than its widest option
      * where the field has the room, and its button moves under it where both do not fit.
@@ -1523,6 +1503,27 @@
             > :is([type^='date'], [type='month'], [type='week'], [type='time'])
     ) {
         flex-basis: 10rem;
+    }
+
+    :where(.dk-fields > .dk-field > .dk-field-action > [type^='datetime']) {
+        flex-basis: 16.5rem;
+    }
+
+    /*
+     * A short select in the row starts from its field's measure and does not grow. A cap would let a
+     * long option run past the field where a page sets `none`. As a length to start from, `none`
+     * leaves the select at its option's width, no wider than the field.
+     */
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
+            > .dk-field-action
+            > .dk-select
+    ) {
+        flex: 0 1 var(--dk-field-measure);
     }
 
     /*
