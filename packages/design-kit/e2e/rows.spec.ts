@@ -4347,7 +4347,10 @@ for (const [width, scale] of [
         expect(problems).toEqual([]);
     });
 
-/** The rows the narrow screen's rule draws: a row on its own, and with each piece beside a figure. */
+/**
+ * Each kind of list the narrow screen's rule draws, by its classes and the picture its rows start
+ * with, if any.
+ */
 const NARROW_ROWS = {
     plain: ['', ''],
     options: ['dk-rows-options', ''],
@@ -4477,6 +4480,43 @@ test("grows a table's column to hold a figure on a 320px phone at twice the text
         const cut = await cutOff(page, '.dk-row-figure');
         expect(cut, listName(list)).toEqual([]);
     }
+});
+
+const TABLE_ENDS = {
+    button: '<button class="dk-button" type="button">Remove</button>',
+    'group of buttons':
+        '<div class="dk-row-actions"><button class="dk-button" type="button">Edit</button><button class="dk-button" type="button">Remove</button></div>',
+    pill: '<span class="dk-pill">In stock</span>',
+} as const;
+
+test("grows a table's column to hold what ends a row after its figure on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    const problems: string[] = [];
+    for (const [kind, end] of Object.entries(TABLE_ENDS)) {
+        await writePage(page, {
+            width: 320,
+            height: 700,
+            title: 'Shop',
+            body:
+                '<main class="dk-page"><h1>Shop</h1><div class="dk-table-scroll" role="region" aria-label="Shop" tabindex="0"><table class="dk-table"><tbody><tr><td>Mugs</td>' +
+                `<td><div class="dk-row">${wordsOf('Harbor mug')}<span class="dk-row-figure">$12</span>${end}</div></td>` +
+                '<td>Stoneware</td></tr></tbody></table></div></main>',
+        });
+        await doubled(page, browserName, { setting: true });
+        const out = await page.locator('.dk-row').evaluate((row) => {
+            const { left, right } = row.getBoundingClientRect();
+            return [...row.querySelectorAll('.dk-row-figure, .dk-button, .dk-pill')].map((part) => {
+                const box = part.getBoundingClientRect();
+                return Math.max(box.right - right, left - box.left);
+            });
+        });
+        check(problems, out.length > 1, () => `${kind}, nothing drawn after the figure`);
+        for (const past of out)
+            check(problems, past <= 0.5, () => `${kind}, ${past.toFixed(1)}px past its row`);
+    }
+    expect(problems).toEqual([]);
 });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({

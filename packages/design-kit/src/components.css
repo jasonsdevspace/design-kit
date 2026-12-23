@@ -5705,8 +5705,8 @@
      * name never squeezes to a letter wide at a large text size. Measured in the text's own size,
      * the point it moves at grows as the text does. A group wider than the row, at twice the text
      * size on the narrowest phone, wraps inside itself rather than push the page sideways. A figure
-     * moves so in a tile in columns or a row with a picture, its sign with it, but on a screen
-     * narrower than 18 times the text size, where the rule for every figure below sets it.
+     * moves so in a tile in columns or a row with a picture, its sign with it, except on a screen
+     * narrower than 18 times the text size, where the rule for every figure below places both.
      */
     :where(.dk-row:has(> .dk-row-actions)) {
         display: flex;
@@ -5720,7 +5720,8 @@
 
     /*
      * The figure keeps room for the sign after it and the sign takes none of its own, so a line
-     * that holds the figure holds the sign too and the two never part.
+     * that holds the figure holds the sign too and the two never part. On a screen narrower than 18
+     * times the text size the rules below place both instead.
      */
     :where(
         :is(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row)
@@ -5788,10 +5789,15 @@
         }
 
         /*
-         * A figure across both tracks asks a table's column for no width, so it asks by a least
-         * width there, its sign's room with it, as it does on a wider screen.
+         * What crosses both tracks asks a table's column for no width, so in a table a figure, and
+         * a button, a group or a pill after it, asks by a least width, the figure with its sign's
+         * room, as it does on a wider screen.
          */
-        :where(.dk-table .dk-row-figure) {
+        :where(
+            .dk-table
+                .dk-row:has(> .dk-row-figure)
+                > :not(.dk-row-text, .dk-row-sign, .dk-row-picture)
+        ) {
             min-width: min-content;
         }
 

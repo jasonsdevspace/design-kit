@@ -139,10 +139,11 @@ picture stays a flex row that wraps, since its picture stands beside the words o
 room there is, and sets its sign and its figure on the same lines. So does a row with a picture and
 no figure in a list that has one.
 
-A figure across both of the grid's tracks adds nothing to the grid's least width, since a grid item
+What crosses both of the grid's tracks adds nothing to the grid's least width, since a grid item
 that spans a flexible track has no automatic least width. A table's column would then narrow under
-the figure, so in a table the figure asks for its content's width by `min-width: min-content`, with
-the sign's room beside it as before, and the column keeps the width it had.
+the figure, and under a button, a group of buttons or a pill after it, which would run over the next
+column. So in a table each asks for its content's width by `min-width: min-content`, the figure with
+the sign's room beside it as before, and the column still grows to hold them.
 
 ## Consequences
 
@@ -195,10 +196,10 @@ The paths are in `packages/design-kit`.
 - `e2e/rows.spec.ts` draws a list, a list of options, tiles and tiles in columns, with pictures and
   without, in a panel and on a page at 320 wide and twice the text size, with and without the wider
   text spacing. It finds each row inside what holds it, no sideways scroll, no amount broken and the
-  signs on one line down the list, each on its title's line. It finds a table's column as wide as
-  the figure in it, and at the usual text size every figure beside its title's first line in each
-  holder. The text size reaches a media query only through Chromium's own setting, so the narrow
-  cases run there.
+  signs on one line down the list, each on its title's line. It finds a table's column wide enough
+  for the figure in it and for what follows the figure, and at the usual text size every figure
+  beside its title's first line in each holder. The text size reaches a media query only through
+  Chromium's own setting, so the narrow cases run there.
 
 ## Sources
 
