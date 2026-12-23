@@ -74,9 +74,8 @@ differently in each engine.
 
 A header's pages sit behind their button under 20rem, and under 40rem where the site adds
 `dk-site-header-fold`, as [record 57](0057-a-site-chooses-whether-its-header-folds-on-a-phone.md)
-has it. The class moves neither line. It only makes a header shorter, so the header still lets go
-under 20rem, and the reference's two rows still cover a folded one, which is one row or two on a
-phone.
+has it. A header that folds lets go at the same width and height as any other, and at the usual text
+size the reference's two rows cover it.
 
 ## Consequences
 
@@ -112,7 +111,7 @@ header no times.
 
 ## Amendments
 
-- 0.9.19: for a header whose pages sit behind their button on any phone, by `dk-site-header-fold`,
+- 0.9.19: for a header whose pages sit behind their button under 40rem, by `dk-site-header-fold`,
   for [#1547].
 
 [#1547]: https://github.com/jasonsdevspace/design-kit/issues/1547

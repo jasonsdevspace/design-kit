@@ -1274,11 +1274,12 @@ const header = useRef<HTMLElement>(null);
 useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
 ```
 
-Without the function, the header scrolls with the page on a phone at a large text size, under
-20rem, and on a screen under 24rem tall. A header that is pinned and folds stays pinned from 20rem,
-its open list under its button as the page scrolls. A pinned header in a picture stays where it is drawn and keeps no room, and on paper it prints where it is
-written. `--dk-sticky-top` holds the header's height in px on the root, and 0px where no header is
-pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-top` included.
+Without the function, the header scrolls with the page on a phone at a large text size, under 20rem,
+and on a screen under 24rem tall, one that folds included. While a header that folds is pinned, its
+open list stays under its button as the page scrolls. A pinned header in a picture stays where it is
+drawn and keeps no room, and on paper it prints where it is written. `--dk-sticky-top` holds the
+header's height in px on the root, and 0px where no header is pinned, so a part that sticks under it
+reads how far down to stop, `--dk-safe-top` included.
 
 The header is a child of the element that holds the whole page, the body or an app's root, with no
 ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.

@@ -3,7 +3,18 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { siteHeaderTools } from '../examples/examples.js';
-import { box, folding, frames, lengthOf, servePage, sideways, style, tabKey } from './page.js';
+import {
+    box,
+    contrast,
+    folding,
+    frames,
+    groundOf,
+    lengthOf,
+    servePage,
+    sideways,
+    style,
+    tabKey,
+} from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -13,8 +24,9 @@ import { textSize } from './text-size.js';
  * down to 20rem. The open list is inside the screen, each page a thumb tall and the current one
  * marked, scrolling in itself on a short screen, right to left, under the wider spacing and at a
  * larger text size too, with no audit findings in either theme. With script off it closes on
- * Escape, on a tap outside and on a second press, and the theme switch's list and the pages' list
- * are never open together. What the fold shares with a header under 20rem is held beside it, in the
+ * Escape, on a tap outside and on a second press, and one left open as a phone turns keeps its ground
+ * and its place inside the screen until it closes. The theme switch's list and the pages' list are
+ * never open together. What the fold shares with a header under 20rem is held beside it, in the
  * specs for the page chrome, the attach functions, paper, a dark part and a shadow root.
  */
 
@@ -276,6 +288,67 @@ test('closes with script off on Escape, on a tap outside and on a second press, 
     await expect(list).toBeHidden();
     await context.close();
 });
+
+for (const { what, body, from, to } of [
+    { what: 'that folds', body: FOLDED, from: [390, 844], to: [844, 390] },
+    { what: 'without the class', body: PLAIN, from: [300, 640], to: [640, 300] },
+] as const)
+    test(`keeps an open list on its own ground as a phone turns with script off, in a header ${what}, and draws its pages in the header once it closes`, async ({
+        browser,
+    }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false });
+        const page = await context.newPage();
+        for (const theme of ['light', 'dark'] as const)
+            for (const part of ['', 'dk-look dk-look-dark'])
+                for (const close of ['Escape', 'a tap outside']) {
+                    const at = `${theme}${part ? ' in a dark part' : ''}, closed by ${close}`;
+                    await page.setViewportSize({ width: from[0], height: from[1] });
+                    await servePage(page, {
+                        title: CURRENT,
+                        body: body.replace(/<header.*<\/header>/s, `<div class="${part}">$&</div>`),
+                        theme,
+                    });
+                    const { button, list, links } = partsOf(page);
+                    await button.click();
+                    await expect(list, at).toBeVisible();
+                    const look = () => style(list, 'background-color', 'color', 'border-top-width');
+                    const before = await look();
+                    await page.setViewportSize({ width: to[0], height: to[1] });
+                    await expect(button, at).toBeHidden();
+                    await expect(list, at).toBeVisible();
+                    // The ground, the words' color and the edge it opened with, which cover the page.
+                    expect(await look(), at).toEqual(before);
+                    expect(await groundOf(list), at).toBe(before['background-color']);
+                    expect(
+                        contrast(before['color'] ?? '', before['background-color'] ?? ''),
+                        at
+                    ).toBeGreaterThanOrEqual(4.5);
+                    const drawn = await box(list);
+                    expect(drawn.x, at).toBeGreaterThanOrEqual(0);
+                    expect(drawn.y, at).toBeGreaterThanOrEqual(0);
+                    expect(drawn.x + drawn.width, at).toBeLessThanOrEqual(to[0]);
+                    expect(drawn.y + drawn.height, at).toBeLessThanOrEqual(to[1]);
+                    // One page to a line.
+                    let above = Number.NEGATIVE_INFINITY;
+                    for (const link of await links.all()) {
+                        const { y, height } = await box(link);
+                        expect(y, at).toBeGreaterThanOrEqual(above);
+                        above = y + height;
+                    }
+                    if (close === 'Escape') await page.keyboard.press('Escape');
+                    // Beside the list, wherever the engine leaves it once its button is gone.
+                    else await page.mouse.click(to[0] / 2, to[1] - 10);
+                    // Closed, the pages are in the header, on no ground of the list's own.
+                    await expect(list, at).toHaveCSS('position', 'static');
+                    const header = await box(page.locator('.dk-site-header'));
+                    for (const link of await links.all()) {
+                        const { y, height } = await box(link);
+                        expect(y, at).toBeGreaterThanOrEqual(header.y);
+                        expect(y + height, at).toBeLessThanOrEqual(header.y + header.height);
+                    }
+                }
+        await context.close();
+    });
 
 test("never holds the theme switch's list and the pages' list open together, by pointer and by keyboard", async ({
     page,

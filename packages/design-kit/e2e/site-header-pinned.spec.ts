@@ -353,21 +353,30 @@ test('never leaves focus under the header as Tab and Shift+Tab move through a pa
     expect(await coveredByKeys(page, browserName, true)).toEqual([]);
 });
 
-for (const [width, height] of [
-    [320, 568],
-    [390, 844],
-] as const)
+// A brand of one line that leaves the button no room beside it at 320, and a short one at 390.
+for (const { width, height, brand } of [
+    { width: 320, height: 568, brand: 'Weekly Scorekeeper Nights' },
+    { width: 390, height: 844, brand: 'Scorekeeper' },
+])
     for (const attach of [true, false])
         test(`keeps a header that folds pinned with its open list under its button, and no focus under it, at ${String(width)} by ${String(height)}${attach ? '' : ', with no script'}`, async ({
             page,
             browserName,
         }) => {
-            await open(page, { width, height, pages: SIX, fold: true, attach });
+            await open(page, { width, height, pages: SIX, brand, fold: true, attach });
             await expect(header(page)).toHaveCSS('position', 'sticky');
             const button = page.getByRole('button', { name: 'Pages' });
             const list = page.locator('.dk-site-header .dk-pills');
             await expect(button).toBeVisible();
             await expect(list).toBeHidden();
+            const [name, below] = await Promise.all([
+                box(page.locator('.dk-site-brand')),
+                box(button),
+            ]);
+            // The brand on one line, no taller than the button, which is under it or beside it.
+            expect(name.height).toBeLessThanOrEqual(below.height);
+            if (width === 320) expect(below.y).toBeGreaterThanOrEqual(name.y + name.height);
+            else expect(below.y).toBeLessThan(name.y + name.height);
             // The room kept for the header covers it, so what is scrolled to stops clear of it.
             const drawn = await box(header(page), 'the header');
             expect(await room(page)).toBeGreaterThanOrEqual(drawn.height);

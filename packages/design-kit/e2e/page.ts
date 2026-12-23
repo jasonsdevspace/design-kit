@@ -412,7 +412,7 @@ export const servePage = async (
 
 /**
  * The page with `dk-site-header-fold` on each of its site headers, so a check of the pages behind
- * their button under 20rem runs again at a phone's usual width. A page with no header to mark
+ * their button under 20rem runs again where the class alone folds the header. A page with no header to mark
  * throws, so a case never passes on the header without the class.
  */
 export const folding = (body: string): string => {

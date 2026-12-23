@@ -289,15 +289,16 @@ for (const at of THEMES) {
         const cases: readonly { id: Piece; width?: number; body?: string }[] = [
             ...PIECES.map((id) => ({ id })),
             { id: 'pages', width: 300 },
-            // The same list in a header that folds on any phone.
+            // The same list where the class alone folds the header.
             { id: 'pages', width: 390, body: folding(BODY) },
         ];
         for (const { id, width = 1000, body = BODY } of cases) {
+            const what = id === 'pages' ? `pages at ${String(width)} wide` : id;
             await open(page, { ...at, css: STILL + GROUND, width, body });
             await set(page, id, true);
             // The part is dark, so a page whose class does nothing is not taken for a match.
             expect(await groundOf(page, '#part')).toBe(GROUND_DARK);
-            expect(await colors(page, id), id).toEqual(await twin(page, id, colors));
+            expect(await colors(page, id), what).toEqual(await twin(page, id, colors));
             const before = await painted(page, id);
             if (theme)
                 await page.evaluate(
@@ -307,8 +308,8 @@ for (const at of THEMES) {
                     dark ? 'light' : 'dark'
                 );
             else await page.emulateMedia({ colorScheme: dark ? 'light' : 'dark' });
-            await expect.poll(async () => (await painted(page, id))[0], id).not.toBe(before[0]);
-            expect(await painted(page, id), `${id} as the theme changes`).toEqual(
+            await expect.poll(async () => (await painted(page, id))[0], what).not.toBe(before[0]);
+            expect(await painted(page, id), `${what} as the theme changes`).toEqual(
                 await twin(page, id, painted)
             );
         }
@@ -335,7 +336,7 @@ for (const { width, fold } of [
     { width: 300, fold: false },
     { width: 390, fold: true },
 ])
-    test(`keeps a site header's pages dark in the header, and turns an open list back to that as a phone ${String(width)} wide is turned${fold ? ', where the header folds' : ''}`, async ({
+    test(`keeps a site header's pages dark in the header, and an open list in the page's colors until it closes, as a phone ${String(width)} wide is turned${fold ? ', where the header folds' : ''}`, async ({
         page,
     }) => {
         const body = fold ? folding(BODY) : BODY;
@@ -348,7 +349,13 @@ for (const { width, fold } of [
         await open(page, { theme: 'light', css: STILL, body, width });
         await set(page, 'pages', true);
         expect(await groundOf(page, '#pages')).toBe(WHITE);
+        // Turned with no script, the list is still open over the page, so it keeps its colors.
+        const opened = await colors(page, 'pages');
         await page.setViewportSize({ width: 1000, height: 800 });
+        await expect(page.locator('.dk-site-pages-button')).toBeHidden();
+        expect(await colors(page, 'pages')).toEqual(opened);
+        // Closed, the pages are the part's own again.
+        await set(page, 'pages', false);
         await expect.poll(() => colors(page, 'pages')).toEqual(inline);
     });
 
