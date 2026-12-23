@@ -3827,6 +3827,10 @@ once as they go into the live region, while one in the detail or the actions mou
 `autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
 as it mounts.
 
+A test that waits for the words by their text finds the painted copy, which goes after the wait, so
+it waits for them in the live region, as
+`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`.
+
 A callout the server drew keeps its words through hydration and is not read again for them, a part
 of the page streamed in late included. Where React gives up on hydrating a part of the page and
 draws it again on the client, after a mismatch or an update that reaches it first, a live callout

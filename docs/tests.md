@@ -41,18 +41,18 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## The React components
 
-| Gotcha                                                                                        | Where it is tested                                                |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| The chrome draws the markup a page without React writes, and opens no link in a new tab       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button never submits unless a page says so, and an off one runs no click handler            | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A toggle has `aria-pressed` whether on or off, and an action has none                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button hands its ref on to the `<button>` it draws                                          | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a button's ref lands on the design-kit button                             | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a field's ref, after the field is drawn again, lands on its control       | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field lists only what it draws in `aria-describedby`, and is invalid only with an error     | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A callout has a role only when the page asks, and its actions sit outside the message         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A live callout is drawn empty, and success, warning and danger say their tone in words        | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Gotcha                                                                                                     | Where it is tested                                                |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The chrome draws the markup a page without React writes, and opens no link in a new tab                    | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A button never submits unless a page says so, and an off one runs no click handler                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A toggle has `aria-pressed` whether on or off, and an action has none                                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A button hands its ref on to the `<button>` it draws                                                       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Focus moved through a button's ref lands on the design-kit button                                          | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
+| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused              | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Focus moved through a field's ref, after the field is drawn again, lands on its control                    | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
+| A field lists only what it draws in `aria-describedby`, and is invalid only with an error                  | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A callout has a role only when the page asks, and its actions sit outside the message                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| A live callout with nothing to say is still drawn, and success, warning and danger say their tone in words | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
 
 ## The page chrome in the browser
 
