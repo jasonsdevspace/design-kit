@@ -1,32 +1,27 @@
 import {
     attachContents,
     attachCopyButton,
-    attachDialog,
-    attachPanel,
-    attachPopover,
     attachRoving,
     attachSitePages,
-    attachStatus,
-    attachStepper,
     attachThemeSwitch,
-    attachToast,
     chooseTheme,
 } from 'design-kit-release/controls';
 
 import { countVisit } from './analytics.js';
+import { buttonToCopy, codes, command, LINE, say, status } from './status-line.js';
 
 /*
- * The site's own script, which attaches the kit's theme switch and Pages button in the header, puts
- * a copy button beside each block of code, attaches the kit's contents list, steppers, dialogs,
- * panels, the panels that open under a button, toast and arrow keys where a page shows them, and
- * adds what the kit does not ship: tabs drawn where a state's code has two blocks, the live copies
- * of the states a reader can change, and the note a tap on a preview or on a picture's button
- * brings, said on the kit's status line. The theme script the kit puts inline has already drawn the
- * theme before this runs, so the switch shows the choice, and saves and draws a new one. A choice
- * is saved for the origin, so it holds on every page of design-kit.dev. The behavior page's
- * examples are attached by `behavior-script.ts`, which that page alone loads, so no other page
- * downloads their code. Each page also counts its own view, as `analytics.ts` says, on the live
- * address only.
+ * The script every page of the site loads. It attaches design-kit's theme switch and Pages button
+ * in the header, puts a copy button beside each block of code, attaches design-kit's contents list
+ * and arrow keys where a page shows them, and adds what design-kit does not ship: tabs drawn where
+ * a state's code has two blocks, the live copies of the toggles, the rows and the pads of keys, and
+ * the note a tap on a preview or on a picture's button brings, said on the page's status line. The
+ * theme script design-kit puts inline has already drawn the theme before this runs, so the switch
+ * shows the choice, and saves and draws a new one. A choice is saved for the origin, so it holds on
+ * every page of design-kit.dev. The live panels, steppers, dialogs and toast are attached by
+ * `live-script.ts`, and the behavior page's examples by `behavior-script.ts`, each loaded only by
+ * the pages that show them, so no other page downloads their code. Each page also counts its own
+ * view, as `analytics.ts` says, on the live address only.
  */
 void countVisit();
 
@@ -70,40 +65,6 @@ if (contents) attachContents(contents);
  * shows, or selects it where the browser will not let the page write to the clipboard, and says
  * which on one status line out of sight, and the button says it for a moment too.
  */
-
-/** Each state's code on the page, its blocks one panel each. */
-const codes = document.querySelectorAll<HTMLElement>('.site-code');
-
-/** The landing page's install command, the kit's command with its own copy button at its end. */
-const command = document.querySelector<HTMLElement>('.site-install > .dk-command');
-
-/**
- * The status line's roles: `log` as the kit draws it from 0.9.9, and `status` before, so the page
- * finds its line over either.
- */
-const LINE = ':is([role="log"], [role="status"])';
-
-/** The kit's copy button and status line, as the page draws them in a template. */
-const copyParts = document.querySelector<HTMLTemplateElement>('template#site-copy')?.content;
-const buttonToCopy = copyParts?.querySelector<HTMLButtonElement>('.dk-copy');
-const statusToCopy = copyParts?.querySelector<HTMLElement>(LINE);
-
-/**
- * The status line, the kit's `CopyStatus`, in the main content from the start on a page with code,
- * since a screen reader may not hear a line added at the moment it speaks.
- */
-const status =
-    (codes.length === 0 && !command) || !statusToCopy
-        ? undefined
-        : document.importNode(statusToCopy, true);
-if (status) (document.querySelector('main') ?? document.body).append(status);
-
-/**
- * Says what the preview note says on the status line, through the kit's own function for it, the
- * line the copy buttons speak on too, so the two take turns by the kit's rules and neither empties
- * the other's words early.
- */
-const say = status ? attachStatus(status) : () => undefined;
 
 /** A block of code in a state's panel: its head, its word, its whole title and the block. */
 interface Block {
@@ -375,83 +336,6 @@ for (const total of document.querySelectorAll<HTMLOutputElement>(`${LIVE} output
     });
 }
 
-// Each panel a live button opens is the kit's to open and close, its corner Close among them. A
-// theme switch's button is the kit's switch to open, and a button naming no panel is passed over,
-// since attachPanel refuses it and would stop the rest of this script.
-for (const opener of document.querySelectorAll<HTMLButtonElement>(
-    'main .site-copy:not([inert]) button[aria-expanded][aria-controls]:not(.dk-theme-switch-button)'
-)) {
-    if (opener.getAttribute('aria-controls')?.trim()) attachPanel(opener);
-}
-
-/*
- * The live copy of each panel that opens under its button, which design-kit closes as focus leaves
- * both. Clear turns the panel's choices off, as a page's own listener does, and the status line
- * says so, since the boxes it changes are not where focus is.
- */
-for (const opener of document.querySelectorAll<HTMLButtonElement>(
-    `${LIVE} button[popovertarget]:not([popovertargetaction])`
-)) {
-    attachPopover(opener);
-    const panel = opener.popoverTargetElement;
-    panel?.querySelector('.dk-dialog-actions > .dk-button-text')?.addEventListener('click', () => {
-        for (const box of panel.querySelectorAll<HTMLInputElement>('input:checked'))
-            box.checked = false;
-        say('No colors chosen.');
-    });
-}
-
-/*
- * The live copy of each stepper. The kit shows the error of a stepper given a number past its limit
- * as it attaches it, with nothing said, describes the field by it and marks it invalid, so the live
- * copy shows the state it names, and it takes the error away once the number is right. The kit
- * draws a picture's buttons, and the picture of that state writes its error as the attach leaves
- * it.
- */
-for (const stepper of document.querySelectorAll<HTMLElement>(
-    'main .site-copy:not([inert]) .dk-stepper'
-)) {
-    attachStepper(stepper);
-}
-
-/*
- * The live copy of each dialog, and the pieces together's, opened by the button that names it,
- * which focus returns to when it closes. The previews draw the dialog in place, and are never
- * attached.
- */
-for (const dialog of document.querySelectorAll<HTMLDialogElement>(
-    'main .site-copy:not([inert]) .dk-dialog, main .site-together .dk-dialog'
-)) {
-    const open = attachDialog(dialog);
-    const opener = document.querySelector<HTMLButtonElement>(
-        `main button[aria-controls="${CSS.escape(dialog.id)}"]`
-    );
-    if (!opener) continue;
-    opener.addEventListener('click', open);
-    // An opener that waits hidden until its dialog works is shown now that it does.
-    opener.hidden = false;
-}
-
-/*
- * The toast's live copy: a button that shows a toast with Undo, and Undo shows one with no action,
- * so the one toast shows both kinds, the one that waits and the one that leaves on its own.
- */
-const toastShow = document.querySelector<HTMLButtonElement>('main .site-toast-show');
-const toast = toastShow?.closest('.site-copy')?.querySelector<HTMLElement>('.dk-toast');
-if (toast && toastShow) {
-    const show = attachToast(toast);
-    // The copy and its button wait hidden until the toast can be shown.
-    const copies = toastShow.closest<HTMLElement>('.site-state-copies');
-    if (copies) copies.hidden = false;
-    toastShow.hidden = false;
-    toastShow.addEventListener('click', () => {
-        show('Round 3 saved.', {
-            label: 'Undo',
-            onAction: () => show('Round 3 is back as it was.'),
-        });
-    });
-}
-
 /*
  * A preview does nothing when it is tapped, since it is inert, so the tap is answered: a note under
  * the state's two copies says the copy is only a preview, points to the one marked Live and offers
@@ -579,7 +463,10 @@ if (previews.length > 0 || pressables().length > 0) {
         } else closeNote();
         pressed = undefined;
     });
-    document.addEventListener('keydown', (event) => {
+    // On the window, which hears a key after every listener on the document, so an Escape that
+    // closes a panel is marked handled before this reads it and leaves the note, whichever script
+    // attached the panel and however late.
+    window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && note && !event.defaultPrevented) closeNote();
     });
 }

@@ -19,7 +19,10 @@ import {
 } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
+import { downloadsOf } from '../src/budgets.js';
 import { listedIn, SECTIONS } from '../src/classes.js';
+import { livePages } from '../src/live-pages.js';
+import { LIVE_PARTS } from '../src/live-parts.js';
 import { readChangelog, releasePages } from '../src/releases.js';
 import { ABOUT, BASE, PRIVACY, RELEASES, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
@@ -83,6 +86,12 @@ const LATER_RELEASES = RELEASE_PAGES.slice(1).map(({ path }) => path);
 
 /** The page that stacks the newer pieces together. */
 const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path ?? BASE;
+
+/** The pages whose HTML loads the script that attaches the live examples. */
+const LIVE_FILES = livePages();
+const LIVE_PATHS: readonly string[] = ROUTES.filter(({ file }) => LIVE_FILES.includes(file)).map(
+    ({ path }) => path
+);
 
 /** The page's own theme switch, not one in a picture: the first in its site header's tools section. */
 const ownSwitch = (page: Page) =>
@@ -439,7 +448,7 @@ for (const path of PAGES) {
         expect(refused).toEqual([]);
     });
 
-    test(`${path} downloads the code the behavior page's examples alone use only where it shows them`, async ({
+    test(`${path} downloads the code of the live examples and of the behavior page's only where it shows them`, async ({
         page,
     }) => {
         // Every script the page asks for, the files its own script imports among them, each read
@@ -468,6 +477,16 @@ for (const path of PAGES) {
             'Saving.',
         ]) {
             expect(code.includes(mark), mark).toBe(path === `${BASE}behavior/`);
+        }
+        // The call that opens a dialog, the attribute a toast names its key by, and the words the
+        // panel under its button and the toast say.
+        for (const mark of [
+            'showModal',
+            'aria-keyshortcuts',
+            'No colors chosen.',
+            'Round 3 saved.',
+        ]) {
+            expect(code.includes(mark), mark).toBe(LIVE_PATHS.includes(path));
         }
     });
 }
@@ -537,28 +556,55 @@ test.describe('each page of states, with every disclosure open', () => {
     }
 });
 
-test("the behavior page reads the one copy of the kit's shared state that every page's script holds", async ({
-    page,
-}) => {
-    const scripts: Response[] = [];
-    page.on('response', (response) => {
-        if (response.request().resourceType() === 'script') scripts.push(response);
-    });
-    await page.goto(`${BASE}behavior/`, { waitUntil: 'networkidle' });
-    const files = await Promise.all(
-        scripts.map(async (response) => ({ url: response.url(), code: await response.text() }))
-    );
-    // The event the kit's shared state counts the page going out of sight by, which no other
-    // module of the kit and nothing of the site's own names.
-    const mark = 'visibilitychange';
-    const copies = (code: string) => code.split(mark).length - 1;
-    const own = files.filter(({ url }) => url.includes('/assets/behavior/'));
-    const shared = files.filter(({ url }) => !url.includes('/assets/behavior/'));
-    expect(own.length).toBeGreaterThan(0);
-    expect(shared.length).toBeGreaterThan(0);
-    expect(own.reduce((sum, { code }) => sum + copies(code), 0)).toBe(0);
-    expect(shared.reduce((sum, { code }) => sum + copies(code), 0)).toBe(1);
+// Read as the build wrote each page, with no script run, since a script changes what it attaches.
+test.describe('the scripts each built page names', () => {
+    test.use({ javaScriptEnabled: false });
+
+    for (const path of [...PAGES, ...LATER_RELEASES]) {
+        test(`${path} loads the live examples' script if it shows one, and otherwise does not`, async ({
+            page,
+        }) => {
+            const html = (await (await page.goto(path))?.text()) ?? '';
+            const { scripts } = downloadsOf(html, BASE, new URL(page.url()).origin);
+            const shown: string[] = [];
+            for (const [part, selector] of Object.entries(LIVE_PARTS)) {
+                if ((await page.locator(selector).count()) > 0) shown.push(part);
+            }
+            const loads = scripts.some((script) => script.startsWith('assets/live-script-'));
+            expect(loads, `live examples shown: ${shown.join(', ') || 'none'}`).toBe(
+                shown.length > 0
+            );
+            // The one script every page loads, and a second on the pages with examples of their own.
+            const second = loads || path === `${BASE}behavior/`;
+            expect(scripts, scripts.join(', ')).toHaveLength(second ? 2 : 1);
+        });
+    }
 });
+
+for (const path of [`${BASE}behavior/`, ...LIVE_PATHS]) {
+    test(`${path} reads the one copy of design-kit's shared state that every page's script holds`, async ({
+        page,
+    }) => {
+        const scripts: Response[] = [];
+        page.on('response', (response) => {
+            if (response.request().resourceType() === 'script') scripts.push(response);
+        });
+        await page.goto(path, { waitUntil: 'networkidle' });
+        const files = await Promise.all(
+            scripts.map(async (response) => ({ url: response.url(), code: await response.text() }))
+        );
+        // The event design-kit's shared state counts the page going out of sight by, which no other
+        // module of design-kit and nothing of the site's own names.
+        const mark = 'visibilitychange';
+        const copies = (code: string) => code.split(mark).length - 1;
+        const shared = files.filter(({ url }) => url.includes('/assets/script-'));
+        const own = files.filter(({ url }) => !url.includes('/assets/script-'));
+        expect(own.length).toBeGreaterThan(0);
+        expect(shared.length).toBeGreaterThan(0);
+        expect(own.reduce((sum, { code }) => sum + copies(code), 0)).toBe(0);
+        expect(shared.reduce((sum, { code }) => sum + copies(code), 0)).toBe(1);
+    });
+}
 
 /** Text as a pattern that matches it word for word, whatever marks it holds. */
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -7403,6 +7449,33 @@ test.describe('how each state is shown', () => {
         await expect(page.locator(STATUS)).toHaveText('The theme is dark now.');
         // Focus goes to the live copy beside it, rather than back to the start of the page.
         await expect(state.locator('.site-copy:not(.site-other)')).toBeFocused();
+    });
+
+    test('leaves the preview note on the page when Escape closes an open panel', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const opener = page
+            .getByRole('group', { name: 'A button whose panel starts open', exact: true })
+            .getByRole('button', { name: 'Filters' });
+        const preview = page
+            .locator('.site-state')
+            .filter({ hasText: 'A field with an error' })
+            .locator('.site-other');
+        const note = page.locator('.site-preview-note');
+        // Firefox gives a page no press outside its screen.
+        await preview.scrollIntoViewIfNeeded();
+        const box = await preview.boundingBox();
+        if (!box) throw new Error('no preview');
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(note).toHaveCount(1);
+        await expect(opener).toHaveAttribute('aria-expanded', 'true');
+        // Escape on the panel's own button is the panel's, so the note waits for the next one.
+        await opener.press('Escape');
+        await expect(opener).toHaveAttribute('aria-expanded', 'false');
+        await expect(note).toHaveCount(1);
+        await opener.press('Escape');
+        await expect(note).toHaveCount(0);
     });
 
     test('holds the preview note for its full time though a copy was said on the line just before', async ({

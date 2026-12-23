@@ -1222,7 +1222,7 @@ const controlNotes = (version: string) => ({
 });
 
 /**
- * The button that shows the toast, in its live copy, hidden until the site's script attaches it,
+ * The button that shows the toast, in its live copy, hidden until `live-script.ts` attaches it,
  * since with no script it would do nothing.
  */
 const TOAST_SHOW = {
@@ -1407,7 +1407,7 @@ const ALONE = [
  * The newer pieces stacked as an app's home page stacks them, live, each leading to a page of the
  * site: a masthead with its row of tabs on its rule and a button that opens a dialog of the
  * grounds, a raised panel of tiles, and the site's pages as tiles in columns with their drawings.
- * The button waits hidden until the site's script attaches the dialog, so no control is dead
+ * The button waits hidden until `live-script.ts` attaches the dialog, so no control is dead
  * without it.
  */
 export const Together = ({ build }: { readonly build: Build }) => (
