@@ -91,8 +91,8 @@ A short field with a button beside its control, in a page, a band or a stack out
 fields, by `dk-field-short` on the field or on what holds it, holds the control to its measure and
 grows itself to the larger of its measure and `--dk-measure`, so the button stays beside the short
 control wherever both fit. A length a page sets on a field without the class still holds the whole
-field. In a row of fields the control holds to the measure too, and the field takes the least width
-the row gives a field with a button, as [record
+field. In a row of fields the control holds to the measure too, but for a date or a time, and the
+field takes the least width the row gives a field with a button, as [record
 25](0025-a-row-of-fields-sizes-each-field-by-a-length-never-by-its-content.md) has it.
 
 ## Consequences

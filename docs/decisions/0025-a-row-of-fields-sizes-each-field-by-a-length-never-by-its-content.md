@@ -79,25 +79,31 @@ A rule for what the row holds sets only how a field flexes, from a length, and n
 field's own parts, but for the control and the button of a field that holds both, as below.
 
 A field with a button beside its control has a least width too, 16.5rem or the whole row where that
-is less: 8rem of control, the gap and 8rem of button. The field takes a line of its own before its
-button moves under its control, which had lifted the control above its neighbors, since the row
-lines its fields up along their foot. The least width is a length and never the size of the button's
-words, so words that change or are translated move no field beside them. It is a least width rather
-than a longer length to start from, since a longer start also shifts how spare room is shared, and
-took a plain field beside a button from 264 to 196 pixels at 1280 wide. Inside the field the control
-starts from 8rem and stands at the foot of its line, and the button starts from 8rem, never wider
-than its words, so its words wrap before it drops. A date, a week and a time start from 10rem, and
-their field takes at least 18.5rem, since 8rem cuts the value or the empty pattern of each in at
-least one engine. A month and a date with a time start from 16.5rem, and their field takes at least
-25rem, since Chromium needs 172 pixels for September and Firefox 244 for a date with a time on a 12
-hour clock. Each of these lengths is counted in steps of `--dk-space-8`, with `--dk-space-2` for the
-gap, so they fit together in a widget that writes its steps again in em, as [record
-50](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md) has it. With the least width in rem
-and the button in steps, such a widget's button moved under. A short field's control holds to
-its measure, and its field takes the least width its control asks for. A short select starts from
-the measure instead, since a cap a page sets to `none` would let a long option run past the field. A
-select keeps the width of its widest option, so a long one still moves its button under it, the one
-case where a control does not stand level.
+is less, so it takes a line of its own before its button moves under its control. That had lifted
+the control above its neighbors, since the row lines its fields up along their foot. The least width
+is a length and never the size of the button's words, so words that change or are translated move no
+field beside them. It is a least width rather than a longer length to start from, since a longer
+start also shifts how spare room is shared, and took a plain field beside a button from 264 to 196
+pixels at 1280 wide.
+
+Inside the field the control starts from 8rem and stands at the foot of its line, and the button
+starts from 6rem, never wider than its words, so its words wrap before it drops. With the gap that
+comes to 14.5rem, 2rem under the least width. A least width that was the exact sum of its parts
+dropped the button in Firefox at a root size of 20.8 pixels, where the parts round to a hair more
+than the field. Every length is counted in steps of `--dk-space-8`, so they fit together in a widget
+that writes its steps again in em, as [record
+50](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md) has it. A short field's control is
+capped at its measure, a select's included. A select that is not short keeps the width of its widest
+option, so a long one still moves its button under it.
+
+A date, a month, a week, a time and a date with a time are left out of these rules, and draw as they
+did before them. Each browser draws those fields at a width of its own, so no one length holds them
+all. Lengths of their own, 10rem of control for a date and 16.5rem for a month or a date with a
+time, were turned down, since they moved fields that fit today onto lines of their own. The
+reference advises giving one with a button a line of its own.
+
+A field that never wraps, with a container query for when it is too narrow, was turned down as well,
+since it cuts a control that cannot push its button down.
 
 ## Consequences
 
@@ -123,22 +129,16 @@ case where a control does not stand level.
 - A field's own rules, a stepper's least width and a long word breaking inside a field's column
   among them, hold in the row as they do outside it.
 - A plain field beside a short one with a button narrows from 400 to 264 pixels at 1280 wide, since
-  the 2 fields and the button do not fit otherwise. One beside a date with a button narrows from 264
-  to 232, and from 400 where the date is short.
-- A short month or date with a time keeps the 25rem of its kind round its 8rem control, so it takes
-  a line it would otherwise share. No rule for the row can tell a short field whose page sets a
-  longer measure. A least width of 16.5rem for every short field moves the button under a control a
-  page gave 10rem or more, and a start of 8rem with it cuts a week or a date with a time that a
-  measure of 12rem shows whole.
+  the 2 fields and the button do not fit otherwise. Beside any other field with a button it keeps
+  the 264 it had.
 - 2 fields with a button share a line from 34rem, and one with a button and a plain field from
   27.5rem, so 2 with a short label, such as "Search", stand one above the other in a row from 31 to
   34rem wide, where both fit beside their buttons.
-- A date with a button shares a line with a plain field from 29.5rem, with another field that has a
-  button from 36rem and with a second such date from 38rem, so the last 2 stand one above the other
-  at the measure, where a short label left them on one line before.
-- A month or a date with a time and a button shares a line with a plain field from 36rem, more than
-  the measure, and with another field that has a button from 42.5rem. On a phone a button such as
-  "Place an order" moves under it.
+- A date, a month, a week or a time can still drop its button in a row and stand above the controls
+  beside it, as can a select whose widest option does not fit beside its button.
+- A short select cuts an option wider than its measure or than the room its button leaves. With a
+  measure of `none`, an option that fits the field alone was whole over its button and can be cut
+  beside it.
 - 3 fields, one with a button, need 38.5rem, more than the measure, so they take 2 lines.
 - A field with a measure of its own under its least width, without the short class, grows to that
   least width where it has a button.
@@ -175,23 +175,26 @@ The paths are in `packages/design-kit`.
   flexes, from a basis that is a length. The rules for a field with a button set a least width
   alone, written as `min(100%, <length>)` with no content size in it, the length in rem or in steps
   of the space tokens, and the rules that reach inside a field name only its control and its button.
-- `e2e/field-measure.spec.tsx`, in Chromium, WebKit and Firefox, finds a button beside every kind of
-  control in a row at 390 and 1280 wide, each control level with the others, on a line of its own at
-  390, whatever the length of its label, and a select at its option's width with its button under
-  it. It finds a plain field and one with "Search" at equal widths, and 2 with "Search" on one line,
-  at 1280, the whole value drawn of a date, a month, a week, a time and a date with a time, a short
-  date beside its button and a short select at the measure a page sets, and no field moved by a
-  button's words, a hint or an error. It finds the button beside its control in a widget that writes
-  its steps in em and on a page that sets a longer step. It finds every part inside its field, and
-  each target a field's height or more, at 320 and 1280 wide, right to left, under wider text
-  spacing and at 320 with twice the text size.
+  The least width comes to more than the control's start, the gap and the button's start.
+- `e2e/field-measure.spec.tsx`, in Chromium, WebKit and Firefox, finds a button beside every text,
+  value and select control in a row at 390 and 1280 wide, each control level with the others, on a
+  line of its own at 390, whatever the length of its label, and a select at its option's width with
+  its button under it. It finds a plain field and one with "Search" at equal widths, and 2 with
+  "Search" on one line, at 1280, a short select held to the measure a page sets with its button
+  beside it, and no field moved by a button's words, a hint or an error. It finds the button beside
+  its control at a root size of 20.8 pixels, in a widget that writes its steps in em and on a page
+  that sets a longer step. It finds a date, a month, a week, a time and a date with a time drawn the
+  same with the row's rules for a button taken out of the sheet. It finds every part inside its
+  field, and each target a field's height or more, at 320 and 1280 wide, right to left, under wider
+  text spacing and at 320 with twice the text size.
 
 ## Amendments
 
-- 0.9.19: for a field with a button beside its control, which has a least width in a row, a length as
-  a field's start is, and whose control and button share it by rules of the row's own. A row gave
-  every field the same length and never counted the button, so the button moved under its control and
-  left the controls unlevel.
+- 0.9.19: for a field with a text, value or select control and a button beside it, which has one
+  least width in a row, with room to spare over the lengths its control and its button start from. A
+  row gave every field the same length and never counted the button, so the button moved under its
+  control and left the controls unlevel. A date and a time are left out, since each browser sets
+  their width.
 
 ## Sources
 

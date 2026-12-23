@@ -1755,8 +1755,8 @@ Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quanti
 short code. It is a cap in rem, so it grows with the text and never pushes a page sideways. A short
 field with a button beside its control, in a page, a band or a stack, holds the control to 8rem and
 grows to `--dk-measure`, so the button stays beside the control wherever both fit and moves under it
-where they do not. In a `dk-fields` row it holds the control to 8rem too, as [a field with a button
-in a row](#a-field-with-a-button-in-a-row) has it. In a dialog or a popover the short class changes
+where they do not. In a `dk-fields` row it holds the control to 8rem too, but for a date or a
+time, as [a field with a button in a row](#a-field-with-a-button-in-a-row) has it. In a dialog or a popover the short class changes
 nothing, as with the property. A length a page sets in `--dk-field-measure` on a field without the
 class still holds the whole field, the button inside it. `dk-field-full` sets no cap, so the field
 runs the width of its column. Write either class on a field's frame, or on a form, a row of fields
@@ -1995,13 +1995,12 @@ screen, and is named by its own words, not the field's label.
 
 ##### A field with a button in a row
 
-In a [`dk-fields` row](#fields-side-by-side) a field with a button takes at least 16.5rem, 8rem for
-its control, the gap and 8rem for its button, or the whole row where that is less. Where the row has
-no room for that beside another field, the field takes a line of its own with its button still
-beside its control, and the button moves under only where the row itself is narrower than both. The
-button takes the width of its words where they fit and wraps them where they do not, and a word
-wider than the button breaks in it. So every control in the row stands level with the others, but
-for a select too wide for its button, and a button whose words change moves no field sideways,
+In a [`dk-fields` row](#fields-side-by-side) a field with a button takes at least 16.5rem, or the
+whole row where that is less. Where the row has no room for that beside another field, the field
+takes a line of its own with its button still beside its control. The control starts from 8rem and
+the button from 6rem, and the button takes the width of its words where they fit and wraps them
+where they do not. So every text field, value and select in the row stands level with the others,
+but for a select too wide for its button, and a button whose words change moves no field sideways,
 though the row grows taller where they take another line. Give the button a short label there, since
 one on 3 lines leaves a gap between the field's label and its control.
 
@@ -2009,24 +2008,19 @@ one on 3 lines leaves a gap between the field's label and its control.
   with a button where it is at least 34rem.
 - **3 fields, one with a button,** need 38.5rem, more than the measure, so they take 2 lines. A row
   with `--dk-field-measure: none` holds them on one where its column has the room.
-- **A date, a week or a time** starts from 10rem, since 8rem cuts the value in some browsers, and
-  its field takes at least 18.5rem. The field shares a line with a plain field where the row is at
-  least 29.5rem wide, with another field that has a button at 36rem, and with a second date that has
-  one at 38rem, so those last 2 stand one above the other at the measure.
-- **A month or a date with a time** starts from 16.5rem, and its field takes at least 25rem, so it
-  shares a line with a plain field only where the row is at least 36rem wide, more than the measure,
-  and with another field that has a button at 42.5rem. On a phone a button such as Place an order
-  moves under it.
-- **A short field** holds its control to 8rem, or to a `--dk-field-measure` the page sets on it. Its
-  field takes the same least width as any other with that control, and 8rem cuts the year of a date
-  in Chrome and Firefox.
-- **These lengths** are counted in steps of `--dk-space-8`, 4rem until it is set again, with
-  `--dk-space-2` for the gap. A widget or a page that sets its steps again moves them all together.
-- **A select** is never narrower than its widest option where its field has the room, in a short
-  field too. Where the select and the button do not both fit, the button moves under the select,
-  which then stands above the controls beside it.
+- **A date, a month, a week or a time** with a button belongs on a line of its own, outside the row.
+  Each browser draws these fields at a width of its own, so the row gives one no more room than a
+  plain field, and its button can move under it, which leaves its control above the ones beside it.
+- **A short field** holds its control to 8rem, or to a `--dk-field-measure` the page sets on it, up
+  to the room its button leaves.
+- **A select** is never narrower than its widest option where its field has the room. Where the
+  select and the button do not both fit, the button moves under the select, which then stands above
+  the controls beside it. A short select keeps its button beside it instead, and cuts an option
+  wider than itself, as it does outside a row.
 - **A field with a `--dk-field-measure` of its own** under the least width above, and no
   `dk-field-short`, grows to that least width where it has a button.
+- **These lengths** are counted in steps of `--dk-space-8`, 4rem until it is set again, so a widget
+  or a page that sets its steps again moves them all together.
 
 #### A field for code
 

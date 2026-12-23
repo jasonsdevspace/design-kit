@@ -84,7 +84,7 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 | An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
 | A control below a live callout stays where focus put it, in view, as the callout's words go in        | [`e2e/callout-room.spec.tsx`](../packages/design-kit/e2e/callout-room.spec.tsx)   |
 | Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
-| A button in a row of fields stays beside its control, level with the others, and moves no neighbor    | [`e2e/field-measure.spec.tsx`](../packages/design-kit/e2e/field-measure.spec.tsx) |
+| A text field's or a select's button stays beside it in a row of fields and moves no neighbor          | [`e2e/field-measure.spec.tsx`](../packages/design-kit/e2e/field-measure.spec.tsx) |
 | A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
 | The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
 

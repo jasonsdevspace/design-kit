@@ -3,7 +3,7 @@ import { Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button, InputField, SelectField, ValueField } from '../src/react.js';
-import { box, capture, forceColors, lengthOf, sideways, writePage } from './page.js';
+import { box, forceColors, lengthOf, sideways, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -16,10 +16,10 @@ import { doubled } from './text-size.js';
  * field with a button keeps the button beside its short control wherever both fit, under it at 320
  * wide and twice the text size, while a length a page sets still holds the whole field. In a row
  * of fields a field with a button keeps it beside its control too, on a line of its own where the
- * row is too narrow, each control level with the others but for a select too wide for its button. A
- * date, a month and a time show their whole value there, and no change to a button's words, and no
- * hint or error shown, moves the field beside it sideways. The button keeps its place where a page
- * or a widget sets the steps again.
+ * row is too narrow, each control level with the others but for a select too wide for its button. No
+ * change to a button's words, and no hint or error shown, moves the field beside it sideways, and the
+ * button keeps its place where a page or a widget sets the steps again. A date, a month, a week or a
+ * time with a button draws in the row as if it had none of these rules.
  */
 
 const LONG_ERROR =
@@ -298,10 +298,6 @@ const CONTROLS: Readonly<Record<string, (action: ReactElement) => ReactElement>>
             <option>Today</option>
         </SelectField>
     ),
-    'a date': (action) => <InputField id="held" label="Pick up on" type="date" action={action} />,
-    'a short date': (action) => (
-        <InputField id="held" label="Pick up on" type="date" measure="short" action={action} />
-    ),
 };
 
 /** A label of one word, one that wraps in a narrow button, and one word wider than the button. */
@@ -314,10 +310,9 @@ const LABELS = {
 
 const button = (words: string): ReactElement => <Button type="submit">{words}</Button>;
 
-/** A value of each kind as wide as any its engine draws, 2 figures in each part. */
-const WIDEST = {
+/** A value for each kind of date and time. */
+const DATED = {
     date: '2028-12-28',
-    // September, the longest name in English.
     month: '2028-09',
     week: '2028-W48',
     time: '22:58',
@@ -528,101 +523,62 @@ test('asks no least width of a row for a field with no button, a short one keepi
     expect(Math.abs(name.width + gap + held.width - row.width)).toBeLessThanOrEqual(SAME);
 });
 
-/** A field for the kind of date or time given, its value one of the widest its engine draws. */
-const dated = (type: keyof typeof WIDEST, action: ReactElement, measure?: 'short') => (
+/** A field for the kind of date or time given. */
+const dated = (type: keyof typeof DATED, action: ReactElement, measure?: 'short') => (
     <InputField
         id="held"
         label="Pick up"
         type={type}
-        defaultValue={WIDEST[type]}
+        defaultValue={DATED[type]}
         measure={measure}
         action={action}
     />
 );
 
 /**
- * How many pixels of its value the control draws otherwise than a control wide enough for any
- * value does, up to where the value ends there. The browser gives no other sign of a cut: a dated
- * field scrolls nothing, and its `max-content` is wider in Chromium than its value needs.
+ * Takes the row's rules for a field with a button out of the page's sheets, so what is left draws
+ * the row as it did before it had any, and says how many it took.
  */
-const cutFrom = async (page: Page): Promise<number> => {
-    const control = page.locator('#held');
-    const drawn = (await capture(control)).toString('base64');
-    const before = await control.getAttribute('style');
-    await control.evaluate((its) => {
-        // Over the button, with the room it takes in the line unchanged, so it stays where it was.
-        const { width } = its.getBoundingClientRect();
-        its.style.cssText = `flex: none; width: 30rem; max-width: none; position: relative; z-index: 1; margin-inline-end: calc(${String(width)}px - 30rem)`;
+const withoutItsRules = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+        const taken = (within: CSSStyleSheet | CSSGroupingRule): number => {
+            let count = 0;
+            for (let at = within.cssRules.length - 1; at >= 0; at -= 1) {
+                const rule = within.cssRules[at];
+                if (rule instanceof CSSStyleRule) {
+                    if (!/\.dk-fields > .*\.dk-field-action/.test(rule.selectorText)) continue;
+                    within.deleteRule(at);
+                    count += 1;
+                } else if (rule instanceof CSSGroupingRule) count += taken(rule);
+            }
+            return count;
+        };
+        return [...document.styleSheets].reduce((sum, sheet) => sum + taken(sheet), 0);
     });
-    const wide = (await capture(control)).toString('base64');
-    await control.evaluate((its, style) => {
-        its.setAttribute('style', style ?? '');
-    }, before);
-    return page.evaluate(
-        async ([narrow = '', whole = '']) => {
-            const read = async (data: string) => {
-                const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
-                const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-                const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
-                if (!context) throw new Error('expected a canvas to read the picture through');
-                context.drawImage(image, 0, 0);
-                const { data: its } = context.getImageData(0, 0, image.width, image.height);
-                const at = (x: number, y: number) => its[4 * (y * image.width + x)] ?? 0;
-                return { at, width: image.width, height: image.height };
-            };
-            const [cut, all] = [await read(narrow), await read(whole)];
-            // Three quarters along the wide control its ground is bare, past the value and short
-            // of the icon at the far end.
-            const bare = Math.round(all.width * 0.75);
-            const inked = (x: number, y: number) => Math.abs(all.at(x, y) - all.at(bare, y)) > 24;
-            // Inside the control's edge and its corners.
-            const rows = Array.from({ length: all.height - 12 }, (_, y) => y + 6);
-            let end = 0;
-            for (let x = 4; x < bare; x += 1) if (rows.some((y) => inked(x, y))) end = x;
-            if (end === 0) throw new Error('expected a value to be drawn');
-            let differ = 0;
-            for (let x = 4; x <= end; x += 1)
-                for (const y of rows)
-                    if (x >= cut.width || Math.abs(cut.at(x, y) - all.at(x, y)) > 24) differ += 1;
-            return differ;
-        },
-        [drawn, wide]
-    );
-};
 
-/**
- * A font whose letters are as wide on every machine, since Linux draws Arial in one made to its
- * widths, and the font a machine that runs the tests has of its own may be wider than any a
- * visitor's phone or computer has.
- */
-const ONE_WIDTH = ':root { --dk-font-sans: Arial, sans-serif; }';
-
-test('draws the whole value of a date, a month and a time beside a button in a row of fields', async ({
-    page,
-}) => {
-    for (const type of ['date', 'month', 'week', 'time', 'datetime-local'] as const) {
-        // A label too long for its line takes all the room it is given, and so leaves the control
-        // no more than the length it starts from.
-        await writePage(page, {
-            width: 1280,
-            title: 'Order',
-            body: inRow(dated(type, button(`${LABELS.wrapped} and all of tomorrow`))),
-            css: ONE_WIDTH,
-        });
-        const fields = await rowOf(page);
-        expect(fields.filter(sharesLine), `${type}, the button beside`).toHaveLength(1);
-        level(fields, type);
-        expect(fields[1]?.button?.height, 'the label on more than one line').toBeGreaterThan(
-            (fields[1]?.control.height ?? Infinity) + SAME
-        );
-        expect(await cutFrom(page), `${type}, what is cut of its value`).toBe(0);
-        // The reading finds a cut where there is one.
-        await page.locator('#held').evaluate((control) => {
-            control.style.cssText = 'flex: none; width: 5rem';
-        });
-        expect(await cutFrom(page), `${type}, in 5rem`).toBeGreaterThan(0);
-    }
-});
+for (const width of [390, 1280])
+    test(`draws a date and a time with a button in a row of fields as the row's other rules do, at ${String(width)} wide`, async ({
+        page,
+    }) => {
+        const labels = [LABELS.short, LABELS.usual, 'Check stock at a store near my home town'];
+        for (const words of labels)
+            for (const type of Object.keys(DATED) as (keyof typeof DATED)[])
+                for (const measure of [undefined, 'short'] as const) {
+                    const body = inRow(dated(type, button(words), measure));
+                    await writePage(page, { width, title: 'Order', body });
+                    const drawn = await rowOf(page);
+                    expect(await withoutItsRules(page)).toBeGreaterThan(0);
+                    expect(await rowOf(page), `${type}, ${measure ?? 'plain'}, ${words}`).toEqual(
+                        drawn
+                    );
+                }
+        // The rules taken out are the ones that place a text field's button, here under a long label.
+        const text = <InputField id="held" label="Pick up" action={button(LABELS.wrapped)} />;
+        await writePage(page, { width, title: 'Order', body: inRow(text) });
+        expect((await rowOf(page)).filter(sharesLine)).toHaveLength(1);
+        await withoutItsRules(page);
+        expect((await rowOf(page)).filter(sharesLine)).toEqual([]);
+    });
 
 /** The row given, its short field's measure set by the page. */
 const measured = (row: string, measure: string): string =>
@@ -631,32 +587,13 @@ const measured = (row: string, measure: string): string =>
         `class="dk-field dk-field-short" style="--dk-field-measure: ${measure}"`
     );
 
-for (const measure of ['8rem', '10rem', '12rem', 'none'])
-    test(`keeps the button of a short date beside it in a row of fields, its measure ${measure}`, async ({
-        page,
-    }) => {
-        for (const width of [390, 1280]) {
-            await writePage(page, {
-                width,
-                title: 'Order',
-                body: measured(inRow(dated('date', button(LABELS.wrapped), 'short')), measure),
-            });
-            const fields = await rowOf(page);
-            const what = `at ${String(width)} wide`;
-            expect(fields.filter(sharesLine), what).toHaveLength(1);
-            level(fields, what);
-            const cap = measure === 'none' ? Infinity : await lengthOf(page, measure);
-            expect(fields[1]?.control.width, what).toBeLessThanOrEqual(cap + SAME);
-        }
-    });
-
-test("starts a short select in a row of fields from its field's measure, and never cuts its option", async ({
+test("holds a short select in a row of fields to its field's measure, its button beside it and nothing past the field", async ({
     page,
 }) => {
-    for (const option of ['S', 'By the weekend after'])
-        for (const measure of ['6rem', '8rem', '10rem', 'none']) {
+    for (const option of ['S', 'At the store on Harbor Street, by the second weekend of the month'])
+        for (const measure of ['6rem', '8rem', '12rem', 'none']) {
             const field = (
-                <SelectField id="held" label="Size" measure="short" action={button(LABELS.short)}>
+                <SelectField id="held" label="Size" measure="short" action={button(LABELS.usual)}>
                     <option>{option}</option>
                 </SelectField>
             );
@@ -665,21 +602,38 @@ test("starts a short select in a row of fields from its field's measure, and nev
                 title: 'Order',
                 body: measured(inRow(field), measure),
             });
-            const [, held] = await rowOf(page);
-            if (!held) throw new Error('expected a field for the size');
+            const fields = await rowOf(page);
             const what = `${option}, ${measure}`;
-            const needs = await page.locator('#held').evaluate((select) => {
-                select.style.cssText = 'position: absolute; width: max-content; max-width: none';
-                return select.getBoundingClientRect().width;
-            });
-            const asked = measure === 'none' ? 0 : await lengthOf(page, measure);
-            expect(needs, 'the option narrower than its field').toBeLessThan(held.width);
-            expect(Math.abs(held.control.width - Math.max(needs, asked)), what).toBeLessThanOrEqual(
-                SAME
-            );
-            expect(held.out, what).toEqual([]);
-            if (option === 'S') expect(sharesLine(held), what).toBe(true);
+            expect(fields.filter(sharesLine), what).toHaveLength(1);
+            level(fields, what);
+            const cap = measure === 'none' ? Infinity : await lengthOf(page, measure);
+            expect(fields[1]?.control.width, what).toBeLessThanOrEqual(cap + SAME);
+            expect(fields[1]?.out, what).toEqual([]);
         }
+});
+
+test('keeps the button of a short field beside it in a row of fields at a root size its lengths do not divide evenly', async ({
+    page,
+}) => {
+    for (const width of [390, 1280]) {
+        await writePage(page, {
+            width,
+            title: 'Order',
+            body: inRow(
+                <InputField
+                    id="held"
+                    label="Quantity"
+                    measure="short"
+                    action={button('Check stock at a store near my home town')}
+                />
+            ),
+            css: ':root { font-size: 20.8px; }',
+        });
+        const fields = await rowOf(page);
+        const what = `at ${String(width)} wide`;
+        expect(fields.filter(sharesLine), what).toHaveLength(1);
+        level(fields, what);
+    }
 });
 
 test('moves no neighbor in a row of fields as the words of a button change or a hint or an error shows', async ({
@@ -754,9 +708,11 @@ const fitsRow = async (page: Page, what: string): Promise<void> => {
     expect(await sideways(page), what).toBe(0);
 };
 
-/** Every kind of control, with a date with a time, whose button moves under it on a phone. */
+/** Every kind of control, with a date and a date with a time. */
 const EVERY_CONTROL: typeof CONTROLS = {
     ...CONTROLS,
+    'a date': (action) => dated('date', action),
+    'a short date': (action) => dated('date', action, 'short'),
     'a date with a time': (action) => dated('datetime-local', action),
 };
 
