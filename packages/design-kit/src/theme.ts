@@ -47,15 +47,16 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
  * with var and a named catch, so an older engine still parses it.
  *
  * It does one thing that is not about the theme, as record 57 has it, since it is the one script
- * the reference has every page load. Chrome starts Tab from what has focus rather than from the
- * last press, and a press on plain text gives focus to a main content with a tabindex of -1, so Tab
- * would go back to its first control. The script takes that tabindex off as a press of the main
- * button that the page has not canceled begins, and puts it back at the release or in the next
- * task, whichever comes first, unless the page has set one by then. Where an element around the
- * main content has a tabindex, that element would take the focus and Tab would go further back, so
- * nothing is taken off. A press inside a shadow root is read by its host, so a widget's own main
- * content keeps its tabindex. Safari gives a pressed button no focus and that main content takes
- * it, which is how `moveFocus` and `focusOnArrival` know to look in the widget for an id.
+ * the reference has every page load. A press on plain text gives focus to a main content with a
+ * tabindex of -1, and Chrome starts the next Tab from what has focus rather than from the press, so
+ * Tab goes back to the first control. As Tab is pressed there, the script takes focus off the main
+ * content, since Chrome keeps the place of the press through that and starts from it once nothing
+ * has focus. It does so only after a mouse press, and until focus moves from one element to
+ * another, since a page's own scroll moves that place too, and after the skip link Tab has to start
+ * from the main content. The focus a press itself moves comes before the button is let go, so it
+ * never undoes the press. In Firefox and Safari, which have no such fault, the same blur would send
+ * Tab to the top, and no feature tells the two apart, so the script reads the browser's brands. A
+ * browser that gives none is left as it is.
  */
 export const themeScript = `(function () {
     var root = document.documentElement;
@@ -120,19 +121,17 @@ export const themeScript = `(function () {
     if (media && typeof media.addEventListener === 'function') {
         media.addEventListener('change', apply);
     }
-    window.addEventListener('mousedown', function (event) {
-        var at = event.target;
-        var main = at.closest && at.closest('main[tabindex="-1"]');
-        if (!main || event.button || event.defaultPrevented) return;
-        if (main.parentElement.closest('[tabindex]')) return;
-        var back = function () {
-            clearTimeout(timer);
-            window.removeEventListener('mouseup', back, true);
-            if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
-        };
-        var timer = setTimeout(back);
-        window.addEventListener('mouseup', back, true);
-        main.removeAttribute('tabindex');
-    });
+    var agent = navigator.userAgentData;
+    if (agent && agent.brands && agent.brands.some(function (one) { return one.brand === 'Chromium'; })) {
+        var pressed;
+        window.addEventListener('mouseup', function () { pressed = true; }, true);
+        window.addEventListener('focusin', function (event) { if (event.relatedTarget) pressed = false; }, true);
+        window.addEventListener('keydown', function (event) {
+            var at = document.activeElement;
+            if (!pressed || event.key !== 'Tab' || event.defaultPrevented) return;
+            if (event.ctrlKey || event.metaKey) return;
+            if (at && at.matches('main[tabindex="-1"]')) at.blur();
+        });
+    }
 })();
 `;

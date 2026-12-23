@@ -666,8 +666,8 @@ strip's first row at the column's inset, where the strip's links start, its ring
 and wraps where its row is too narrow for its words. Following it moves focus to the page's main
 content, which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which
 forced colors draw in the link's color, so a page that resets the link's border loses its box there.
-A press on the main content's plain text gives it no focus where the page has the theme script, so
-Tab goes on from the press, as [a press on the main content](#a-press-on-the-main-content) has it.
+After a click on the main content's plain text, Tab goes on from the click in Chrome too where the
+page has the theme script, as [a press on the main content](#a-press-on-the-main-content) has it.
 
 <!-- example: skipLink -->
 
@@ -3602,9 +3602,9 @@ does, as [Taking a control down](#taking-a-control-down) has it.
 The panel comes right after its button, so Tab and a screen reader meet it in order and the button,
 unless it is a text button, takes the pressed look while it is open. Elsewhere it works without that
 look. `tabindex="-1"` on the panel is part of the piece: a press on plain words then leaves focus in
-the panel, and without it focus goes to whatever holds the panel, such as an app's body with
-`tabindex="0"`, which counts as leaving and closes it. The button takes no `aria-expanded`, since
-the browser says whether the panel is open.
+the panel, and without it focus goes to whatever holds the panel, such as a `main` with a tabindex,
+which counts as leaving and closes it. The button takes no `aria-expanded`, since the browser says
+whether the panel is open.
 
 Name the panel for what it is for, such as Filter by color, and not with the label of the one field
 in it, which a screen reader would read twice, nor by its button, whose words may change. Keep the
@@ -5421,11 +5421,6 @@ A request made while the page is out of sight, or before it goes, is dropped, so
 when the visitor comes back, and so is one whose frame comes more than ten seconds late, as a frame
 the browser holds back out of view can, while one a long render holds on a page in sight for less
 still lands.
-
-A press on plain text leaves focus on the page's body, where [the main content takes none from
-it](#a-press-on-the-main-content), so a request still lands after one. A page that waits on a load
-before it asks, and should leave a visitor who has clicked elsewhere where they are, calls the
-request off itself.
 
 Each request is new, so the same control asked for twice is focused twice, and the function
 `moveFocus` returns calls a request off before it lands, as aborting the `signal` it is given does.
@@ -8616,25 +8611,19 @@ content.
 
 The theme script does one thing that is not about the theme. In Chrome, a click on plain text in a
 `<main tabindex="-1">` gives the main content focus, and the next Tab goes back to its first control
-and scrolls the page there. So the script takes the tabindex off as a press begins and puts it back
-before the click, and Tab goes on from a press on plain text in every browser. The skip link, and a
-control that hands its focus on, still focus the main content. With no script, Chrome goes back to
-the top.
+and scrolls the page there, where Firefox and Safari go on from the click. So as Tab or Shift and
+Tab is pressed after a mouse press or a tap, the script takes focus off the main content, and Chrome
+goes on from the press too. The press itself still focuses the main content, and Tab after the skip
+link still goes to its first control.
 
-A main content with a tabindex of -1 therefore takes no focus from a press on its plain text, nor in
-Safari from a press on a button in it that has no tabindex. A page that wants it to writes
-`tabindex="0"`, as an app's scrolling body does, or focuses it from a click handler of its own.
-Either one brings back Chrome's return to the first control, and a tabindex of 0 adds a stop for
-Tab, so keep it for a body that scrolls. The script touches nothing but a `main` whose tabindex is
-exactly `-1`, and leaves alone a press of any button but the main one, a press whose `mousedown` the
-page cancels, and a `main` with an element around it that has a tabindex, which would take the focus
-instead. It does not hear a press on a disabled control, for which a browser sends no `mousedown`,
-or one whose `mousedown` the page stops, so Chrome still goes back to the first control there.
+It acts only in Chrome, Edge and the other browsers built on Chromium, which it knows by the brands
+they give a page. It touches nothing but a `main` whose tabindex is exactly `-1`, and leaves alone a
+Tab the page cancels. Chrome still goes back to the first control in these places:
 
-A `main` of a widget's own inside a shadow root keeps its tabindex through a press. Safari gives a
-pressed button no focus, so that `main` takes it, and `moveFocus()` and `focusOnArrival()` find an id
-in the widget from there. Inside such a widget, Tab after a click on plain text still goes back to
-the widget's first control in Chrome.
+- a page with no script
+- a page served over plain HTTP, where Chrome gives no brands, though `localhost` counts as secure
+- after a press on a disabled control
+- inside a widget with a `main` of its own in a shadow root, where its `tabindex` is `-1`
 
 ### The script's hash
 

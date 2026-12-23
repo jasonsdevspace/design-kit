@@ -199,13 +199,10 @@ README shows.
 - Safari keeps no scroll position by what is on screen, so in an app's frame on a screen too short
   for it, a phone on its side at a large text size, showing or hiding a toast moves the dock by the
   toast's height there.
-- Without script, a click on plain text in a main content with a tabindex of -1 gives it focus, and
-  in Chrome the next Tab goes back to its first control. The theme script lets Tab go on from the
-  click, by taking the tabindex off as a press begins and putting it back before the click, so a
-  press on plain text gives that main content no focus in any browser. A page that wants the focus
-  writes `tabindex="0"` or focuses it from its own click handler. After a press on a disabled
-  control, for which a browser sends no `mousedown`, and in a widget whose shadow root holds a main
-  content of its own, Chrome still goes back to the first control, as [a press on the main
+- In Chrome, a click on plain text in a main content with a tabindex of -1 gives it focus, and the
+  next Tab would go back to its first control. The theme script lets Tab go on from the click. Chrome
+  still goes back without script, on a page served over plain HTTP, after a press on a disabled
+  control and in a widget whose shadow root holds a main content of its own, as [a press on the main
   content](../packages/design-kit/REFERENCE.md#a-press-on-the-main-content) has it.
 - Without script, Chromium and Safari leave a link or a button in a table's frame where it is when
   the keyboard reaches it partly in view. The frame's room at its end brings in one with no more

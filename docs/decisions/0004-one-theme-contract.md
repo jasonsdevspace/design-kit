@@ -86,6 +86,6 @@ The paths are in `packages/design-kit`.
 
 ## Amendments
 
-- 0.9.19: by record 57, under which the theme script also takes a main content's tabindex of -1 off
-  as a press begins and puts it back before the click, so Tab goes on from the press in Chrome. It
-  is the one thing in the script that is not about the theme.
+- 0.9.19: by record 57, under which the theme script also takes focus off a main content with a
+  tabindex of -1 as Tab is pressed after a mouse press, in Chrome alone, so Tab goes on from the
+  press. It is the one thing in the script that is not about the theme.
