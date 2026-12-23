@@ -16,10 +16,10 @@ const listen = () => () => undefined;
 /**
  * Whether a callout holds its words back, given whether it is live, whether it was given any, and
  * the words of its title and message read as text. It holds for the put-in wait from the commit
- * that draws it empty where its words were not on screen before that commit: a live callout React
- * draws on the client with words, as it mounts, as a callout that drew nothing is given `live` and
- * words at once, or as a callout is given `live` with words other than those it showed. That
- * includes a callout in server markup React draws again on the client, after a mismatch or an
+ * that draws its region empty where its words were not on screen before that commit: a live callout
+ * React draws on the client with words, as it mounts, as a callout that drew nothing is given
+ * `live` and words at once, or as a callout is given `live` with words other than those it showed.
+ * That includes a callout in server markup React draws again on the client, after a mismatch or an
  * update that reaches its part of the page before it hydrates, while markup the server drew that
  * hydrates keeps its words, a part of the page streamed in late included. Giving `live` with the
  * words it shows, or changing it, changes only the role, taking it away ends a wait, and one
