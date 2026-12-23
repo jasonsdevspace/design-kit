@@ -563,12 +563,15 @@ test('draws the whole value of a date and a time beside a button in a row of fie
         await writePage(page, {
             width: 1280,
             title: 'Order',
-            body: inRow(dated(type, button(LABELS.wrapped))),
+            body: inRow(dated(type, button(`${LABELS.wrapped} and all of tomorrow`))),
             css: ONE_WIDTH,
         });
         const fields = await rowOf(page);
         expect(fields.filter(sharesLine), `${type}, the button beside`).toHaveLength(1);
         level(fields, type);
+        expect(fields[1]?.button?.height, 'the label on more than one line').toBeGreaterThan(
+            (fields[1]?.control.height ?? Infinity) + SAME
+        );
         expect(await cutFrom(page), `${type}, what is cut of its value`).toBe(0);
         // The reading finds a cut where there is one.
         await page.locator('#held').evaluate((control) => {
