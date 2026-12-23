@@ -50,6 +50,12 @@ unless the page has set one by then.
 Only a `main` whose tabindex is exactly `-1` is touched. An app's body with `tabindex="0"`, which a
 keyboard scrolls, takes focus from a press as before, and so does a panel or a section.
 
+A `main` with an element around it that has a tabindex, as a router's wrapper has, is left alone.
+With the main content passed over, the browser would focus that element, and Chrome would send Tab
+to its first control, further back than the main content's. So is a press of any button but the main
+one, since a menu opens there rather than a place to go on from, and a panel closed by the page's
+code reads the focus it moved as the visitor having left.
+
 A `main` inside a shadow root is left alone. Safari gives a pressed button no focus, so a widget's
 own `main` at `-1` takes it, and `focusOnArrival` and `moveFocus` look an id up from where focus is.
 With that tabindex taken off too, a button in the widget that called either by an id sent focus to
@@ -69,10 +75,15 @@ own.
   own click handler.
 - In Safari, which focuses no pressed button without a tabindex, a press on such a button in the
   main content leaves focus on nothing too, where the main content took it.
-- With no script, Chrome keeps the fault. So does a press whose `mousedown` the page stops before it
-  reaches the window, and a press on a disabled control, for which a browser sends `pointerdown` and
-  no `mousedown`. Listening for `pointerdown` would hear it, but a touch sends that well before its
-  mouse events, so the tabindex could not be put back in the same way.
+- A `moveFocus` the page asks late, with the control pressed as its `from`, lands where the visitor
+  has clicked plain text in the main content since, as it does where the main content has no
+  tabindex. Focus on nothing counts as free, and it cannot be told from focus a removed or disabled
+  control left there, so the request's rule stays as it is.
+- With no script, Chrome keeps the fault, and so it does where an element around the main content
+  has a tabindex. So does a press whose `mousedown` the page stops before it reaches the window, and
+  a press on a disabled control, for which a browser sends `pointerdown` and no `mousedown`.
+  Listening for `pointerdown` would hear it, but a touch sends that well before its mouse events, so
+  the tabindex could not be put back in the same way.
 - Chrome keeps the fault inside a widget that has a `main` of its own at `tabindex="-1"` in a shadow
   root. Looking an id up from the pressed element would let the script cover it, but it changes how
   every control finds an id, so it is left for a decision of its own.
@@ -81,7 +92,7 @@ own.
   The production build says nothing, and the tabindex is back either way. A press while hydration
   that began before it is still running logs nothing.
 - The script's hash changes, so a policy that holds the hash by hand takes the new one.
-- The script grows from 757 bytes gzipped to 928, in every page's HTML, inside the 1 KB record 13
+- The script grows from 757 bytes gzipped to 950, in every page's HTML, inside the 1 KB record 13
   holds it to.
 - It is let go when every Chrome at design-kit's floor starts Tab from the place of the press.
 
@@ -95,10 +106,12 @@ The paths are in `packages/design-kit`.
   same after the skip link has given the main content focus. It reads the tabindex back by the click
   after a press and, in Chromium and WebKit, a tap, while a press is held and after a drag past the
   window's edge. It finds a press the page cancels, a tabindex of 0, a section and a value the page
-  sets during the press left alone, a handler's own change kept, and a widget's own main content
-  left alone while the page's around it is not. With the script on the page, a pressed button in a
-  widget that calls `focusOnArrival` or `moveFocus` by an id lands on the widget's own heading. The
-  skip link leads to the main content and then its first control with the script and without it, and
-  a page answers the link itself with its address and history unchanged.
+  sets during the press left alone, a main content inside an element with a tabindex left alone, a
+  handler's own change kept, and a widget's own main content left alone while the page's around it
+  is not. With the script on the page, a pressed button in a widget that calls `focusOnArrival` or
+  `moveFocus` by an id lands on the widget's own heading. A panel the page closes after a right
+  press outside it leaves focus where the press put it. The skip link leads to the main content and
+  then its first control with the script and without it, and a page answers the link itself with its
+  address and history unchanged.
 - `e2e/explainer.spec.tsx` follows an explainer's skip link with the script and without it.
 - `src/vite.test.ts` holds the script's hash to the committed file, as record 4 has it.

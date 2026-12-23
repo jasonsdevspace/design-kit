@@ -5422,6 +5422,11 @@ when the visitor comes back, and so is one whose frame comes more than ten secon
 the browser holds back out of view can, while one a long render holds on a page in sight for less
 still lands.
 
+A press on plain text leaves focus on the page's body, where [the main content takes none from
+it](#a-press-on-the-main-content), so a request still lands after one. A page that waits on a load
+before it asks, and should leave a visitor who has clicked elsewhere where they are, calls the
+request off itself.
+
 Each request is new, so the same control asked for twice is focused twice, and the function
 `moveFocus` returns calls a request off before it lands, as aborting the `signal` it is given does.
 
@@ -8621,9 +8626,10 @@ Safari from a press on a button in it that has no tabindex. A page that wants it
 `tabindex="0"`, as an app's scrolling body does, or focuses it from a click handler of its own.
 Either one brings back Chrome's return to the first control, and a tabindex of 0 adds a stop for
 Tab, so keep it for a body that scrolls. The script touches nothing but a `main` whose tabindex is
-exactly `-1`, and leaves alone a press whose `mousedown` the page cancels. It does not hear a press
-on a disabled control, for which a browser sends no `mousedown`, or one whose `mousedown` the page
-stops, so Chrome still goes back to the first control there.
+exactly `-1`, and leaves alone a press of any button but the main one, a press whose `mousedown` the
+page cancels, and a `main` with an element around it that has a tabindex, which would take the focus
+instead. It does not hear a press on a disabled control, for which a browser sends no `mousedown`,
+or one whose `mousedown` the page stops, so Chrome still goes back to the first control there.
 
 A `main` of a widget's own inside a shadow root keeps its tabindex through a press. Safari gives a
 pressed button no focus, so that `main` takes it, and `moveFocus()` and `focusOnArrival()` find an id

@@ -176,6 +176,40 @@ test('leaves alone a press the page cancels and any other tabindex', async ({ pa
     expect(await tabindexOf(page)).toBe('0');
 });
 
+test('goes back no further by Tab where an element around the main content has a tabindex', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, `${SCRIPT}<div tabindex="-1"><a href="#" id="home">Home</a>${MAIN}</div>`);
+    const { x, y } = await wordAt(page);
+    await page.mouse.click(x, y);
+    await expect(page.locator('main')).toBeFocused();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(page.locator('main a:focus')).toHaveCount(1);
+});
+
+test("leaves focus where a right press outside a panel put it, as the page's code closes the panel", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Rounds',
+        head: SCRIPT,
+        body: `<main tabindex="-1"><button type="button" class="dk-button" aria-controls="filters">Filter</button><div id="filters" class="dk-panel" hidden><input aria-label="Player" /></div><p id="words">Words</p></main>`,
+        script: `import { attachPanel } from './controls.js';
+const { set } = attachPanel(document.querySelector('button'));
+Object.assign(window, { ready: true, shut: () => set(false) });`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.getByRole('button', { name: 'Filter' }).click();
+    await page.getByRole('textbox', { name: 'Player' }).focus();
+    await page.locator('#words').click({ button: 'right' });
+    await page.evaluate(() => {
+        (window as unknown as { shut: () => void }).shut();
+    });
+    await expect(page.locator('#filters')).toBeHidden();
+    await expect(page.locator('main')).toBeFocused();
+});
+
 /** A widget's own main content, in an open shadow root inside the page's. */
 const WIDGET =
     '<main id="home" tabindex="-1"><h2 id="title" tabindex="-1">Your list</h2>' +

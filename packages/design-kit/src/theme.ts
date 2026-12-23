@@ -49,12 +49,13 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
  * It does one thing that is not about the theme, as record 57 has it, since it is the one script
  * the reference has every page load. Chrome starts Tab from what has focus rather than from the
  * last press, and a press on plain text gives focus to a main content with a tabindex of -1, so Tab
- * would go back to its first control. The script takes that tabindex off as a press the page has
- * not canceled begins, and puts it back at the release or in the next task, whichever comes first,
- * unless the page has set one by then. A press inside a shadow root is read by its host, so a
- * widget's own main content keeps its tabindex. Safari gives a pressed button no focus and that
- * main content takes it, which is how `moveFocus` and `focusOnArrival` know to look in the widget
- * for an id.
+ * would go back to its first control. The script takes that tabindex off as a press of the main
+ * button that the page has not canceled begins, and puts it back at the release or in the next
+ * task, whichever comes first, unless the page has set one by then. Where an element around the
+ * main content has a tabindex, that element would take the focus and Tab would go further back, so
+ * nothing is taken off. A press inside a shadow root is read by its host, so a widget's own main
+ * content keeps its tabindex. Safari gives a pressed button no focus and that main content takes
+ * it, which is how `moveFocus` and `focusOnArrival` know to look in the widget for an id.
  */
 export const themeScript = `(function () {
     var root = document.documentElement;
@@ -121,8 +122,9 @@ export const themeScript = `(function () {
     }
     window.addEventListener('mousedown', function (event) {
         var at = event.target;
-        var main = !event.defaultPrevented && at.closest && at.closest('main[tabindex="-1"]');
-        if (!main) return;
+        var main = at.closest && at.closest('main[tabindex="-1"]');
+        if (!main || event.button || event.defaultPrevented) return;
+        if (main.parentElement.closest('[tabindex]')) return;
         var back = function () {
             clearTimeout(timer);
             window.removeEventListener('mouseup', back, true);
