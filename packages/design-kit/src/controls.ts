@@ -28,12 +28,43 @@
  * is not heard. Every part on a page reads one copy of each.
  */
 
+// The order is for size. A bundle holds each module after those it imports, and otherwise in the
+// order they are exported here, and gzip finds repeated text only in the 32 KB before it, where
+// every control minified comes to about twice that. So pieces that do the same kind of work stand
+// together, by module name in each group, and the groups stand in the order that measured smallest.
+// A new piece joins the group whose work it does. No order changes what a page hears, since every
+// module here runs in one task, and no press can come between those that add listeners as they load
+// and the rest.
+
+// Moving focus, and keeping it.
 export { type ArrivalOptions, focusOnArrival } from './arrival.js';
-export { attachBusy, type BusyOptions } from './busy.js';
-export { attachContents } from './contents.js';
-export { attachCopyButton, type CopyOptions } from './copy.js';
-export { attachDialog, type DialogOpener, type DialogOptions, type OpenDialog } from './dialog.js';
 export { activeOf, type FocusTarget, type MoveFocusOptions } from './focus.js';
+export { keepFocus, type KeptFocusOptions } from './kept.js';
+export { moveFocus } from './request.js';
+
+// Finding a way around a page and its site.
+export { attachContents } from './contents.js';
+export { type PageGap, pageWindow } from './page-window.js';
+export { attachSiteHeader } from './site-header.js';
+export { attachSitePages } from './site-pages.js';
+
+// What opens and closes.
+export { attachDialog, type DialogOpener, type DialogOptions, type OpenDialog } from './dialog.js';
+export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
+export { attachPopover } from './popover.js';
+export { attachToast, type ShowToast, type ToastAction } from './toast.js';
+
+// Cells and rows.
+export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
+export { attachTable } from './table.js';
+
+// Saying what was done, or how far along it is.
+export { attachBusy, type BusyOptions } from './busy.js';
+export { attachCopyButton, type CopyOptions } from './copy.js';
+export { attachProgress, type ProgressOptions } from './progress.js';
+export { attachStatus, type Say, type SayOptions } from './status.js';
+
+// A form and its fields.
 export {
     attachForm,
     type FailureWords,
@@ -41,19 +72,11 @@ export {
     type FormOptions,
     type Refuse,
 } from './form.js';
-export { keepFocus, type KeptFocusOptions } from './kept.js';
-export { type PageGap, pageWindow } from './page-window.js';
-export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
-export { attachPopover } from './popover.js';
-export { attachProgress, type ProgressOptions } from './progress.js';
-export { moveFocus } from './request.js';
-export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
-export { attachSiteHeader } from './site-header.js';
-export { attachSitePages } from './site-pages.js';
-export { attachStatus, type Say, type SayOptions } from './status.js';
 export { attachStepper, type StepperOptions, type StepperStep } from './stepper.js';
-export { attachTable } from './table.js';
-export type { AttachOptions } from './teardown.js';
+
+// The theme.
 export { attachThemeSwitch, chooseTheme } from './theme-switch.js';
-export { attachToast, type ShowToast, type ToastAction } from './toast.js';
+
+// Types alone, which add nothing to a bundle.
+export type { AttachOptions } from './teardown.js';
 export type { Failure } from './words.js';
