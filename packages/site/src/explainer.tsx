@@ -233,8 +233,9 @@ export const HowItWorks = ({
                 widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox
                 126 and Safari 17.5. It covers the <code>light-dark()</code> the colors are written
                 with. This site is built with Vite and React&rsquo;s static render, and its only
-                scripts are the theme script and one of its own, which attaches the theme switch,
-                copy buttons, steppers, dialogs and toast and runs the live examples.
+                scripts are the theme script and its own. One of its own is on every page and
+                attaches the theme switch and copy buttons, and a second is only on the pages whose
+                examples need it.
             </p>
             <p>
                 The repository&rsquo;s <a href={`${builtAt(commit)}#readme`}>README</a> says how

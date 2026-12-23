@@ -507,7 +507,7 @@
     padding: var(--dk-space-4-held);
 }
 
-/* A state drawn alone waits hidden until the site's script can show it. */
+/* A state drawn alone waits hidden until `live-script.ts` can show it. */
 .site-state-copies[hidden] {
     display: none;
 }

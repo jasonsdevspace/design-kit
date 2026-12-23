@@ -17,6 +17,7 @@ import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../design-kit/exampl
 import { CONTROLS } from '../design-kit/examples/states.js';
 import { behaviorKey, BEHAVIORS } from './src/behavior.js';
 import { escaped } from './src/escaped.js';
+import { livePages } from './src/live-pages.js';
 import { OWN_PIECES } from './src/own-palette.js';
 import { type Build, codeKey, PAGES, Releases } from './src/pages.js';
 import { policyFor, SITE_ORIGIN } from './src/policy.js';
@@ -252,6 +253,9 @@ const crawlerFilesPlugin = (): Plugin => ({
     },
 });
 
+/** How many pages load the live script. */
+const LIVE_PAGES = livePages().length;
+
 /**
  * The site, served at the root of its own domain, as GitHub Pages serves it, here and in the
  * preview the tests and the audits run against, so every link is the one a visitor
@@ -267,6 +271,15 @@ export default defineConfig({
         // It moves when the pin does.
         target: browserFloor(),
         rollupOptions: {
+            // Left alone, the bundler gives the modules two of the site's scripts share a file of
+            // their own, one more request on every page that loads both. So a module that more
+            // pages reach than load the live script goes in the file every page loads. The count is
+            // read from the pages, since a fixed one is wrong once another page loads the live
+            // script, and puts all of that script in every page's file. Choosing modules by name
+            // leaves a small file over that every page asks for.
+            output: {
+                codeSplitting: { groups: [{ name: 'script', minShareCount: LIVE_PAGES + 1 }] },
+            },
             input: Object.fromEntries(
                 [...ROUTES, ...LATER_RELEASES].map(({ file }) => [
                     file,

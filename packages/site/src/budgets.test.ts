@@ -4,12 +4,14 @@ import {
     BEHAVIOR_SCRIPT_BUDGET,
     budgetOf,
     downloadsOf,
+    LIVE_SCRIPT_BUDGET,
     OWN_PALETTE_STYLE_BUDGET,
     pastBudget,
     SCRIPT_BUDGET,
     STYLE_BUDGET,
     weighed,
 } from './budgets.js';
+import { livePages } from './live-pages.js';
 import { SITE_ORIGIN } from './policy.js';
 import { BASE, ROUTES } from './routes.js';
 
@@ -97,16 +99,24 @@ describe("a page's downloads", () => {
 });
 
 describe("a page's budget", () => {
-    it("is every page's, but for the script of the behavior page and the sheets of the own palette page", () => {
+    it("is every page's, but for the script of the behavior page and the pages with live examples, and the sheets of the own palette page", () => {
+        const live = livePages();
+        // Read from the pages, so a reader that found none would hold nothing here.
+        expect(live.length).toBeGreaterThan(0);
+        const scriptOf = (file: string) => {
+            if (file === 'behavior/index.html') return BEHAVIOR_SCRIPT_BUDGET;
+            return live.includes(file) ? LIVE_SCRIPT_BUDGET : SCRIPT_BUDGET;
+        };
         for (const { file } of ROUTES) {
             expect(budgetOf(file), file).toEqual({
-                script: file === 'behavior/index.html' ? BEHAVIOR_SCRIPT_BUDGET : SCRIPT_BUDGET,
+                script: scriptOf(file),
                 style: file === 'own-palette/index.html' ? OWN_PALETTE_STYLE_BUDGET : STYLE_BUDGET,
             });
         }
-        // The behavior page loads every page's script and its own examples' code, so its budget is
-        // never below every page's, and the rule's rounding may put both in one step.
+        // The behavior page and the pages with live examples load every page's script and a second
+        // one, so neither budget is ever below every page's, and rounding may put them in one step.
         expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
+        expect(LIVE_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
         expect(budgetOf('own-palette/index.html').style).toBe(OWN_PALETTE_STYLE_BUDGET);
         // The own palette page loads every page's sheets and one more, so its budget is never
         // below every page's, and the rule's rounding may put both in one step.

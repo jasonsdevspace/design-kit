@@ -1,6 +1,6 @@
 # 12. The site has a script of its own, from its own path, beside the kit's theme script
 
-**Status:** accepted, amended in 0.9.11
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -70,7 +70,8 @@ moment. With no script, the code still opens and its text can be selected by han
 It also makes the live copies of the states a reader can change behave as they say. A toggle flips
 `aria-pressed` when pressed, and a button that names a panel with `aria-controls` opens and closes
 it, so what a control says it is stays true after a reader changes it. With no script, the copies
-stay as they are drawn, as each state's name says they start.
+stay as they are drawn, as each state's name says they start. The panels, the panel under its
+button, the steppers, the dialogs and the toast are attached by the second script below.
 
 And it answers a tap on a preview, the copy of a state in the theme the page is not in. A preview is
 inert, so a tap on it does nothing and a reader would be left to guess why. The script puts a note
@@ -96,6 +97,26 @@ for the behavior page alone would have moved them, and was rejected, since it wo
 state the module kept, its record of what was attached and its listeners for focus requests, so a
 request made through one copy would not have been seen by the other. The build writes the examples'
 file under the assets folder, so the policy allows it as it allows the site's script.
+
+Since 0.9.19 the live panels, the panel under its button, the steppers, the dialogs and the toast
+are a script of their own too, `src/live-script.ts`, which Controls, Layouts and Together load
+beside the site's script, so the other pages do not download the code of controls they never show. A
+page's HTML names it, so the browser asks for both at once. The rows a visitor removes and the pads
+of keys stay in the script every page loads. They use no control of design-kit's, and moving them
+would send App pieces the code of controls it does not show. Both scripts speak on the page's one
+status line through `src/status-line.ts`, so neither imports the other.
+
+A module that two of the site's scripts share would get a file of its own from the bundler, and a
+page that loads both would make one more request for it. So the build puts in the script every page
+loads any module that more pages reach than load the live script, and reads that count from the
+pages' HTML, since a fixed count puts the live script back in every page's file once another page
+loads it. The preview note hears Escape on the window, after every listener on the document, so one
+press closes a panel and leaves the note, whichever script attached first.
+
+Two other splits were not taken. Asking for each control's code as its element is found, with
+`import()`, saves a little more on two pages and makes an example wait on a second round trip. A
+script for each control makes more than the one extra request. Layouts and Together still download
+the code of controls they do not show, which is the cost of keeping to one.
 
 The policy allows scripts from the site's assets folder at the origin GitHub Pages serves it from,
 `https://design-kit.dev/assets/`, beside the theme script's hash. A policy can name a
@@ -166,8 +187,14 @@ The paths are in `packages/site`.
   to its layout shift gate.
 - `e2e/site.spec.ts` also finds the words the behavior page's examples say, and the kit's default
   words for a refused form and a busy button, in the scripts the behavior page downloads and in no
-  other page's. It finds the kit's shared state once in the script every page loads and not in the
-  behavior page's own file.
+  other page's. It finds the code of the dialog and the toast, and the words the panel under its
+  button and the toast say, only on the pages that load the live script. It finds the kit's shared
+  state once in the script every page loads, and not in the second file of the behavior page or of a
+  page with live examples.
+- `e2e/site.spec.ts` also reads each page as the build wrote it, with the selectors the live script
+  attaches by, and finds the live script on every page that shows a live example and on no other. It
+  finds two scripts on those pages and on the behavior page, and one on every other page. It finds
+  Escape closing an open panel and leaving the preview note.
 - `bench/lighthouse.ts` also holds each page's script and its sheets, gzipped, to the budgets in
   `src/budgets.ts`, measured over the files the build wrote. `src/budgets.test.ts` finds the scripts
   a page loads or preloads and the sheets it links counted, however their tags are written, a file
@@ -182,3 +209,4 @@ The paths are in `packages/site`.
 - 0.9.4: for the kit's controls in parts, which keep the code only the examples use on their page.
 - 0.9.11: for the switch in the site's own footer when the site moved to design-kit.dev, and then
   for the switch in the tools section of the site's header.
+- 0.9.19: for the live examples' code in a second script, loaded by the pages that show them.
