@@ -16,6 +16,7 @@ import {
     capture,
     colorOf,
     contrast,
+    folding,
     forceColors,
     KIT,
     quietThenPressed,
@@ -51,7 +52,8 @@ import { textSize } from './text-size.js';
  * choice, at 320 wide and twice the text size too, with the tools on a row of their own on a phone,
  * nothing cut off, no audit findings, and without script the room copy gone and the line for that
  * visitor in its place. The same markup is drawn again from an origin of its own under `style-src
- * 'self'`, where any inline style would be refused.
+ * 'self'`, where any inline style would be refused. What a site's header does with its pages behind
+ * their button under 20rem it does under 40rem with `dk-site-header-fold`, as cases of one test.
  */
 
 /**
@@ -1708,30 +1710,40 @@ test("marks a site's current page with the system's selection in forced colors",
     );
 });
 
-test("cuts nothing off a site's header at 320 wide, twice the text size and the wider spacing", async ({
-    page,
-}) => {
-    await textSize(page, 2);
-    await writePage(page, { width: 320, title: 'Scorekeeper', css: SPACED, body: sitePage });
-    expect(await sideways(page)).toBe(0);
-    const button = page.getByRole('button', { name: 'Pages' });
-    await expect(button).toBeVisible();
-    expect(await cutOff(page, '.dk-site-header a, .dk-site-pages-button')).toEqual([]);
-    const [edge, brand] = await Promise.all([
-        box(page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link').first()),
-        box(page.locator('.dk-site-brand')),
-    ]);
-    expect(Math.round(brand.x)).toBe(Math.round(edge.x));
-    // The open list cuts none of its pages off, and stays inside the screen.
-    await button.click();
-    const list = page.locator('.dk-site-header .dk-pills');
-    await expect(list).toBeVisible();
-    expect(await cutOff(page, '.dk-site-header .dk-pill')).toEqual([]);
-    const drawn = await box(list);
-    expect(drawn.x).toBeGreaterThanOrEqual(0);
-    expect(drawn.x + drawn.width).toBeLessThanOrEqual(320);
-    expect(await sideways(page)).toBe(0);
-});
+for (const { width, scale, fold } of [
+    { width: 320, scale: 2, fold: false },
+    { width: 390, scale: 1, fold: true },
+    { width: 700, scale: 2, fold: true },
+])
+    test(`cuts nothing off a site's header${fold ? ' that folds' : ''} at ${String(width)} wide, ${String(scale)} times the text size and the wider spacing`, async ({
+        page,
+    }) => {
+        await textSize(page, scale);
+        await writePage(page, {
+            width,
+            title: 'Scorekeeper',
+            css: SPACED,
+            body: fold ? folding(sitePage) : sitePage,
+        });
+        expect(await sideways(page)).toBe(0);
+        const button = page.getByRole('button', { name: 'Pages' });
+        await expect(button).toBeVisible();
+        expect(await cutOff(page, '.dk-site-header a, .dk-site-pages-button')).toEqual([]);
+        const [edge, brand] = await Promise.all([
+            box(page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link').first()),
+            box(page.locator('.dk-site-brand')),
+        ]);
+        expect(Math.round(brand.x)).toBe(Math.round(edge.x));
+        // The open list cuts none of its pages off, and stays inside the screen.
+        await button.click();
+        const list = page.locator('.dk-site-header .dk-pills');
+        await expect(list).toBeVisible();
+        expect(await cutOff(page, '.dk-site-header .dk-pill')).toEqual([]);
+        const drawn = await box(list);
+        expect(drawn.x).toBeGreaterThanOrEqual(0);
+        expect(drawn.x + drawn.width).toBeLessThanOrEqual(width);
+        expect(await sideways(page)).toBe(0);
+    });
 
 /** A site's own page whose header holds the theme switch in its tools, beside its room copy. */
 const toolsPage = renderToStaticMarkup(
@@ -1760,12 +1772,22 @@ window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-site-he
 /** Serves the site's page with its tools, scripted, and attaches them once the page is measured. */
 const serveTools = (
     page: Page,
-    options: {
+    {
+        fold = false,
+        ...options
+    }: {
         readonly css?: string;
         readonly theme?: 'light' | 'dark';
         readonly dir?: 'ltr' | 'rtl';
+        readonly fold?: boolean;
     } = {}
-) => servePage(page, { title: 'Scorekeeper', body: toolsPage, script: ATTACH_TOOLS, ...options });
+) =>
+    servePage(page, {
+        title: 'Scorekeeper',
+        body: fold ? folding(toolsPage) : toolsPage,
+        script: ATTACH_TOOLS,
+        ...options,
+    });
 
 const attachTools = (page: Page) =>
     page.evaluate(() => {
@@ -2246,79 +2268,95 @@ const headerPage = renderToStaticMarkup(
 );
 
 /** Serves the header alone over the page's text, its tools attached once the test asks. */
-const serveHeader = (page: Page) =>
-    servePage(page, { title: 'Scorekeeper', body: headerPage, script: ATTACH_TOOLS });
+const serveHeader = (page: Page, fold: boolean) =>
+    servePage(page, {
+        title: 'Scorekeeper',
+        body: fold ? folding(headerPage) : headerPage,
+        script: ATTACH_TOOLS,
+    });
 
-test("keeps a site's header to 40% of a phone's screen at twice the text size", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 390, height: 900 });
-    await serveHeader(page);
-    await textSize(page, 2);
-    await attachTools(page);
-    await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
-    // The header takes at most 40% of the screen, as the design reaches, where half would let a
-    // header with fewer pages pass on the layout before.
-    expect(headerPage).toContain('Explainer pieces');
-    const header = await box(page.locator('.dk-site-header'));
-    expect(header.height).toBeLessThanOrEqual(900 * 0.4);
-    // The button stands in the pills' place, and no pill is drawn.
-    const { button, list } = pagesOf(page);
-    await expect(button).toBeVisible();
-    await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(6);
-    for (const pill of await page.locator('.dk-site-header .dk-pill').all())
-        await expect(pill).toBeHidden();
-    expect(await sideways(page)).toBe(0);
-    // Open, the list hangs under the button over the page, inside the screen.
-    await button.click();
-    await expect(list).toBeVisible();
-    const [held, drawn] = await Promise.all([box(button), box(list)]);
-    expect(drawn.y).toBeGreaterThanOrEqual(held.y + held.height);
-    expect(drawn.x).toBeGreaterThanOrEqual(0);
-    expect(drawn.x + drawn.width).toBeLessThanOrEqual(390);
-    expect(drawn.y + drawn.height).toBeLessThanOrEqual(900);
-    // On a short phone the open list scrolls in itself, inside the screen.
-    await page.setViewportSize({ width: 320, height: 568 });
-    await serveHeader(page);
-    await textSize(page, 2);
-    await attachTools(page);
-    await pagesOf(page).button.click();
-    await expect(pagesOf(page).list).toBeVisible();
-    const short = await box(pagesOf(page).list);
-    expect(short.x).toBeGreaterThanOrEqual(0);
-    expect(short.x + short.width).toBeLessThanOrEqual(320);
-    expect(short.y + short.height).toBeLessThanOrEqual(568);
-    expect(
-        await pagesOf(page).list.evaluate((element) => element.scrollHeight > element.clientHeight)
-    ).toBe(true);
-    // At a quarter more text on a phone the button sits at the row's end, and the list stays
-    // inside the screen.
-    await page.setViewportSize({ width: 390, height: 900 });
-    await serveHeader(page);
-    await textSize(page, 1.25);
-    await attachTools(page);
-    await pagesOf(page).button.click();
-    await expect(pagesOf(page).list).toBeVisible();
-    const quarter = await box(pagesOf(page).list);
-    expect(quarter.x).toBeGreaterThanOrEqual(0);
-    expect(quarter.x + quarter.width).toBeLessThanOrEqual(390);
-    expect(await sideways(page)).toBe(0);
-});
-
-for (const { width, scale } of [
-    { width: 320, scale: 1 },
-    { width: 390, scale: 1 },
-    { width: 1280, scale: 1 },
-    { width: 320, scale: 2 },
-    { width: 390, scale: 2 },
-    { width: 1280, scale: 2 },
+// Without the class on phones the text size takes under 20rem, and with it on screens it takes
+// under 40rem but not under 20rem, where the class alone folds the header.
+for (const { fold, tall, short, quarter } of [
+    { fold: false, tall: 390, short: 320, quarter: 390 },
+    { fold: true, tall: 660, short: 660, quarter: 430 },
 ])
-    test(`takes a site's header in the order it draws it, at ${String(width)} wide and ${String(scale)} times the text size`, async ({
+    test(`keeps a site's header${fold ? ' that folds' : ''} to 40% of the screen at twice the text size, ${String(tall)} wide`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: tall, height: 900 });
+        await serveHeader(page, fold);
+        await textSize(page, 2);
+        await attachTools(page);
+        await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
+        // The header takes at most 40% of the screen, as the design reaches, where half would let a
+        // header with fewer pages pass on the layout before.
+        expect(headerPage).toContain('Explainer pieces');
+        const header = await box(page.locator('.dk-site-header'));
+        expect(header.height).toBeLessThanOrEqual(900 * 0.4);
+        // The button stands in the pills' place, and no pill is drawn.
+        const { button, list } = pagesOf(page);
+        await expect(button).toBeVisible();
+        await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(6);
+        for (const pill of await page.locator('.dk-site-header .dk-pill').all())
+            await expect(pill).toBeHidden();
+        expect(await sideways(page)).toBe(0);
+        // Open, the list hangs under the button over the page, inside the screen.
+        await button.click();
+        await expect(list).toBeVisible();
+        const [held, drawn] = await Promise.all([box(button), box(list)]);
+        expect(drawn.y).toBeGreaterThanOrEqual(held.y + held.height);
+        expect(drawn.x).toBeGreaterThanOrEqual(0);
+        expect(drawn.x + drawn.width).toBeLessThanOrEqual(tall);
+        expect(drawn.y + drawn.height).toBeLessThanOrEqual(900);
+        // On a short screen the open list scrolls in itself, inside the screen.
+        await page.setViewportSize({ width: short, height: 568 });
+        await serveHeader(page, fold);
+        await textSize(page, 2);
+        await attachTools(page);
+        await pagesOf(page).button.click();
+        await expect(pagesOf(page).list).toBeVisible();
+        const low = await box(pagesOf(page).list);
+        expect(low.x).toBeGreaterThanOrEqual(0);
+        expect(low.x + low.width).toBeLessThanOrEqual(short);
+        expect(low.y + low.height).toBeLessThanOrEqual(568);
+        expect(
+            await pagesOf(page).list.evaluate(
+                (element) => element.scrollHeight > element.clientHeight
+            )
+        ).toBe(true);
+        // At a quarter more text on a phone the button sits at the row's end, and the list stays
+        // inside the screen.
+        await page.setViewportSize({ width: quarter, height: 900 });
+        await serveHeader(page, fold);
+        await textSize(page, 1.25);
+        await attachTools(page);
+        await pagesOf(page).button.click();
+        await expect(pagesOf(page).list).toBeVisible();
+        const larger = await box(pagesOf(page).list);
+        expect(larger.x).toBeGreaterThanOrEqual(0);
+        expect(larger.x + larger.width).toBeLessThanOrEqual(quarter);
+        expect(await sideways(page)).toBe(0);
+    });
+
+for (const { width, scale, fold } of [
+    { width: 320, scale: 1, fold: false },
+    { width: 390, scale: 1, fold: false },
+    { width: 1280, scale: 1, fold: false },
+    { width: 320, scale: 2, fold: false },
+    { width: 390, scale: 2, fold: false },
+    { width: 1280, scale: 2, fold: false },
+    { width: 320, scale: 1, fold: true },
+    { width: 390, scale: 1, fold: true },
+    { width: 700, scale: 2, fold: true },
+    { width: 1280, scale: 1, fold: true },
+])
+    test(`takes a site's header${fold ? ' that folds' : ''} in the order it draws it, at ${String(width)} wide and ${String(scale)} times the text size`, async ({
         page,
         browserName,
     }) => {
         await page.setViewportSize({ width, height: 900 });
-        await serveTools(page);
+        await serveTools(page, { fold });
         await textSize(page, scale);
         await attachTools(page);
         await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
@@ -2350,6 +2388,7 @@ for (const { width, scale } of [
             if (stop.name === 'Pages') await page.keyboard.press('Enter');
         }
         const shown = await pagesOf(page).button.isVisible();
+        expect(shown).toBe(width < (fold ? 40 : 20) * 16 * scale);
         expect(stops.map(({ name }) => name)).toEqual([
             'Scorekeeper',
             'Theme',
@@ -2370,19 +2409,23 @@ for (const { width, scale } of [
         }
     });
 
-test("fills a site header's open pages button with the system's selection in forced colors, its ring in the system's text", async ({
-    page,
-    browserName,
-}) => {
-    await forceColors(page);
-    await page.setViewportSize({ width: 300, height: 900 });
-    await serveTools(page);
-    await attachTools(page);
-    const { button, list } = pagesOf(page);
-    await button.click();
-    await expect(list).toBeVisible();
-    await expect(button).toHaveCSS('background-color', await colorOf(page, 'Highlight'));
-    await ringByKeyboard(button, browserName);
-    await expect(list).toBeVisible();
-    await expect(button).toHaveCSS('outline-color', await colorOf(page, 'CanvasText'));
-});
+for (const { width, fold } of [
+    { width: 300, fold: false },
+    { width: 390, fold: true },
+])
+    test(`fills a site header's open pages button with the system's selection in forced colors, its ring in the system's text, at ${String(width)} wide${fold ? ' where the header folds' : ''}`, async ({
+        page,
+        browserName,
+    }) => {
+        await forceColors(page);
+        await page.setViewportSize({ width, height: 900 });
+        await serveTools(page, { fold });
+        await attachTools(page);
+        const { button, list } = pagesOf(page);
+        await button.click();
+        await expect(list).toBeVisible();
+        await expect(button).toHaveCSS('background-color', await colorOf(page, 'Highlight'));
+        await ringByKeyboard(button, browserName);
+        await expect(list).toBeVisible();
+        await expect(button).toHaveCSS('outline-color', await colorOf(page, 'CanvasText'));
+    });

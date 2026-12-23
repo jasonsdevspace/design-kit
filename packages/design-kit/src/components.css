@@ -3899,21 +3899,41 @@
 
     /*
      * A site's pages may sit behind a button first in the nav, the list its popover, so the list
-     * opens and closes with no script. Only a phone with the text set larger shows the button, a
-     * pill as the theme switch's is, and the list opens under it over the page. Elsewhere the list
-     * draws in the header as pills do. These come after the pills and the button, whose display
-     * they replace.
+     * opens and closes with no script. The header shows the button on a phone with the text set
+     * larger, under 20rem, and one marked dk-site-header-fold under 40rem, on any phone. The
+     * button is a pill as the theme switch's is, and the list opens under it over the page.
+     * Elsewhere the list draws in the header as pills do. A media query cannot read a class, so
+     * the rules at each width are written once for each. These come after the pills and the
+     * button, whose display they replace.
      */
     :where(.dk-site-pages-button) {
         display: none;
+        min-height: var(--dk-target);
+        border-radius: var(--dk-radius-pill);
+        anchor-name: --dk-site-pages;
     }
 
     :where(.dk-site-header .dk-pills[popover]) {
+        position-anchor: --dk-site-pages;
+        position-try-fallbacks: flip-inline;
         color: inherit;
     }
 
     @media (width >= 20rem) {
-        :where(.dk-site-header .dk-pills[popover]) {
+        :where(.dk-site-header:not(.dk-site-header-fold) .dk-pills[popover]) {
+            position: static;
+            inset: auto;
+            width: auto;
+            height: auto;
+            border: 0;
+            overflow: visible;
+            background: none;
+            box-shadow: none;
+        }
+    }
+
+    @media (width >= 40rem) {
+        :where(.dk-site-header-fold .dk-pills[popover]) {
             position: static;
             inset: auto;
             width: auto;
@@ -3928,9 +3948,6 @@
     @media (width < 20rem) {
         :where(.dk-site-pages-button) {
             display: inline-flex;
-            min-height: var(--dk-target);
-            border-radius: var(--dk-radius-pill);
-            anchor-name: --dk-site-pages;
         }
 
         :where(.dk-site-header .dk-pills[popover]:not(:popover-open)) {
@@ -3939,11 +3956,34 @@
 
         /* The open list keeps to one column inside the screen, and scrolls where it is taller. */
         :where(.dk-site-header .dk-pills:popover-open) {
-            position-anchor: --dk-site-pages;
             /* The page's scheme, where the header is in a dark part. */
             color-scheme: var(--_dk-opens);
             color: var(--dk-fg);
-            position-try-fallbacks: flip-inline;
+            max-height: calc(100% - var(--dk-space-3));
+            flex-flow: column;
+            gap: var(--dk-space-1);
+            margin: var(--dk-space-1) 0 0;
+            padding: var(--dk-space-2);
+        }
+    }
+
+    @media (width < 40rem) {
+        /* Less room across, so the brand, a switch and the button share a phone's row. */
+        :where(.dk-site-header-fold) {
+            column-gap: var(--dk-space-3);
+        }
+
+        :where(.dk-site-header-fold .dk-site-pages-button) {
+            display: inline-flex;
+        }
+
+        :where(.dk-site-header-fold .dk-pills[popover]:not(:popover-open)) {
+            display: none;
+        }
+
+        :where(.dk-site-header-fold .dk-pills:popover-open) {
+            color-scheme: var(--_dk-opens);
+            color: var(--dk-fg);
             max-height: calc(100% - var(--dk-space-3));
             flex-flow: column;
             gap: var(--dk-space-1);

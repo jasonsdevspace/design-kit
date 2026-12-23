@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { command } from '../examples/examples.js';
 import { CopyButton, ThemeSwitch } from '../src/react.js';
-import { KIT, style } from './page.js';
+import { folding, KIT, style } from './page.js';
 
 /*
  * The components on paper, where the browser drops backgrounds: a callout and a
@@ -119,29 +119,33 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
         await expect(page.locator(selector), selector).toBeVisible();
 });
 
-test("prints a site header's brand and a nav of the page's own, and not its pages with their list open", async ({
-    page,
-}) => {
-    await page.setContent(PAGE);
-    // Under 20rem the pages wait behind the Pages button, here with their list open.
-    await page.setViewportSize({ width: 300, height: 640 });
-    await expect(page.locator('.dk-site-pages-button').first()).toBeVisible();
-    await expect(page.locator('#wrapped-button')).toBeVisible();
-    await page.locator('.dk-site-pages-button').first().click();
-    await expect(page.locator('#site-pages')).toBeVisible();
-    await page.emulateMedia({ media: 'print' });
-    await expect(page.locator('#brand')).toBeVisible();
-    for (const selector of [
-        '#pages',
-        '.dk-site-pages-button',
-        '#wrapped-button',
-        '#site-pages',
-        '#site-pages .dk-pill',
-    ])
-        await expect(page.locator(selector).first(), selector).toBeHidden();
-    await expect(page.locator('#own')).toBeVisible();
-    await expect(page.locator('#own-pill')).toBeVisible();
-});
+for (const { width, fold } of [
+    { width: 300, fold: false },
+    { width: 390, fold: true },
+])
+    test(`prints a site header's brand and a nav of the page's own, and not its pages with their list open, at ${String(width)} wide${fold ? ' where the header folds' : ''}`, async ({
+        page,
+    }) => {
+        await page.setContent(fold ? folding(PAGE) : PAGE);
+        // The pages wait behind the Pages button, here with their list open.
+        await page.setViewportSize({ width, height: 640 });
+        await expect(page.locator('.dk-site-pages-button').first()).toBeVisible();
+        await expect(page.locator('#wrapped-button')).toBeVisible();
+        await page.locator('.dk-site-pages-button').first().click();
+        await expect(page.locator('#site-pages')).toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('#brand')).toBeVisible();
+        for (const selector of [
+            '#pages',
+            '.dk-site-pages-button',
+            '#wrapped-button',
+            '#site-pages',
+            '#site-pages .dk-pill',
+        ])
+            await expect(page.locator(selector).first(), selector).toBeHidden();
+        await expect(page.locator('#own')).toBeVisible();
+        await expect(page.locator('#own-pill')).toBeVisible();
+    });
 
 test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({
     page,

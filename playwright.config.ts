@@ -109,6 +109,9 @@ export default defineConfig({
                 // A header stuck to the top of the screen, and where each engine scrolls focus and
                 // a jump in the page under it.
                 'design-kit/e2e/site-header-pinned.spec.ts',
+                // A header's pages behind their button, whose list is placed by each engine's anchor
+                // positioning, and closes by its own light dismiss.
+                'design-kit/e2e/site-header-fold.spec.tsx',
                 // Where focus is after a press by pointer, which Safari leaves off the button.
                 'design-kit/e2e/toast.spec.tsx',
                 // The native dialog, its scrim and its sheet at the bottom edge.
@@ -294,6 +297,9 @@ export default defineConfig({
                 'design-kit/e2e/history.spec.ts',
                 // Where each engine scrolls focus and a jump in the page under a pinned header.
                 'design-kit/e2e/site-header-pinned.spec.ts',
+                // A header's pages behind their button, whose list is placed by each engine's anchor
+                // positioning, and closes by its own light dismiss.
+                'design-kit/e2e/site-header-fold.spec.tsx',
                 // A busy button ignoring a press by pointer, Enter, Space or a form, which each
                 // engine sends its own way, its wait said once, and its dots in forced colors,
                 // which each engine emulates its own way.
