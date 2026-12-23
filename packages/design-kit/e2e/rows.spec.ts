@@ -62,7 +62,8 @@ import { doubled, textSize } from './text-size.js';
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
  * signs line up down the list, on a row with no figure too. In a table's column a title keeps each
  * word whole at either text size, its figure clear of it, and the table scrolls inside its frame,
- * the hidden words between a row's parts taking no room and a button holding its words.
+ * the hidden words between a row's parts taking no room and a button holding its words, a row that
+ * wraps moves its end off the title, and tiles in columns and what a cell opens keep their own room.
  */
 
 const GAMES = [
@@ -4541,8 +4542,8 @@ test("grows a table's column to hold what ends a row after its figure on a 320px
 /**
  * Rows for a table's narrow column, written with the hidden words the reference puts between a
  * row's parts: a short title and two of one long word, each beside a figure longer than its line, a
- * short count, a row that ends in its sign alone, one that ends in a link hidden until it takes
- * focus, which is out of sight the same way, and one that ends in a button.
+ * short count and a row that ends in its sign alone. The rows after them end in a link hidden until
+ * it takes focus, which is out of sight the same way, and in a button.
  */
 const COLUMN_ROWS = [
     ['Harbor mug', '$12,400.00 a month'],
@@ -4552,43 +4553,62 @@ const COLUMN_ROWS = [
     ['Shelf space', ''],
 ] as const;
 
-const COLUMN_LIST = `${COLUMN_ROWS.map(
+const FIGURE_COLUMN = COLUMN_ROWS.map(
     ([title, figure], at) =>
         `<li><a class="dk-row" href="#c${String(at)}">${wordsOf(title)}` +
         `${figure && `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} <span class="dk-visually-hidden">each</span></span>`}` +
         '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>'
-).join(
-    ''
-)}<li><div class="dk-row">${wordsOf('Books')} <span class="dk-row-figure">87</span><a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li><li><div class="dk-row">${wordsOf('Records')}<button type="button" class="dk-button">Remove</button></div></li>`;
+).join('');
+
+const BUTTON_COLUMN =
+    `<li><div class="dk-row">${wordsOf('Books')} <span class="dk-row-figure">87</span><a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li>` +
+    `<li><div class="dk-row">${wordsOf('Records')}<button type="button" class="dk-button">Remove</button></div></li>`;
+
+/** A shop's list of the rows given, tiles where the classes name them. */
+const shopList = (rows: string, classes = ''): string =>
+    `<ul class="dk-rows ${classes}" role="list" aria-label="Shop">${rows}</ul>`;
 
 /**
- * The titles whose drawn letters meet their figure's, read from the lines of each and not from
- * their boxes, since a letter wider than its box is drawn past it.
+ * The titles whose drawn letters meet what stands beside them in the row or run out of it, each
+ * with what it meets. The letters are read from their lines and not from their boxes, since a word
+ * wider than its box is drawn past it.
  */
-const figuresOverWords = (page: Page): Promise<string[]> =>
-    page.locator('[aria-label="Shop"] .dk-row:has(.dk-row-figure)').evaluateAll((rows) => {
-        if (rows.length === 0) throw new Error('expected a row with a figure');
-        const linesOf = (row: Element, selector: string): DOMRect[] => {
-            const found = row.querySelector(selector);
-            if (!found) throw new Error(`expected ${selector} in a row`);
+const titlesCrossed = (page: Page): Promise<string[]> =>
+    page.locator('[aria-label="Shop"] .dk-row').evaluateAll((rows) => {
+        if (rows.length === 0) throw new Error('expected a row to measure');
+        const linesOf = (found: Element): DOMRect[] => {
             const range = document.createRange();
             range.selectNodeContents(found);
             return [...range.getClientRects()];
         };
-        return rows
-            .filter((row) => {
-                const figure = linesOf(row, '.dk-row-figure');
-                return linesOf(row, '.dk-row-title').some((line) =>
-                    figure.some(
-                        (other) =>
-                            line.left < other.right - 0.5 &&
-                            other.left < line.right - 0.5 &&
-                            line.top < other.bottom - 2 &&
-                            other.top < line.bottom - 2
-                    )
-                );
-            })
-            .map((row) => row.querySelector('.dk-row-title')?.textContent ?? '');
+        return rows.flatMap((row) => {
+            const title = row.querySelector('.dk-row-title');
+            if (!title) throw new Error('expected a title in a row');
+            const name = title.textContent;
+            const lines = linesOf(title);
+            const { left, right } = row.getBoundingClientRect();
+            const past = lines.some((line) => line.right > right + 0.5 || line.left < left - 0.5);
+            const met = [
+                ...row.querySelectorAll(
+                    '.dk-row-figure, .dk-button, .dk-row-sign, .dk-row-picture'
+                ),
+            ].filter((end) =>
+                (end.matches('.dk-row-figure') ? linesOf(end) : [end.getBoundingClientRect()]).some(
+                    (other) =>
+                        lines.some(
+                            (line) =>
+                                line.left < other.right - 0.5 &&
+                                other.left < line.right - 0.5 &&
+                                line.top < other.bottom - 2 &&
+                                other.top < line.bottom - 2
+                        )
+                )
+            );
+            return [
+                ...(past ? [`${name} past its row`] : []),
+                ...met.map((end) => `${name} over its ${end.classList.item(0) ?? end.localName}`),
+            ];
+        });
     });
 
 for (const twice of [false, true])
@@ -4604,48 +4624,162 @@ for (const twice of [false, true])
                 css: spaced ? SPACED : '',
             });
             if (twice) await doubled(page, browserName, { setting: true });
-            for (const classes of ['', ' dk-rows-tiles'])
-                for (const dir of ['ltr', 'rtl'] as const) {
-                    const what = `${classes ? 'tiles' : 'rows'}, ${dir}`;
-                    await softly(what, async () => {
-                        const list = `<ul class="dk-rows${classes}" role="list" aria-label="Shop">${COLUMN_LIST}</ul>`;
-                        await drawCase(page, {
-                            dir,
-                            body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(list)}</main>`,
-                        });
-                        expect
-                            .soft(
-                                await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
-                                `the title words broken, ${what}`
-                            )
-                            .toEqual([]);
-                        const over = await figuresOverWords(page);
-                        expect.soft(over, `the figures over their words, ${what}`).toEqual([]);
-                        const pastButton = await page
-                            .locator('.dk-row > .dk-button')
-                            .evaluate((button) => {
-                                const words = document.createRange();
-                                words.selectNodeContents(button);
-                                const drawn = words.getBoundingClientRect();
-                                const box = button.getBoundingClientRect();
-                                return Math.max(box.left - drawn.left, drawn.right - box.right);
+            // A row that ends in a button is wider than its title, so the figures' rows are drawn
+            // without it as well, where the titles alone hold the column open.
+            for (const [held, rows] of [
+                ['figures', FIGURE_COLUMN],
+                ['figures and buttons', FIGURE_COLUMN + BUTTON_COLUMN],
+            ] as const)
+                for (const classes of ['', 'dk-rows-tiles'])
+                    for (const dir of ['ltr', 'rtl'] as const) {
+                        const what = `${classes ? 'tiles' : 'rows'} of ${held}, ${dir}`;
+                        await softly(what, async () => {
+                            await drawCase(page, {
+                                dir,
+                                body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(shopList(rows, classes))}</main>`,
                             });
-                        expect
-                            .soft(pastButton, `the button's words past its edges, ${what}`)
-                            .toBeLessThanOrEqual(0);
-                        const scrolls = await page
-                            .locator('.dk-table-scroll')
-                            .evaluate((found) => found.scrollWidth - found.clientWidth);
-                        if (twice)
+                            expect
+                                .soft(
+                                    await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
+                                    `the title words broken, ${what}`
+                                )
+                                .toEqual([]);
+                            expect
+                                .soft(await titlesCrossed(page), `the titles crossed, ${what}`)
+                                .toEqual([]);
+                            const scrolls = await page
+                                .locator('.dk-table-scroll')
+                                .evaluate((found) => found.scrollWidth - found.clientWidth);
                             expect
                                 .soft(scrolls, `how far the frame scrolls, ${what}`)
                                 .toBeGreaterThan(0);
-                        expect
-                            .soft(await sideways(page), `how far the page scrolls, ${what}`)
-                            .toBe(0);
-                    });
-                }
+                            expect
+                                .soft(await sideways(page), `how far the page scrolls, ${what}`)
+                                .toBe(0);
+                            if (rows === FIGURE_COLUMN) return;
+                            const pastButton = await page
+                                .locator('.dk-row > .dk-button')
+                                .evaluate((button) => {
+                                    const words = document.createRange();
+                                    words.selectNodeContents(button);
+                                    const drawn = words.getBoundingClientRect();
+                                    const box = button.getBoundingClientRect();
+                                    return Math.max(box.left - drawn.left, drawn.right - box.right);
+                                });
+                            expect
+                                .soft(pastButton, `the button's words past its edges, ${what}`)
+                                .toBeLessThanOrEqual(0);
+                        });
+                    }
         });
+
+test('keeps a title in a table whole and clear of the picture, the figure and the buttons its row wraps around', async ({
+    page,
+}) => {
+    await writePage(page, { width: 768, title: 'Shop', body: '<main class="dk-page"></main>' });
+    const figure = ' <span class="dk-row-figure">$1,240.00</span>';
+    const buttons =
+        '<div class="dk-row-actions"><button type="button" class="dk-button">Edit</button></div>';
+    for (const [what, picture, end] of [
+        ['a picture and a figure', IMAGE, figure],
+        ['buttons', '', buttons],
+        ['a picture and buttons', IMAGE, buttons],
+    ] as const)
+        for (const classes of ['', 'dk-rows-tiles'])
+            for (const size of ['auto', '190px']) {
+                const where = `${classes ? 'tiles' : 'rows'} with ${what}, ${size} wide`;
+                await softly(where, async () => {
+                    const rows = ['Accommodation', 'Telecommunications']
+                        .map(
+                            (title) =>
+                                `<li><div class="dk-row">${picture}${wordsOf(title)}${end}</div></li>`
+                        )
+                        .join('');
+                    await drawCase(page, {
+                        body: `<main class="dk-page"><div class="dk-table-scroll" style="width: ${size}"><table class="dk-table"><tbody><tr><td>${shopList(rows, classes)}</td>${size === 'auto' ? '<td>Restocked every Tuesday morning before the doors open</td>'.repeat(3) : ''}</tr></tbody></table></div></main>`,
+                    });
+                    expect
+                        .soft(
+                            await brokenWords(page, '[aria-label="Shop"] .dk-row-title'),
+                            `the title words broken, ${where}`
+                        )
+                        .toEqual([]);
+                    expect
+                        .soft(await titlesCrossed(page), `the titles crossed, ${where}`)
+                        .toEqual([]);
+                });
+            }
+});
+
+test("shows a link hidden until focus with each of its words whole at the end of a row in a table's column of three, on a 320px phone", async ({
+    page,
+}) => {
+    await writePage(page, { width: 320, title: 'Shop', body: '<main class="dk-page"></main>' });
+    for (const classes of ['', 'dk-rows-tiles']) {
+        const what = classes ? 'a tile' : 'a row';
+        await softly(what, async () => {
+            const row = `<li><div class="dk-row">${wordsOf('Subscription')}<a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li>`;
+            await drawCase(page, {
+                body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.columns(shopList(row, classes))}</main>`,
+            });
+            const link = page.locator('.dk-hidden-until-focus');
+            await link.focus();
+            await expect(link).toBeFocused();
+            expect
+                .soft(
+                    await brokenWords(page, '.dk-hidden-until-focus'),
+                    `the words broken, ${what}`
+                )
+                .toEqual([]);
+        });
+    }
+});
+
+test("keeps each tile in columns in a table's cell inside its own track, a long title breaking there", async ({
+    page,
+}) => {
+    const rows = ['Telecommunications', 'Mug']
+        .map((title) => `<li><a class="dk-row" href="#t">${wordsOf(title)}</a></li>`)
+        .join('');
+    await writePage(page, {
+        width: 320,
+        title: 'Shop',
+        body:
+            '<main class="dk-page"><div class="dk-table-scroll" style="width: 260px"><table class="dk-table"><tbody><tr><td>' +
+            `${shopList(rows, 'dk-rows-tiles dk-rows-columns')}</td></tr></tbody></table></div></main>`,
+        css: '.dk-rows { --dk-tile-least: 7rem; }',
+    });
+    const first = await box(page.locator('.dk-row').first());
+    const second = await box(page.locator('.dk-row').last());
+    expect(second.y, 'the tiles side by side').toBeLessThan(first.y + first.height);
+    expect(first.x + first.width, 'where the first tile ends').toBeLessThanOrEqual(second.x);
+});
+
+test("keeps a row in a popover or a dialog opened from a table's cell inside it, on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { width: 320, title: 'Shop', body: '<main class="dk-page">Shop</main>' });
+    await doubled(page, browserName, { setting: true });
+    for (const [kind, open, close] of [
+        ['popover', '<div class="dk-popover" popover="manual" id="held">', '</div>'],
+        ['dialog', '<dialog class="dk-dialog" id="held"><h2>Items</h2>', '</dialog>'],
+    ] as const)
+        for (const classes of ['', 'dk-rows-tiles']) {
+            const what = `${classes ? 'tiles' : 'rows'} in a ${kind}`;
+            await softly(what, async () => {
+                await drawCase(page, {
+                    body: `<main class="dk-page"><h1>Shop</h1>${HOLDERS.table(`Mugs ${open}${shopList(FIGURE_COLUMN, classes)}${close}`)}</main>`,
+                });
+                const past = await page.locator('#held').evaluate((held) => {
+                    if (held instanceof HTMLDialogElement) held.showModal();
+                    else if (held instanceof HTMLElement) held.showPopover();
+                    return held.scrollWidth - held.clientWidth;
+                });
+                expect.soft(past, `how far it scrolls sideways, ${what}`).toBeLessThanOrEqual(0);
+            });
+        }
+});
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({
     page,

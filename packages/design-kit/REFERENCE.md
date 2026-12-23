@@ -7640,7 +7640,9 @@ its content as well as on a page.
 In a [table](#tables) the column that holds a list of rows is at least as wide as the longest word
 of their titles, at every text size, so a title there never breaks inside a word and a long figure
 wraps at its spaces instead. The table scrolls sideways inside its frame where its columns need more
-than the screen has. A long word in a row's detail still breaks, so it never widens the column.
+than the screen has. A long word in a row's detail still breaks, so it never widens the column. In a
+popover or a dialog opened from a cell, and in tiles in columns, a long title breaks to fit as it
+does outside a table.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
