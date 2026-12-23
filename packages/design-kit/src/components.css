@@ -5789,18 +5789,13 @@
         }
 
         /*
-         * What crosses both tracks asks a table's column for no width, so in a table a figure, and
-         * a button, a group, a pill or a badge after it, asks by a least width, the figure with its
-         * sign's room, as it does on a wider screen. Each is named, since a least width would undo
-         * the no width that hides words out of sight, and would hold a dialog written in the row
-         * wider than the screen.
+         * What crosses a share of the row asks a table's column for no width, so in a table neither
+         * track is a share, and the column holds whatever ends the row, as it does on a wider
+         * screen. The caps send all the room an end needs to the words' track. With none the sign's
+         * track would take half of it, and the words would wrap beside a gap.
          */
-        :where(
-            .dk-table
-                .dk-row:has(> .dk-row-figure)
-                > :is(.dk-row-figure, .dk-row-actions, .dk-button, .dk-pill, .dk-badge)
-        ) {
-            min-width: min-content;
+        :where(.dk-table .dk-row:has(> .dk-row-figure)) {
+            grid-template-columns: minmax(min-content, 100%) minmax(min-content, 0);
         }
 
         :where(.dk-table .dk-row-figure:has(+ .dk-row-sign)) {

@@ -320,6 +320,9 @@ export default defineConfig({
                 // Firefox runs a frame late, what the frame scrolls to as the keyboard reaches a
                 // link, and a narrow table's fit.
                 'design-kit/e2e/table.spec.ts',
+                // What ends a table's row at a large text size, in a Firefox launched with one, by
+                // each engine's sums of what crosses two of a grid's tracks.
+                'design-kit/e2e/rows-table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
                 // A link hidden until focused, reached by the keyboard and shown in place.
