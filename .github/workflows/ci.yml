@@ -283,17 +283,18 @@ jobs:
     # browser's own bars, a number field's inner room and what a table's frame scrolls to, drawn in
     # its engine too. On a Mac, where WebKit runs on what the image already has: on Ubuntu it needs
     # system packages from a mirror that has been slow enough to run a job out of time. In shards,
-    # each on a runner of its own, as many as the matrix lists. Playwright gives each shard the same
-    # number of tests in file order, and a test's cost differs as much as threefold from file to
-    # file, so the shards run unevenly. Three workers on the runner's three cores gained nothing,
-    # since each test ran slower. The slowest of eight takes 5.1 minutes as a whole job at the
-    # median, and took 6.2 on the slowest run measured, inside its 10 minute limit. They are the
-    # only jobs on a Mac in a pull request's run, eight of them, and an account may use only five
-    # Mac runners at once, so three shards wait for a runner. That brings the WebKit stage to 9.5
-    # minutes at the median, from the first shard's start to the last one's end, in exchange for
-    # room under each job's limit. A push to main starts two more beside them, the quarantined tests
-    # in WebKit and the job that keeps the Mac jobs' dependencies, each in a workflow of its own, so
-    # five of the ten wait there.
+    # each on a runner of its own, as many as the matrix lists. Three workers on the runner's three
+    # cores gained nothing, since each test ran slower. They are the only jobs on a Mac in a pull
+    # request's run, and an account may use only five Mac runners at once, so there are five and
+    # they can all start together. In eight, the last to start waited 5.1 minutes for a Mac at the
+    # median and 14.7 at worst, and the stage ended 9.4 minutes after the run asked for it at the
+    # median, though its longest job took 5.4. In five, by the times those runs give each test, a
+    # job takes 6.1 minutes at the median, the longest of a run's five takes 6.9, and one on the
+    # slowest Mac measured takes 7.7, inside the 10 minute limit. That longest job is the whole
+    # stage where no other run holds a Mac. In four, the longest takes 8.3 at the median and 9.7 on
+    # the slowest Mac, too close to the limit. A push to main starts two more Mac jobs beside them,
+    # the quarantined tests in WebKit and the job that keeps the Mac jobs' dependencies, each under
+    # a minute and in a workflow of its own, so two of the seven wait there.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -301,7 +302,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4, 5, 6, 7, 8]
+                shard: [1, 2, 3, 4, 5]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -320,11 +321,15 @@ jobs:
 
             # Two workers, since Playwright's default of half the cores gives the Mac runner's three
             # cores one, where the Ubuntu runners' four give two, and one left the WebKit shards the
-            # slowest jobs of the run, near their time limit.
+            # slowest jobs of the run, near their time limit. The weights are each shard's share of
+            # the tests, in hundredths, set so the shards take about the same time, as the Firefox
+            # job's are. A test's cost differs as much as threefold from file to file, and with
+            # equal shares the longest shard would take over a minute more.
             - name: Browser tests in WebKit
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
+                  PWTEST_SHARD_WEIGHTS: '19:21:26:19:15'
               run: npm run e2e -- --project webkit --shard "$SHARD/$SHARDS" --workers 2
 
             - name: Keep the report of a failed run

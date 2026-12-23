@@ -410,6 +410,20 @@ export const servePage = async (
     if ('goto' in target) await target.goto(`${origin}/`);
 };
 
+/**
+ * The page with `dk-site-header-fold` on each of its site headers, so a check of the pages behind
+ * their button under 20rem runs again where the class alone folds the header. A page with no header to mark
+ * throws, so a case never passes on the header without the class.
+ */
+export const folding = (body: string): string => {
+    const folded = body.replaceAll(
+        'class="dk-site-header"',
+        'class="dk-site-header dk-site-header-fold"'
+    );
+    if (folded === body) throw new Error('expected a site header to mark');
+    return folded;
+};
+
 /** What a page holds for one case, with the theme and direction its root takes, or none. */
 interface Case {
     readonly body: string;

@@ -56,36 +56,41 @@ path that does not start with `packages/site/` is under `packages/design-kit/`.
 
 ## The page chrome in the browser
 
-| Gotcha                                                                                             | Where it is tested                                                  |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| The strip is one row over its rule on a wide screen, and rows of links on a phone                  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A demo's switches sit beside the links on a wide screen, and on a row below them on a phone        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A strip's switches keep clear of its edges on a phone, with a select as tall as their row          | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The strip keeps the room of switches on their way, at the height they give it at every width       | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The skip link is out of sight until the keyboard reaches it, and lands on the content              | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A skip link inside a positioned box stays out of sight and out of the way of a click until focused | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| A page can answer the skip link itself, with its address and its history unchanged                 | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The focused skip link is a box in forced colors, by an edge in the link's color                    | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The footer's rule spans the page, and its text and the strip's links line up in the column         | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome's link to the current page stands apart by its weight, in each theme and forced colors  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome has no axe findings in either theme, at both widths, on a demo and its explainer        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
-| The chrome draws with no inline style, under a policy that allows styles only from its origin      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx) |
+| Gotcha                                                                                                                           | Where it is tested                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| The strip is one row over its rule on a wide screen, and rows of links on a phone                                                | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A demo's switches sit beside the links on a wide screen, and on a row below them on a phone                                      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A strip's switches keep clear of its edges on a phone, with a select as tall as their row                                        | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The strip keeps the room of switches on their way, at the height they give it at every width                                     | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The skip link is out of sight until the keyboard reaches it, and lands on the content                                            | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A skip link inside a positioned box stays out of sight and out of the way of a click until focused                               | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A page can answer the skip link itself, with its address and its history unchanged                                               | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The focused skip link is a box in forced colors, by an edge in the link's color                                                  | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The footer's rule spans the page, and its text and the strip's links line up in the column                                       | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The chrome's link to the current page stands apart by its weight, in each theme and forced colors                                | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| A site header that folds shows its button under 40rem and its pages from there, and one without the class folds only under 20rem | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| A site header's open list is inside the screen, each page a thumb tall, and closes with no script                                | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| The theme switch's list and a site header's pages are never open together                                                        | [`e2e/site-header-fold.spec.tsx`](../packages/design-kit/e2e/site-header-fold.spec.tsx)   |
+| A pinned site header that folds keeps its open list under its button, and never covers focus                                     | [`e2e/site-header-pinned.spec.ts`](../packages/design-kit/e2e/site-header-pinned.spec.ts) |
+| The chrome has no axe findings in either theme, at both widths, on a demo and its explainer                                      | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
+| The chrome draws with no inline style, under a policy that allows styles only from its origin                                    | [`e2e/chrome.spec.tsx`](../packages/design-kit/e2e/chrome.spec.tsx)                       |
 
 ## Buttons, fields and callouts in the browser
 
-| Gotcha                                                                                                | Where it is tested                                                              |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Field text is 16px or more on a phone, and every control fits 320px wide                              | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| An off button stays in the tab order, and is drawn as a disabled one is                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| A pressed toggle has a thicker edge as well as a ground, and keeps its name                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| A field is named by its label, and described by its hint and then its error                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| The focus ring follows the keyboard, on the accent button and inside every callout                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
-| A control below a live callout stays where focus put it, in view, as the callout's words go in        | [`e2e/callout-room.spec.tsx`](../packages/design-kit/e2e/callout-room.spec.tsx) |
-| Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)             |
-| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)             |
-| The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)         |
+| Gotcha                                                                                                | Where it is tested                                                                |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Field text is 16px or more on a phone, and every control fits 320px wide                              | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| An off button stays in the tab order, and is drawn as a disabled one is                               | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| A pressed toggle has a thicker edge as well as a ground, and keeps its name                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| A field is named by its label, and described by its hint and then its error                           | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| The focus ring follows the keyboard, on the accent button and inside every callout                    | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| Pressed and off stay apart in forced colors, a callout keeps its edge, and the select's arrow returns | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| An empty live callout draws nothing, and takes the callout's look once it is filled                   | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
+| A control below a live callout stays where focus put it, in view, as the callout's words go in        | [`e2e/callout-room.spec.tsx`](../packages/design-kit/e2e/callout-room.spec.tsx)   |
+| Fields side by side share a line where they fit and stack where they do not, every label whole        | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
+| A text field's or a select's button stays beside it in a row of fields and moves no neighbor          | [`e2e/field-measure.spec.tsx`](../packages/design-kit/e2e/field-measure.spec.tsx) |
+| A field's placeholder is read in both themes, in the page's own quiet text                            | [`e2e/fields.spec.tsx`](../packages/design-kit/e2e/fields.spec.tsx)               |
+| The controls have no axe findings in any state, in either theme, wide and on a phone                  | [`e2e/controls.spec.tsx`](../packages/design-kit/e2e/controls.spec.tsx)           |
 
 ## The controls and hooks in the browser
 

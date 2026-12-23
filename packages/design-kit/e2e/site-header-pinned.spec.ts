@@ -9,7 +9,8 @@ import { doubled } from './text-size.js';
  * A site header the page pins, as a browser draws it: at the top of the screen while a long page
  * scrolls, and a header without the class scrolling away, an in-page link and a page opened at one
  * landing the part clear of it, Tab and Shift+Tab never leaving focus under it with six pages on a
- * phone, the room it keeps following it under text spacing or the header letting go, scrolling
+ * phone, or with those pages behind their button, whose open list stays under it as the page
+ * scrolls, the room it keeps following it under text spacing or the header letting go, scrolling
  * with the page on a phone at twice the text size and under 20rem, the skip link drawn over it,
  * --dk-sticky-top worked out once on the root, a header in a picture left where it is drawn, the
  * room before the script and after its teardown, right to left, forced colors and no audit
@@ -25,9 +26,13 @@ const NOTES = 4;
 /** A site header as the reference writes it, with the pages and brand given. */
 const siteHeader = (
     pages: readonly string[],
-    { brand = 'Scorekeeper', pinned = true }: { readonly brand?: string; readonly pinned?: boolean }
+    {
+        brand = 'Scorekeeper',
+        pinned = true,
+        fold = false,
+    }: { readonly brand?: string; readonly pinned?: boolean; readonly fold?: boolean }
 ): string =>
-    `<header class="dk-site-header${pinned ? ' dk-site-header-pinned' : ''}">` +
+    `<header class="dk-site-header${pinned ? ' dk-site-header-pinned' : ''}${fold ? ' dk-site-header-fold' : ''}">` +
     '<a class="dk-site-brand" href="/"><svg class="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="currentColor"></rect></svg>' +
     `${brand}</a><nav aria-label="Site"><button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">Pages</button>` +
     `<ul class="dk-pills" role="list" id="site-pages" popover="">${pages
@@ -75,6 +80,7 @@ const open = async (
         pages = THREE,
         brand,
         pinned = true,
+        fold = false,
         attach = true,
         css = '',
         dir,
@@ -86,6 +92,7 @@ const open = async (
         readonly pages?: readonly string[];
         readonly brand?: string;
         readonly pinned?: boolean;
+        readonly fold?: boolean;
         readonly attach?: boolean;
         readonly css?: string;
         readonly dir?: 'ltr' | 'rtl';
@@ -101,7 +108,7 @@ const open = async (
         ...(dir ? { dir } : {}),
         body:
             `${before}<a class="dk-skip" href="#main-content">Skip to content</a>` +
-            siteHeader(pages, { pinned, ...(brand ? { brand } : {}) }) +
+            siteHeader(pages, { pinned, fold, ...(brand ? { brand } : {}) }) +
             `<main id="main-content" tabindex="-1" class="dk-page"><h1>Rounds</h1>${sections()}</main>`,
         script: attach && pinned ? ATTACH : NOTHING,
     });
@@ -345,6 +352,59 @@ test('never leaves focus under the header as Tab and Shift+Tab move through a pa
     await page.locator(`a[href="${LAST}"]`).focus();
     expect(await coveredByKeys(page, browserName, true)).toEqual([]);
 });
+
+// A brand of one line that leaves the button no room beside it at 320, and a short one at 390.
+for (const { width, height, brand } of [
+    { width: 320, height: 568, brand: 'Weekly Scorekeeper Nights' },
+    { width: 390, height: 844, brand: 'Scorekeeper' },
+])
+    for (const attach of [true, false])
+        test(`keeps a header that folds pinned with its open list under its button, and no focus under it, at ${String(width)} by ${String(height)}${attach ? '' : ', with no script'}`, async ({
+            page,
+            browserName,
+        }) => {
+            await open(page, { width, height, pages: SIX, brand, fold: true, attach });
+            await expect(header(page)).toHaveCSS('position', 'sticky');
+            const button = page.getByRole('button', { name: 'Pages' });
+            const list = page.locator('.dk-site-header .dk-pills');
+            await expect(button).toBeVisible();
+            await expect(list).toBeHidden();
+            const [name, below] = await Promise.all([
+                box(page.locator('.dk-site-brand')),
+                box(button),
+            ]);
+            // The brand on one line, no taller than the button, which is under it or beside it.
+            expect(name.height).toBeLessThanOrEqual(below.height);
+            if (width === 320) expect(below.y).toBeGreaterThanOrEqual(name.y + name.height);
+            else expect(below.y).toBeLessThan(name.y + name.height);
+            // The room kept for the header covers it, so what is scrolled to stops clear of it.
+            const drawn = await box(header(page), 'the header');
+            expect(await room(page)).toBeGreaterThanOrEqual(drawn.height);
+            await button.click();
+            await expect(list).toBeVisible();
+            for (const top of [0, 900, 2000]) {
+                await page.evaluate((to) => {
+                    window.scrollTo(0, to);
+                }, top);
+                await expect.poll(async () => topOf(header(page), 'the header')).toBe(0);
+                await frames(page);
+                await expect(list).toBeVisible();
+                const [held, open] = await Promise.all([box(button), box(list)]);
+                const at = `scrolled to ${String(top)}`;
+                // Right under the button, no further off than the button is tall.
+                expect(open.y, at).toBeGreaterThanOrEqual(held.y + held.height);
+                expect(open.y, at).toBeLessThan(held.y + 2 * held.height);
+                expect(open.y + open.height, at).toBeLessThanOrEqual(height);
+            }
+            await page.keyboard.press('Escape');
+            await expect(list).toBeHidden();
+            await page.evaluate(() => {
+                window.scrollTo(0, 0);
+            });
+            await page.locator('.dk-site-brand').focus();
+            expect(await coveredByKeys(page, browserName, false)).toEqual([]);
+            expect(await coveredByKeys(page, browserName, true)).toEqual([]);
+        });
 
 for (const [width, height] of [
     [320, 568],

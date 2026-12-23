@@ -1043,15 +1043,16 @@
      * A field: its label, a hint when it has one, an error when it has one, and then the control.
      * The error sits above the control, so a phone's keyboard or an open list never covers it, and
      * the hint stays while the error shows, since it often says how to put the error right. The
-     * field wraps a long word only where it cannot fit, by `overflow-wrap: break-word`, as the
-     * body does, so a page without the base sheet keeps it too. Its one column reports its longest
-     * word to a frame that sizes the field by its content, such as a table cell, a float, a
-     * popover or a track sized to its content, so a short word stays whole there, and holds to the
-     * field's width everywhere else, so a word with no place to break, such as an email address in
-     * an error, breaks inside it. The field asks no least width of what squeezes it, a row of
-     * fields among them, so it gives way there and its words break to fit. A field stretched taller
-     * than its parts, as by a taller field beside it in a page's own row, keeps each part at its own
-     * height and leaves the spare room below them, so its control never grows to fill the row.
+     * field wraps a long word only where it cannot fit, by `overflow-wrap: break-word`, as the body
+     * does, so a page without the base sheet keeps it too. Its one column reports its longest word
+     * to a frame that sizes the field by its content, such as a table cell, a float, a popover or a
+     * track sized to its content, so a short word stays whole there, and holds to the field's width
+     * everywhere else, so a word with no place to break, such as an email address in an error,
+     * breaks inside it. The field asks no least width of what squeezes it, so it gives way there
+     * and its words break to fit. In a row of fields, one with a button beside its control does ask
+     * for one, by the row's own rules. A field stretched taller than its parts, as by a taller
+     * field beside it in a page's own row, keeps each part at its own height and leaves the spare
+     * room below them, so its control never grows to fill the row.
      */
     :where(.dk-field) {
         display: grid;
@@ -1129,6 +1130,32 @@
 
     :where(.dk-fields > .dk-field) {
         flex: 1 1 var(--dk-fields-least, 10rem);
+    }
+
+    /*
+     * A field with a button beside its control asks a least width of the row, 16.5rem or the whole
+     * row where that is less, so the field takes a line of its own before its button moves under its
+     * control. It is a least width rather than a longer length to start from, since a longer start
+     * would take room from the fields beside it on a line where both fit. The control starts from
+     * 8rem and the button from 6rem by the rules below, 2rem short of it with the gap, since parts
+     * that came to the least width exactly could round past it and drop the button. Each length is
+     * counted in steps of --dk-space-8, so they fit together where a widget or a page sets its
+     * steps again. A date, a month, a week and a time are left out of all of these rules, since each
+     * browser draws them at a width of its own.
+     */
+    :where(
+        .dk-fields
+            > .dk-field:has(
+                > .dk-field-action
+                    > :is(.dk-input, .dk-select, .dk-value):not(
+                        [type^='date'],
+                        [type='month'],
+                        [type='week'],
+                        [type='time']
+                    )
+            )
+    ) {
+        min-width: min(100%, calc(4.125 * var(--dk-space-8)));
     }
 
     :where(
@@ -1211,7 +1238,8 @@
      * A field's control with a button beside it, such as a search with the button that runs it: the
      * control takes the room the button leaves, and both stand one height, the taller of the two,
      * at every width and text size. Where the button would leave the control too narrow to type in,
-     * as at a large text size on a phone, the button moves under it.
+     * as at a large text size on a phone, the button moves under it. In a row of fields the control
+     * keeps its own height, at the foot of a taller button.
      */
     :where(.dk-field-action) {
         display: flex;
@@ -1345,8 +1373,8 @@
      * not. The control takes the measure as its width rather than as a cap, so it keeps the 100% of
      * its row a control takes, and a select with a long option never runs past the field, even
      * where a page sets `none`. A field without the class keeps a length a page sets as the widest
-     * of the whole field. A short field in a row of fields keeps to its measure, button and all,
-     * so the fields beside it keep the room the row gives them.
+     * of the whole field. In a row of fields a short date or time keeps to its measure, button and
+     * all.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack)
@@ -1440,6 +1468,52 @@
      */
     :where(.dk-field > .dk-select, .dk-field-action > .dk-select) {
         min-width: auto;
+    }
+
+    /*
+     * In a row of fields the control starts from 8rem and stands at the foot of its line. Every field
+     * in the row ends there too, so the controls stay level where a button's words take two lines. A
+     * select keeps the least width above, so in a row too one that is not short is never narrower
+     * than its widest option where the field has the room, and its button moves under it where both
+     * do not fit.
+     */
+    :where(
+        .dk-fields
+            > .dk-field
+            > .dk-field-action
+            > :is(.dk-input, .dk-select, .dk-value):not(
+                [type^='date'],
+                [type='month'],
+                [type='week'],
+                [type='time']
+            )
+    ) {
+        flex-basis: calc(2 * var(--dk-space-8));
+        align-self: end;
+    }
+
+    /*
+     * A short field in the row is as wide as the least the row gives it, and its control holds to
+     * the measure inside that. The measure is a cap here, so a longer one a page sets still leaves
+     * the button its room. A select with a longer option holds to it too, as it does outside a row,
+     * and the width keeps that select inside the field where a page sets `none`.
+     */
+    :where(
+        :is(.dk-page, .dk-band, .dk-stack)
+            :is(.dk-field-short, .dk-field-short .dk-field):not(
+                .dk-field-full,
+                .dk-field-full .dk-field:not(.dk-field-short)
+            ):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *)
+            > .dk-field-action
+            > :is(.dk-input, .dk-select, .dk-value):not(
+                [type^='date'],
+                [type='month'],
+                [type='week'],
+                [type='time']
+            )
+    ) {
+        width: 100%;
+        max-width: var(--dk-field-measure);
     }
 
     /*
@@ -3899,21 +3973,59 @@
 
     /*
      * A site's pages may sit behind a button first in the nav, the list its popover, so the list
-     * opens and closes with no script. Only a phone with the text set larger shows the button, a
-     * pill as the theme switch's is, and the list opens under it over the page. Elsewhere the list
-     * draws in the header as pills do. These come after the pills and the button, whose display
-     * they replace.
+     * opens and closes with no script. The button shows on a phone with the text set larger,
+     * under 20rem, and in a header marked dk-site-header-fold on a screen under 40rem. Paper is
+     * often narrower than that, and a site that shows its pages there prints them and no button.
+     * Since a media query can't read a class, the rules are written once for each width. The
+     * button is a pill as the theme switch's is, and the list opens under it over the page.
+     * Elsewhere the list draws in the header as pills do. These come after the pills and the
+     * button, whose display they replace.
      */
     :where(.dk-site-pages-button) {
         display: none;
+        min-height: var(--dk-target);
+        border-radius: var(--dk-radius-pill);
+        anchor-name: --dk-site-pages;
     }
 
     :where(.dk-site-header .dk-pills[popover]) {
+        position-anchor: --dk-site-pages;
+        position-try-fallbacks: flip-inline;
         color: inherit;
     }
 
+    /*
+     * The open list keeps to one column inside the screen, and scrolls where it is taller. Its rule
+     * has no width, and the rules that draw the list in the header leave it out, since a phone
+     * turned with no script hides the button and leaves the list open over the page. It keeps its
+     * ground until it closes.
+     */
+    :where(.dk-site-header .dk-pills:popover-open) {
+        /* The page's scheme, where the header is in a dark part. */
+        color-scheme: var(--_dk-opens);
+        color: var(--dk-fg);
+        max-height: calc(100% - var(--dk-space-3));
+        flex-flow: column;
+        gap: var(--dk-space-1);
+        margin: var(--dk-space-1) 0 0;
+        padding: var(--dk-space-2);
+    }
+
     @media (width >= 20rem) {
-        :where(.dk-site-header .dk-pills[popover]) {
+        :where(.dk-site-header:not(.dk-site-header-fold) .dk-pills[popover]:not(:popover-open)) {
+            position: static;
+            inset: auto;
+            width: auto;
+            height: auto;
+            border: 0;
+            overflow: visible;
+            background: none;
+            box-shadow: none;
+        }
+    }
+
+    @media print, (width >= 40rem) {
+        :where(.dk-site-header-fold .dk-pills[popover]:not(:popover-open)) {
             position: static;
             inset: auto;
             width: auto;
@@ -3928,27 +4040,25 @@
     @media (width < 20rem) {
         :where(.dk-site-pages-button) {
             display: inline-flex;
-            min-height: var(--dk-target);
-            border-radius: var(--dk-radius-pill);
-            anchor-name: --dk-site-pages;
         }
 
         :where(.dk-site-header .dk-pills[popover]:not(:popover-open)) {
             display: none;
         }
+    }
 
-        /* The open list keeps to one column inside the screen, and scrolls where it is taller. */
-        :where(.dk-site-header .dk-pills:popover-open) {
-            position-anchor: --dk-site-pages;
-            /* The page's scheme, where the header is in a dark part. */
-            color-scheme: var(--_dk-opens);
-            color: var(--dk-fg);
-            position-try-fallbacks: flip-inline;
-            max-height: calc(100% - var(--dk-space-3));
-            flex-flow: column;
-            gap: var(--dk-space-1);
-            margin: var(--dk-space-1) 0 0;
-            padding: var(--dk-space-2);
+    @media screen and (width < 40rem) {
+        /* Less room across, so the brand, a switch and the button share a phone's row. */
+        :where(.dk-site-header-fold) {
+            column-gap: var(--dk-space-3);
+        }
+
+        :where(.dk-site-header-fold .dk-site-pages-button) {
+            display: inline-flex;
+        }
+
+        :where(.dk-site-header-fold .dk-pills[popover]:not(:popover-open)) {
+            display: none;
         }
     }
 
@@ -4183,6 +4293,31 @@
         .dk-pills > li:has(> .dk-pill > .dk-pill-label)
     ) {
         max-width: 100%;
+    }
+
+    /*
+     * In a row of fields a button starts from 6rem, never wider than its words, so its words wrap
+     * beside the control, and a word wider than the button breaks in it, before the button moves
+     * under. It takes the spare room ahead of the control until its words stand on one line. Words
+     * written in it with no dk-button-label break by the wrap set here, as a label's do by its own.
+     * The cap follows the one above, which would let a short button stretch.
+     */
+    :where(
+        .dk-fields
+            > .dk-field
+            > .dk-field-action:has(
+                > :is(.dk-input, .dk-select, .dk-value):not(
+                        [type^='date'],
+                        [type='month'],
+                        [type='week'],
+                        [type='time']
+                    )
+            )
+            > .dk-button
+    ) {
+        flex: 999 1 calc(1.5 * var(--dk-space-8));
+        max-width: max-content;
+        overflow-wrap: anywhere;
     }
 
     /*

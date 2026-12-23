@@ -3,16 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { command } from '../examples/examples.js';
 import { CopyButton, ThemeSwitch } from '../src/react.js';
-import { KIT, style } from './page.js';
+import { folding, KIT, style } from './page.js';
 
 /*
- * The components on paper, where the browser drops backgrounds: a callout and a
- * code block keep an edge in the line color, a code block and a scrolling table show whole rather
- * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
- * skip link, a strip's switches and a site header's tools and pages, does not print, while the
- * header's brand and a nav of the page's own in it do. A command prints whole in one edge of the
- * line color without its copy button, and a pinned site header prints where it is written, at the
- * top, after the page has scrolled.
+ * The components on paper, where the browser drops backgrounds: a callout and a code block keep an
+ * edge in the line color, a code block and a scrolling table show whole rather than cut at the
+ * frame, and what does nothing on paper, the theme switch, the copy button, the skip link, a
+ * strip's switches and a site header's tools and pages, does not print, while the header's brand
+ * and a nav of the page's own in it do. A site that shows its header's pages on paper prints them,
+ * and not their button, whether or not the header folds on a phone. A command prints whole in one
+ * edge of the line color without its copy button, and a pinned site header prints where it is
+ * written, at the top, after the page has scrolled.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -119,29 +120,61 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
         await expect(page.locator(selector), selector).toBeVisible();
 });
 
-test("prints a site header's brand and a nav of the page's own, and not its pages with their list open", async ({
-    page,
-}) => {
-    await page.setContent(PAGE);
-    // Under 20rem the pages wait behind the Pages button, here with their list open.
-    await page.setViewportSize({ width: 300, height: 640 });
-    await expect(page.locator('.dk-site-pages-button').first()).toBeVisible();
-    await expect(page.locator('#wrapped-button')).toBeVisible();
-    await page.locator('.dk-site-pages-button').first().click();
-    await expect(page.locator('#site-pages')).toBeVisible();
-    await page.emulateMedia({ media: 'print' });
-    await expect(page.locator('#brand')).toBeVisible();
-    for (const selector of [
-        '#pages',
-        '.dk-site-pages-button',
-        '#wrapped-button',
-        '#site-pages',
-        '#site-pages .dk-pill',
-    ])
-        await expect(page.locator(selector).first(), selector).toBeHidden();
-    await expect(page.locator('#own')).toBeVisible();
-    await expect(page.locator('#own-pill')).toBeVisible();
-});
+for (const { width, fold } of [
+    { width: 300, fold: false },
+    { width: 390, fold: true },
+])
+    test(`prints a site header's brand and a nav of the page's own, and not its pages with their list open, at ${String(width)} wide${fold ? ' where the header folds' : ''}`, async ({
+        page,
+    }) => {
+        await page.setContent(fold ? folding(PAGE) : PAGE);
+        // The pages wait behind the Pages button, here with their list open.
+        await page.setViewportSize({ width, height: 640 });
+        await expect(page.locator('.dk-site-pages-button').first()).toBeVisible();
+        await expect(page.locator('#wrapped-button')).toBeVisible();
+        await page.locator('.dk-site-pages-button').first().click();
+        await expect(page.locator('#site-pages')).toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('#brand')).toBeVisible();
+        for (const selector of [
+            '#pages',
+            '.dk-site-pages-button',
+            '#wrapped-button',
+            '#site-pages',
+            '#site-pages .dk-pill',
+        ])
+            await expect(page.locator(selector).first(), selector).toBeHidden();
+        await expect(page.locator('#own')).toBeVisible();
+        await expect(page.locator('#own-pill')).toBeVisible();
+    });
+
+for (const opened of [false, true])
+    test(`prints the pages of a header that folds as one without the class does, where the site shows its nav on paper, with its list ${opened ? 'open' : 'closed'}`, async ({
+        page,
+    }) => {
+        // Letter with an inch on each side is 624 wide, under the 40rem the class folds a screen at.
+        const printed = async (body: string, width: number) => {
+            await page.emulateMedia({ media: 'screen' });
+            await page.setViewportSize({ width, height: 864 });
+            await page.setContent(
+                body.replace('</style>', '@media print { #pages { display: block; } }</style>')
+            );
+            if (opened) await page.locator('.dk-site-pages-button').first().click();
+            await page.emulateMedia({ media: 'print' });
+            await page.setViewportSize({ width: 624, height: 864 });
+            // The button leads nowhere on paper, and each page is there to read.
+            await expect(page.locator('.dk-site-pages-button').first()).toBeHidden();
+            const pills = page.locator('#site-pages .dk-pill');
+            await expect(pills).toHaveCount(2);
+            const boxes = [];
+            for (const part of [first(page, '.dk-site-header'), ...(await pills.all())]) {
+                await expect(part).toBeVisible();
+                boxes.push(await part.boundingBox());
+            }
+            return boxes;
+        };
+        expect(await printed(folding(PAGE), 390)).toEqual(await printed(PAGE, 300));
+    });
 
 test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({
     page,
