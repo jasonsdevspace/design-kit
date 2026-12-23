@@ -30,10 +30,11 @@ const LISTED: readonly string[] = [
     // What the row holds directly: every field from one length, and a line each for two kinds.
     ':where(.dk-fields > .dk-field) { flex: 1 1 var(--dk-fields-least, 10rem) }',
     // A field with a button's least width: its control's length, the gap and its button's, more
-    // for a date or a time, whose value a shorter control cuts, and more again for both in one.
-    ':where(.dk-fields > .dk-field:has(> .dk-field-action)) { min-width: min(100%, 16.5rem) }',
-    ":where(.dk-fields > .dk-field:has(> .dk-field-action > :is([type^='date'], [type='month'], [type='week'], [type='time']))) { min-width: min(100%, 18.5rem) }",
-    ":where(.dk-fields > .dk-field:has(> .dk-field-action > [type^='datetime'])) { min-width: min(100%, 25rem) }",
+    // for a date or a time, whose value a shorter control cuts, and more again for a month or both
+    // in one.
+    ':where(.dk-fields > .dk-field:has(> .dk-field-action)) { min-width: min(100%, calc(4 * var(--dk-space-8) + var(--dk-space-2))) }',
+    ":where(.dk-fields > .dk-field:has(> .dk-field-action > :is([type^='date'], [type='week'], [type='time']))) { min-width: min(100%, calc(4.5 * var(--dk-space-8) + var(--dk-space-2))) }",
+    ":where(.dk-fields > .dk-field:has(> .dk-field-action > :is([type^='datetime'], [type='month']))) { min-width: min(100%, calc(6.125 * var(--dk-space-8) + var(--dk-space-2))) }",
     ':where(.dk-fields > :is(.dk-stepper-inline, .dk-choice-field, .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice, > .dk-choices))) { flex-basis: 100% }',
     // A short field with a button grows past its measure outside a row alone, so in a row it
     // keeps to the least width the row gives it.
@@ -42,9 +43,9 @@ const LISTED: readonly string[] = [
     // In a row a short field's control holds to its measure.
     ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *) > .dk-field-action > :not(.dk-button, .dk-select)) { max-width: var(--dk-field-measure) }',
     // The control's share of the field's width, from the length the field's least width counts.
-    ':where(.dk-fields > .dk-field > .dk-field-action > :is(.dk-input, .dk-select, .dk-value)) { flex-basis: 8rem; align-self: end }',
-    ":where(.dk-fields > .dk-field > .dk-field-action > :is([type^='date'], [type='month'], [type='week'], [type='time'])) { flex-basis: 10rem }",
-    ":where(.dk-fields > .dk-field > .dk-field-action > [type^='datetime']) { flex-basis: 16.5rem }",
+    ':where(.dk-fields > .dk-field > .dk-field-action > :is(.dk-input, .dk-select, .dk-value)) { flex-basis: calc(2 * var(--dk-space-8)); align-self: end }',
+    ":where(.dk-fields > .dk-field > .dk-field-action > :is([type^='date'], [type='week'], [type='time'])) { flex-basis: calc(2.5 * var(--dk-space-8)) }",
+    ":where(.dk-fields > .dk-field > .dk-field-action > :is([type^='datetime'], [type='month'])) { flex-basis: calc(4.125 * var(--dk-space-8)) }",
     // A short field's select starts from its measure.
     ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field-short, .dk-field-short .dk-field):not(.dk-field-full, .dk-field-full .dk-field:not(.dk-field-short)):is(.dk-fields > *):not(.dk-dialog *, dialog *, [popover] *) > .dk-field-action > .dk-select) { flex: 0 1 var(--dk-field-measure) }',
     // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
@@ -175,8 +176,20 @@ const faultsOf = (rule: string): string[] =>
             : [];
     });
 
+/**
+ * A length a rule for a field with a button may write: one in rem, or a `calc()` that counts it in
+ * steps of the space tokens, so the field's, its control's and its button's keep to one unit where
+ * a widget sets its steps again.
+ */
+const STEP = String.raw`(?:\d+(?:\.\d+)? \* )?var\(--dk-space-\d\)`;
+const LENGTH = String.raw`(?:\d+(?:\.\d+)?rem|calc\(${STEP}(?: \+ ${STEP})*\))`;
+
 /** A least width a row may ask for a field: a length, or the whole row where that is less. */
-const LEAST = /^min\(100%, \d+(?:\.\d+)?rem\)$/;
+const LEAST = new RegExp(String.raw`^min\(100%, ${LENGTH}\)$`);
+
+/** What a part may start from: such a length, or for a select alone its field's own measure. */
+const PART_BASIS = new RegExp(String.raw`^(?:\d+ \d+ )?${LENGTH}$`);
+const SELECT_BASIS = /^(?:\d+ \d+ )?var\(--dk-field-measure\)$/;
 
 /** Each declaration of a rule on one line, as its name and its value. */
 const declarationsOf = (rule: string): (readonly [string, string])[] =>
@@ -198,8 +211,8 @@ const PARTS: readonly string[] = [
     '.dk-select',
     ':is(.dk-input, .dk-select, .dk-value)',
     ':not(.dk-button, .dk-select)',
-    ":is([type^='date'], [type='month'], [type='week'], [type='time'])",
-    "[type^='datetime']",
+    ":is([type^='date'], [type='week'], [type='time'])",
+    ":is([type^='datetime'], [type='month'])",
 ];
 
 /** What a rule for a part may set, none of which gives the field a width. */
@@ -218,8 +231,12 @@ const faultsOfPart = (rule: string): string[] => {
         ...(PARTS.includes(part) ? [] : [`reaches ${part}, not the control or the button`]),
         ...declarationsOf(rule).flatMap(([name, value]) => {
             if (!FOR_A_PART.includes(name)) return [`sets ${name} on a part`];
-            return name.startsWith('flex') && FROM_CONTENT.test(value)
-                ? [`takes a part's basis from its content, by ${value}`]
+            if (name.startsWith('flex') && FROM_CONTENT.test(value))
+                return [`takes a part's basis from its content, by ${value}`];
+            const starts = name === 'flex' || name === 'flex-basis';
+            const fromMeasure = part === '.dk-select' && SELECT_BASIS.test(value);
+            return starts && !fromMeasure && !PART_BASIS.test(value)
+                ? [`starts a part from ${value}, not a length`]
                 : [];
         }),
     ];
@@ -276,6 +293,14 @@ describe('a row of fields', () => {
             'min-width: min(100%, auto)',
             'min-width: min(100%, var(--dk-field-measure))',
             'min-width: min(100%, var(--dk-field-measure, 100%), 16.5rem)',
+            'min-width: min(100%, calc(4 * var(--dk-field-measure)))',
+            'min-width: min(100%, calc(var(--dk-field-measure) + var(--dk-space-2)))',
+            'min-width: min(100%, calc(4 * var(--dk-fields-least) + var(--dk-space-2)))',
+            'min-width: min(100%, calc(4 * var(--dk-space-8, max-content)))',
+            'min-width: min(100%, calc(max-content + var(--dk-space-2)))',
+            'min-width: min(100%, calc-size(min-content, size + var(--dk-space-2)))',
+            'min-width: min(100%, calc(50% + var(--dk-space-2)))',
+            'min-width: calc(4 * var(--dk-space-8) + var(--dk-space-2))',
             'min-width: min(100%, 16.5rem) !important',
             'min-width: max(100%, 16.5rem)',
             'width: min(100%, 16.5rem)',
@@ -285,9 +310,10 @@ describe('a row of fields', () => {
                 faultsOfLeast(`:where(.dk-fields > .dk-field) { ${declaration} }`),
                 declaration
             ).toHaveLength(1);
-        expect(
-            faultsOfLeast(':where(.dk-fields > .dk-field) { min-width: min(100%, 12rem) }')
-        ).toEqual([]);
+        for (const least of ['12rem', 'calc(3 * var(--dk-space-8) + var(--dk-space-2))'])
+            expect(
+                faultsOfLeast(`:where(.dk-fields > .dk-field) { min-width: min(100%, ${least}) }`)
+            ).toEqual([]);
     });
 
     it('finds a rule for another part of a field, or one that gives a part a width or its content', () => {
@@ -298,6 +324,11 @@ describe('a row of fields', () => {
             ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { width: 8rem }',
             ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex: 0 1 auto }',
             ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex-basis: min-content }',
+            ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex-basis: calc(max-content + var(--dk-space-2)) }',
+            ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex: 1 1 calc(2 * var(--dk-x)) }',
+            ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex-basis: calc(2 * var(--dk-field-measure)) }',
+            ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex: 1 1 var(--dk-field-measure) }',
+            ':where(.dk-fields > .dk-field > .dk-field-action > .dk-button) { flex-basis: calc(50% - var(--dk-space-2)) }',
         ])
             expect(faultsOfPart(rule), rule).toHaveLength(1);
     });

@@ -17,8 +17,9 @@ import { doubled } from './text-size.js';
  * wide and twice the text size, while a length a page sets still holds the whole field. In a row
  * of fields a field with a button keeps it beside its control too, on a line of its own where the
  * row is too narrow, each control level with the others but for a select too wide for its button. A
- * date and a time show their whole value there, and no change to a button's words, and no hint or
- * error shown, moves the field beside it sideways.
+ * date, a month and a time show their whole value there, and no change to a button's words, and no
+ * hint or error shown, moves the field beside it sideways. The button keeps its place where a page
+ * or a widget sets the steps again.
  */
 
 const LONG_ERROR =
@@ -316,6 +317,8 @@ const button = (words: string): ReactElement => <Button type="submit">{words}</B
 /** A value of each kind as wide as any its engine draws, 2 figures in each part. */
 const WIDEST = {
     date: '2028-12-28',
+    // September, the longest name in English.
+    month: '2028-09',
     week: '2028-W48',
     time: '22:58',
     'datetime-local': '2028-12-28T22:58',
@@ -404,6 +407,46 @@ for (const width of [390, 1280])
                 expect(oneLine, `${what}, on one line`).toBe(width === 1280);
             }
     });
+
+/** A widget that writes its steps and its text in em, to keep its size on a page's small root. */
+const WIDGET = `:root { font-size: 10px; }
+    .dk-widget {
+        font-size: 16px;
+        --dk-text-body: 1em; --dk-text-small: 0.9em;
+        --dk-button-block: 0.375em; --dk-field-height: 2.25em;
+        --dk-space-1: 0.25em; --dk-space-2: 0.5em; --dk-space-3: 0.75em; --dk-space-4: 1em;
+        --dk-space-5: 1.5em; --dk-space-6: 2em; --dk-space-7: 3em; --dk-space-8: 4em;
+    }`;
+
+/** Each way design-kit's steps are set again, the class its container wears and its own sheet. */
+const OWN_STEPS: Readonly<Record<string, { readonly wears: string; readonly css: string }>> = {
+    'a widget on a page with a 10px root': { wears: 'dk-page dk-widget', css: WIDGET },
+    'a page whose longest step is 5rem': {
+        wears: 'dk-page',
+        css: ':root { --dk-space-8: 5rem; }',
+    },
+};
+
+for (const [where, { wears, css }] of Object.entries(OWN_STEPS))
+    for (const width of [390, 1280])
+        test(`keeps a button beside its control in a row of fields, the controls level, in ${where}, at ${String(width)} wide`, async ({
+            page,
+        }) => {
+            for (const words of [LABELS.usual, LABELS.wrapped]) {
+                await writePage(page, {
+                    width,
+                    title: 'Order',
+                    body: inRow(CONTROLS['an input']?.(button(words)) ?? <></>).replace(
+                        'class="dk-page"',
+                        `class="${wears}"`
+                    ),
+                    css,
+                });
+                const fields = await rowOf(page);
+                expect(fields.filter(sharesLine), words).toHaveLength(1);
+                level(fields, words);
+            }
+        });
 
 test('keeps a select as wide as its widest option in a row of fields, its button under it where both do not fit', async ({
     page,
@@ -554,10 +597,10 @@ const cutFrom = async (page: Page): Promise<number> => {
  */
 const ONE_WIDTH = ':root { --dk-font-sans: Arial, sans-serif; }';
 
-test('draws the whole value of a date and a time beside a button in a row of fields', async ({
+test('draws the whole value of a date, a month and a time beside a button in a row of fields', async ({
     page,
 }) => {
-    for (const type of ['date', 'week', 'time', 'datetime-local'] as const) {
+    for (const type of ['date', 'month', 'week', 'time', 'datetime-local'] as const) {
         // A label too long for its line takes all the room it is given, and so leaves the control
         // no more than the length it starts from.
         await writePage(page, {

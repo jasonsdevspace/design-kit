@@ -2009,18 +2009,19 @@ one on 3 lines leaves a gap between the field's label and its control.
   with a button where it is at least 34rem.
 - **3 fields, one with a button,** need 38.5rem, more than the measure, so they take 2 lines. A row
   with `--dk-field-measure: none` holds them on one where its column has the room.
-- **A date, a month, a week or a time** starts from 10rem, since 8rem cuts the value in some
-  browsers, and its field takes at least 18.5rem. In Chrome 10rem also cuts the last figure of a
-  long month, September beside a label such as Place an order and December beside a longer one. The
-  field shares a line with a plain field where the row is at least 29.5rem wide, with another field
-  that has a button at 36rem, and with a second date that has one at 38rem, so those last 2 stand
-  one above the other at the measure.
-- **A date with a time** starts from 16.5rem, and its field takes at least 25rem, so it shares a
-  line with a plain field only where the row is at least 36rem wide, more than the measure, and with
-  another field that has a button at 42.5rem. On a phone its button moves under it.
+- **A date, a week or a time** starts from 10rem, since 8rem cuts the value in some browsers, and
+  its field takes at least 18.5rem. The field shares a line with a plain field where the row is at
+  least 29.5rem wide, with another field that has a button at 36rem, and with a second date that has
+  one at 38rem, so those last 2 stand one above the other at the measure.
+- **A month or a date with a time** starts from 16.5rem, and its field takes at least 25rem, so it
+  shares a line with a plain field only where the row is at least 36rem wide, more than the measure,
+  and with another field that has a button at 42.5rem. On a phone a button such as Place an order
+  moves under it.
 - **A short field** holds its control to 8rem, or to a `--dk-field-measure` the page sets on it. Its
   field takes the same least width as any other with that control, and 8rem cuts the year of a date
   in Chrome and Firefox.
+- **These lengths** are counted in steps of `--dk-space-8`, 4rem until it is set again, with
+  `--dk-space-2` for the gap. A widget or a page that sets its steps again moves them all together.
 - **A select** is never narrower than its widest option where its field has the room, in a short
   field too. Where the select and the button do not both fit, the button moves under the select,
   which then stands above the controls beside it.
