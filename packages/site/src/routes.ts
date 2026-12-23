@@ -9,7 +9,9 @@
  * pieces at work, which the landing page's rows and the pages beside them lead to. The releases
  * after the first page are not routes: the build writes them from the same file, as many as the
  * kit's changelog fills. Every page of releases takes its title and description from its place
- * among them, and the ones written here name the list as a whole.
+ * among them, and the ones written here name the list as a whole. The page for an address the site
+ * does not have is a route as well, so every check of the site's pages holds it too, but nothing
+ * links to it and the sitemap leaves it out.
  * The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/';
@@ -22,6 +24,12 @@ export const PRIVACY = `${BASE}privacy/`;
 
 /** The first page of the kit's releases, which the footer on every page leads to. */
 export const RELEASES = `${BASE}releases/`;
+
+/**
+ * What GitHub Pages serves, with status 404, for an address the site has no page for. Pages looks
+ * for a file of this name at the top of the site and shows it at whatever address was asked for.
+ */
+export const NOT_FOUND = `${BASE}404.html`;
 
 /** The kit's repository, which the footer links as the site's source. */
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
@@ -148,6 +156,14 @@ export const ROUTES = [
         nav: null,
         description:
             'The first sentence of what changed in each version of design-kit, with a link to its full notes on GitHub, newest first.',
+    },
+    {
+        file: '404.html',
+        path: NOT_FOUND,
+        title: 'Page not found · design-kit',
+        nav: null,
+        description:
+            'There is no page at this address on design-kit.dev. You can start from the front page, or open a part of design-kit.',
     },
 ] as const;
 

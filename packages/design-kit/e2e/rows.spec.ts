@@ -58,7 +58,9 @@ import { doubled, textSize } from './text-size.js';
  * at the end of the title's line, every row of the list at once and beside a long figure too, each
  * word of the title whole and its name and keyboard order unchanged. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
- * signs line up down the list, on a row with no figure too.
+ * signs line up down the list, on a row with no figure too. In a table there, words out of sight
+ * between a row's parts take no room, a dialog written in a row stays inside the screen, and a copy
+ * button waiting for its script keeps its room.
  */
 
 const GAMES = [
@@ -4064,6 +4066,7 @@ const SHOP_ROWS = [
 /**
  * A row with a figure as the reference writes it: a link row, a button row and a row that leads
  * nowhere in turn, the first two ending in a sign, and in a list of options a button row with none.
+ * A row given no detail holds its title and its figure alone.
  */
 const pricedRow = (
     list: FigureList,
@@ -4073,7 +4076,7 @@ const pricedRow = (
     const kind = list === 'options' ? 'button' : (['link', 'button', 'nowhere'] as const)[at % 3];
     const words =
         `<span class="dk-row-text"><span class="dk-row-title">${title}</span>` +
-        `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${detail}</span></span>` +
+        `${detail && `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${detail}</span>`}</span>` +
         `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} ` +
         `<span class="dk-visually-hidden">each</span></span>`;
     const sign = list === 'options' ? '' : '<span class="dk-row-sign" aria-hidden="true">›</span>';
@@ -4264,13 +4267,27 @@ const COUNTS = [
     ['Music', 'Records', '87'],
 ] as const;
 
+/** Titles of one word with no detail, which leave a popover sized by them no room to spare. */
+const ONE_WORD_ROWS = [
+    [
+        ['Books', '', '1,204'],
+        ['Music', '', '87'],
+        ['Games', '', '212'],
+    ],
+    [
+        ['Open', '', '12'],
+        ['Late', '', '3'],
+        ['Done', '', '140'],
+    ],
+] as const;
+
 for (const width of [320, 390, 1280])
     test(`keeps every figure beside its title's first line at the usual text size at ${String(width)}px, in each list and every holder, in both directions`, async ({
         page,
     }) => {
         const problems: string[] = [];
         const cases = HOLDER_NAMES.flatMap((within) =>
-            [SHOP_ROWS, COUNTS].flatMap((rows) =>
+            [SHOP_ROWS, COUNTS, ...ONE_WORD_ROWS].flatMap((rows) =>
                 FIGURE_LISTS.flatMap((list) =>
                     (['ltr', 'rtl'] as const).map((dir) => ({ within, rows, list, dir }))
                 )
@@ -4517,6 +4534,93 @@ test("grows a table's column to hold what ends a row after its figure on a 320px
             check(problems, past <= 0.5, () => `${kind}, ${past.toFixed(1)}px past its row`);
     }
     expect(problems).toEqual([]);
+});
+
+for (const spaced of [false, true])
+    test(`gives words out of sight between a row's parts in a table no room, the page never scrolling sideways, on a 320px phone at twice the text size${spaced ? ' with the text spaced out' : ''}`, async ({
+        page,
+        browserName,
+    }) => {
+        const problems: string[] = [];
+        for (const list of ['plain', 'tiles'] as const)
+            for (const dir of ['ltr', 'rtl'] as const) {
+                await openPriced(page, {
+                    list,
+                    width: 320,
+                    within: 'columns',
+                    rows: LONG_FIGURES,
+                });
+                // On the page itself, since a page reading left to right never scrolls to its left.
+                await page.evaluate((way) => {
+                    document.documentElement.dir = way;
+                    document.querySelector('main')?.removeAttribute('dir');
+                }, dir);
+                if (spaced) await page.addStyleTag({ content: SPACED });
+                await doubled(page, browserName, { setting: true });
+                const past = await sideways(page);
+                check(
+                    problems,
+                    past === 0,
+                    () => `${listName(list)}, ${dir}, ${String(past)}px of sideways scroll`
+                );
+            }
+        expect(problems).toEqual([]);
+    });
+
+/** A table wider than a phone, its last cell one row with a figure and what is written after it. */
+const openEnded = (page: Page, after: string): Promise<void> =>
+    writePage(page, {
+        width: 320,
+        title: 'Shop',
+        body:
+            '<main class="dk-page"><h1>Shop</h1><div class="dk-table-scroll" role="region" aria-label="Shelves" tabindex="0"><table class="dk-table"><tbody><tr><td>Unavailable</td><td>Unavailable</td>' +
+            `<td><ul class="dk-rows" role="list"><li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">Mug</span></span><span class="dk-row-figure">$12</span>${after}</div></li></ul></td>` +
+            '</tr></tbody></table></div></main>',
+    });
+
+test("keeps a dialog written in a table's row inside a 320px screen at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    await openEnded(
+        page,
+        '<dialog class="dk-dialog" id="note"><h2>Telecommunications</h2><p>Restocked on Tuesday.</p></dialog>'
+    );
+    await doubled(page, browserName, { setting: true });
+    const dialog = page.locator('#note');
+    await dialog.evaluate((found) => {
+        if (found instanceof HTMLDialogElement) found.showModal();
+    });
+    const { x, width } = await box(dialog);
+    expect(x, 'where the dialog starts').toBeGreaterThanOrEqual(0);
+    expect(x + width, 'where the dialog ends').toBeLessThanOrEqual(320);
+});
+
+test("holds the room of a copy button waiting for its script in a table's row, on a 320px phone at twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    const drawn = async (waits: string) => {
+        await openEnded(
+            page,
+            `<button type="button" class="dk-button dk-copy"${waits}>Copy the invitation</button>`
+        );
+        await doubled(page, browserName, { setting: true });
+        return {
+            row: await box(page.locator('.dk-row')),
+            button: await box(page.locator('.dk-copy')),
+        };
+    };
+    const waiting = await drawn(' hidden data-waits');
+    const shown = await drawn('');
+    expect(
+        waiting.button.x + waiting.button.width,
+        'where the waiting button ends, inside its row'
+    ).toBeLessThanOrEqual(waiting.row.x + waiting.row.width);
+    expect(
+        Math.abs(waiting.row.width - shown.row.width),
+        'how much the row grows as the button shows'
+    ).toBeLessThan(0.5);
 });
 
 test("breaks a word wider than the row inside it, and keeps a badge among a row's words whole, at twice the text size on a 320px phone", async ({

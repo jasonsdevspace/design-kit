@@ -16,6 +16,7 @@ import { asShown, type Control, CONTROLS, type State } from '../../design-kit/ex
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
 import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
+import { LooseTile } from './loose-tile.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
 import { PRIVACY_LEAD, PrivacyPolicy } from './privacy.js';
@@ -536,6 +537,22 @@ const PageTiles = () => (
  */
 const isRowed = (route: Route): route is Extract<Route, { row: string }> => 'row' in route;
 
+/** A page as a row that is its link, named by the page's own name first, with a short line. */
+const PageRow = ({ route, detail }: { readonly route: Route; readonly detail: string }) => (
+    <li>
+        <a className="dk-row" href={route.path}>
+            <span className="dk-row-text">
+                <span className="dk-row-title">{titleOf(route)}</span>
+                <span className="dk-visually-hidden">,</span>{' '}
+                <span className="dk-row-detail">{detail}</span>
+            </span>
+            <span className="dk-row-sign" aria-hidden="true">
+                ›
+            </span>
+        </a>
+    </li>
+);
+
 /**
  * A row for each page that shows the pieces at work, under the tiles, the whole row its link named
  * by the page's own name first, drawn as the rows of the raised panel on the pieces together are.
@@ -543,18 +560,7 @@ const isRowed = (route: Route): route is Extract<Route, { row: string }> => 'row
 const PageRows = () => (
     <ul className="dk-rows dk-rows-tiles site-page-rows" role="list">
         {ROUTES.filter(isRowed).map((route) => (
-            <li key={route.file}>
-                <a className="dk-row" href={route.path}>
-                    <span className="dk-row-text">
-                        <span className="dk-row-title">{titleOf(route)}</span>
-                        <span className="dk-visually-hidden">,</span>{' '}
-                        <span className="dk-row-detail">{route.row}</span>
-                    </span>
-                    <span className="dk-row-sign" aria-hidden="true">
-                        ›
-                    </span>
-                </a>
-            </li>
+            <PageRow key={route.file} route={route} detail={route.row} />
         ))}
     </ul>
 );
@@ -2376,6 +2382,42 @@ export const Releases = ({ build, number }: { readonly build: Build; readonly nu
     );
 };
 
+/**
+ * What GitHub Pages serves for an address the site has no page for: that it isn't there, then the
+ * front page and the main parts of design-kit. It never sends the visitor on by itself, which
+ * would hide that the link was wrong. GitHub Pages shows it at the address asked for, however many
+ * folders down, so each address on it starts from the site's root, as the routes write them.
+ */
+const NotFound = ({ build }: { readonly build: Build }) => (
+    <Page build={build} current="404.html">
+        <div className="dk-band-hero">
+            <div className="dk-stack">
+                <p className="dk-eyebrow">Error 404</p>
+                <h1>Page not found</h1>
+                <p className="dk-lead">
+                    There is no page at this address. The link might be out of date, or the address
+                    might have a typo.
+                </p>
+                <p className="dk-actions">
+                    <a className="dk-button dk-button-accent" href={BASE}>
+                        Go to the front page
+                    </a>
+                </p>
+            </div>
+            <LooseTile />
+        </div>
+        <section>
+            <h2 id="in-design-kit">What is in design-kit</h2>
+            <p>design-kit is a design system for a web page or a small app.</p>
+            <ul className="dk-rows dk-rows-tiles dk-rows-columns site-pages" role="list">
+                {ROUTES.filter(isCarded).map((route) => (
+                    <PageRow key={route.file} route={route} detail={route.card} />
+                ))}
+            </ul>
+        </section>
+    </Page>
+);
+
 /** What each page draws, by the HTML file it is built from. */
 export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElement>> = {
     'index.html': (build) => <Landing build={build} />,
@@ -2391,4 +2433,5 @@ export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElemen
     'how-it-works/index.html': (build) => <Explainer build={build} />,
     'privacy/index.html': (build) => <Privacy build={build} />,
     'releases/index.html': (build) => <Releases build={build} number={1} />,
+    '404.html': (build) => <NotFound build={build} />,
 };

@@ -1,6 +1,6 @@
 # 11. The site is built with Vite and React's static render, with no script of React's
 
-**Status:** accepted, amended in 0.9.15
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -63,6 +63,15 @@ description, and a release that fills a new page adds no file to the site's sour
 `releasePages`, pages the versions, and the build, the tests and the audit all read the pages from
 it. The pages after the first stay out of the sitemap, which lists the routes, and a crawler
 reaches them by the row of page numbers on each.
+
+An address the site has no page for shows a page of the site's own, `404.html` at the top of the
+build, which GitHub Pages serves with status 404 at whatever address was asked for. It is a route
+like any other, so every check holds it, but the sitemap leaves it out, it asks search engines not to
+list it, and no page links to it. It says the page isn't there and links to the front page and the
+main parts of design-kit, and never sends the visitor on by itself, which would hide that the
+link was wrong. Its words and its button come before its drawing of a tile out of its place, so on a
+phone the answer is on the first screen. Each address on it starts from the site's root, since a
+relative one would lead nowhere from a folder the site does not have.
 
 ## Consequences
 
@@ -139,6 +148,10 @@ The paths are in `packages/site`.
   with every one on one page. `e2e/site.spec.ts` opens every page of releases by its address and
   finds its versions, its row with its own number current, and its head the first page's but for
   its title and description.
+- `e2e/not-found.spec.ts` serves the built `404.html` with status 404 at an address one folder down
+  and at one several folders down, and finds its sheet, its script and its icon loaded, every
+  address on it from the site's root, and its links working by keyboard with script off. The
+  preview answers an unknown address its own way, so the test serves the file itself.
 - `bench/lighthouse.ts` audits every page in the site's routes and the last page of releases, held
   to the gates ShelfLens is held to: accessibility at a hundred, and on a first visit, performance
   at ninety or more, the largest paint within two and a half seconds and a layout shift of no more
@@ -148,3 +161,4 @@ The paths are in `packages/site`.
 ## Amendments
 
 - 0.9.15: for the Releases pages, read from the kit's changelog, with the site on 0.9.15.
+- 0.9.19: for the page GitHub Pages serves for an address the site does not have.
