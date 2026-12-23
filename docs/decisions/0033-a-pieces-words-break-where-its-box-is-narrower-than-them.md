@@ -150,7 +150,10 @@ takes its width from its cells, and a row told it nothing of its words, so besid
 short title broke a letter to a line. The row's first track there is `minmax(min-content, 1fr)` and
 the title sets `overflow-wrap: break-word`, at every text size, so the column holds the word and the
 table scrolls inside its frame, which it has and a page or a panel does not. The detail still breaks
-anywhere, so its words never widen the column.
+anywhere, so its words never widen the column. What ends the row stands in a track of
+`minmax(min-content, auto)`, since a button's own least width is the target and not its words. On a
+narrow screen what is out of sight in the row is left out of the least width above, which would undo
+the no width that hides it.
 
 ## Consequences
 
@@ -206,8 +209,9 @@ The paths are in `packages/design-kit`.
   signs on one line down the list, each on its title's line. It finds a table's column wide enough
   for the figure in it and for what follows the figure, and at the usual text size every figure
   beside its title's first line in each holder. In a column of three at 320 wide it finds each word
-  of a title whole and clear of its figure, at once and twice the text size. The text size reaches
-  a media query only through Chromium's own setting, so the narrow cases run there.
+  of a title whole and clear of its figure, a button's words inside it and no sideways scroll beside
+  hidden words, at once and twice the text size. The text size reaches a media query only through
+  Chromium's own setting, so the narrow cases run there.
 
 ## Sources
 

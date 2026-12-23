@@ -61,7 +61,8 @@ import { doubled, textSize } from './text-size.js';
  * word of the title whole and its name and keyboard order unchanged. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
  * signs line up down the list, on a row with no figure too. In a table's column a title keeps each
- * word whole at either text size, its figure clear of it, and the table scrolls inside its frame.
+ * word whole at either text size, its figure clear of it, and the table scrolls inside its frame,
+ * the hidden words between a row's parts taking no room and a button holding its words.
  */
 
 const GAMES = [
@@ -4538,23 +4539,27 @@ test("grows a table's column to hold what ends a row after its figure on a 320px
 });
 
 /**
- * Rows for a table's narrow column: a short title and one long word, each beside a figure longer
- * than its line, a short count, and a row that ends in its sign alone. No words out of sight stand
- * between a row's parts, so only the table can widen the page.
+ * Rows for a table's narrow column, written with the hidden words the reference puts between a
+ * row's parts: a short title and two of one long word, each beside a figure longer than its line, a
+ * short count, a row that ends in its sign alone, one that ends in a link hidden until it takes
+ * focus, which is out of sight the same way, and one that ends in a button.
  */
 const COLUMN_ROWS = [
     ['Harbor mug', '$12,400.00 a month'],
+    ['Infrastructure', '$12,400.00 a month'],
     ['Subscription', '1,204 of 2,000'],
     ['Groceries', '212'],
     ['Shelf space', ''],
 ] as const;
 
-const COLUMN_LIST = COLUMN_ROWS.map(
+const COLUMN_LIST = `${COLUMN_ROWS.map(
     ([title, figure], at) =>
         `<li><a class="dk-row" href="#c${String(at)}">${wordsOf(title)}` +
-        `${figure && ` <span class="dk-row-figure">${figure}</span>`}` +
+        `${figure && `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">${figure} <span class="dk-visually-hidden">each</span></span>`}` +
         '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>'
-).join('');
+).join(
+    ''
+)}<li><div class="dk-row">${wordsOf('Books')} <span class="dk-row-figure">87</span><a class="dk-hidden-until-focus" href="#next">Skip to the next shelf</a></div></li><li><div class="dk-row">${wordsOf('Records')}<button type="button" class="dk-button">Remove</button></div></li>`;
 
 /**
  * The titles whose drawn letters meet their figure's, read from the lines of each and not from
@@ -4616,6 +4621,18 @@ for (const twice of [false, true])
                             .toEqual([]);
                         const over = await figuresOverWords(page);
                         expect.soft(over, `the figures over their words, ${what}`).toEqual([]);
+                        const pastButton = await page
+                            .locator('.dk-row > .dk-button')
+                            .evaluate((button) => {
+                                const words = document.createRange();
+                                words.selectNodeContents(button);
+                                const drawn = words.getBoundingClientRect();
+                                const box = button.getBoundingClientRect();
+                                return Math.max(box.left - drawn.left, drawn.right - box.right);
+                            });
+                        expect
+                            .soft(pastButton, `the button's words past its edges, ${what}`)
+                            .toBeLessThanOrEqual(0);
                         const scrolls = await page
                             .locator('.dk-table-scroll')
                             .evaluate((found) => found.scrollWidth - found.clientWidth);

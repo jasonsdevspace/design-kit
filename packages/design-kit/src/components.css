@@ -5561,11 +5561,13 @@
     /*
      * In a table a column takes its width from its cells, so there a row tells it the longest word
      * of its title rather than nothing, and a long figure wraps at its spaces before the title
-     * runs a letter to a line. The table scrolls in its frame where the column then needs more
-     * than the screen has.
+     * runs a letter to a line. What ends the row keeps its own least width too, since a button
+     * asks for the target alone and its words would run past its edges. The table scrolls in its
+     * frame where the column then needs more than the screen has.
      */
     :where(.dk-table .dk-row) {
         grid-template-columns: minmax(min-content, 1fr);
+        grid-auto-columns: minmax(min-content, auto);
     }
 
     /*
@@ -5806,12 +5808,19 @@
         /*
          * What crosses both tracks asks a table's column for no width, so in a table a figure, and
          * a button, a group or a pill after it, asks by a least width, the figure with its sign's
-         * room, as it does on a wider screen.
+         * room, as it does on a wider screen. What is out of sight there asks for none, since a
+         * least width would undo the no width that hides it and scroll the page sideways.
          */
         :where(
             .dk-table
                 .dk-row:has(> .dk-row-figure)
-                > :not(.dk-row-text, .dk-row-sign, .dk-row-picture)
+                > :not(
+                    .dk-row-text,
+                    .dk-row-sign,
+                    .dk-row-picture,
+                    .dk-visually-hidden,
+                    .dk-hidden-until-focus:not(:focus-within)
+                )
         ) {
             min-width: min-content;
         }
