@@ -1520,6 +1520,9 @@ const openAt = async (
     await page.setViewportSize({ width, height: 700 });
     await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body: '<main></main>' });
     if (twice) await doubled(page, browserName);
+    // Each case fails within its own wait, so one that hangs leaves time for the cases after it.
+    page.setDefaultTimeout(5_000);
+    test.setTimeout(60_000);
 };
 
 /**

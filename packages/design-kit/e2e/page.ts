@@ -453,7 +453,10 @@ export const softly = async (name: string, run: () => Promise<void>): Promise<vo
     try {
         await test.step(name, run);
     } catch (error) {
-        expect.soft(error, `${name}, run to its end`).toBeUndefined();
+        // The stack names the line in the case that failed, which this line would hide.
+        expect
+            .soft(error instanceof Error ? error.stack : error, `${name}, run to its end`)
+            .toBeUndefined();
     }
 };
 
