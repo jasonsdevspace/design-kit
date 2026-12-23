@@ -970,14 +970,15 @@ package past the size 0.9.18 packed. One bundled and minified file of every cont
 no bundler, waits until a page needs it.
 
 In 0.9.19 `controls.ts` exports its modules in groups that do the same kind of work, by name in each
-group, where it exported them all by name ([#1523]). A bundle holds the modules in the order the
-entry first reaches them, and gzip finds repeated text only in the 32 KB before it, while every
-control minified comes to 63 KB, so two modules that repeat each other save bytes only where they
-land near each other. Measured by size-limit, every function of the controls falls from 23,024 bytes
-to 22,873, with 167 to spare under the same 22.5 KiB. `attachForm` alone falls from 7,350 to 7,348,
-and every other entry keeps its figure. Under Brotli, whose window holds the whole bundle, the
-saving is 59 bytes, and a page with no bundler downloads 4 more, 48,219. It is room under the limit
-more than a gain for a visitor, and a later change to any control can take some of it back.
+group, where it exported them all by name ([#1523]). A bundle holds each module after those it
+imports, and otherwise in the order the entry exports them. Gzip finds repeated text only in the 32
+KiB before it, while every control minified comes to 63 KiB, so two modules that repeat each other
+save bytes only where they land near each other. Measured by size-limit, every function of the
+controls falls from 23,024 bytes to 22,873, with 167 to spare under the same 22.5 KiB. `attachForm`
+alone falls from 7,350 to 7,348, and every other entry keeps its figure. Under Brotli, whose window
+holds the whole bundle, the saving is 59 bytes, and a page with no bundler downloads 4 more, 48,219.
+It is room under the limit more than a gain for a visitor, and a later change to any control can
+take some of it back.
 
 The smallest order a search found, with no grouping, is 22,831 bytes, 42 fewer. It was turned down,
 since no one could say where a new piece goes in it. The modules that add listeners as they load,

@@ -28,12 +28,13 @@
  * is not heard. Every part on a page reads one copy of each.
  */
 
-// The order is for size. A bundle holds the modules in the order they are first reached here, and
-// gzip finds repeated text only in the 32 KB before it, where every control minified comes to about
-// twice that. So pieces that do the same kind of work stand together, by module name in each group,
-// and the groups stand in the order that measured smallest. A new piece joins the group whose work
-// it does. No order changes what a page hears, since the modules that add listeners as they load do
-// so in the same task as the rest, before any press can be sent.
+// The order is for size. A bundle holds each module after those it imports, and otherwise in the
+// order they are exported here, and gzip finds repeated text only in the 32 KB before it, where
+// every control minified comes to about twice that. So pieces that do the same kind of work stand
+// together, by module name in each group, and the groups stand in the order that measured smallest.
+// A new piece joins the group whose work it does. No order changes what a page hears, since every
+// module here runs in one task, and no press can come between those that add listeners as they load
+// and the rest.
 
 // Moving focus, and keeping it.
 export { type ArrivalOptions, focusOnArrival } from './arrival.js';
