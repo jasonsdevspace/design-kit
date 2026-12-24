@@ -1,8 +1,9 @@
 name: CI
 
 # A push to main runs these checks through the deploy workflow, which calls this one and builds and
-# deploys the site once every job passes, so no caller of this workflow has to grant what a deploy
-# needs.
+# deploys the site once they pass, so no caller of this workflow has to grant what a deploy needs. A
+# merge leaves the browser and Lighthouse jobs out where a pull request has passed every check over
+# the same files. Every other run, a release's included, runs every job.
 on:
     # Every pull request, not only those into main, so a PR stacked on
     # another's branch is checked before it is merged down.
@@ -11,6 +12,11 @@ on:
     # before it publishes, and publishes only the packed package whose checksum the oldest Node
     # check reports.
     workflow_call:
+        inputs:
+            browser-checks-passed:
+                description: Whether a pull request has passed every check over these files.
+                type: boolean
+                default: false
         outputs:
             package-sha256:
                 description: The checksum of the packed package the oldest Node check proved.
@@ -124,6 +130,10 @@ jobs:
     # they run.
     chromium:
         name: Browser tests in Chromium, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        # Not on a merge of files that have passed. The input is empty on a pull request and false
+        # for a caller that does not name it, and either runs the job, here and in each job below
+        # with this condition.
+        if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -170,6 +180,7 @@ jobs:
     # limit.
     site:
         name: Site tests over the pinned design-kit release
+        if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         steps:
@@ -204,6 +215,7 @@ jobs:
     # A job of its own, beside the Chromium shards, so it adds nothing to their time.
     site-kit:
         name: Site tests over this commit's design-kit
+        if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         steps:
@@ -261,7 +273,8 @@ jobs:
     # It needs the Chromium, WebKit and Firefox shards and the site's two test jobs, so a test that
     # fails in any engine blocks a merge. It runs whatever the jobs it needs did, and passes only
     # where each of them passed, so a shard that failed, was canceled or was skipped fails it, as
-    # does a needed job it heard nothing from.
+    # does a needed job it heard nothing from. On a merge that leaves them out, each of them has to
+    # be skipped instead.
     browser:
         name: Browser tests
         needs: [chromium, webkit, firefox, site, site-kit]
@@ -269,14 +282,23 @@ jobs:
         runs-on: ubuntu-26.04
         timeout-minutes: 2
         steps:
-            - name: Every browser job passed
+            # Named with the commit every job of the run checked, which on a pull request is the
+            # branch merged into its base. GitHub's account of a run gives the branch's own commit
+            # alone, so the deploy's lookup reads this one here.
+            - name: Every browser job passed on ${{ github.sha }}
               env:
                   RESULTS: ${{ join(needs.*.result, ' ') }}
+                  LEFT_OUT: ${{ inputs.browser-checks-passed == true }}
               run: |
                   echo "The needed jobs ended as: $RESULTS"
+                  expected=success
+                  if [ "$LEFT_OUT" = true ]; then
+                      expected=skipped
+                      echo "The browser jobs were left out, since a pull request passed them over these files."
+                  fi
                   [ -n "$RESULTS" ] || exit 1
                   for result in $RESULTS; do
-                      [ "$result" = success ] || exit 1
+                      [ "$result" = "$expected" ] || exit 1
                   done
 
     # The pieces Safari draws its own way, such as a bar that stays put, a height that follows the
@@ -292,11 +314,12 @@ jobs:
     # job takes 6.1 minutes at the median, the longest of a run's five takes 6.9, and one on the
     # slowest Mac measured takes 7.7, inside the 10 minute limit. That longest job is the whole
     # stage where no other run holds a Mac. In four, the longest takes 8.3 at the median and 9.7 on
-    # the slowest Mac, too close to the limit. A push to main starts two more Mac jobs beside them,
-    # the quarantined tests in WebKit and the job that keeps the Mac jobs' dependencies, each under
-    # a minute and in a workflow of its own, so two of the seven wait there.
+    # the slowest Mac, too close to the limit. A push to main starts two more Mac jobs, the
+    # quarantined tests in WebKit and the job that keeps the Mac jobs' dependencies, each under a
+    # minute and in a workflow of its own, so two of the seven wait where it runs these jobs too.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        if: inputs.browser-checks-passed != true
         runs-on: macos-26
         timeout-minutes: 10
         strategy:
@@ -351,6 +374,7 @@ jobs:
     # slowest run.
     firefox:
         name: Browser tests in Firefox, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -402,6 +426,7 @@ jobs:
     # the site's byte budgets too.
     lighthouse:
         name: Lighthouse audits
+        if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 15
         steps:
