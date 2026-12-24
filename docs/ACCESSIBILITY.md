@@ -6,8 +6,8 @@ and are tested to that level. EN 301 549, the European standard the European Acc
 relies on for services such as e-commerce, holds web content to the WCAG success criteria in its
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
-its own conformance. This statement was last checked on December 22, 2026, against design-kit at
-0.9.18.
+its own conformance. This statement was last checked on December 24, 2026, against design-kit at
+0.9.19.
 
 ## How it is checked
 
@@ -102,7 +102,10 @@ wrong value](hand-checks/README.md#a-stepper-after-a-wrong-value) were checked o
 TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in Safari on an iPad Pro and VoiceOver in Chrome on
 a Mac. The iPad stood in for the iPhone the guide names, and Chrome for Safari on the Mac. The
 callout was checked with NVDA in Firefox and in Chrome too. A field for code, which 0.9.18 added,
-was checked with VoiceOver on an iPhone. Nothing was found wrong, and no log was kept.
+was checked with VoiceOver on an iPhone. The Menu button that folds a site header's pages on a
+narrow screen was checked on design-kit.dev, running 0.9.19-rc.0, with TalkBack in Chrome on the
+Pixel and with VoiceOver in Safari and in Chrome on the iPad, in a window narrowed until the button
+showed. Nothing was found wrong, and no log was kept.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one

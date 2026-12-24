@@ -1,6 +1,6 @@
 # 17. A content page is a container of its own
 
-**Status:** accepted, amended in 0.9.18 and 0.9.19
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 

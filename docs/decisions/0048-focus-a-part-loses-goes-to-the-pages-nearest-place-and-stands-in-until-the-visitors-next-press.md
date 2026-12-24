@@ -1,6 +1,6 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, amended in 0.9.15 and by [record 56](0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-still-free.md)
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 
@@ -503,7 +503,7 @@ walks above heard and what follows:
   inside, or an element around it, lands from places read while it was on the page, and for [#1336],
   when a window losing focus keeps the control and its observer, and focus is read again as the
   window comes back, the owner's call of 2026-12-15.
-- Amended by [record 56](0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-still-free.md)
+- 0.9.18: by [record 56](0056-kept-focus-reads-a-loss-once-and-lands-only-where-focus-is-still-free.md)
   on the owner's call of 2026-12-21: a loss is read once and lands only where focus is still free,
   a loss while the window is away lands as it comes back, and one sentence of what is not watched
   takes the place of the limits written case by case. Option A, the stand-in, the hook's unmount,

@@ -69,9 +69,9 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
   have it.
 - Measured by size-limit, `components.css` grows by 344 bytes, to 16,038 with 346 to spare, and
   `base.css` by 52, to 1,438 with 98. No limit moves.
-- A site whose build minifies its CSS sends the growth too. design-kit.dev sends 407 bytes more of
-  sheets a page, gzipped, which takes it over its own two budgets for them once it pins a release
-  with this change.
+- A site whose build minifies its CSS sends the growth too. design-kit.dev's sheets grew by 407
+  bytes a page, gzipped, which would have taken it over its own two budgets for them. It dropped
+  rules that changed nothing when it pinned 0.9.19-rc.0, and stays within both.
 - A selector copied from a browser's tools reads differently from the source, so a search for it in
   the source finds nothing. The README and the reference say so, and a class name still finds the
   rule in both.

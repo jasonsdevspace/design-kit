@@ -158,11 +158,11 @@ which a page never loads. [The record](docs/benchmarks/package-size.md) lists ev
 gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
-processor slowed, every page scores 100 for accessibility and 99 or 100 for performance. Each shows
-its main content within a second with nothing jumping as it loads, and downloads 37.6 to 72.0 KB in
-four to seven requests. CI fails any page that scores under 100 for accessibility or 90 for
-performance, takes longer than 2.5 seconds to show its main content, shifts its layout by more than
-0.1, or sends script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
+processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
+content within a second with nothing jumping as it loads, and downloads 38.4 to 72.7 KB in four to
+seven requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
+takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
+script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
 record](docs/benchmarks/site-pages.md) gives each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
@@ -230,7 +230,7 @@ npm run verify
   holds, so a run in one worktree does not stop a run in another.
 - `npm run lighthouse` builds the site and audits every page against the gates CI holds it to.
 - `npm run build` compiles the theme module, the controls, the plugin and the components into the
-  package's `dist`, beside a copy of each sheet, and builds the site.
+  package's `dist`, writes each sheet there in the compact form it ships in, and builds the site.
 - `npm run prepare` sets up the hooks, which lint and format what is staged and check each commit
   message. It runs by name, since the `.npmrc` turns npm's install scripts off and npm skips
   `prepare` with them.
