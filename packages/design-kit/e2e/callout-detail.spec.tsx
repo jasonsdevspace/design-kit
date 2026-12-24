@@ -14,7 +14,7 @@ import { doubled } from './text-size.js';
  * right to left, its code scrolls inside itself and the page scrolls nothing sideways, and a
  * paragraph before it stands no further from it than the message's own step. A live callout with no
  * message draws its detail or its actions where one without `live` does, its empty region still
- * drawn above them.
+ * drawn above them, and one whose empty region is hidden draws them there too.
  */
 
 let app = '';
@@ -190,4 +190,41 @@ for (const part of ['detail', 'actions'] as const)
             visibility: 'visible',
             wide: true,
         });
+    });
+
+for (const part of ['detail', 'actions'] as const)
+    test(`starts a callout's ${part} where its padding puts them, with a hidden empty region over them`, async ({
+        page,
+    }) => {
+        // A hidden region takes no row of the callout's grid, so there is no gap to take back.
+        const inside = (
+            <div className={`dk-callout-${part}`}>
+                {part === 'detail' ? PARTS.detail.detail : PARTS.actions.actions}
+            </div>
+        );
+        await servePage(page, {
+            title: 'Try to break it',
+            body: renderToStaticMarkup(
+                <main className="dk-page">
+                    <div className="dk-callout" id="hidden">
+                        <div className="dk-callout-body" role="status" hidden />
+                        {inside}
+                    </div>
+                    <div className="dk-callout" id="plain">
+                        {inside}
+                    </div>
+                </main>
+            ),
+        });
+        const [hidden, plain] = await page.evaluate(
+            (part) =>
+                ['hidden', 'plain'].map((id) => {
+                    const callout = document.getElementById(id);
+                    const first = callout?.querySelector(`.dk-callout-${part}`);
+                    if (!callout || !first) throw new Error(`no ${part} in ${id}`);
+                    return first.getBoundingClientRect().top - callout.getBoundingClientRect().top;
+                }),
+            part
+        );
+        expect(hidden, 'room over the first part').toBeCloseTo(plain ?? Number.NaN, 1);
     });

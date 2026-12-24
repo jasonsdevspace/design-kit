@@ -2144,9 +2144,22 @@
     /*
      * A live region with no words is still a row of the callout's grid, so the part after it stands
      * a gap lower than the callout's padding puts it. That part takes the gap back, and the region
-     * keeps its box and its place, so a screen reader finds it before any words go in.
+     * keeps its box and its place, so a screen reader finds it before any words go in. A region out
+     * of sight takes no row, so the part after it has no gap to take back.
      */
-    :where(.dk-callout-body:empty + :is(.dk-callout-detail, .dk-callout-actions)) {
+    :where(
+        .dk-callout-body:empty:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog:not(.dk-picture[inert] *),
+                [popover]
+            )
+            + :is(.dk-callout-detail, .dk-callout-actions)
+    ) {
         margin-block-start: calc(-1 * var(--dk-space-2));
     }
 
