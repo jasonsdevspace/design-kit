@@ -160,7 +160,7 @@ export const openSelectors = (selectors) =>
  *
  * @param {import('postcss').Rule} rule
  */
-export const refuseNested = (rule) => {
+const refuseNested = (rule) => {
     /** @type {import('postcss').Node | undefined} */
     let around = rule.parent;
     while (around && around.type !== 'rule') around = around.parent;
@@ -187,7 +187,7 @@ const isStep = ({ parent }) =>
  *
  * @param {import('postcss').Root} root
  */
-const compact = (root) => {
+export const compact = (root) => {
     const opens = basename(root.source?.input.file ?? '') !== 'tokens.css';
     root.walkComments((comment) => {
         comment.remove();

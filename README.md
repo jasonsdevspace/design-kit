@@ -171,6 +171,12 @@ draws a thousand result rows afresh on each key, and 0.140 ms per Tab through tw
 deep in a kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside design-kit
 before the change.
 
+**What the sheets cost as a page is styled.** In Chromium with its processor slowed as Lighthouse
+slows a phone, a page holding every example in the reference takes 24.7 ms to style with the sheets
+as they ship and 65.5 ms with the same rules as the source writes them. A page saves that once, as
+its elements are first styled, and not on each press or key. [The record](docs/benchmarks/sheets.md)
+gives the spread.
+
 ## Decisions
 
 Each choice with a real alternative is a record in [docs/decisions](docs/decisions), with the
@@ -310,11 +316,12 @@ page scores through the same audit `npm run lighthouse` runs, writing only when 
 `origin/main`, so it is run on a change's branch. A recording run measures every scene, on a branch
 with an open pull request, and the record names that pull request. With `KEPT_SCENES` set, it
 measures only the scenes named and writes nothing. `npm run bench:sheets` times how long Chromium
-takes to style every example with the sheets as they ship and as their source writes them. Each
-record sits in `docs/benchmarks` beside its raw results, with the date, commit, machine and Node it
-ran on, and a recording run refuses a working tree with uncommitted changes, so the commit it names
-is the code it measured. Each is run by hand, and no workflow writes them. To measure a change
-before it ships, run `npm run lighthouse`, which audits the same pages and writes no record.
+takes to style every example with the sheets as they ship and as their source writes them, on a
+branch with an open pull request, which its record names too. Each record sits
+in `docs/benchmarks` beside its raw results, with the date, commit, machine and Node it ran on, and
+a recording run refuses a working tree with uncommitted changes, so the commit it names is the code
+it measured. Each is run by hand, and no workflow writes them. To measure a change before it ships,
+run `npm run lighthouse`, which audits the same pages and writes no record.
 
 ```bash
 npm run bench:package
@@ -335,7 +342,8 @@ npm run bench:pages
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
     - `changes/` holds each pull request's changelog text until a release folds it in.
-    - `bench/` measures what kept focus costs a page per key.
+    - `bench/` measures what kept focus costs a page per key and what the form the sheets ship in
+      saves as a page is styled.
     - `voiceover/` holds the trial that hears two pages in VoiceOver.
 - `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
 - `scripts/` holds the writer of each GitHub release, the run summaries, the benchmark writer, the
@@ -344,7 +352,8 @@ npm run bench:pages
   `tests.md`, the guide to walking by hand in
   `hand-checks/` with the walks kept there, a file for each piece walked and one for the whole
   site, the benchmarks in `benchmarks/`, which say what the package weighs, how the site's pages
-  score and what kept focus costs a page per key, and the decision records in `decisions/`.
+  score, what kept focus costs a page per key and what the form of the sheets saves, and the
+  decision records in `decisions/`.
 - `.github/` holds the contributing guide, the security policy, the templates, Dependabot and the
   workflows.
 

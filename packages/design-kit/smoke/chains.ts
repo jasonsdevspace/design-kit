@@ -108,6 +108,17 @@ const chainsOf = (selector: Selector, first = true): readonly Chain[] => {
     );
 };
 
+/** Whether a selector is one `:where()` round a list or a chain, the form the build opens. */
+const isClosed = (selector: Selector): boolean => {
+    const [head] = selector;
+    if (head?.kind !== 'where' || partsIn(selector).joins.length > 0) return false;
+    const inside = head.selectors ?? [];
+    return inside.length > 1 || inside.some((one) => partsIn(one).joins.length > 0);
+};
+
+/** Whether any selector of a list is still in the form the build opens. */
+export const holdsClosed = (list: string): boolean => selectorsIn(list).some(isClosed);
+
 /** What a selector holds outside every `:where()`, which is all that gives it weight. */
 const weightOf = (selector: Selector): string =>
     JSON.stringify(

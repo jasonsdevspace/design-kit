@@ -41,15 +41,16 @@ and `components.css` as it writes them into the package:
 - A list inside one `:where()` becomes a list of selectors, so `:where(.a, .b)` ships as
   `:where(.a), :where(.b)`.
 - Each part of a chain takes a `:where()` of its own, so `:where(.a > .b)` ships as
-  `:where(.a) > :where(.b)`. A chain inside an `:is()` that opens the selector is opened the same
-  way.
+  `:where(.a) > :where(.b)`. Where the first part is an `:is()` that holds one chain, with more
+  after it such as a `:not()`, that chain is opened the same way.
 - What follows the `:where()`, a focus pseudo-class or a pseudo-element, stays on the end of each.
 - A `*` stays bare, so `:where(*)::selection` ships as `*::selection`. In the first form Chromium
   styled nearly every element twice.
 
 Each part still weighs nothing, and one a browser does not know still matches nothing and takes no
-other selector with it. A list that is only the last part of a chain stays in one `:where()`, since
-splitting it as well would take `components.css` past its limit.
+other selector with it. A list that is one part of a chain stays in one `:where()`, with any chain
+inside it. In the last part it is still tried on every element, and splitting those lists as well
+would take `components.css` past its limit.
 
 `tokens.css` keeps its selectors. Apps and tests read it as text, and it has almost nothing to gain.
 
@@ -62,10 +63,15 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
 ## Consequences
 
 - The results on that page draw 39.5 ms sooner at the median in Chromium slowed 4 times, 59.3 ms
-  against 98.8. In WebKit they take 29 ms against 37 and in Firefox 18 against 19, neither slowed.
-  A page changes nothing to have it.
+  against 98.8. In WebKit they take 29 ms against 37, not slowed, and Firefox shows no difference to
+  measure. The gain comes once, as a page of many elements is styled, and not on each press or key.
+  A slow first visit to the store's front page is no faster and no slower. A page changes nothing to
+  have it.
 - Measured by size-limit, `components.css` grows by 344 bytes, to 16,038 with 346 to spare, and
   `base.css` by 52, to 1,438 with 98. No limit moves.
+- A site whose build minifies its CSS sends the growth too. design-kit.dev sends 407 bytes more of
+  sheets a page, gzipped, which takes it over its own two budgets for them once it pins a release
+  with this change.
 - A selector copied from a browser's tools reads differently from the source, so a search for it in
   the source finds nothing. The README and the reference say so, and a class name still finds the
   rule in both.

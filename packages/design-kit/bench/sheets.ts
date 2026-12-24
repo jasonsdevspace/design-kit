@@ -11,6 +11,7 @@ import { runnerImport } from 'vite';
 import { recorded, requireCommitted, writeRecord } from '../../../scripts/record.mjs';
 import { SHEETS, writeSheets } from '../scripts/sheets.mjs';
 import { median } from './kept-focus-record.ts';
+import { pullRequestOf } from './pull-request.ts';
 import {
     FORMS,
     ROUNDS,
@@ -33,9 +34,9 @@ import {
  * phone. Each round takes the body out of each page and puts it back, so every element is styled
  * from new with no sheet read again, and takes the time from Chromium's own count of the time it
  * spends on styles. The page that goes first takes turns, so a slow moment falls on each. It writes
- * `docs/benchmarks/sheets.md` and its raw results beside it, and refuses a working tree with
- * changes outside the records, since the commit the record names would not be the code it measured.
- * It takes about a minute, and nothing else should be running beside it.
+ * `docs/benchmarks/sheets.md` and its raw results beside it, naming the pull request the branch is
+ * squashed into, so it stops on a branch with none, and refuses a working tree with changes outside
+ * the records, since the commit the record names would not be the code it measured. It takes about a minute, and nothing else should be running beside it.
  */
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -104,6 +105,7 @@ const countOf = (page: Page): Promise<number> =>
 const main = async (): Promise<void> => {
     requireCommitted();
     const at = recorded();
+    const pullRequest = pullRequestOf('npm run bench:sheets');
     const body = await examples();
     const source = joined(here('../src'));
     const css = { source, control: source, shipped: await shipped() };
@@ -126,6 +128,7 @@ const main = async (): Promise<void> => {
         const record: SheetsRecord = {
             recorded: at,
             chromium: browser.version(),
+            pullRequest,
             elements: await countOf(pages.source.page),
             rounds,
         };

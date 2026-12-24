@@ -6,9 +6,9 @@ import type { Rule } from 'postcss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { declaredIn, withoutComments } from '../examples/palette.js';
-import { refuseNested, SHEETS, writeSheets } from '../scripts/sheets.mjs';
+import { compact, SHEETS, writeSheets } from '../scripts/sheets.mjs';
 import { lightningcssFloor } from '../src/vite.js';
-import { parse, plainChains, transform } from './chains.js';
+import { holdsClosed, parse, plainChains, transform } from './chains.js';
 
 /** A sheet as Lightning CSS minifies it, for the browser floor or for no browser in particular. */
 const minified = (sheet: string, floor: boolean): string =>
@@ -92,7 +92,7 @@ describe('the sheets the package ships', () => {
     });
 
     it.each(SHEETS)(
-        'ships %s with every character of its source but its comments and space',
+        'ships %s with every character of its source but its comments, its space and the selectors it opens',
         (name) => {
             expect(textOf(spliced(name))).toBe(textOf(source(name)));
         }
@@ -101,7 +101,7 @@ describe('the sheets the package ships', () => {
     // The comparison above reads no white space, so this one finds a space that carries meaning, as
     // between two selectors or round a sign in a calculation.
     it.each(SHEETS.flatMap((name) => [true, false].map((floor) => ({ name, floor }))))(
-        'gives the same rules from $name as from its source, with the browser floor $floor',
+        'gives the same rules from $name as from its source, its selectors put back, with the browser floor $floor',
         ({ name, floor }) => {
             expect(minified(spliced(name), floor)).toBe(minified(source(name), floor));
         }
@@ -126,6 +126,12 @@ describe('the sheets the package ships', () => {
         }
     );
 
+    // The tests above pass on a sheet the build left as its source writes it.
+    it.each(OPENED)('ships %s with no list or chain left whole in one :where()', (name) => {
+        expect(selectorsOf(source(name)).filter(holdsClosed)).not.toEqual([]);
+        expect(selectorsOf(shipped(name)).filter(holdsClosed)).toEqual([]);
+    });
+
     // In this form Chromium works out the style of nearly every element twice.
     it.each(OPENED)('ships %s with no selection rule inside a :where(*)', (name) => {
         expect(shipped(name)).not.toContain(':where(*)::selection');
@@ -137,13 +143,13 @@ describe('the sheets the package ships', () => {
         ['an &', ':where(& > .b) { color: red }'],
     ])('stops on %s, which opening a chain would change', (_, css) => {
         expect(() => {
-            parse(css, { from: 'base.css' }).walkRules(refuseNested);
+            compact(parse(css, { from: 'base.css' }));
         }).toThrow(/write this rule out in full/);
     });
 
     it('takes an & in a quoted value', () => {
         expect(() => {
-            parse(`:where([title='a & b']) { color: red }`).walkRules(refuseNested);
+            compact(parse(`:where([title='a & b']) { color: red }`));
         }).not.toThrow();
     });
 

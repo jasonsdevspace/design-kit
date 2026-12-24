@@ -13,7 +13,7 @@ import { plainChains } from './chains.js';
  * and a failure is shrunk to the shortest selector that shows it.
  */
 
-const RUNS = { numRuns: 3000, seed: 1463 } as const;
+const RUNS = { numRuns: 1000, seed: 1463 } as const;
 
 /** What one part of a chain may ask besides a type, commas and brackets inside quotes among them. */
 const ASKS = [

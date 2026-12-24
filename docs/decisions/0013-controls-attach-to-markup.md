@@ -1006,6 +1006,7 @@ the state and the presses, still run in the order they did, ahead of every piece
 [#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
+[#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463
 [#1465]: https://github.com/jasonsdevspace/design-kit/issues/1465
 [#1473]: https://github.com/jasonsdevspace/design-kit/issues/1473
 [#1474]: https://github.com/jasonsdevspace/design-kit/issues/1474
@@ -1015,7 +1016,6 @@ the state and the presses, still run in the order they did, ahead of every piece
 [#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
 [#1489]: https://github.com/jasonsdevspace/design-kit/issues/1489
 [#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498
-[#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463
 [#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
 [#1501]: https://github.com/jasonsdevspace/design-kit/issues/1501
 [#1503]: https://github.com/jasonsdevspace/design-kit/issues/1503
@@ -1156,8 +1156,9 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachPopover` alone, `pageWindow` alone, `Callout` alone and each sheet to their budgets, on the
   built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
   its source but its comments, its space and the selectors the build opens, holds those to the
-  source's by what they match and weigh, finds that Lightning CSS gives the same rules from both,
-  with the browser floor and without, and reads the same tokens and values from both as text.
+  source's by what they match and weigh, finds that Lightning CSS gives the same rules from both
+  once the source's selectors are put back, with the browser floor and without, and reads the same
+  tokens and values from both as text.
   `smoke/modules.test.ts` finds no comment in a module the build writes, and the docs of every
   function of the controls in the types.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script

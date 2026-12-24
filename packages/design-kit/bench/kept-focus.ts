@@ -16,7 +16,6 @@ import {
     KEYS,
     median,
     type PerKey,
-    pullRequestFrom,
     quantile,
     range,
     RESAMPLES,
@@ -26,6 +25,7 @@ import {
     THROTTLE,
     WARM,
 } from './kept-focus-record.ts';
+import { pullRequestOf } from './pull-request.ts';
 
 /**
  * What the kit's own work costs a page that React draws again on each key, or that a Tab moves
@@ -353,20 +353,6 @@ const measure = async (
     return runs;
 };
 
-/** The open pull request of the branch this run is on, from `gh`, or an error that stops the run. */
-const pullRequestOf = (): number => {
-    let output: string;
-    try {
-        output = execFileSync('gh', ['pr', 'view', '--json', 'number,state'], {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-        });
-    } catch (error) {
-        return pullRequestFrom({ error });
-    }
-    return pullRequestFrom({ output });
-};
-
 /** The deliveries per key a scene's runs took, one figure where every run took the same. */
 const deliveriesOf = (taken: readonly PerKey[]): string => {
     const all = taken.map((one) => one.deliveries);
@@ -382,7 +368,7 @@ const main = async () => {
     }).trim();
     // A record names the pull request its branch is squashed into, so a recording run stops
     // before it builds anything on a branch with none.
-    const pullRequest = RECORDING ? pullRequestOf() : undefined;
+    const pullRequest = RECORDING ? pullRequestOf('npm run bench:kept') : undefined;
     const folder = mkdtempSync(join(tmpdir(), 'design-kit-main-'));
     try {
         // The kit's sources as main has them, beside the working tree's.
