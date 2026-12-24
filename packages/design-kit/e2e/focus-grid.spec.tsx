@@ -17,7 +17,8 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * page where it has one, and the piece acts. Each square states where focus should end, or what the
  * piece should do, a square that cannot be drawn is left out with its row saying why, and a square
  * that fails gives the wrong answer its cause predicts. A square whose answer is a move polls for
- * it, and every square reads its answer again some frames later, so a move that lands late fails.
+ * it, and every square reads its answer again some frames later, and once more with the page's clock
+ * run past the time a move is watched for, so a move that lands late fails.
  */
 
 /**
@@ -135,6 +136,21 @@ const call = (page: Page, method: string, argument?: string, acting = false): Pr
 /** Calls a method of the page module's grid as a square's act. */
 const actBy = (page: Page, method: string, argument?: string): Promise<unknown> =>
     call(page, method, argument, true);
+
+/**
+ * Puts a clock on the page that a square can run forward, and that keeps pace with real time until
+ * then. It is called before the page opens. The page's own frames are kept aside for the frame
+ * count, since the clock's stand-in for them makes up every frame a stopped process missed.
+ */
+const clocked = async (page: Page): Promise<void> => {
+    await page.context().addInitScript(() => {
+        window.ownFrames = {
+            request: window.requestAnimationFrame.bind(window),
+            cancel: window.cancelAnimationFrame.bind(window),
+        };
+    });
+    await page.clock.install();
+};
 
 /** Opens the page and builds the place the row names. */
 const open = async (page: Page, row: Row): Promise<void> => {
@@ -662,8 +678,9 @@ const runs = (column: Column, row: Row): boolean =>
 const QUARANTINED: Squares<`@quarantine-${Engine}`> = {};
 
 /**
- * How long a square whose answer is that focus stays put waits before it reads focus again, so a
- * move a timer holds for a second, which a keyboard user notices, fails.
+ * How far a square runs the page's clock before it reads focus for the last time, so a move a timer
+ * holds for up to a second, which a keyboard user notices, fails, a second move after the right one
+ * included. The clock is run forward since a real wait in every square would make the file longer.
  */
 const MOVE_WITHIN = 1000;
 
@@ -687,6 +704,11 @@ const MOVE_POLLED = 5000;
 
 declare global {
     interface Window {
+        /** The page's own frames, kept where a clock stands in for them. */
+        ownFrames?: {
+            readonly request: typeof requestAnimationFrame;
+            readonly cancel: typeof cancelAnimationFrame;
+        };
         /** The page's frames since the square began counting. */
         drawnSince: number;
         /** The frame count when the square's act reached the page, or null before it did. */
@@ -709,7 +731,11 @@ declare global {
  * past frames a move was held for.
  */
 const countFrames = (): void => {
-    cancelAnimationFrame(window.counting);
+    const { request, cancel } = window.ownFrames ?? {
+        request: requestAnimationFrame,
+        cancel: cancelAnimationFrame,
+    };
+    cancel(window.counting);
     window.drawnSince = 0;
     window.actedAt = null;
     window.tookFrames = null;
@@ -718,9 +744,9 @@ const countFrames = (): void => {
     };
     const tick = () => {
         window.drawnSince += 1;
-        window.counting = requestAnimationFrame(tick);
+        window.counting = request(tick);
     };
-    window.counting = requestAnimationFrame(tick);
+    window.counting = request(tick);
     const moved = () => {
         if (window.actedAt !== null) window.tookFrames = window.drawnSince - window.actedAt;
     };
@@ -769,6 +795,17 @@ const countFrames = (): void => {
  */
 const framesMoved = (): number => window.tookFrames ?? window.drawnSince - (window.actedAt ?? 0);
 
+/**
+ * Passes only where the answer stays as it is some frames on, and still once the page's clock has
+ * run past the time a move is watched for.
+ */
+const stays = async (page: Page, read: () => Promise<string>, want: string): Promise<void> => {
+    await frames(page, 10);
+    expect(await read(), 'where focus stays').toBe(want);
+    await page.clock.runFor(MOVE_WITHIN);
+    expect(await read(), 'where focus stays after a while').toBe(want);
+};
+
 for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
         test('can draw in the place once its frame has gone on, unless it gives the reason it cannot', async ({
@@ -797,6 +834,7 @@ for (const [row, words, path] of ROWS) {
                     inEngine(ANSWERS[row]?.[column.key], browserName) ??
                     column.expected(square);
                 const read = () => (column.read ? column.read(square) : where(page));
+                await clocked(page);
                 await open(page, row);
                 await column.start(square);
                 await call(page, 'leave');
@@ -819,18 +857,31 @@ for (const [row, words, path] of ROWS) {
                         'frames before focus lands'
                     ).toBeLessThanOrEqual(MOVE_FRAMES);
                 }
-                await frames(page, 10);
-                expect(await read(), 'where focus stays').toBe(want);
-                // An answer that is that focus stays put holds for as long as a move is given, so a
-                // move a timer holds past the frames fails too.
-                if (before === want) {
-                    await page.waitForTimeout(MOVE_WITHIN);
-                    expect(await read(), 'where focus stays after a while').toBe(want);
-                }
+                await stays(page, read, want);
             });
         }
     });
 }
+
+test('fails a second move that a timer holds for half a second after the right one', async ({
+    page,
+    browserName,
+}) => {
+    const square: Square = { page, row: 'page', browserName, at: (name) => name };
+    await clocked(page);
+    await open(page, 'page');
+    await call(page, 'cells', CELLS);
+    await focusOn(square, 'one');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => where(page)).toBe('two');
+    await page.evaluate((late) => {
+        const { grid } = window as unknown as { grid: { named: (n: string) => HTMLElement } };
+        setTimeout(() => {
+            grid.named('three').focus();
+        }, late);
+    }, MOVE_WITHIN / 2);
+    await expect(stays(page, () => where(page), 'two')).rejects.toThrow('where focus stays');
+});
 
 /** The frames a test's own move is held for, more than a move may take. */
 const HELD_FRAMES = 40;
