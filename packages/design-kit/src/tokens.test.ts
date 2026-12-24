@@ -165,7 +165,7 @@ describe('the tokens', () => {
         expect(flat).toContain('--dk-app-inset: max(0px, (100vw - var(--dk-app-column)) / 2);');
         for (const side of ['left', 'right'])
             expect(flat, side).toContain(
-                `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4));`
+                `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4-held));`
             );
         // On a page with an app's column, what sits outside it starts where the column's content
         // does, and the column clears the phone's sides itself, so a band inside it starts a step
@@ -186,7 +186,7 @@ describe('the tokens', () => {
         expect(
             holdersOf(
                 sheet,
-                '--dk-band-left: var(--_dk-app-band-left, calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4)));'
+                '--dk-band-left: var(--_dk-app-band-left, calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4-held)));'
             )
         ).toEqual(['.dk-look']);
         for (const side of ['left', 'right']) {
@@ -194,7 +194,7 @@ describe('the tokens', () => {
                 `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`
             );
             expect(flat, side).toContain(
-                `--dk-band-${side}: var(--_dk-app-band-${side}, calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4)));`
+                `--dk-band-${side}: var(--_dk-app-band-${side}, calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4-held)));`
             );
             expect(flat, side).toContain(
                 `--_dk-app-band-${side}: var(--_dk-app-page) calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`

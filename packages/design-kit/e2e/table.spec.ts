@@ -1042,7 +1042,7 @@ test('shades the edges a code block scrolls toward, either way it reads, on its 
 });
 
 /** A page's own column, padded in its own sheet and marked as padded. */
-const COLUMN_CSS = '.results { padding-inline: var(--dk-space-4); }';
+const COLUMN_CSS = '.results { padding-inline: var(--dk-space-4-held); }';
 
 /** Each container that pads its content, written around what it holds. */
 const PADDED = [

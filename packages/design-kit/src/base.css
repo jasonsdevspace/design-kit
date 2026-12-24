@@ -64,6 +64,20 @@
         line-height: var(--dk-leading-tight);
     }
 
+    /*
+     * A heading no class sizes keeps the size a browser gives its level, and gives way to the
+     * screen's width by the ladder the components sheet describes at a content page. An h1 keeps
+     * the browser's size, already over every other level, since a rule here could enlarge one
+     * inside a section in a browser that draws it smaller there.
+     */
+    :where(h2) {
+        font-size: min(1.5em, max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7));
+    }
+
+    :where(h3) {
+        font-size: min(1.17em, max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7.6));
+    }
+
     :where(a) {
         color: var(--dk-accent);
     }

@@ -16,7 +16,7 @@ import {
     style,
     writePage,
 } from './page.js';
-import { brokenWords, cutOff } from './spacing.js';
+import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
@@ -30,7 +30,9 @@ import { doubled, textSize } from './text-size.js';
  * page section's heading and steps, the group a section's step from what comes before it, a
  * section's subheading sized and spaced as an explainer's, a band set apart painted on the card's
  * ground with its words in contrast, a long word of a section's heading or a page's title whole on
- * a narrow phone at twice the text size, and no audit findings.
+ * a narrow phone at twice the text size, every heading in its level's order there, over the body's
+ * text and no smaller as the text grows, the page's parts starting on one line, and no audit
+ * findings.
  */
 
 const BODY = `<main id="main-content">
@@ -271,10 +273,11 @@ test('sets the titles in the face, the weight and the size a page names', async 
 });
 
 /**
- * The size from which a band's heading gives way: where a word 8em wide, about twelve letters at a
- * heading's weight, fills a phone's column, the screen less its two 1rem side steps.
+ * The size from which a band's heading gives way: where a word 7em wide fills a phone's column, the
+ * screen less its two held side steps, and never under the body's size.
  */
-const headingRoom = (page: Page): Promise<number> => fontSizeOf(page, 'calc((100vw - 2rem) / 8)');
+const headingRoom = (page: Page): Promise<number> =>
+    fontSizeOf(page, 'max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7)');
 
 test("keeps a band's heading at a display size a page sets wherever a long word fits, and gives way under the title where it does not", async ({
     page,
@@ -1410,4 +1413,308 @@ for (const [where, markup] of Object.entries(TITLED))
         expect(await brokenWords(page, 'h1')).toEqual(['Incomprehensibilities']);
         expect(await cutOff(page, 'h1')).toEqual([]);
         expect(await sideways(page)).toBe(0);
+    });
+
+/** A panel with a title of the level given, and under an h2 an h3 no class sizes. */
+const TITLED_PANEL = (level: 'h2' | 'h3') =>
+    `<div class="dk-panel"><${level} class="dk-panel-title">Weatherproof</${level}><p>Kept dry.</p>${level === 'h2' ? '<h3>Shipping</h3><p>By post.</p>' : ''}</div>`;
+
+/** A section's h2 with a panel and an h3 under it, as a page, an explainer and a band hold one. */
+const SECTION = `<section><h2>Weatherproof</h2><p>Kept dry.</p>${TITLED_PANEL('h3')}<h3>Shipping</h3><p>By post.</p></section>`;
+
+/** Headings no class sizes, a stack's heading over its text, and one a summary holds. */
+const PLAIN = `<h2>Accessories</h2><p>What goes with it.</p><h3>Shipping</h3><p>By post.</p>
+<div class="dk-stack dk-stack-heading"><h2>Accessories</h2><p>Round 3.</p></div>
+<h2>Questions</h2><details><summary><h3>Returns</h3></summary><p>In thirty days.</p></details>`;
+
+/** A group of sections, whose headings are its band's or its page's next level down. */
+const GROUP = (level: 'h2' | 'h3') =>
+    `<div class="dk-sections"><section><${level}>Weatherproof</${level}><p>Kept dry.</p></section></div>`;
+
+/**
+ * Each kind of page with every heading it can hold, from its title down. An explainer's panel title
+ * draws at the body's size, for one under a section's heading, so it holds none at a section's level.
+ */
+const LADDERS = {
+    'a content page': `<main class="dk-page"><h1>Backgammon</h1><p>Two players.</p>${SECTION}${PLAIN}${GROUP('h2')}${TITLED_PANEL('h2')}</main>`,
+    'an explainer page': `<main class="dk-explainer"><h1>Backgammon</h1><p>Two players.</p>${SECTION}${PLAIN}${GROUP('h2')}</main>`,
+    'a band': `<main><section class="dk-band"><h1>Backgammon</h1><h2>Scorekeeper</h2><p>Two players.</p>${GROUP('h3')}${SECTION}${PLAIN}${TITLED_PANEL('h2')}</section></main>`,
+    'a hero': `<main><section class="dk-band"><div class="dk-band-hero"><div class="dk-stack"><h1>Backgammon</h1><p>Two players.</p></div><div>A picture of the table.</div></div></section><section class="dk-band"><h2>Scorekeeper</h2>${GROUP('h3')}${SECTION}${PLAIN}${TITLED_PANEL('h2')}</section></main>`,
+} as const;
+
+/** A title and a band's heading set large, at 48 pixels at the usual text size. */
+const LARGE =
+    ':root { --dk-page-title-size: 3rem; --dk-hero-title-size: 3rem; --dk-band-heading-size: 3rem }';
+
+/** A narrow phone's widths, and the text sizes a visitor asks for there, the usual one first. */
+const PHONES = [320, 340, 360, 390] as const;
+const TEXT_SIZES = [1, 1.5, 2] as const;
+
+/** Every heading in the order written, by its tag, its class and its place, with its size. */
+const ladder = (page: Page) =>
+    page.locator('main').evaluate((main) => {
+        const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize);
+        const body = size(document.body);
+        const headings = [...main.querySelectorAll('h1, h2, h3')].map((heading, index) => ({
+            name: `${heading.localName}${heading.className ? `.${heading.className}` : ''} ${String(index)}`,
+            level: Number(heading.localName.slice(1)),
+            classed: heading.className !== '',
+            size: size(heading),
+        }));
+        const summaries = [...main.querySelectorAll('summary > :is(h2, h3)')].map((heading) => ({
+            size: size(heading),
+            around: size(heading.parentElement ?? heading),
+        }));
+        return { body, headings, summaries };
+    });
+
+type Ladder = Awaited<ReturnType<typeof ladder>>;
+
+/**
+ * Each heading out of order: larger than the nearest one before it of a higher level, or, where
+ * the levels must stand apart, an h3 with no class or at the body's size as large as the h2 it is
+ * under. A hundredth of a pixel is an engine's rounding, not a difference.
+ */
+const outOfOrder = ({ body, headings }: Ladder, apart = true): string[] =>
+    headings.flatMap((heading, index) => {
+        const over = headings.slice(0, index).findLast(({ level }) => level < heading.level);
+        if (!over) return [];
+        const strict =
+            apart &&
+            heading.level === 3 &&
+            over.level === 2 &&
+            (!heading.classed || heading.size === body);
+        const holds = strict ? heading.size < over.size - 0.01 : heading.size <= over.size + 0.01;
+        return holds
+            ? []
+            : [
+                  `${heading.name} at ${String(heading.size)} under ${over.name} at ${String(over.size)}`,
+              ];
+    });
+
+/** Each heading that draws smaller than the body's text. */
+const underBody = ({ body, headings }: Ladder): string[] =>
+    headings
+        .filter(({ size }) => size < body - 0.01)
+        .map(({ name, size }) => `${name} at ${String(size)}`);
+
+for (const [where, body] of Object.entries(LADDERS)) {
+    for (const [sizes, css] of [
+        ["design-kit's own sizes", ''],
+        ['a large title', LARGE],
+    ] as const)
+        test(`keeps every heading of ${where} in its level's order on a narrow phone at every text size, with ${sizes}`, async ({
+            page,
+        }) => {
+            await writePage(page, { width: 320, title: 'Headings', body, css });
+            for (const scale of TEXT_SIZES) {
+                await textSize(page, scale);
+                for (const width of PHONES) {
+                    await page.setViewportSize({ width, height: 900 });
+                    const read = await ladder(page);
+                    const at = `${String(width)} wide at ${String(scale)}x`;
+                    expect.soft(outOfOrder(read), at).toEqual([]);
+                    expect.soft(underBody(read), at).toEqual([]);
+                    // A summary's heading keeps the summary's size, whatever its level's own.
+                    for (const { size, around } of read.summaries)
+                        expect.soft(size, `a summary's heading, ${at}`).toBe(around);
+                }
+            }
+        });
+
+    test(`draws no heading of ${where} smaller as the text grows on a narrow phone, a large title and a wider side step among them`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        for (const [step, css] of [
+            ['its own side step', LARGE],
+            ['a wider side step', `${LARGE} :root { --dk-space-4: 1.5rem; }`],
+        ] as const)
+            for (const width of PHONES) {
+                await writePage(page, { width, title: 'Headings', body, css });
+                let before: Ladder['headings'] = [];
+                for (const scale of [1, 1.25, 1.5, 1.75, 2]) {
+                    await textSize(page, scale);
+                    const { headings } = await ladder(page);
+                    const smaller = headings.filter(
+                        ({ size }, index) => size < (before[index]?.size ?? 0) - 0.01
+                    );
+                    expect
+                        .soft(
+                            smaller.map(({ name }) => name),
+                            `${String(width)} wide at ${String(scale)}x, ${step}`
+                        )
+                        .toEqual([]);
+                    before = headings;
+                }
+            }
+    });
+
+    test(`keeps the headings of ${where} in order and over the body's text in a window as narrow as a zoomed phone's`, async ({
+        page,
+    }) => {
+        for (const css of ['', LARGE])
+            // A phone 360 and 412 pixels wide zoomed to 200%, then one 360 wide at 300%, where every
+            // heading can meet the body's size.
+            for (const [width, apart] of [
+                [180, true],
+                [206, true],
+                [120, false],
+            ] as const) {
+                await writePage(page, { width, title: 'Headings', body, css });
+                const read = await ladder(page);
+                expect.soft(outOfOrder(read, apart), `${String(width)} wide`).toEqual([]);
+                expect.soft(underBody(read), `${String(width)} wide`).toEqual([]);
+            }
+    });
+
+    test(`cuts nothing off ${where} and pushes nothing sideways under wider text spacing on a narrow phone at every text size`, async ({
+        page,
+    }) => {
+        await writePage(page, { width: 320, title: 'Headings', body, css: LARGE + SPACED });
+        for (const scale of TEXT_SIZES) {
+            await textSize(page, scale);
+            for (const width of PHONES) {
+                await page.setViewportSize({ width, height: 900 });
+                const at = `${String(width)} wide at ${String(scale)}x`;
+                expect(await cutOff(page, 'h1, h2, h3, p, .dk-panel, summary'), at).toEqual([]);
+                expect(await sideways(page), at).toBe(0);
+            }
+        }
+    });
+}
+
+for (const [where, markup] of Object.entries(TITLED))
+    // A hyphen is a break the browser may take, so each half of a name that holds one is a word.
+    for (const word of ['ShelfLens', 'inventory-', 'reservations'])
+        test(`keeps "${word}" whole as the title of ${where}, and a section's long word, on every narrow phone at every text size`, async ({
+            page,
+        }) => {
+            for (const css of [TITLE_FACE, TITLE_FACE + LARGE]) {
+                await writePage(page, {
+                    width: 320,
+                    title: 'Titles',
+                    body: `<main>${markup(word)}${UNDER_TITLE}</main>`,
+                    css,
+                });
+                for (const scale of TEXT_SIZES) {
+                    await textSize(page, scale);
+                    for (const width of PHONES) {
+                        await page.setViewportSize({ width, height: 900 });
+                        expect(
+                            await brokenWords(page, 'h1, #section-heading'),
+                            `${String(width)} wide at ${String(scale)}x`
+                        ).toEqual([]);
+                    }
+                }
+            }
+        });
+
+/** Where the words of each part named start, and a toast's box, from the screen's left. */
+const starts = (page: Page) =>
+    page.evaluate(() =>
+        [...document.querySelectorAll('[data-start]')].map((part) => {
+            const words = document.createRange();
+            words.selectNodeContents(part);
+            const drawn = part.matches('.dk-toast') ? part : words;
+            return {
+                part: part.getAttribute('data-start'),
+                x: Math.round(drawn.getBoundingClientRect().x),
+            };
+        })
+    );
+
+const TOAST =
+    '<div class="dk-toast" data-start="the toast" role="region" aria-label="Notice"><p>Saved.</p></div>';
+
+/** A page's header and footer around its main, with a toast after them where one is given. */
+const framed = (main: string, toast = TOAST) =>
+    `<header class="dk-site-header"><a href="#home" data-start="the header">Tally</a></header>${main}` +
+    `<footer class="dk-footer"><p data-start="the footer">Made for game night.</p></footer>${toast}`;
+
+const PADDED =
+    '<main><div class="dk-page"><h1 data-start="the title">Rounds</h1></div><div class="results dk-padded"><p data-start="the padded column">Games</p></div></main>';
+
+const APP_BODY =
+    '<main class="dk-app"><div class="dk-app-body"><h1 data-start="the title">Rounds</h1></div></main>';
+
+/*
+ * A toast on a page with no app's frame is centered at the app column's width, so on a wide screen
+ * it shares the line only on an app's page.
+ */
+for (const [width, where, body] of [
+    [320, 'a page with a toast', framed(PADDED)],
+    [1280, 'a page', framed(PADDED, '')],
+    [320, "an app's page with a toast", framed(APP_BODY)],
+    [1280, "an app's page with a toast", framed(APP_BODY)],
+] as const)
+    test(`starts the parts of ${where} on one line at ${String(width)} wide and twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, {
+            width,
+            title: 'Rounds',
+            body,
+            css: '.results { padding-inline: var(--dk-space-4-held); }',
+        });
+        await doubled(page, browserName);
+        const read = await starts(page);
+        const title = read.find(({ part }) => part === 'the title')?.x;
+        expect(title).toBeDefined();
+        expect(read).toEqual(read.map(({ part }) => ({ part, x: title })));
+    });
+
+for (const [on, css, around] of [
+    ['a page', '', (body: string) => body],
+    [
+        'a widget on a page with a smaller root',
+        ':root { font-size: 10px }',
+        (body: string) => `<div class="dk-widget">${body}</div>`,
+    ],
+] as const)
+    test(`draws every heading at its own size, and the page's sides at the side step, at the usual text size, on ${on}`, async ({
+        page,
+    }) => {
+        for (const [where, body] of Object.entries(LADDERS))
+            for (const width of [320, 390, 1280]) {
+                await writePage(page, { width, title: 'Headings', body: around(body), css });
+                const at = `${where} at ${String(width)} wide`;
+                const sizes = await page.locator('main').evaluate((main) => {
+                    const all = (selector: string) =>
+                        [...main.querySelectorAll(selector)].map((element) =>
+                            Number.parseFloat(getComputedStyle(element).fontSize)
+                        );
+                    return {
+                        title: all('h1'),
+                        section: all(
+                            ':is(.dk-page, .dk-explainer, .dk-band) > section > h2, .dk-sections :is(h2, h3)'
+                        ),
+                        band: all('.dk-band > h2'),
+                        plain: all('.dk-stack-heading > h2'),
+                        under: all(':is(.dk-page, .dk-explainer, .dk-band) > h3'),
+                        panel: all('.dk-panel-title'),
+                    };
+                });
+                const each = async (read: number[], value: string) => {
+                    expect(read.length, `${value}, ${at}`).toBeGreaterThan(0);
+                    const own = await fontSizeOf(page, value);
+                    for (const size of read) expect(size, `${value}, ${at}`).toBeCloseTo(own, 1);
+                };
+                const hero = where === 'a hero' && width === 1280;
+                await each(sizes.title, hero ? 'var(--dk-text-hero)' : 'var(--dk-text-display)');
+                await each(sizes.section, 'var(--dk-text-title)');
+                if (sizes.band.length > 0) await each(sizes.band, 'var(--dk-text-heading)');
+                // A browser's own sizes for the two levels, which design-kit writes again.
+                await each(sizes.plain, '1.5em');
+                await each(sizes.under, '1.17em');
+                await each(
+                    sizes.panel,
+                    where === 'an explainer page' ? 'var(--dk-text-body)' : 'var(--dk-text-title)'
+                );
+                expect(await lengthOf(page, 'var(--dk-space-4-held)'), at).toBe(
+                    await lengthOf(page, 'var(--dk-space-4)')
+                );
+            }
     });
