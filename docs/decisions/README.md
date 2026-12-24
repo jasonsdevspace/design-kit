@@ -212,3 +212,7 @@ costs, and the test behind it.
     selectors](0058-the-build-opens-the-sheets-selectors.md): each part of a selector in a `:where()`
     of its own as it ships, so a browser passes over more rules, over a sheet for each piece, a cut
     to the classes an app uses and a source written that way.
+59. [A heading gives way to the screen, each level a little
+    sooner](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md): a limit by the
+    screen's width on every heading over the body's size, never under it, and the page's side steps
+    held at 16 pixels, over sizes with no limit and a limit on the text tokens.

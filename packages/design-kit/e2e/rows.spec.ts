@@ -1028,7 +1028,8 @@ test(
 );
 
 /** A page's own column, padded in its own sheet and marked as padded or not. */
-const COLUMN_CSS = '.results { padding-inline: var(--dk-space-4); } .clips { overflow: hidden; }';
+const COLUMN_CSS =
+    '.results { padding-inline: var(--dk-space-4-held); } .clips { overflow: hidden; }';
 
 /** A row, a list of tiles and an empty state in a page's own padded column, after a heading. */
 const column = (marked: boolean, clips = false): string =>

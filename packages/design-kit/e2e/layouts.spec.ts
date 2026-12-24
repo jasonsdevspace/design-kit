@@ -753,7 +753,7 @@ test("starts the theme switch's first word on the column's line in what pads, an
             await writePage(page, {
                 width: 390,
                 title: 'Theme',
-                css: '.results { padding-inline: var(--dk-space-4); }',
+                css: '.results { padding-inline: var(--dk-space-4-held); }',
                 body,
             });
             await page.evaluate((way) => {

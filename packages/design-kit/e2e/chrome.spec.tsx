@@ -831,7 +831,11 @@ test('keeps the focused skip link within the screen at 320 wide and twice the te
             .evaluate(
                 (link) => document.documentElement.clientWidth - link.getBoundingClientRect().right
             );
-        expect(right, words).toBeGreaterThanOrEqual(32 - 0.5);
+        const inset = await page
+            .locator('.dk-strip')
+            .evaluate((strip) => Number.parseFloat(getComputedStyle(strip).paddingRight));
+        expect(inset, "the strip's inset").toBeGreaterThan(0);
+        expect(right, words).toBeGreaterThanOrEqual(inset - 0.5);
         // Wrapped, it covers the strip's links at most, its ring above the rule and the heading.
         expect(fit.clearOfRule, words).toBe(true);
         const heading = await box(page.getByRole('heading', { name: 'Example' }), 'the heading');
@@ -1989,47 +1993,59 @@ test("keeps the content still as the switch of the reference's strip shows, with
         }
 });
 
-test("keeps a strip's collapsed switch on screen and the strip still as it comes, at 320 wide, twice the text size and the wider spacing in a wide font", async ({
-    page,
-}) => {
-    const css = SPACED + WIDE_FONT;
-    /** The strip's height and where the content starts. */
-    const placed = async () => ({
-        strip: Math.round((await box(page.locator('.dk-strip'), 'the strip')).height),
-        main: Math.round((await box(page.locator('main'), 'the content')).y),
+// At 320 the name and its button share a row, and at 288 the button takes a row of its own.
+for (const [width, rows] of [
+    [320, 1],
+    [288, 2],
+] as const)
+    test(`keeps a strip's collapsed switch on screen and the strip still as it comes on ${rows === 1 ? 'one row' : 'two rows'}, at ${String(width)} wide, twice the text size and the wider spacing in a wide font`, async ({
+        page,
+    }) => {
+        const css = SPACED + WIDE_FONT;
+        /** The strip's height and where the content starts. */
+        const placed = async () => ({
+            strip: Math.round((await box(page.locator('.dk-strip'), 'the strip')).height),
+            main: Math.round((await box(page.locator('main'), 'the content')).y),
+        });
+        // Before the script, the room holds a copy of the switch's name and button.
+        await open(page, { width, tools: 'switchCopy', css });
+        await textSize(page, 2);
+        const waiting = await placed();
+        expect(await sideways(page)).toBe(0);
+        await page.setViewportSize({ width, height: 800 });
+        await servePage(page, {
+            title: 'Example',
+            body: chrome('switch'),
+            css,
+            script: ATTACH_STRIP,
+        });
+        await textSize(page, 2);
+        await attachTools(page);
+        const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
+        const button = tools.getByRole('button');
+        await expect(button).toBeVisible();
+        const name = await box(tools.locator('.dk-theme-switch-name'));
+        // The room's copy held as many rows as the switch takes.
+        const { y } = await box(button);
+        if (rows === 2) expect(y).toBeGreaterThanOrEqual(name.y + name.height);
+        else expect(y).toBeLessThan(name.y + name.height);
+        expect(await placed()).toEqual(waiting);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '.dk-strip a, .dk-strip-tools button')).toEqual([]);
+        // The open list hangs under the button, across it, and inside the screen.
+        await button.click();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        const [held, list] = await Promise.all([
+            box(button),
+            box(tools.locator('.dk-theme-switch-choices')),
+        ]);
+        expect(list.y).toBeGreaterThanOrEqual(held.y + held.height);
+        expect(list.x).toBeLessThanOrEqual(held.x + 1);
+        expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
+        expect(list.x).toBeGreaterThanOrEqual(0);
+        expect(list.x + list.width).toBeLessThanOrEqual(width);
+        expect(await sideways(page)).toBe(0);
     });
-    // Before the script, the room holds a copy of the switch's name and button.
-    await open(page, { width: 320, tools: 'switchCopy', css });
-    await textSize(page, 2);
-    const waiting = await placed();
-    expect(await sideways(page)).toBe(0);
-    await page.setViewportSize({ width: 320, height: 800 });
-    await servePage(page, { title: 'Example', body: chrome('switch'), css, script: ATTACH_STRIP });
-    await textSize(page, 2);
-    await attachTools(page);
-    const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
-    const button = tools.getByRole('button');
-    await expect(button).toBeVisible();
-    // The button is on a row of its own under the name, so the room's copy held two rows.
-    const name = await box(tools.locator('.dk-theme-switch-name'));
-    expect((await box(button)).y).toBeGreaterThanOrEqual(name.y + name.height);
-    expect(await placed()).toEqual(waiting);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, '.dk-strip a, .dk-strip-tools button')).toEqual([]);
-    // The open list hangs under the button, across it, and inside the screen.
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    const [held, list] = await Promise.all([
-        box(button),
-        box(tools.locator('.dk-theme-switch-choices')),
-    ]);
-    expect(list.y).toBeGreaterThanOrEqual(held.y + held.height);
-    expect(list.x).toBeLessThanOrEqual(held.x + 1);
-    expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
-    expect(list.x).toBeGreaterThanOrEqual(0);
-    expect(list.x + list.width).toBeLessThanOrEqual(320);
-    expect(await sideways(page)).toBe(0);
-});
 
 test("keeps a strip's empty room still as its collapsed switch comes on one row, at 320 wide and twice the text size in a wide font", async ({
     page,

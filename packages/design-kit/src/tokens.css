@@ -275,8 +275,8 @@
      */
     :where(:root, :host, .dk-widget, .dk-look) {
         /*
-         * Steps held at their usual size, so a large text size leaves what a panel, a tile, a
-         * dialog or a stepper holds its room.
+         * Steps held at their usual size, so a large text size leaves what a page's column, a
+         * panel, a tile, a dialog or a stepper holds its room.
          */
         --dk-space-4-held: min(var(--dk-space-4), 16px);
         --dk-space-5-held: min(var(--dk-space-5), 24px);
@@ -301,11 +301,14 @@
         /*
          * Where content starts on each side of such a band, as the strip, the footer or a page's
          * own colored section: the column's inset, or what a phone keeps at that side where that
-         * is more, and then the kit's side step.
+         * is more, and then the side step, held at 16px so a large text size leaves a phone's lines
+         * and headings their room.
          */
-        --dk-band-left: calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4));
+        --dk-band-left: calc(
+            max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4-held)
+        );
         --dk-band-right: calc(
-            max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4)
+            max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4-held)
         );
         /*
          * How far a panel's and a tile's words stand in, so a raised panel's text and the tiles
@@ -442,11 +445,11 @@
     :where(.dk-look) {
         --dk-band-left: var(
             --_dk-app-band-left,
-            calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4))
+            calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4-held))
         );
         --dk-band-right: var(
             --_dk-app-band-right,
-            calc(max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4))
+            calc(max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4-held))
         );
         --_dk-app-band-left: var(--_dk-app-page)
             calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));

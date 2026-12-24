@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { box, frames, lengthOf, servePage, style, tabKey } from './page.js';
+import { box, frames, lengthOf, ringByKeyboard, servePage, style, tabKey } from './page.js';
+import { textSize } from './text-size.js';
 
 /*
  * A page's contents as a browser draws them: in the page's flow after the lead on a phone, its
@@ -212,6 +213,38 @@ test('keeps the list in sight under the top as the page scrolls', async ({ page 
     await sectionAt(page, 'Three', 0);
     expect((await box(page.locator('.dk-contents-list'), 'the list')).y).toBeCloseTo(room, 0);
 });
+
+for (const [width, scale] of [
+    [1536, 1.5],
+    [2048, 2],
+] as const)
+    test(`keeps a link's whole ring on the screen beside the page at ${String(width)} wide and ${String(scale)} times the text size, its words under the list's name`, async ({
+        page,
+        browserName,
+    }) => {
+        await open(page, { width });
+        await textSize(page, scale);
+        const title = await box(page.locator('h1'), 'the title');
+        const nav = await box(page.locator('.dk-contents'), 'the contents');
+        expect(nav.x + nav.width, 'the list beside the column').toBeLessThan(title.x);
+        const link = page.locator('.dk-contents a').first();
+        await ringByKeyboard(link, browserName);
+        const ring = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        const drawn = await box(link, 'the link');
+        expect(drawn.x).toBeGreaterThanOrEqual(ring);
+        // The box that scrolls the list cuts what runs past it, so the ring stays inside it too.
+        const list = await box(page.locator('.dk-contents-list'), 'the list');
+        expect(drawn.x - list.x).toBeGreaterThanOrEqual(ring);
+        expect(list.x + list.width - (drawn.x + drawn.width)).toBeGreaterThanOrEqual(ring);
+        const words = await page.locator('.dk-contents').evaluate((contents) =>
+            ['.dk-eyebrow', 'a'].map((selector) => {
+                const range = document.createRange();
+                range.selectNodeContents(contents.querySelector(selector) ?? contents);
+                return Math.round(range.getBoundingClientRect().x);
+            })
+        );
+        expect(words[0], "the list's name over its links' words").toBe(words[1]);
+    });
 
 test("scrolls the list within itself on a short window, the last link's ring inside it", async ({
     page,

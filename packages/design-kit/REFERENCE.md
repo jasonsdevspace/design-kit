@@ -83,6 +83,7 @@ both themes.
         - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
     - [Progress](#progress)
 - [Content pages](#content-pages)
+    - [A heading on a narrow phone](#a-heading-on-a-narrow-phone)
     - [A page's contents](#a-pages-contents)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
         - [A hero](#a-hero)
@@ -137,20 +138,21 @@ both themes.
 
 `base.css` and `components.css` load after `tokens.css`, since the tokens' first statement declares
 the order of the `dk` layers. `base.css` draws selected text on the accent rather than on the
-browser's blue, since a page keeps one accent, and in the text the accent carries. It sets inline
-code a step smaller than the text around it and lets a long name break anywhere rather than push a
-narrow column wider. Inside a `pre` code takes the block's size, and inside a link it keeps the
-link's underline. A link in running text keeps the browser's underline, in a paragraph, a list, a
-callout, a panel, a dialog, a table, a toast, the strip or the footer, since the accent stands too
-close to the text around it to mark a link by its color alone, and a footer's link takes the
-footer's own muted color. A piece that is a link, such as a button, a pill, a tab, a row or a tab
-bar's link, takes the underline off in its own class, since its edge, its sign or its place in a row
-of links marks it instead, and the site header's brand stands at the header's start, where a link
-home is looked for. A text button puts the underline back, having no edge. The base also puts a
-pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it. A field's
-`placeholder` is drawn in `--dk-muted`, so it follows a page's own palette, and in forced colors it
-keeps the browser's own color. Leave it off a field that is disabled or read-only, where it can be
-taken for a value.
+browser's blue, since a page keeps one accent, and in the text the accent carries. It sizes an `h2`
+and an `h3` with no class as browsers do, up to a limit [on a narrow
+phone](#a-heading-on-a-narrow-phone). It sets inline code a step smaller than the text around it and
+lets a long name break anywhere rather than push a narrow column wider. Inside a `pre` code takes
+the block's size, and inside a link it keeps the link's underline. A link in running text keeps the
+browser's underline, in a paragraph, a list, a callout, a panel, a dialog, a table, a toast, the
+strip or the footer, since the accent stands too close to the text around it to mark a link by its
+color alone, and a footer's link takes the footer's own muted color. A piece that is a link, such as
+a button, a pill, a tab, a row or a tab bar's link, takes the underline off in its own class, since
+its edge, its sign or its place in a row of links marks it instead, and the site header's brand
+stands at the header's start, where a link home is looked for. A text button puts the underline
+back, having no edge. The base also puts a pointer cursor on a `<summary>`, and on a checkbox or
+radio and the label around it. A field's `placeholder` is drawn in `--dk-muted`, so it follows a
+page's own palette, and in forced colors it keeps the browser's own color. Leave it off a field that
+is disabled or read-only, where it can be taken for a value.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
@@ -263,7 +265,7 @@ page.
 | `--dk-app-column`, `--dk-app-bar`                                                                 | 28rem, the widest an app's frame grows, and 4rem, the least height of its bar                                                                                                                                                                                                                                                                                                                      |
 | `--dk-app-body`                                                                                   | 8rem, the least height of an app's body, a few lines it can scroll, and none in a picture                                                                                                                                                                                                                                                                                                          |
 | `--dk-dialog-width`                                                                               | 32rem, the widest a dialog grows in the middle of a screen                                                                                                                                                                                                                                                                                                                                         |
-| `--dk-space-4-held`                                                                               | `--dk-space-4` stopping at 16px: a panel's and a tile's inset on a phone and in an app, through `--dk-card-inset`, a dialog's on a phone and in an app, an app frame's sides through `--dk-app-side`, and a dialog's gap from the screen's edges                                                                                                                                                   |
+| `--dk-space-4-held`                                                                               | `--dk-space-4` stopping at 16px: a panel's and a tile's inset on a phone and in an app, through `--dk-card-inset`, a dialog's on a phone and in an app, an app frame's sides through `--dk-app-side`, a page's sides through `--dk-band-left` and `--dk-band-right`, and a dialog's gap from the screen's edges                                                                                    |
 | `--dk-space-5-held`                                                                               | `--dk-space-5` stopping at 24px, a dialog's padding on a wide screen                                                                                                                                                                                                                                                                                                                               |
 | `--dk-field-inline-held`                                                                          | `--dk-field-inline` stopping at 12px, a stepper's inline padding                                                                                                                                                                                                                                                                                                                                   |
 | `--dk-stack-pinned`, `--dk-stack-raised`, `--dk-stack-bar`, `--dk-stack-toast`, `--dk-stack-skip` | the order things sit over one another, lowest first: a pinned cell, a list that opens, a bar at an edge, a toast, the skip link                                                                                                                                                                                                                                                                    |
@@ -277,7 +279,7 @@ page.
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
 | `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by design-kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                              |
-| `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4`, or `--dk-app-side` on an app's page                                                                                                                                                                                             |
+| `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4-held`, or `--dk-app-side` on an app's page                                                                                                                                                                                        |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
 | `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's. A page sets `--dk-ground` on [a dark part](#a-dark-part-of-a-page) alone                                                                                                          |
 | `--dk-card-inset`                                                                                 | how far a panel's and a tile's words stand in, `--dk-space-5`, and `--dk-space-4-held` at 48rem or less and in an app's frame, a tab bar's page and a dialog in or beside either                                                                                                                                                                                                                   |
@@ -311,11 +313,11 @@ look that changes its ground and text sets that too.
 
 A look works out again each value design-kit works out from its scale and its columns: the held
 steps, `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
-`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` moves the sides of a band
-it holds, or its own where the page pads it by them, and a panel's inset follows the look's steps on
-a wide page, on a phone and in an app's frame, while the page outside keeps its own. A value the
-page sets itself on its root, such as `--dk-band-left`, is worked out again inside a look, so the
-page sets it on the look too.
+`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` under 16 pixels moves the
+sides of a band it holds, or its own where the page pads it by them, and a wider one leaves them at
+16 pixels. A panel's inset follows the look's steps on a wide page, on a phone and in an app's
+frame, while the page outside keeps its own. A value the page sets itself on its root, such as
+`--dk-band-left`, is worked out again inside a look, so the page sets it on the look too.
 
 ```html
 <section class="dk-look masthead">...</section>
@@ -466,43 +468,43 @@ A property whose name starts with `--_dk-` is design-kit's own working value, su
 of buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
 
-| Property                   | Default                                                                               | What it sets, and what it must hold                                                                                                                                                                                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--dk-focus`               | the accent                                                                            | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                                                                                                                                                                                 |
-| `--dk-button-shadow`       | none                                                                                  | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                                                                                                                                                                                                   |
-| `--dk-button-press`        | none, so a held button does not move                                                  | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                                                                                                                                                                                        |
-| `--dk-panel-shadow`        | the resting shadow                                                                    | A shadow under a raised panel                                                                                                                                                                                                                                                                                                                |
-| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                                                                                                          |
-| `--dk-tile-gap`            | `--dk-space-3`                                                                        | The gap between tiles, the same between rows and between columns. Keep it at `calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, since with less the next covered tile can draw over part of a focus ring                                                                                                                          |
-| `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                                                                                                        |
-| `--dk-row-picture-size`    | the target                                                                            | The width of a picture at a row's start, and its height where no ratio is set, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                                                                                    |
-| `--dk-row-picture-ratio`   | 1, a square                                                                           | The shape of that picture, its width over its height, such as `2 / 1`. A picture over a tile's words does not read it                                                                                                                                                                                                                        |
-| `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                                                                                                       |
-| `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                                                                                                                 |
-| `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                                                                                                     |
-| `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                                                                                                       |
-| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                                                                                                        |
-| `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                                                                                                       |
-| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                                                                                                                 |
-| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width. A short field with a button outside a row of fields grows to `--dk-measure`, its control held to the short measure                                                               |
-| `--dk-fields-least`        | 10rem                                                                                 | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                                                                                                                                                                                             |
-| `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                                                                                                                 |
-| `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                                                                                                           |
-| `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                                                                                                                    |
-| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen, unless it is a drawing or in a figure                                                                                                                                                                              |
-| `--dk-subject-picture`     | 28rem, never past half the screen's height                                            | The widest a subject's picture stands over its facts in one column                                                                                                                                                                                                                                                                           |
-| `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                                                                                                            |
-| `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                                                                                                          |
-| `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                                                                                                        |
-| `--dk-badge-text`          | `--dk-bg`, the page's ground                                                          | The text of a badge, at 4.5 to 1 on its ground in both themes                                                                                                                                                                                                                                                                                |
-| `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                                                                                                      |
-| `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                                                                                                                  |
-| `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves the title at the body size                                                                                                       |
-| `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                                                                                                                |
-| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword leaves the heading at the body size. It gives way on a phone where it would break a word of about twelve letters |
-| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                                                                                                       |
-| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, one of the text roles, such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on design-kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's                                                                                     |
-| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                                                                                                                 |
+| Property                   | Default                                                                               | What it sets, and what it must hold                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dk-focus`               | the accent                                                                            | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                                                                                                                                                                                    |
+| `--dk-button-shadow`       | none                                                                                  | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                                                                                                                                                                                                      |
+| `--dk-button-press`        | none, so a held button does not move                                                  | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                                                                                                                                                                                           |
+| `--dk-panel-shadow`        | the resting shadow                                                                    | A shadow under a raised panel                                                                                                                                                                                                                                                                                                                   |
+| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel      | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                                                                                                                                                                                             |
+| `--dk-tile-gap`            | `--dk-space-3`                                                                        | The gap between tiles, the same between rows and between columns. Keep it at `calc(var(--dk-ring-width) + var(--dk-ring-offset))` or more, since with less the next covered tile can draw over part of a focus ring                                                                                                                             |
+| `--dk-tile-shadow`         | none                                                                                  | A shadow under a tile                                                                                                                                                                                                                                                                                                                           |
+| `--dk-row-picture-size`    | the target                                                                            | The width of a picture at a row's start, and its height where no ratio is set, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                                                                                       |
+| `--dk-row-picture-ratio`   | 1, a square                                                                           | The shape of that picture, its width over its height, such as `2 / 1`. A picture over a tile's words does not read it                                                                                                                                                                                                                           |
+| `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                                                                                                          |
+| `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                                                                                                                    |
+| `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                                                                                                        |
+| `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                                                                                                          |
+| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                                                                                                           |
+| `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                                                                                                          |
+| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                                                                                                                    |
+| `--dk-field-measure`       | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width. A short field with a button outside a row of fields grows to `--dk-measure`, its control held to the short measure                                                                  |
+| `--dk-fields-least`        | 10rem                                                                                 | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                                                                                                                                                                                                |
+| `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                                                                                                                    |
+| `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                                                                                                              |
+| `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                                                                                                                       |
+| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen, unless it is a drawing or in a figure                                                                                                                                                                                 |
+| `--dk-subject-picture`     | 28rem, never past half the screen's height                                            | The widest a subject's picture stands over its facts in one column                                                                                                                                                                                                                                                                              |
+| `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                                                                                                               |
+| `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                                                                                                             |
+| `--dk-badge-ground`        | `--dk-fg`, the page's text color                                                      | The ground of a badge. A page that sets it sets `--dk-badge-text` too                                                                                                                                                                                                                                                                           |
+| `--dk-badge-text`          | `--dk-bg`, the page's ground                                                          | The text of a badge, at 4.5 to 1 on its ground in both themes                                                                                                                                                                                                                                                                                   |
+| `--dk-display-font`        | the face around it, the sans face                                                     | The face of a page's, an explainer's and a band's title, an `h1` in a stack, a hero's title and a band's heading, such as a display face set on `:root, .dk-look` as A hero shows. A list that ends in a generic family                                                                                                                         |
+| `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                                                                                                                     |
+| `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves the title at the body size. It gives way to the width of a narrow phone, so at 320 pixels wide a title draws at 42.7 pixels at most |
+| `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                                                                                                                   |
+| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword leaves the heading at the body size. It gives way to the width of a narrow phone, a little sooner than a title      |
+| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                                                                                                          |
+| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, one of the text roles, such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on design-kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's                                                                                        |
+| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                                                                                                                    |
 
 ### A widget in a shadow root
 
@@ -6242,6 +6244,41 @@ a name of its own, and `dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
+### A heading on a narrow phone
+
+A page's headings larger than its body text give way to the screen's width, so on a narrow phone at
+a large text size a long word stays whole in the page's column and each level stays under the one
+above it. A heading keeps its own size, or the size a page sets, wherever that is smaller than its
+limit. The limit is the screen's width less two side steps, `--dk-space-4-held` each, over the
+number here:
+
+| Heading                                                                       | Divided by | At most, 320 pixels wide |
+| ----------------------------------------------------------------------------- | ---------- | ------------------------ |
+| A page's, an explainer's, a band's and a hero's title, and an `h1` in a stack | 6.75       | 42.7 pixels              |
+| A band's heading, and an `h2` with no class                                   | 7          | 41.1                     |
+| A section's heading and a heading in `dk-sections`                            | 7.25       | 39.7                     |
+| A `dk-panel-title`                                                            | 7.5        | 38.4                     |
+| An `h3` with no class                                                         | 7.6        | 37.9                     |
+
+So a title set at 48 pixels draws at 42.7 on a screen 320 pixels wide, at every text size, and at
+its own size from 356. A size in rem grows with the text until it meets the limit, and no heading
+gets smaller as the text grows. No limit goes under `--dk-text-body`, so where a phone zooms the
+page to a window of a few words, a heading is never smaller than the text under it.
+
+An `h1` outside those places keeps the browser's size, as `dk-app-title` and `dk-dialog-title` keep
+theirs. A page's own rule for a heading, outside a layer or in one after `dk`, replaces the limit
+with the size. A page that wants the limit as well writes it in the rule:
+
+```css
+.masthead h2 {
+    font-size: min(2.5rem, max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 7));
+}
+```
+
+[Decision
+0059](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md)
+says why the levels give way together.
+
 ### A page's contents
 
 A long content page lists its sections in a `nav` with `dk-contents`, after the lead. On a phone it
@@ -6386,24 +6423,23 @@ A band starts its content at the band insets, as the strip and a content page do
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
 and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
 display size, in a stack too, and its `h2` at the heading size, or `--dk-band-heading-size` where a
-page sets it. Each gives way, a page's own size included, where its size would break a word of
-about twelve letters across a phone's column, the heading a step under the title, and a section it
-holds spaces as a content page's does. Its own prose and a stack's are held to the measure.
-`dk-band-apart` sets the band on the card's ground, and a piece in it, such as a tile, steps back
-to the page's ground, as in a panel. A grid the band holds is one piece of its flow, so the grid's
-items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's words
-beside its picture, is a `dk-stack`, the flow with no room of its own, at the
-step of what holds it. `dk-sections` sets its sections as many to a row as fit at
-`--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone, `--dk-space-7`
-apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's `h2`, at the
-title size and `--dk-space-3` over its text, and its prose held to the measure. A group stands a
-section's step from what comes before it, or the flow's step under the heading that names it, so a
-group and a section under it read as one page. The first piece in sight after a group or a band's
-section stands the same step from it, so a row that follows reads as the band's own. A heading out
-of sight adds no step, so a group under one starts where a group with no heading does. A section's
-heading at the title size, in a group, in a band, on a content page or in an explainer, draws a
-little smaller on a screen too narrow for the visitor's text size, as at twice the size on a 320px
-phone, so a word as long as "infrastructure" stays whole.
+page sets it. Each gives way, a page's own size included, [on a narrow
+phone](#a-heading-on-a-narrow-phone), and a section it holds spaces as a content page's does. Its
+own prose and a stack's are held to the measure. `dk-band-apart` sets the band on the card's ground,
+and a piece in it, such as a tile, steps back to the page's ground, as in a panel. A grid the band
+holds is one piece of its flow, so the grid's items stand apart by its gap alone, and a column of
+pieces in a grid's cell, such as a hero's words beside its picture, is a `dk-stack`, the flow with
+no room of its own, at the step of what holds it. `dk-sections` sets its sections as many to a row
+as fit at `--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone,
+`--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's
+`h2`, at the title size and `--dk-space-3` over its text, and its prose held to the measure. A group
+stands a section's step from what comes before it, or the flow's step under the heading that names
+it, so a group and a section under it read as one page. The first piece in sight after a group or a
+band's section stands the same step from it, so a row that follows reads as the band's own. A
+heading out of sight adds no step, so a group under one starts where a group with no heading does. A
+section's heading at the title size, in a group, in a band, on a content page or in an explainer,
+draws a little smaller on a screen too narrow for the visitor's text size, as at twice the size on a
+320px phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -6499,10 +6535,9 @@ display face of its own sets `--dk-display-font`, `--dk-display-weight`, `--dk-p
 and `--dk-band-heading-size` for a band's heading, which keeps the heading size until a page sets
 it. It ends the face with a generic family, keeps a rem term in a `clamp()` so the title grows with
 the text size, and keeps each title's and heading's longest word inside 320 wide at twice the text
-size. A title, a band's heading and a section's heading give way there on their own, to a size that
-keeps a word of about twelve letters whole in design-kit's own face, and keep the page's size
-wherever that is smaller, so a wider face or a heavier `--dk-display-weight` can still break one. A
-`@font-face` and its fallback stay the page's. It sets a value that names a token on a look as well
+size. A title gives way [on a narrow phone](#a-heading-on-a-narrow-phone) on its own, but a wider
+face or a heavier `--dk-display-weight` can still break a long word there. A `@font-face` and its
+fallback stay the page's. It sets a value that names a token on a look as well
 as the root, as `tokens.css` sets its own, since a value is worked out where it is set, and a look
 with a face of its own would otherwise keep the root's:
 
@@ -7800,7 +7835,7 @@ its own padding, since it cuts the row and its ring at its edge.
 
 ```css
 .results {
-    padding-inline: var(--dk-space-4);
+    padding-inline: var(--dk-space-4-held);
 }
 ```
 
@@ -8682,11 +8717,12 @@ tool that reads that format, with light and dark as the theme's two contexts.
 
 ### `@jasonsdevspace/design-kit/base.css`
 
-Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
-videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
-ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
-ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, the room a waiting copy button and a
-stepper's hidden button keep, and the reduced-motion rule.
+Type, the size of an `h2` and an `h3` with no class, colors, links, a part in `dk-look`, the
+selection, inline code and code blocks, pictures and videos held to their column, form controls in
+the page's type, a field's `placeholder`, tables, ticked boxes and dots in the accent, a pointer on
+what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
+`.dk-hidden-until-focus`, the room a waiting copy button and a stepper's hidden button keep, and the
+reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
