@@ -120,24 +120,25 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   a reason the page gives comes after it, and a press the page takes clears it and says the new
   value alone. Where the page puts the press back, an error a change was waiting to draw counts as
   one that showed, so it stays while the value kept is wrong, a required field left blank by letters
-  typed over a number among them, while letters typed into a blank field show none. Reading where
-  focus went was turned down, since Safari gives a pressed button no focus, and since Tab from the
-  value lands on the stepper's own button, so letters left that way would go unreported. An error
-  drawn where it moves nothing was turned down, since it would change the look of every field, and
-  so was a second wait for the stepper's own buttons beside the first, which would keep two rules
-  for one fault. Letters in a field that is disabled or read only, or that shows an error of the
-  page's, show no error, and focus that stays on the value, as a switch of window leaves it, reports
-  nothing. The stepper checks again on a short timer until nothing is active, so the press's click
-  and a refusal it brings have run by then, and a refusal that settled the stepper meanwhile leaves
-  nothing more for it to draw or say. A release the form would not hear, as one dragged off the
-  form, still ends the wait, and so does a press that turns into a drag, by a dragstart listener on
-  the document held only for the wait, since Firefox leaves a dragged link active after the drop. No
-  timeout ends the wait sooner, so a visitor who lets go slowly keeps the click, as WCAG 2.5.2 asks.
-  A listener on the form for the click or the release was turned down, since a press dragged off and
-  let go outside the form reaches no listener there. The stepper's submit listener on the document
-  was turned down below because it heard every submit and kept a removed stepper alive, while the
-  query of what is active is no listener and hears nothing, and the dragstart listener is taken away
-  as the wait ends and with the stepper. The form never draws on an attached stepper and never marks
+  typed over a number among them, while letters typed into a blank field show none, unless the field
+  is required and their error already showed, as after Tab. Reading where focus went was turned
+  down, since Safari gives a pressed button no focus, and since Tab from the value lands on the
+  stepper's own button, so letters left that way would go unreported. An error drawn where it moves
+  nothing was turned down, since it would change the look of every field, and so was a second wait
+  for the stepper's own buttons beside the first, which would keep two rules for one fault. Letters
+  in a field that is disabled or read only, or that shows an error of the page's, show no error, and
+  focus that stays on the value, as a switch of window leaves it, reports nothing. The stepper
+  checks again on a short timer until nothing is active, so the press's click and a refusal it
+  brings have run by then, and a refusal that settled the stepper meanwhile leaves nothing more for
+  it to draw or say. A release the form would not hear, as one dragged off the form, still ends the
+  wait, and so does a press that turns into a drag, by a dragstart listener on the document held
+  only for the wait, since Firefox leaves a dragged link active after the drop. No timeout ends the
+  wait sooner, so a visitor who lets go slowly keeps the click, as WCAG 2.5.2 asks. A listener on
+  the form for the click or the release was turned down, since a press dragged off and let go
+  outside the form reaches no listener there. The stepper's submit listener on the document was
+  turned down below because it heard every submit and kept a removed stepper alive, while the query
+  of what is active is no listener and hears nothing, and the dragstart listener is taken away as
+  the wait ends and with the stepper. The form never draws on an attached stepper and never marks
   it. At a submit the form tells each stepper that fails to show its error, and then refuses, so the
   stepper's error is the one error, in plain markup and in React, and its failure is left out of the
   failures `invalid` is handed first. React owns the page's error nodes, as record 20 has it, so the

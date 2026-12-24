@@ -2939,16 +2939,16 @@ press of an off button does nothing. Each press reads the value again first, so 
 a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
 a React field refusing a change while a save is under way does, is not said, and as the press's
 events end the buttons follow the value kept. A press is judged then, by the number the field holds,
-so "9" put back for "09" is the same value. An error that showed before the press stays only while
-the value kept is still wrong. The words of an earlier press the page took are still said, once, and
-a reason the page gives through the same `say` before they are put in takes their place, while on
-the page's `status` line both are heard. A page that puts the value back later, in `useEffect` or
-after a save fails, says so itself, since the stepper has already said the value. In React, a change
-handler that sets no state and a layout effect both put it back in time. The buttons'
-`aria-disabled` changes after the page's own `input` and `change` listeners. A value the page takes
-after the press's events, as one a timer sets, is not said, and the buttons follow it by the next
-press or focus. A page that takes a value later says it itself as it takes it. `words` is not asked
-for a press that says nothing.
+so "9" put back for "09" is the same value. An error that showed before the press, or that a change
+was waiting to show, stays only while the value kept is still wrong. The words of an earlier press
+the page took are still said, once, and a reason the page gives through the same `say` before they
+are put in takes their place, while on the page's `status` line both are heard. A page that puts the
+value back later, in `useEffect` or after a save fails, says so itself, since the stepper has
+already said the value. In React, a change handler that sets no state and a layout effect both put
+it back in time. The buttons' `aria-disabled` changes after the page's own `input` and `change`
+listeners. A value the page takes after the press's events, as one a timer sets, is not said, and
+the buttons follow it by the next press or focus. A page that takes a value later says it itself as
+it takes it. `words` is not asked for a press that says nothing.
 
 Before a press changes the value, its field fires `dk-step`, which bubbles and is not composed, with
 a `detail` of the `value` the press would step to as the event fires, as the field's string, and
@@ -3033,10 +3033,12 @@ the page holds the error of a change or of letters back until the press ends, ho
 held, so the error drawn above never moves a control from under the pointer. The click lands on the
 stepper's own buttons as on a Save button below it, one tied to the form from outside it, or a
 button beside a stepper in no form, and so does the submit it makes. A press of the stepper's own
-button after 99, after letters or after a required value is cleared steps the value on that press,
-with no error drawn, and says the new value alone, such as "10, the most". A press the page puts
-back has the error the change was waiting to show drawn and said where the value kept is still
-wrong, while letters typed into a blank field and put back to blank show none. A press the page
+button that has a value to step to, after 99, after letters or after a required value is cleared,
+steps to it on that press, with no error drawn, and says the new value alone, such as "10, the
+most". A press that has none, as one for more after 99, shows the error and says it as the press
+ends. A press the page puts back has the error the change was waiting to show drawn and said where
+the value kept is still wrong, while letters typed into a blank field and put back to blank show
+none, unless the field is required and their error already showed, as after Tab. A press the page
 refuses by `dk-step` leaves the value too, so the error is shown and said before the page is asked,
 and a reason the page says through the same `say` as it refuses takes its place. A press dragged off
 the button, or one on the field's hint or label, shows the error and says it once as the press ends,

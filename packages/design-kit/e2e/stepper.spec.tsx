@@ -1724,13 +1724,14 @@ test("says one stepper's words though a press of another on the same line is put
     expect(await said(page)).toEqual(['6']);
 });
 
-/** What a page of one stepper does with a press: takes it, puts it back, or refuses it by dk-step. */
-type Answer = 'takes' | 'puts back' | 'refuses';
+/** What a page of one stepper does with a press: takes it, puts it back, or refuses it. */
+type Answer = 'takes' | 'puts back' | 'puts back with a reason' | 'refuses';
 
 /**
  * A stepper with a hint, holding the value given, on a clock that stands still. It speaks through
  * the page's own `say`, whose newer words take the place of any still waiting, and a page that
- * refuses a press gives its reason through it. The words put in and the clicks that land are kept.
+ * refuses a press, or puts one back with a reason, gives the reason through it. The words put in
+ * and the clicks that land are kept.
  */
 const openOne = async (
     page: Page,
@@ -1774,7 +1775,9 @@ input.addEventListener('dk-step', (event) => {
     say('Wait for the save to finish');
 });
 input.addEventListener('input', (event) => {
-    if (answer === 'puts back' && !event.inputType) input.value = kept;
+    if (!answer.startsWith('puts back') || event.inputType) return;
+    input.value = kept;
+    if (answer.endsWith('reason')) say('Wait for the save to finish');
 });
 attachStepper(document.querySelector('.dk-stepper'), { say });
 for (const button of document.querySelectorAll('.dk-stepper button'))
@@ -1828,6 +1831,7 @@ for (const [typed, on, value, words] of [
 
 for (const [value, typed, on, answer, words] of [
     ['5', '99', '.dk-stepper-down', 'puts back', [BID_ERROR]],
+    ['5', '99', '.dk-stepper-down', 'puts back with a reason', ['Wait for the save to finish']],
     ['5', '99', '.dk-stepper-down', 'refuses', ['Wait for the save to finish']],
     ['5', 'letters', '.dk-stepper-up', 'puts back', [BID_ERROR]],
     ['', 'letters', '.dk-stepper-up', 'puts back', []],
@@ -1846,6 +1850,32 @@ for (const [value, typed, on, answer, words] of [
         await expect(page.locator('#bid-range')).toBeVisible({ visible: words.length > 0 });
         expect(await said(page)).toEqual(words);
     });
+
+test("leaves letters to the page's own error, drawn as focus leaves, where the page refuses the press", async ({
+    page,
+    browserName,
+}) => {
+    await openOne(page, { value: '', answer: 'refuses' });
+    // Listened for after the stepper's own, and drawn below the buttons, so none is moved.
+    await page.locator('#bid').evaluate((input) => {
+        input.addEventListener('blur', () => {
+            const own = document.createElement('p');
+            own.id = 'own-error';
+            own.className = 'dk-field-error';
+            own.textContent = 'Enter a bid';
+            input.closest('.dk-field')?.append(own);
+        });
+    });
+    await typeOver(page, browserName, 'letters');
+    await holdDown(page, '.dk-stepper-up');
+    await page.mouse.up();
+    await page.clock.runFor(PAST_THE_WAIT);
+    expect(await clicks(page)).toBe(1);
+    await expect(page.locator('#own-error')).toBeVisible();
+    await expect(page.locator('#bid-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid');
+    expect(await said(page)).toEqual(['Wait for the save to finish']);
+});
 
 for (const typed of ['99', 'letters'])
     for (const [way, on] of [
