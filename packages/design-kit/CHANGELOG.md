@@ -7,6 +7,94 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.19
+
+The code, styles and types of `0.9.19-rc.0`, so a page on that prerelease changes nothing. No public
+token or property is added or renamed since 0.9.18. The theme script is unchanged since 0.9.18, so
+`themeScriptHash` is the same. size-limit holds the budgets `0.9.19-rc.0` held, and every figure is
+the one it gives.
+
+For a page coming from 0.9.18, the release adds what follows. A page of many elements is styled
+sooner as it is first drawn. The sheets ship compact and the modules without their comments, so a
+page with no build step downloads less. A site with many pages can put them behind a button on a
+phone. A live callout that arrives with its words takes its full room at once, so a control below it
+stays where focus put it. A field with a button in a row of fields keeps the button beside its
+control. A row or a tile with a long figure stays inside what holds it at twice the text size on a
+phone. A drawing written as SVG in a hero is as wide as a picture in its place. The first press of a
+stepper's button lands after a wrong value is typed. A page that follows the 0.9.18 reference
+changes no markup, and Upgrading names five things to check. The public API adds one class,
+`dk-site-header-fold`, and no entry's exports change.
+
+- **Upgrading.** Five things may ask for a change. The first is a live `Callout` that arrives with
+  its words, which are painted a tenth of a second before they go into the live region. A test that
+  waits for them looks in the live region, as
+  `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`, and
+  does so before it presses a control in the actions. One that finds a waiting callout by
+  `data-empty`, or expects its detail and actions to be out of the page, checks that its live region
+  is empty instead. The detail and the actions are `inert` until the words go in, so `autoFocus` or
+  a page's own `focus()` on a control there is refused as the callout mounts. A page that moves
+  focus there drops it, or draws the callout without `live`. A component in the title or the message
+  mounts twice. The second is an `svg` with a `viewBox` written straight in a `dk-band-hero`, or
+  straight in its `figure`, which now fills its cell. One meant to be smaller takes a width from a
+  rule of the page's own, or the `dk-icon` class where it is an icon. One whose `width` and `height`
+  have another shape than its `viewBox` takes the `viewBox`'s proportions or leaves both off. The
+  third is a test, a script or a build that looks for a whole selector in the text of `base.css` or
+  `components.css`, which looks for the new form or reads the sheet with a CSS parser. The fourth is
+  a page that holds a sheet to an integrity hash, which takes the new hash. The fifth is a page
+  whose own `input` or `change` listener reads what a stepper shows. The buttons' `aria-disabled`
+  and the error for a typed value now change after it, so it reads the field's `value` and
+  `validity` instead. Nothing else asks for a change, and the markup the 0.9.18 reference shows
+  still draws and works. A page may see these differ with nothing to do. In a `dk-fields` row, a
+  button sits beside its control where it sat under it, and the fields beside it can be narrower or
+  move to a line of their own. At a large text size on a phone, a row's figure moves under its words
+  in a list of any kind, and the row's sign stands on the line of its words. A stepper shows the
+  error for a typed value as a press on its buttons, its hint or its label ends, and not while the
+  press is down.
+- **Sheets.** The build writes each selector of `base.css` and `components.css` in a form browsers
+  match faster, with every rule matching and weighing what it did. On a page of search results in
+  Chromium, with the processor slowed 4 times as Lighthouse slows a phone, the results draw in 59 ms
+  where they took 99. Styling a page of every example the reference shows, six times over, takes 105
+  ms in Safari on an iPad Pro where it took 339. All three sheets ship with no indentation or blank
+  lines and a line for each rule, at the same paths. On a screen under 40rem, `dk-site-header-fold`
+  beside `dk-site-header` puts the pages in a list under a button, which takes a header with its
+  tools and 6 pages from 221 pixels tall to 61 at 390 wide. In any site header, a list left open as
+  a phone turns keeps its ground on a page with no script. In a `dk-fields` row, a field with a
+  button beside a text, value or select control takes at least 16.5rem, or the whole row where that
+  is less. On a screen narrower than 18 times the visitor's text size, a `dk-row-figure` stands on a
+  full line under the row's words and its `dk-row-sign`, in tiles in columns, a row with a picture
+  and a table too. An `svg` with a `viewBox`, straight in a `dk-band-hero` or in a `figure` there,
+  is as wide as an `img` in its place and is never cropped. The detail or the actions of a live
+  callout with no title or message stand where they do without `live`.
+- **Controls.** `attachStepper` draws no error while a press is down anywhere in the page, so the
+  button stays under the pointer and the press lands. A press the page takes says its new value
+  alone, and one that is dragged off a button, or is on the hint or the label, has the error drawn
+  and said once as it ends. A press the page puts back is judged by the number the field holds as
+  the press's events end, and the page's reason is heard where the field was past its limit. The
+  `./controls` entry exports its functions in groups that gzip packs smaller, which changes no name
+  and no behavior.
+- **React.** A live `Callout` mounted on the client with its words, or given `live` with new ones,
+  draws at its full size at once, where it was a pixel high for 100 ms and then pushed down what was
+  below it. Its live region still takes the words after those 100 ms, so a screen reader reads them
+  as before.
+- **Package.** Each module ships without its comments, with names as written, and the types keep
+  their docs. `controls.js` and the modules it loads come to 48,312 bytes gzipped with no bundler,
+  where they came to 113,162, and the package packs to about 131 KB, where 0.9.18 packed about 207.
+  size-limit, run over a build at the `design-kit-v0.9.18` tag and over this release, gives
+  `components.css` at 16,069 bytes, down from 18,470, `tokens.css` at 2,713, down from 3,053, and
+  `base.css` at 1,438, down from 1,505. Every function of the controls is at 22,931 bytes, down from
+  23,024, `attachForm` alone at 7,348, down from 7,350, and `Callout` alone at 1,106, up from 1,046.
+  Every other figure is the one 0.9.18 gives. The limit of `components.css` falls from 19 KB to 16
+  KB, as record 13 gives, and no other limit moved.
+- **Docs.** The reference adds [a site header that
+  folds](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19/packages/design-kit/REFERENCE.md#a-site-header-that-folds)
+  and [a field with a button in a
+  row](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19/packages/design-kit/REFERENCE.md#a-field-with-a-button-in-a-row),
+  and [a
+  hero](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19/packages/design-kit/REFERENCE.md#a-hero)
+  shows one with a drawing. The accessibility statement names the hand checks made on `0.9.19-rc.0`.
+  The links pinned to a tag point at `design-kit-v0.9.19`. Record 13 gives the figures as 0.9.19
+  released them. The entry for `0.9.19-rc.0` gives each change in full.
+
 ## 0.9.19-rc.0
 
 A page of many elements is styled sooner as it is first drawn, since a browser passes over more of
