@@ -96,6 +96,14 @@ refused form was checked again with VoiceOver on the iPad, in Chrome and in Safa
 on-screen keyboard. The iPad stood in for the iPhone the guide names. Nothing was found wrong, and
 no log was kept.
 
+Before 0.9.19, [a live callout that arrives with its
+words](hand-checks/README.md#a-live-callout-that-arrives-with-its-words) and [a stepper after a
+wrong value](hand-checks/README.md#a-stepper-after-a-wrong-value) were checked on 0.9.19-rc.0 with
+TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in Safari on an iPad Pro and VoiceOver in Chrome on
+a Mac. The iPad stood in for the iPhone the guide names, and Chrome for Safari on the Mac. The
+callout was checked with NVDA in Firefox and in Chrome too. A field for code, which 0.9.18 added,
+was checked with VoiceOver on an iPhone. Nothing was found wrong, and no log was kept.
+
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac

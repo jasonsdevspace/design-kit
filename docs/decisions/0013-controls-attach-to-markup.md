@@ -1007,6 +1007,10 @@ exports ([#1523]) takes 151 away, a stepper's press that settles as its events e
 released. A page that loads `controls.js` with no bundler downloads 48,312 bytes gzipped, where
 0.9.18 sent 113,162. The package packs to 131,474 bytes, where 0.9.18 packed 206,851.
 
+As released in 0.9.19, which holds the code of 0.9.19-rc.0, every figure size-limit gives is as
+0.9.19-rc.0 released it. `components.css` is 16,069 bytes with 315 to spare, `tokens.css` 2,713 with
+359, `base.css` 1,438 with 98 and every function of the controls 22,931 with 109.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1293,4 +1297,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
   KiB, and for the modules shipped without their comments, for [#1498], for the controls exported in
   groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
-  ([#1463]), with the figures as 0.9.19-rc.0 released them.
+  ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
