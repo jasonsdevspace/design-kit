@@ -482,14 +482,17 @@ walks above heard and what follows:
   macOS, with an answer pending and with none, which blurs a real window where the browser tests
   dispatch the blur's `focusout` in WebKit and Firefox. Walked on December 15, 2026, before 0.9.15,
   in Chrome and Safari. Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026,
-  so there only the browser tests hold it, and they dispatch the blur's `focusout` rather than blur
-  a real window. Its walk is a criterion of [#1351]. With an answer pending, the results heading
+  so on that release only the browser tests held it there, and they dispatch the blur's `focusout`
+  rather than blur a real window. In Chrome and Safari, with an answer pending, the results heading
   read `Results, 14 found` and had focus when the window came back, and Shift-Tab went to Under $20.
-  With none, focus stayed on Ceramic, and pressing Enter landed it on the heading.
+  With none, focus stayed on Ceramic, and pressing Enter landed it on the heading. Firefox, NVDA in
+  Chrome and VoiceOver in Safari were walked on 0.9.19, reported on December 24, 2026, with an
+  answer pending. Focus was on the heading as the window came back, and Shift-Tab went to Under $20.
 - NVDA in Chrome was checked on this page on 0.9.18-rc.0, as the [accessibility
   statement](../ACCESSIBILITY.md#checked-by-hand) says. Nothing was found wrong, and no log was
   kept. The first two walks joined the hand checks with NVDA in Chrome, on the owner's call of
-  2026-12-21.
+  2026-12-21. Both walks were made there on 0.9.19, reported on December 24, 2026. The late move was
+  heard, and the reader was not pulled back.
 
 ## Amendments
 
@@ -517,4 +520,3 @@ walks above heard and what follows:
 [#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 [#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
-[#1351]: https://github.com/jasonsdevspace/design-kit/issues/1351

@@ -139,6 +139,83 @@ its verdicts read against that walk's assertions.
 - **Side effects.** Not recorded
 - **Against the last block.** `First block`
 
+### 2026-12-24, TalkBack in Chrome on Android
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Pixel 10 Pro
+- **System.** Android, its version not recorded
+- **Reader.** TalkBack, its version not recorded
+- **Browser.** Chrome, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** The walker confirmed hearing `Results, 14 found` as the filter went. The focus log's
+  lines and the reader's other words not recorded.
+- **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: not recorded. MUST
+  the reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.`
+  once, after the heading: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `Same` on the verdict both record, the reader saying
+  `Results, 14 found`. The other two passed then and are not recorded here.
+
+### 2026-12-24, VoiceOver on iPadOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** An iPad Pro, standing in for the iPhone the guide names
+- **System.** iPadOS, its version not recorded
+- **Reader.** VoiceOver, its version not recorded
+- **Browser.** Not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** The walker confirmed hearing `Results, 14 found` as the filter went. The focus log's
+  lines and the reader's other words not recorded.
+- **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: not recorded. MUST
+  the reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.`
+  once, after the heading: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, NVDA in Chrome on Windows
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Windows machine, its model not recorded
+- **System.** Windows, its version not recorded
+- **Reader.** NVDA, its version not recorded
+- **Browser.** Chrome, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** The walker confirmed hearing `Results, 14 found` as the filter went. The focus log's
+  lines and the reader's other words not recorded.
+- **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: not recorded. MUST
+  the reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.`
+  once, after the heading: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, VoiceOver in Safari on macOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Mac laptop, its model not recorded
+- **System.** macOS, its version not recorded
+- **Reader.** VoiceOver, its version not recorded
+- **Browser.** Safari, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** The walker confirmed hearing `Results, 14 found` as the filter went. The focus log's
+  lines and the reader's other words not recorded.
+- **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: not recorded. MUST
+  the reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.`
+  once, after the heading: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
 ## The reader not pulled back where the visitor read on
 
 ### 2026-12-13, VoiceOver in Safari on macOS, focus not following
@@ -259,6 +336,88 @@ its verdicts read against that walk's assertions.
 - **Side effects.** Not recorded
 - **Against the last block.** `First block`
 
+### 2026-12-24, TalkBack in Chrome on Android
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Pixel 10 Pro
+- **System.** Android, its version not recorded
+- **Reader.** TalkBack, its version not recorded
+- **Browser.** Chrome, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** The walker moved on to Ceramic before the answer. The order of the words
+  not recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found the reader
+  still on Ceramic once the answer had landed, not pulled back to the heading.
+- **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
+  `Ceramic, button`: not recorded. MUST the reader says `Under $20, button`: not recorded. The
+  reader was not pulled back, which is what the walk asks.
+- **Side effects.** Not recorded
+- **Against the last block.** `Same` as far as both record it, the reader not pulled back. The words
+  `Ceramic, button` and `Under $20, button` passed then and are not recorded here.
+
+### 2026-12-24, VoiceOver on iPadOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** An iPad Pro, standing in for the iPhone the guide names
+- **System.** iPadOS, its version not recorded
+- **Reader.** VoiceOver, its version not recorded
+- **Browser.** Not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** The walker moved on to Ceramic before the answer. The order of the words
+  not recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found the reader
+  still on Ceramic once the answer had landed, not pulled back to the heading.
+- **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
+  `Ceramic, button`: not recorded. MUST the reader says `Under $20, button`: not recorded. The
+  reader was not pulled back, which is what the walk asks.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, NVDA in Chrome on Windows
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Windows machine, its model not recorded
+- **System.** Windows, its version not recorded
+- **Reader.** NVDA, its version not recorded
+- **Browser.** Chrome, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** The walker moved on to Ceramic before the answer. The order of the words
+  not recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found the reader
+  still on Ceramic once the answer had landed, not pulled back to the heading.
+- **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
+  `Ceramic, button`: not recorded. MUST the reader says `Under $20, button`: not recorded. The
+  reader was not pulled back, which is what the walk asks.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, VoiceOver in Safari on macOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Mac laptop, its model not recorded
+- **System.** macOS, its version not recorded
+- **Reader.** VoiceOver, its version not recorded
+- **Browser.** Safari, its version not recorded
+- **Settings.** Whether "Keyboard focus follows VoiceOver cursor" was off, as the walk asks, not
+  recorded
+- **Precondition seen.** The walker moved on to Ceramic before the answer. The order of the words
+  not recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found the reader
+  still on Ceramic once the answer had landed, not pulled back to the heading.
+- **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
+  `Ceramic, button`: not recorded. MUST the reader says `Under $20, button`: not recorded. The
+  reader was not pulled back, which is what the walk asks.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
 ## The kit leaves focus alone once it moved on
 
 ### 2026-12-13, VoiceOver in Safari on macOS, focus following
@@ -301,9 +460,9 @@ its verdicts read against that walk's assertions.
 
 ## A filter taken away while the visitor is in another window
 
-Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026. There only the
-browser tests hold this walk, and they dispatch the blur's `focusout` rather than blur a real
-window.
+Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026. Until its walk on
+0.9.19 only the browser tests held this one there, and they dispatch the blur's `focusout` rather
+than blur a real window.
 
 ### 2026-12-15, no reader, Chrome on macOS
 
@@ -342,5 +501,67 @@ window.
 - **Verdicts.** MUST the heading reads `Results, 14 found` and DOM focus is on it: pass. MUST
   Shift-Tab goes to Under $20: pass. With no answer pending, MUST DOM focus is on Ceramic: pass.
   MUST the last focus line after Enter is an `h2#results-heading` line: pass.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, no reader, Firefox on macOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Mac, its model not recorded
+- **System.** macOS, its version not recorded
+- **Reader.** None, as the walk asks, though the walker did not say so
+- **Browser.** Firefox, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** With an answer pending, DOM focus was on the results heading as the window came back,
+  and Shift-Tab went to Under $20. Which way the walker came back, and the focus log's lines, not
+  recorded.
+- **Verdicts.** MUST the heading reads `Results, 14 found` and DOM focus is on it: pass for the
+  focus, what the heading read not recorded. MUST Shift-Tab goes to Under $20: pass. With no answer
+  pending, both MUSTs: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, NVDA in Chrome on Windows
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Windows machine, its model not recorded
+- **System.** Windows, its version not recorded
+- **Reader.** NVDA, its version not recorded
+- **Browser.** Chrome, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** With an answer pending, DOM focus was on the results heading as the window came back,
+  and Shift-Tab went to Under $20. Which way the walker came back, and the focus log's lines, not
+  recorded.
+- **Verdicts.** MUST the heading reads `Results, 14 found` and DOM focus is on it: pass for the
+  focus, what the heading read not recorded. MUST Shift-Tab goes to Under $20: pass. MUST the reader
+  says `Results, 14 found` once, after the window's title: not recorded. With no answer pending,
+  both MUSTs: not recorded.
+- **Side effects.** Not recorded
+- **Against the last block.** `First block`
+
+### 2026-12-24, VoiceOver in Safari on macOS
+
+- **Page.** The page under the steps, how it was served not recorded
+- **Kit.** 0.9.19
+- **Commit.** `38592aaa`, the tag of 0.9.19
+- **Device.** A Mac laptop, its model not recorded
+- **System.** macOS, its version not recorded
+- **Reader.** VoiceOver, its version not recorded
+- **Browser.** Safari, its version not recorded
+- **Settings.** Not recorded
+- **Precondition seen.** Not recorded
+- **Logged.** With an answer pending, DOM focus was on the results heading as the window came back,
+  and Shift-Tab went to Under $20. Which way the walker came back, and the focus log's lines, not
+  recorded.
+- **Verdicts.** MUST the heading reads `Results, 14 found` and DOM focus is on it: pass for the
+  focus, what the heading read not recorded. MUST Shift-Tab goes to Under $20: pass. MUST the reader
+  says `Results, 14 found` once, after the window's title: not recorded. With no answer pending,
+  both MUSTs: not recorded.
 - **Side effects.** Not recorded
 - **Against the last block.** `First block`
