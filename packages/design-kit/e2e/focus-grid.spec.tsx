@@ -17,8 +17,9 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * page where it has one, and the piece acts. Each square states where focus should end, or what the
  * piece should do, a square that cannot be drawn is left out with its row saying why, and a square
  * that fails gives the wrong answer its cause predicts. A square whose answer is a move polls for
- * it, and every square reads its answer again some frames later, and once more with the page's clock
- * run past the time a move is watched for, so a move that lands late fails.
+ * it, and every square reads its answer again some frames later, and once more past the time a move
+ * is watched for, in real time where focus stays and by the page's clock where it moves, so a move
+ * that lands late fails.
  */
 
 /**
@@ -139,17 +140,23 @@ const actBy = (page: Page, method: string, argument?: string): Promise<unknown> 
 
 /**
  * Puts a clock on the page that a square can run forward, and that keeps pace with real time until
- * then. It is called before the page opens. The page's own frames are kept aside for the frame
- * count, since the clock's stand-in for them makes up every frame a stopped process missed.
+ * then. It is called before the page opens. The browser's own frames are put back over the clock's
+ * stand-in for them, so a piece runs on the frames the page draws and a move is counted in the same
+ * ones. The stand-in fires by a timer, faster than a slow page draws, and makes up every frame a
+ * stopped process missed.
  */
 const clocked = async (page: Page): Promise<void> => {
-    await page.context().addInitScript(() => {
+    const context = page.context();
+    await context.addInitScript(() => {
         window.ownFrames = {
-            request: window.requestAnimationFrame.bind(window),
-            cancel: window.cancelAnimationFrame.bind(window),
+            requestAnimationFrame: window.requestAnimationFrame.bind(window),
+            cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
         };
     });
     await page.clock.install();
+    await context.addInitScript(() => {
+        Object.assign(window, window.ownFrames);
+    });
 };
 
 /** Opens the page and builds the place the row names. */
@@ -678,9 +685,11 @@ const runs = (column: Column, row: Row): boolean =>
 const QUARANTINED: Squares<`@quarantine-${Engine}`> = {};
 
 /**
- * How far a square runs the page's clock before it reads focus for the last time, so a move a timer
- * holds for up to a second, which a keyboard user notices, fails, a second move after the right one
- * included. The clock is run forward since a real wait in every square would make the file longer.
+ * How long a square goes on before it reads focus for the last time, so a move held for a second,
+ * which a keyboard user notices, fails. A square whose answer is that focus stays put waits it in
+ * real time, so a move that comes by a transition or a change of layout fails as one by a timer
+ * does. One whose answer is a move runs the page's clock forward by it, since a real wait there too
+ * would make the file far longer.
  */
 const MOVE_WITHIN = 1000;
 
@@ -704,11 +713,8 @@ const MOVE_POLLED = 5000;
 
 declare global {
     interface Window {
-        /** The page's own frames, kept where a clock stands in for them. */
-        ownFrames?: {
-            readonly request: typeof requestAnimationFrame;
-            readonly cancel: typeof cancelAnimationFrame;
-        };
+        /** The browser's own frame request and its cancel, kept while a clock is put on the page. */
+        ownFrames: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>;
         /** The page's frames since the square began counting. */
         drawnSince: number;
         /** The frame count when the square's act reached the page, or null before it did. */
@@ -731,11 +737,7 @@ declare global {
  * past frames a move was held for.
  */
 const countFrames = (): void => {
-    const { request, cancel } = window.ownFrames ?? {
-        request: requestAnimationFrame,
-        cancel: cancelAnimationFrame,
-    };
-    cancel(window.counting);
+    cancelAnimationFrame(window.counting);
     window.drawnSince = 0;
     window.actedAt = null;
     window.tookFrames = null;
@@ -744,9 +746,9 @@ const countFrames = (): void => {
     };
     const tick = () => {
         window.drawnSince += 1;
-        window.counting = request(tick);
+        window.counting = requestAnimationFrame(tick);
     };
-    window.counting = request(tick);
+    window.counting = requestAnimationFrame(tick);
     const moved = () => {
         if (window.actedAt !== null) window.tookFrames = window.drawnSince - window.actedAt;
     };
@@ -796,14 +798,14 @@ const countFrames = (): void => {
 const framesMoved = (): number => window.tookFrames ?? window.drawnSince - (window.actedAt ?? 0);
 
 /**
- * Passes only where the answer stays as it is some frames on, and still once the page's clock has
- * run past the time a move is watched for.
+ * Passes only where the answer a move gave is still the answer once the page's clock has run past
+ * the time a second move is watched for. The clock runs timers alone and draws nothing, so two of
+ * the browser's frames follow, for an observer to report what a timer changed.
  */
-const stays = async (page: Page, read: () => Promise<string>, want: string): Promise<void> => {
-    await frames(page, 10);
-    expect(await read(), 'where focus stays').toBe(want);
+const staysMoved = async (page: Page, read: () => Promise<string>, want: string): Promise<void> => {
     await page.clock.runFor(MOVE_WITHIN);
-    expect(await read(), 'where focus stays after a while').toBe(want);
+    await frames(page);
+    expect(await read(), 'where focus stays after a move').toBe(want);
 };
 
 for (const [row, words, path] of ROWS) {
@@ -857,34 +859,90 @@ for (const [row, words, path] of ROWS) {
                         'frames before focus lands'
                     ).toBeLessThanOrEqual(MOVE_FRAMES);
                 }
-                await stays(page, read, want);
+                await frames(page, 10);
+                expect(await read(), 'where focus stays').toBe(want);
+                // An answer that is that focus stays put holds for as long as a move is given, so a
+                // move a timer holds past the frames fails too.
+                if (before === want) {
+                    await page.waitForTimeout(MOVE_WITHIN);
+                    expect(await read(), 'where focus stays after a while').toBe(want);
+                } else await staysMoved(page, read, want);
             });
         }
     });
 }
 
-test('fails a second move that a timer holds for half a second after the right one', async ({
+for (const by of ['a timer', 'an observer a timer makes'] as const)
+    test(`fails a second move half a second after the right one, by ${by}`, async ({
+        page,
+        browserName,
+    }) => {
+        const square: Square = { page, row: 'page', browserName, at: (name) => name };
+        await clocked(page);
+        await open(page, 'page');
+        await call(page, 'cells', CELLS);
+        await focusOn(square, 'one');
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => where(page)).toBe('two');
+        // The page has drawn the first move, as in a square, so no frame still to come
+        // brings the observer's report early.
+        await frames(page, 10);
+        await page.evaluate(
+            ([late, observed]) => {
+                const { grid } = window as unknown as {
+                    grid: { named: (n: string) => HTMLElement };
+                };
+                const move = () => {
+                    grid.named('three').focus();
+                };
+                setTimeout(() => {
+                    if (observed) new ResizeObserver(move).observe(grid.named('three'));
+                    else move();
+                }, late);
+            },
+            [MOVE_WITHIN / 2, by !== 'a timer'] as const
+        );
+        await expect(staysMoved(page, () => where(page), 'two')).rejects.toThrow(
+            'where focus stays after a move'
+        );
+    });
+
+/** The frames a test's own move is held for, more than a move may take. */
+const HELD_FRAMES = 40;
+
+test('counts a move held for its frames on a page with a clock that is slow to draw', async ({
     page,
     browserName,
 }) => {
     const square: Square = { page, row: 'page', browserName, at: (name) => name };
+    // A page that draws half as often, so a piece on the clock's stand-in for frames would move
+    // before the frames drawn counted against it.
+    await page.context().addInitScript(() => {
+        const request = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (then) => request(() => request(then));
+    });
     await clocked(page);
     await open(page, 'page');
     await call(page, 'cells', CELLS);
     await focusOn(square, 'one');
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => where(page)).toBe('two');
-    await page.evaluate((late) => {
+    await page.evaluate((held) => {
         const { grid } = window as unknown as { grid: { named: (n: string) => HTMLElement } };
-        setTimeout(() => {
-            grid.named('three').focus();
-        }, late);
-    }, MOVE_WITHIN / 2);
-    await expect(stays(page, () => where(page), 'two')).rejects.toThrow('where focus stays');
+        const hold = (left: number) => {
+            if (left === 0) grid.named('three').focus();
+            else
+                requestAnimationFrame(() => {
+                    hold(left - 1);
+                });
+        };
+        grid.named('one').addEventListener('keydown', () => {
+            hold(held);
+        });
+    }, HELD_FRAMES);
+    await page.evaluate(countFrames);
+    await page.keyboard.press('x');
+    await expect.poll(() => where(page)).toBe('three');
+    expect(await page.evaluate(framesMoved)).toBeGreaterThan(MOVE_FRAMES);
 });
-
-/** The frames a test's own move is held for, more than a move may take. */
-const HELD_FRAMES = 40;
 
 // The two places a frame and a shadow root nest in, each way round, where the page reaches a frame
 // by `window.frames` in one and only through the shadow root in the other.
