@@ -1,6 +1,6 @@
 # 2. The kit's rules sit in dk layers, with a prefix and no weight
 
-**Status:** accepted, amended in 0.9.17
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -33,11 +33,14 @@ in its `::after` or `::before`.
 Option C. The tokens open with `@layer dk.tokens, dk.base, dk.components;`, which fixes the order of
 the kit's layers inside one `dk` layer, and each sheet fills only the layer it is named for. Every
 custom property starts with `--dk-`, or with `--_dk-` where it is a value the kit works out for
-itself and no page reads, and every class with `.dk-`. Inside the layers, every selector is one of
-the kit's own classes or one `:where()`, followed at most by a focus pseudo-class. A rule in the
-base that has to reach every part of a page follows its `:where()` with each pseudo-element it means
-instead, such as `:where(*)::before` beside `:where(*)`, since a pseudo-element inside a `:where()`
-matches nothing. A component may follow its `:where()` with `::-webkit-inner-spin-button` or
+itself and no page reads, and every class with `.dk-`. Inside the layers, every selector in a
+sheet's source is one of the kit's own classes or one `:where()`, followed at most by a focus
+pseudo-class. The build opens that `:where()` in the sheets it ships, one for each part of the
+selector, with the same matches and the same weight, as [record
+58](0058-the-build-opens-the-sheets-selectors.md) has it. A rule in the base that has to reach every
+part of a page follows its `:where()` with each pseudo-element it means instead, such as
+`:where(*)::before` beside `:where(*)`, since a pseudo-element inside a `:where()` matches nothing.
+A component may follow its `:where()` with `::-webkit-inner-spin-button` or
 `::-webkit-outer-spin-button`, a number field's own spin buttons, which the stepper takes away, with
 `::backdrop`, the scrim behind a dialog, or with a progress bar's track and fill, which each engine
 names apart. Each is a part of a browser's own element that only a pseudo-element reaches.
@@ -116,10 +119,10 @@ nothing against a page's own rule outside a layer.
 
 The paths are in `packages/design-kit`.
 
-- `src/scope.test.ts` reads each sheet and holds the layer order to the first statement of the
-  tokens and nowhere else, every block to the layer its sheet is named for, every selector to the
-  kit's own class or one `:where()` followed at most by a focus pseudo-class, or in the base by a
-  pseudo-element, or in the components by a number field's spin buttons or a dialog's `::backdrop`
+- `src/scope.test.ts` reads each sheet's source and holds the layer order to the first statement of
+  the tokens and nowhere else, every block to the layer its sheet is named for, every selector to
+  the kit's own class or one `:where()` followed at most by a focus pseudo-class, or in the base by
+  a pseudo-element, or in the components by a number field's spin buttons or a dialog's `::backdrop`
   or a progress bar's track and fill, or a mark named below, with no pseudo-element inside a
   `:where()`, and custom properties to the tokens. It finds each mark named as drawn in a
   component's `::after` or `::before` in the components sheet, holding `content: ''` and
@@ -157,3 +160,5 @@ The paths are in `packages/design-kit`.
 - 0.9.4: to let a busy button draw the dots that show it at work in its `::after`.
 - 0.9.16: to name the two classes hidden on paper with `!important`.
 - 0.9.17: to hold the room two hidden buttons keep in the base layer, with `!important`.
+- 0.9.19: to hold the form of a selector in the source, since the build ships it opened, as record
+  58 has it.

@@ -3,17 +3,22 @@
  * lines, which stay in the source for its readers. A page that links a sheet, or loads its text into
  * a shadow root, downloads every byte it ships, and no browser reads a comment or an indent.
  *
- * Vite's own PostCSS reads each sheet, and only the space between its parts is set here, so no
- * selector, value or order changes, where a minifier rewrites rules and can drop a fallback. Three
- * things stay for code that reads a sheet as text and for a person who opens one: each block's last
- * semicolon, the space after a declaration's colon, and a line for each rule. Vite would also
- * rewrite a `url()` and inline an `@import` as it reads a sheet, and the sheets hold neither, as
- * `smoke/sheets.test.ts` shows by holding each shipped sheet to its source. Run as a script, it
- * writes into the folder it is given.
+ * In `base.css` and `components.css` it also opens each selector. A browser passes over a rule by the
+ * last part of its selector and by the classes around an element, and it can read neither through a
+ * list or a chain inside one `:where()`, the form record 2 asks of the source. So
+ * `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`, where each part still weighs
+ * nothing and matches what it did. `tokens.css` keeps its selectors, since apps read it as text and
+ * it has almost nothing to gain. Record 58 holds the figures and what takes this out again.
+ *
+ * Vite's own PostCSS reads each sheet. No value or order changes, and no rule's weight, where a
+ * minifier rewrites rules and can drop a fallback. Three things stay for code that reads a sheet as
+ * text and for a person who opens one: each block's last semicolon, the space after a declaration's
+ * colon, and a line for each rule. Vite would also rewrite a `url()` and inline an `@import` as it
+ * reads a sheet, and the sheets hold neither, as `smoke/sheets.test.ts` shows by holding each
+ * shipped sheet to its source. Run as a script, it writes into the folder it is given.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, join } from 'node:path';
 
 import { preprocessCSS, resolveConfig } from 'vite';
 
@@ -22,7 +27,7 @@ import { isRunDirectly } from '../../../scripts/repository.mjs';
 /** The sheets in the order a page loads them. */
 export const SHEETS = ['tokens.css', 'base.css', 'components.css'];
 
-const sources = fileURLToPath(new URL('../src', import.meta.url));
+const sources = join(import.meta.dirname, '../src');
 
 /**
  * Text written over several lines, on one.
@@ -31,12 +36,159 @@ const sources = fileURLToPath(new URL('../src', import.meta.url));
  */
 const joined = (text) => text.replace(/\s*\n\s*/g, ' ');
 
+/** An escape, a quoted string, a comma or a combinator with the space round it, or one character. */
+const TOKEN = /\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\s*[,>+~]\s*|\s+|./gs;
+
 /**
- * Takes the comments out of a sheet and sets the space between its parts.
+ * A selector's tokens, each with how many brackets it stands inside. A bracket counts itself as
+ * outside, so the one that closes a bracket opened before the text stands at -1.
+ *
+ * @param {string} text
+ */
+const tokensOf = function* (text) {
+    let depth = 0;
+    for (const [token] of text.matchAll(TOKEN)) {
+        if (token === ')' || token === ']') depth -= 1;
+        yield { token, depth };
+        if (token === '(' || token === '[') depth += 1;
+    }
+};
+
+const COMMA = [','];
+const COMBINATORS = [' ', '>', '+', '~'];
+
+/**
+ * A selector's parts, cut at each comma or combinator given that stands outside brackets and
+ * strings, and what each cut was made at.
+ *
+ * @param {string} text
+ * @param {readonly string[]} cuts
+ */
+const partsOf = (text, cuts) => {
+    const parts = [''];
+    /** @type {string[]} */
+    const joins = [];
+    for (const { token, depth } of tokensOf(text)) {
+        const join = token.trim() || ' ';
+        if (depth === 0 && cuts.includes(join)) {
+            joins.push(join);
+            parts.push('');
+        } else parts.push(`${parts.pop() ?? ''}${token}`);
+    }
+    return { parts, joins };
+};
+
+/**
+ * What stands inside the `:where()` or `:is()` a part opens with, and what follows it, or nothing
+ * where it opens with neither.
+ *
+ * @param {string} part
+ */
+const listOf = (part) => {
+    const [name] = /^:(?:where|is)\(/.exec(part) ?? [];
+    if (name === undefined) return undefined;
+    const text = part.slice(name.length);
+    let inside = '';
+    for (const { token, depth } of tokensOf(text)) {
+        if (depth < 0) break;
+        inside += token;
+    }
+    return { inside, rest: text.slice(inside.length + 1) };
+};
+
+/**
+ * Whether a list holds one selector alone and that selector is a chain.
+ *
+ * @param {string} inside
+ */
+const isChain = (inside) =>
+    partsOf(inside, COMMA).joins.length === 0 && partsOf(inside, COMBINATORS).joins.length > 0;
+
+/**
+ * One part of a chain, in a `:where()` of its own, so it weighs nothing and one a browser does not
+ * know still matches nothing. A `*` weighs nothing as it is.
+ *
+ * @param {string} part
+ * @param {boolean} first Whether the part opens its chain.
+ * @returns {string}
+ */
+const weightless = (part, first) => {
+    if (part === '*') return part;
+    const list = listOf(part);
+    if (list?.rest === '') return `:where(${list.inside})`;
+    // A chain in an `:is()` is the chain itself, with what follows the `:is()` on its last part, but
+    // only where nothing stands before it, which each part of the chain could reach past.
+    if (first && list && isChain(list.inside)) return opened(`${list.inside}${list.rest}`);
+    return `:where(${part})`;
+};
+
+/**
+ * One selector from inside a `:where()`, with each part of its chain in a `:where()` of its own.
+ *
+ * @param {string} selector
+ * @returns {string}
+ */
+const opened = (selector) => {
+    const { parts, joins } = partsOf(selector.trim(), COMBINATORS);
+    return parts
+        .map((part, at) => {
+            const join = joins[at - 1] ?? '';
+            return `${join.trim() ? ` ${join} ` : join}${weightless(part, at === 0)}`;
+        })
+        .join('');
+};
+
+/**
+ * A rule's selectors, with each list inside one `:where()` split into selectors of its own and each
+ * chain opened, and with what follows the `:where()`, a focus pseudo-class or a pseudo-element, on
+ * the end of each.
+ *
+ * @param {string} selectors
+ */
+export const openSelectors = (selectors) =>
+    partsOf(selectors, COMMA)
+        .parts.flatMap((selector) => {
+            const list = selector.startsWith(':where(') ? listOf(selector) : undefined;
+            if (!list || partsOf(list.rest, COMBINATORS).joins.length > 0) return [selector];
+            return partsOf(list.inside, COMMA).parts.map((one) => `${opened(one)}${list.rest}`);
+        })
+        .join(', ');
+
+/**
+ * Stops the build on a rule inside another rule or an `&`, whose parent selector a browser reads as
+ * one `:is()`, so opening either rule's chain would change what both match.
+ *
+ * @param {import('postcss').Rule} rule
+ */
+export const refuseNested = (rule) => {
+    /** @type {import('postcss').Node | undefined} */
+    let around = rule.parent;
+    while (around && around.type !== 'rule') around = around.parent;
+    const names = [...tokensOf(rule.selector)].some(({ token }) => token === '&');
+    if (around || names)
+        throw rule.error(
+            'The sheets are shipped with their selectors opened, so write this rule out in full, ' +
+                'with no nesting and no &.'
+        );
+};
+
+/**
+ * Whether a rule is a step of an animation, named for a moment and not for an element.
+ *
+ * @param {import('postcss').Rule} rule
+ */
+const isStep = ({ parent }) =>
+    parent?.type === 'atrule' &&
+    /** @type {import('postcss').AtRule} */ (parent).name.endsWith('keyframes');
+
+/**
+ * Takes the comments out of a sheet and sets the space between its parts, and opens its selectors
+ * unless it holds the tokens.
  *
  * @param {import('postcss').Root} root
  */
 const compact = (root) => {
+    const opens = basename(root.source?.input.file ?? '') !== 'tokens.css';
     root.walkComments((comment) => {
         comment.remove();
     });
@@ -50,8 +202,10 @@ const compact = (root) => {
             else node.value = joined(node.value);
         }
         if (node.type === 'rule') {
+            refuseNested(node);
             // Prettier breaks a long list inside parentheses, which leaves a space at either end.
             node.selector = joined(node.selector).replace(/\( /g, '(').replace(/ \)/g, ')');
+            if (opens && !isStep(node)) node.selector = openSelectors(node.selector);
         }
         if (node.type === 'atrule') {
             node.raws.afterName = ' ';

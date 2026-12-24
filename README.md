@@ -149,10 +149,13 @@ script to 1 KB by `scripts/controls.test.ts`. [Record
 13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets) sets each budget and says why.
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
-sends a page only what it imports. The sheets ship compact and the modules without comments, which
-stay in their [source](packages/design-kit/src). The package npm publishes holds the sheets and
-modules a page loads, and the README, the types and the tokens in the design tokens format, which a
-page never loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
+sends a page only what it imports. The sheets ship compact, with their selectors opened so a browser
+passes over more of the rules a page does not use ([record
+58](docs/decisions/0058-the-build-opens-the-sheets-selectors.md)), and the modules without comments,
+which stay in their [source](packages/design-kit/src). The package npm publishes holds the sheets
+and modules a page loads, and the README, the types and the tokens in the design tokens format,
+which a page never loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and
+gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and 99 or 100 for performance. Each shows
@@ -306,11 +309,12 @@ page scores through the same audit `npm run lighthouse` runs, writing only when 
 `npm run bench:kept` measures what kept focus costs a page per key, the working tree against
 `origin/main`, so it is run on a change's branch. A recording run measures every scene, on a branch
 with an open pull request, and the record names that pull request. With `KEPT_SCENES` set, it
-measures only the scenes named and writes nothing. Each record sits in `docs/benchmarks` beside its
-raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
-working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
-by hand, and no workflow writes them. To measure a change before it ships, run `npm run lighthouse`,
-which audits the same pages and writes no record.
+measures only the scenes named and writes nothing. `npm run bench:sheets` times how long Chromium
+takes to style every example with the sheets as they ship and as their source writes them. Each
+record sits in `docs/benchmarks` beside its raw results, with the date, commit, machine and Node it
+ran on, and a recording run refuses a working tree with uncommitted changes, so the commit it names
+is the code it measured. Each is run by hand, and no workflow writes them. To measure a change
+before it ships, run `npm run lighthouse`, which audits the same pages and writes no record.
 
 ```bash
 npm run bench:package

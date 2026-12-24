@@ -8624,10 +8624,14 @@ Import each entry by the package name and the entry's own, such as
 
 The three sheets ship compact: a line for each rule, with no comments or indentation. Their sources,
 [`tokens.css`](src/tokens.css), [`base.css`](src/base.css) and
-[`components.css`](src/components.css), hold the comments that explain each rule. Code that reads a
-sheet as text is best given a CSS parser, since the space between a sheet's parts can change in any
-release. The modules ship with their names as written and no comments, for a page's bundler to
-minify, and their types keep the docs an editor shows.
+[`components.css`](src/components.css), hold the comments that explain each rule. In `base.css` and
+`components.css` each selector ships in a form browsers match faster, with the same matches and the
+same weight: `:where(.a, .b > .c)` in the source is `:where(.a), :where(.b) > :where(.c)` as it
+ships. So a selector copied from a browser's tools reads differently from the source, and a search
+for its class names finds the rule. Code that reads a sheet as text is best given a CSS parser,
+since the space between a sheet's parts and the form of its selectors can change in any release. The
+modules ship with their names as written and no comments, for a page's bundler to minify, and their
+types keep the docs an editor shows.
 
 ### `@jasonsdevspace/design-kit/tokens.css`
 

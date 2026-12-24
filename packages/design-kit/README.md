@@ -236,7 +236,9 @@ exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/pa
 in the reference names every function, hook, component and type each entry holds.
 
 The modules ship readable but without comments, for your bundler to minify, and the types keep each
-function's docs for your editor. The sheets ship compact, with a line for each rule. To read one
+function's docs for your editor. The sheets ship compact, with a line for each rule and each
+selector in a form browsers match faster, so a selector copied from a browser's tools reads
+differently from the source, and you search the source for its class names instead. To read a sheet
 with the comments that explain it, open its source:
 [`tokens.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/src/tokens.css),
 [`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/packages/design-kit/src/base.css)

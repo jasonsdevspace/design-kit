@@ -1,26 +1,14 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Rule } from 'postcss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { declaredIn, withoutComments } from '../examples/palette.js';
-import { SHEETS, writeSheets } from '../scripts/sheets.mjs';
+import { refuseNested, SHEETS, writeSheets } from '../scripts/sheets.mjs';
 import { lightningcssFloor } from '../src/vite.js';
-
-/** The part of Lightning CSS these tests call. */
-interface LightningCss {
-    readonly transform: (options: {
-        readonly filename: string;
-        readonly code: Uint8Array;
-        readonly minify: boolean;
-        readonly targets?: Readonly<Record<string, number>>;
-    }) => { readonly code: Uint8Array };
-}
-
-/** Lightning CSS as Vite brings it, so it is the version a site's build runs. */
-const { transform } = createRequire(import.meta.resolve('vite'))('lightningcss') as LightningCss;
+import { parse, plainChains, transform } from './chains.js';
 
 /** A sheet as Lightning CSS minifies it, for the browser floor or for no browser in particular. */
 const minified = (sheet: string, floor: boolean): string =>
@@ -46,6 +34,43 @@ const tokensIn = (sheets: string): readonly (readonly [string, string])[] =>
 const source = (name: string): string =>
     readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
 
+/** The sheets whose selectors the build opens. The tokens keep theirs as the source writes them. */
+const OPENED = ['base.css', 'components.css'];
+
+/** A sheet's style rules in order, without the steps of an animation, which name no element. */
+const rulesOf = (root: ReturnType<typeof parse>): Rule[] => {
+    const rules: Rule[] = [];
+    root.walkRules((rule) => {
+        const { parent } = rule;
+        const step = parent?.type === 'atrule' && 'name' in parent && parent.name === 'keyframes';
+        if (!step) rules.push(rule);
+    });
+    return rules;
+};
+
+const selectorsOf = (sheet: string): string[] =>
+    rulesOf(parse(withoutComments(sheet))).map(({ selector }) => selector);
+
+/**
+ * A shipped sheet with the selectors of its source put back, each by its place in the sheet, so all
+ * the build leaves alone can be held to the source character by character. `plainChains` holds the
+ * selectors themselves. The tokens ship theirs as the source writes them, so none is put back.
+ */
+const withSelectorsOf = (name: string, shipped: string, from: string): string => {
+    if (!OPENED.includes(name)) return shipped;
+    const root = parse(shipped);
+    const rules = rulesOf(root);
+    const selectors = selectorsOf(from);
+    if (rules.length !== selectors.length)
+        throw new Error(
+            `${name} ships ${String(rules.length)} rules, and its source has ${String(selectors.length)}`
+        );
+    rules.forEach((rule, at) => {
+        rule.selector = selectors[at] ?? '';
+    });
+    return root.toString();
+};
+
 describe('the sheets the package ships', () => {
     let into = '';
     beforeAll(async () => {
@@ -57,6 +82,7 @@ describe('the sheets the package ships', () => {
     });
 
     const shipped = (name: string): string => readFileSync(join(into, name), 'utf8');
+    const spliced = (name: string): string => withSelectorsOf(name, shipped(name), source(name));
 
     it('writes every sheet the source holds', () => {
         const sheets = readdirSync(new URL('../src', import.meta.url)).filter((name) =>
@@ -68,7 +94,7 @@ describe('the sheets the package ships', () => {
     it.each(SHEETS)(
         'ships %s with every character of its source but its comments and space',
         (name) => {
-            expect(textOf(shipped(name))).toBe(textOf(source(name)));
+            expect(textOf(spliced(name))).toBe(textOf(source(name)));
         }
     );
 
@@ -77,9 +103,49 @@ describe('the sheets the package ships', () => {
     it.each(SHEETS.flatMap((name) => [true, false].map((floor) => ({ name, floor }))))(
         'gives the same rules from $name as from its source, with the browser floor $floor',
         ({ name, floor }) => {
-            expect(minified(shipped(name), floor)).toBe(minified(source(name), floor));
+            expect(minified(spliced(name), floor)).toBe(minified(source(name), floor));
         }
     );
+
+    // The two tests above read the shipped sheet with its source's selectors, so this one reads its
+    // own, as a page gets them with no build and from a site's build with a floor and without one.
+    it.each(
+        OPENED.flatMap((name) => [
+            { name, how: 'as it ships', read: (sheet: string) => sheet },
+            { name, how: 'minified', read: (sheet: string) => minified(sheet, false) },
+            { name, how: 'minified for the floor', read: (sheet: string) => minified(sheet, true) },
+        ])
+    )(
+        'gives each rule of $name the chains and the weight its source gives it, $how',
+        ({ name, read }) => {
+            const sources = selectorsOf(read(source(name)));
+            const ships = selectorsOf(read(shipped(name)));
+            expect(sources.length).toBeGreaterThan(0);
+            expect(ships).toHaveLength(sources.length);
+            expect(ships.map(plainChains)).toEqual(sources.map(plainChains));
+        }
+    );
+
+    // In this form Chromium works out the style of nearly every element twice.
+    it.each(OPENED)('ships %s with no selection rule inside a :where(*)', (name) => {
+        expect(shipped(name)).not.toContain(':where(*)::selection');
+    });
+
+    it.each([
+        ['a rule inside a rule', '.a { .b { color: red } }'],
+        ['a rule in a condition inside a rule', '.a { @media print { .b { color: red } } }'],
+        ['an &', ':where(& > .b) { color: red }'],
+    ])('stops on %s, which opening a chain would change', (_, css) => {
+        expect(() => {
+            parse(css, { from: 'base.css' }).walkRules(refuseNested);
+        }).toThrow(/write this rule out in full/);
+    });
+
+    it('takes an & in a quoted value', () => {
+        expect(() => {
+            parse(`:where([title='a & b']) { color: red }`).walkRules(refuseNested);
+        }).not.toThrow();
+    });
 
     it('gives code that reads the sheets as text the same tokens and values as their source', () => {
         const sources = tokensIn(SHEETS.map(source).join('\n'));

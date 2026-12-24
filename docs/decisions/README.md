@@ -208,3 +208,7 @@ costs, and the test behind it.
     phone](0057-a-site-chooses-whether-its-header-folds-on-a-phone.md): a class that puts a header's
     pages behind their button under 40rem, over a new width for every header, a count of the links
     and a width measured in script.
+58. [The sheets ship whole, and the build opens their
+    selectors](0058-the-build-opens-the-sheets-selectors.md): each part of a selector in a `:where()`
+    of its own as it ships, so a browser passes over more rules, over a sheet for each piece, a cut
+    to the classes an app uses and a source written that way.
