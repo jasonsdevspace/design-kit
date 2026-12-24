@@ -107,12 +107,14 @@ narrow screen was checked on design-kit.dev, running 0.9.19-rc.0, with TalkBack 
 Pixel and with VoiceOver in Safari and in Chrome on the iPad, in a window narrowed until the button
 showed. Nothing was found wrong, and no log was kept.
 
-On 0.9.19, [a part that keeps focus](hand-checks/a-part-that-keeps-focus.md) was walked again with
-TalkBack in Chrome on a Pixel 10 Pro, VoiceOver on an iPad Pro, NVDA in Chrome on Windows and
-VoiceOver in Safari on a Mac, and the walk of a filter taken away while the visitor is in another
-window was made in Firefox on a Mac for the first time. Each reader said the results heading as the
-late answer landed, and none was pulled back from where the visitor read on. The iPad stood in for
-the iPhone the guide names, and no log was kept.
+On 0.9.19, two walks of [a part that keeps focus](hand-checks/a-part-that-keeps-focus.md), the late
+move heard and the reader not pulled back, were made with TalkBack in Chrome on a Pixel 10 Pro,
+VoiceOver on an iPad Pro, NVDA in Chrome on Windows and VoiceOver in Safari on a Mac. Each reader
+said the results heading as the late answer landed, and none was pulled back from where the visitor
+read on. The walk of a filter taken away while the visitor is in another window was made with an
+answer pending, in NVDA in Chrome, in VoiceOver in Safari and, for the first time, in Firefox on a
+Mac, and focus was on the results heading as the window came back. The iPad stood in for the iPhone
+the guide names. The focus logs and the versions of the readers and browsers were not recorded.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
