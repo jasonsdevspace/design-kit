@@ -7711,10 +7711,10 @@ figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose fi
 the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
 `dk-row-detail`.
 
-A list of rows does not belong in a table's cell. On a phone the column is too narrow for a title
-beside its figure, so the title's words break, beside a short figure too. Give each item a row of
-the [table](#tables) in place of a row in a list, its name the row's header and its amount in a
-`dk-table-number` cell, which keeps their words whole:
+A list of rows does not belong in a table's cell. On a phone the column is often too narrow for a
+title beside its figure, so the title's words can break, beside a short figure too. Give each item a
+row of the [table](#tables) in place of a row in a list, its name the row's header and its amount in
+a `dk-table-number` cell, which keeps their words whole:
 
 ```html
 <tr>
@@ -7752,10 +7752,12 @@ too. A button or a group of buttons after the figure takes a line under it. A fi
 one line wraps at a space and never inside an amount, which would read as two. An amount wider than
 the line, as "$12,400.00" can be in a tile in a panel at twice the text size on the narrowest phone,
 runs on past the line's end while the row keeps its width, so a short figure suits a tile there. The
-screen's width and the text size decide this, never a row's words or its figure, so one list never
-holds some figures beside their words and some under them. A screen at the usual text size, from 320
-pixels up, is wider than 18 times it, so there a row draws as it always has, in a popover or a
-table's column sized by its content as well as on a page.
+screen's width and the text size decide this, never a row's words or its figure, so on such a screen
+no list holds some figures beside their words and some under them. A screen at the usual text size,
+from 320 pixels up, is wider than 18 times it. There a row draws its figure beside its title, in a
+popover or a table's column sized by its content as well as on a page, but for a row with a picture
+and a tile in columns, whose figure moves under the words where they would have less than twelve
+characters.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face

@@ -153,15 +153,17 @@ a share no room even then. The rule undid the no width that hides words out of s
 dialog written in the row wider than the screen. Naming the pieces it reached left out a form or a
 span around a button, a plain link, a select, a stepper and a numeral.
 
-On a phone at the usual text size, a list in a table's cell still breaks its titles beside their
+On a phone at the usual text size, a list in a table's cell can still break its titles beside their
 figures, and the reference says to give each item a table row of its own. Drawing the figure under
-the title there was turned down after five layouts were measured over the same tables. One wrapped
-the row where the words had less than twelve characters. It broke far fewer titles than today, but
-broke some that are whole today and set short figures under titles they fit beside. The grid above,
-used on wider screens too, broke more titles that are whole today than any of the others, since its
-column asks for the wider of the title and the figure and not for both. The rest widened some
-tables, left signs on lines of their own or broke more titles that had room. No page of the projects
-that use design-kit writes such a list. A page that needs one would reopen this.
+the title there was turned down after five layouts were measured over the same tables. Each widened
+some of the tables. One wrapped the row where the words had less than twelve characters. It broke
+far fewer titles than today, but broke some that are whole today and set short figures under titles
+they fit beside. The grid above, used on wider screens too, broke more titles that are whole today
+than any of the others, since its column asks for the wider of the title and the figure and not for
+both. The rest broke some titles that are whole today too, and either set short figures under titles
+they fit beside or left more lists with some figures beside their titles and some under them. No
+page of the projects that use design-kit writes such a list. A page that needs one would reopen
+this.
 
 ## Consequences
 
@@ -239,6 +241,8 @@ The paths are in `packages/design-kit`.
 
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
 - 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
-  row's words on a narrow screen, for [#1483].
+  row's words on a narrow screen, for [#1483], and for a list in a table's cell, which draws as it
+  did at the usual text size and which the reference says to write as table rows, for [#1488].
 
 [#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
+[#1488]: https://github.com/jasonsdevspace/design-kit/issues/1488
