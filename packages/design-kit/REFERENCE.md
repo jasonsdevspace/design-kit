@@ -7711,6 +7711,19 @@ figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose fi
 the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
 `dk-row-detail`.
 
+A list of rows does not belong in a table's cell. On a phone the column is too narrow for a title
+beside its figure, so the title's words break, beside a short figure too. Give each item a row of
+the [table](#tables) in place of a row in a list, its name the row's header and its amount in a
+`dk-table-number` cell, which keeps their words whole:
+
+```html
+<tr>
+    <th scope="row">Harbor mug</th>
+    <td class="dk-table-number">$12</td>
+    <td>Front shelf</td>
+</tr>
+```
+
 <details>
 <summary>How the rows are drawn</summary>
 

@@ -153,6 +153,16 @@ a share no room even then. The rule undid the no width that hides words out of s
 dialog written in the row wider than the screen. Naming the pieces it reached left out a form or a
 span around a button, a plain link, a select, a stepper and a numeral.
 
+On a phone at the usual text size, a list in a table's cell still breaks its titles beside their
+figures, and the reference says to give each item a table row of its own. Drawing the figure under
+the title there was turned down after five layouts were measured over the same tables. One wrapped
+the row where the words had less than twelve characters. It broke far fewer titles than today, but
+broke some that are whole today and set short figures under titles they fit beside. The grid above,
+used on wider screens too, broke more titles that are whole today than any of the others, since its
+column asks for the wider of the title and the figure and not for both. The rest widened some
+tables, left signs on lines of their own or broke more titles that had room. No page of the projects
+that use design-kit writes such a list. A page that needs one would reopen this.
+
 ## Consequences
 
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
