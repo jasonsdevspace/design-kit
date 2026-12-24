@@ -648,7 +648,7 @@ A role set to one color draws that color in both themes.
 
 The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
 meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.18/docs/ACCESSIBILITY.md#how-it-is-checked)
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19-rc.0/docs/ACCESSIBILITY.md#how-it-is-checked)
 lists. A page that sets its own palette answers for its own pairings.
 
 ## Page chrome
@@ -3889,11 +3889,13 @@ A page may notice three things from the wait. The words are seen a tenth of a se
 read. A component inside the title or the message mounts twice, once as the words are painted and
 once as they go into the live region, while one in the detail or the actions mounts once.
 `autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
-as it mounts.
+as it mounts. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too,
+so it waits until the control is no longer `inert`.
 
 A test that waits for the words by their text finds the painted copy, which goes after the wait, so
 it waits for them in the live region, as
-`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`.
+`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
+that presses a control in the actions waits for the words in the live region first.
 
 A callout the server drew keeps its words through hydration and is not read again for them, a part
 of the page streamed in late included. Where React gives up on hydrating a part of the page and

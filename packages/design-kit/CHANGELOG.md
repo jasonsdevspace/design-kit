@@ -7,6 +7,138 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.19-rc.0
+
+A page of many elements is styled sooner as it is first drawn, since a browser passes over more of
+the rules the page does not use. The three sheets ship compact and the modules without their
+comments, so a page that loads them with no build step downloads less and the package is smaller to
+install. A site with many pages can put them behind a button on a phone, in place of lines of links.
+A live callout that arrives with its words takes its full room at once, so a control below it stays
+where focus put it. A field with a button in a row of fields keeps the button beside its control. A
+row or a tile with a long figure stays inside what holds it at twice the text size on a phone, in a
+table too, and a drawing written as SVG in a hero is as wide as a picture in its place. A page that
+follows the 0.9.18 reference changes no markup, and Upgrading names four things to check. The
+public API adds one class, `dk-site-header-fold`. No public token or property is added or renamed
+since 0.9.18, and no entry's exports change. The theme script is unchanged, so
+`themeScriptHash` is the same.
+
+- **Upgrading.** Four things may ask for a change. The first is a live `Callout` that arrives with
+  its words. A test that waits for the words by their text now finds the painted copy at once, which
+  goes a tenth of a second later, so it waits for the words in the live region, as
+  `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
+  that finds a waiting callout by `data-empty`, or expects its detail and actions to be out of the
+  page, checks that its live region is empty instead. `autoFocus` on a control in the `detail` or
+  the `actions` no longer takes focus, since the control is `inert` until the words go into the live
+  region. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too, so
+  it waits until the control is no longer `inert`. A test that presses a control in the actions
+  waits for the words in the live region first. The reference says never to move focus to a live
+  callout, so a page that does drops `autoFocus`, or draws the callout without `live`. A component
+  in the title or the message mounts twice, once as the words are painted and once as they go in.
+  The second is an `svg` with a `viewBox` written straight in a `dk-band-hero`, or straight in its
+  `figure`, which now fills its cell where its `width` and `height` attributes used to size it. One
+  meant to be smaller takes a width from a rule of the page's own, which wins, or the `dk-icon`
+  class where it is an icon. One that names a `width` and `height` of another shape than its
+  `viewBox` shows empty bands, so give it the `viewBox`'s proportions or leave both off. The third
+  is a test, a script or a build that looks for a whole selector in the text of `base.css` or
+  `components.css`. It looks for the new form, or reads the sheet with a CSS parser. A search for a
+  class name, a property or a value finds what it did. The fourth is a page that holds a sheet to an
+  integrity hash, which takes the new hash with the new version. Nothing else asks for a change, and
+  the markup the 0.9.18 reference shows still draws and works. A page may see these differ with
+  nothing to do. In a `dk-fields` row, the button of a text field, a value or a select sits beside
+  its control where it sat under it. Where the row has no room for that beside another field, as on
+  a phone, the field takes a line of its own. A plain field and one with a button share a line from
+  a row 27.5rem wide, 2 with a button from 34rem, and 3 fields, one with a button, from 38.5rem,
+  more than the measure. A plain field beside a short one with a button is narrower, 264 pixels
+  where it was 400 in a page 1280 pixels wide. The control of a field with a button, and no
+  `dk-field-short`, is narrower beside a long label, since the button took a line of its own before.
+  A short select whose page sets a longer measure, or `none`, can be narrower too, and cut its
+  option. A field whose own `--dk-field-measure` is under its least width, with no `dk-field-short`,
+  grows to that where it has a button. A date, a month, a week or a time with a button draws as it
+  did, so its button can still move under it, and a page gives one a line of its own, outside the
+  row. At a large text size on a phone, a row's figure moves under its words in a list of any kind,
+  where a row with a picture or a `dk-row-actions` and tiles in columns kept it beside them, and the
+  row's sign stands on the line of its words where it stood after the figure.
+- **Sheets.** The build writes each selector of `base.css` and `components.css` in a form browsers
+  match faster: `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`. Every rule
+  matches what it did, weighs what it did and keeps its place. On a page of search results in
+  Chromium, with the processor slowed 4 times as Lighthouse slows a phone, the results draw in 59 ms
+  where they took 99. The gain comes once, as a page of many elements is styled, and not on each
+  press or key. WebKit gains less, and Firefox shows no difference to measure. A selector copied
+  from a browser's tools now reads differently from the source, so search the source for its class
+  names. All three sheets ship with no indentation or blank lines and a line for each rule, at the
+  same paths and with their rules in the order of the source. That saves nothing for a site whose
+  build minifies its CSS, and its sheets grow a little with the other changes in this release. On a
+  screen under 40rem, `dk-site-header-fold` beside `dk-site-header` shows the button the nav starts
+  with in place of the pages, which open in a list under it. A header without the class shows the
+  button only under 20rem, as before. With the class, a header with its tools and 6 pages falls from
+  221 pixels to 61 at 390 wide, and to 117 at 320. The class needs the button, `popover` on the list
+  and the tools written before the nav, as the reference writes them. In any site header, a list
+  left open as a phone turns, on a page with no script, keeps its ground until it closes, where it
+  drew see-through over the page. In a `dk-fields` row, a field with a button beside a text, value
+  or select control takes at least 16.5rem, or the whole row where that is less. The control starts
+  from 8rem, and the button from 6rem, wrapping its words beside it, so a label that changes moves
+  no field sideways. A word longer than the button breaks inside it, with a `dk-button-label` or
+  without. These lengths are counted in steps of `--dk-space-8`, so they follow a widget that sets
+  its steps again. With `dk-field-short` the control holds to 8rem, or to the measure the page sets
+  on the field. A select that is not short is never narrower than its widest option where the field
+  has the room. A row of fields with no button draws as it did. On a screen narrower than 18 times
+  the visitor's text size, a `dk-row` with a `dk-row-figure` sets its words and its `dk-row-sign` on
+  one line and the figure on a full line under them, in a list of any kind, in tiles in columns and
+  in a row with a picture. The signs line up down the list, with that of a row that has no figure
+  too. A tile with a figure such as "$1,240.00" no longer reaches past its panel or scrolls the page
+  sideways, under the wider text spacing WCAG asks a page to allow as well. Whatever follows the
+  figure, such as a button or a `dk-row-actions`, takes a line under it. A figure breaks only at a
+  space there, and an amount wider than its line, as "$12,400.00" can be in a tile in a panel at 320
+  pixels, runs past the line's end. In a table, the column grows to hold the figure and whatever is
+  written after it, a form, a link, a select or a `dk-stepper` included. A popover sized by such a
+  row is narrower on that screen, since the figure stands under the words. Words in a
+  `dk-visually-hidden` between a row's parts take no room, so the page does not scroll sideways, and
+  a dialog written in a row stays inside the screen. At the usual text size from 320 pixels up a row
+  draws as it did. An `svg` with a `viewBox`, straight in a `dk-band-hero` or straight in a `figure`
+  there, is as wide as an `img` in its place, whatever `width` it names, and is never cropped. In
+  Safari, one with no `width` straight in the hero drew wider than its column from 48rem and pushed
+  the page sideways, and in every browser one in a `figure` left a few pixels of empty room over its
+  caption. An icon deeper in the hero keeps its own size, and so does an `svg` with no `viewBox`, a
+  `dk-site-mark` and a `dk-visually-hidden` one.
+- **Controls.** The `./controls` entry exports its functions in groups that do the same kind of
+  work, which gzip packs smaller. A page that imports one function downloads what it did, to within
+  3 bytes. No name or behavior changes.
+- **React.** A live `Callout` mounted on the client with its words, or given `live` with new ones,
+  draws at its full size at once. It was a pixel high for 100 ms and then pushed down what was below
+  it, which could take a control `useFocusAfterDraw` had just focused off the screen. Its live
+  region is still empty for those 100 ms and then takes the words, so a screen reader reads them as
+  before, and they are seen a tenth of a second before they are read. Until then the words on screen
+  are out of a screen reader's reach, and the detail and the actions are `inert`. The detail and the
+  actions are drawn once, so an open detail stays open as `live` is given with new words.
+- **Package.** Each module ships without its comments. Names stay as written, so an error still
+  names the function it came from, and the types keep their docs. `controls.js` and the modules it
+  loads come to 48,219 bytes gzipped with no bundler, where they came to 113,162, and leaving the
+  comments out changes no page's bundle. The package packs to 131,151 bytes, where 0.9.18 packed
+  206,851. size-limit, run over a build at the `design-kit-v0.9.18` tag and over this release, gives
+  `components.css` at 16,038 bytes, down from 18,470, `tokens.css` at 2,713, down from 3,053, and
+  `base.css` at 1,438, down from 1,505. Every function of the controls is at 22,873 bytes, down from
+  23,024, `attachForm` alone at 7,348, down from 7,350, and `Callout` alone at 1,106, up from 1,046.
+  Every other figure is the one 0.9.18 gives. The limit of `components.css` falls from 19 KB to 16
+  KB, as record 13 gives, and no other limit moved.
+- **Docs.** The reference adds [a site header that
+  folds](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19-rc.0/packages/design-kit/REFERENCE.md#a-site-header-that-folds),
+  with when a site should add the class, what markup it needs, and that each page of the site names
+  itself in its main heading, since the closed header does not mark the current page. It adds [a
+  field with a button in a
+  row](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19-rc.0/packages/design-kit/REFERENCE.md#a-field-with-a-button-in-a-row),
+  which advises a line of its own for a date or a time with a button, and says that the button keeps
+  its words while a request runs and shows the wait with `data-busy`. [A
+  hero](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.19-rc.0/packages/design-kit/REFERENCE.md#a-hero)
+  shows one with a drawing. The reference says what a page may notice while a live callout's words
+  wait, where a row's figure and sign stand on a narrow screen, that the figure is the amount alone,
+  with the words that go with it in the row's detail, since a long figure can break the title's
+  words on a phone, and that a list of rows does not belong in a table's cell, with a table row for
+  each item in its place. It shows the click handler with which a page answers the skip link itself,
+  for a page whose router keeps the route in the fragment, and says that in Chrome, Tab after a
+  click on plain text in the main content goes to its first control. The README and the reference
+  say how the sheets, their selectors and the modules ship, and link to each sheet's source, which
+  keeps its comments. The links pinned to a tag point at `design-kit-v0.9.19-rc.0`.
+
 ## 0.9.18
 
 The code, styles and types of `0.9.18-rc.0`, so a page on that prerelease changes nothing. No public
