@@ -323,9 +323,10 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         !pageError() &&
         !isFocused(input) &&
         document.hasFocus();
-    // Each press counts, so a message still waiting when the value is typed over, the form is reset
-    // or the stepper is taken away is left unsaid, and only the stepper's own words are cleared
-    // from a page's line, so the page's own words are left alone.
+    // Goes up each time the stepper is quieted, as by a press the page takes, so a message still
+    // waiting when the value is typed over, the form is reset or the stepper is taken away is left
+    // unsaid, and only the stepper's own words are cleared from a page's line, so the page's own
+    // words are left alone.
     let presses = 0;
     // The page's line the stepper last said something on, so only what it said there is cleared.
     let saidOn: HTMLElement | null = null;
@@ -481,14 +482,15 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         const at = [...input.ownerDocument.querySelectorAll(':active')].at(-1);
         return at !== undefined && !field.contains(at);
     };
-    // The wait for such a press to end, and what ends it, never left once the stepper is let go,
-    // since the teardown ends it.
+    // The wait for a press to end, and what ends it, never left once the stepper is let go, since
+    // the teardown ends it.
     let holding = 0;
     let unhold: (() => void) | null = null;
     /**
-     * Waits for a press outside the stepper to end, checking again on a short timer, since a
-     * release the form never hears, as one dragged off the page, ends it too, or for the press to
-     * turn into a drag, since Firefox leaves a dragged link active after the drop.
+     * Waits for a press to end, one outside the stepper or, with letters left, one in its field,
+     * checking again on a short timer, since a release the form never hears, as one dragged off the
+     * page, ends it too, or for the press to turn into a drag, since Firefox leaves a dragged link
+     * active after the drop.
      */
     const hold = (then: (dragged: boolean) => void) => {
         if (!unhold) {

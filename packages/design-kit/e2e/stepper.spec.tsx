@@ -28,21 +28,21 @@ import { doubled, textSize } from './text-size.js';
  * the field's name, a mark the label hides left out of that name, letters typed into a blank
  * stepper reported as focus leaves it, but not as focus stays, on a locked field or beside the
  * page's own error, nor before a press on its own button that then lands, but once a press on its
- * button is dragged off or one on its hint ends, a blank focus passes
- * through left quiet, and the error cleared once right while a page's own error keeps its place, a
- * value drawn past the limits shown as an error once attached or brought back by a reset with
- * nothing said, but not on a field no one can change, for a refusal the page sets or beside the
- * page's own error, a phone's keyboard with a minus only where it is needed, the value in figures
- * of one width so the field keeps its width, every figure shown under the wider spacing a reader
- * may set, the label beside it on one line at a phone's narrowest width, a stepper that fits a
- * phone at twice the text size, alone and inside its field in a page's own row, the larger target
- * when asked, a read-only value starting where a read-only field's words start and standing at the
- * field's height, or at the larger target when tall, centered at an inline stepper's row's end, and
- * kept in place with a button holding focus, hidden pieces kept hidden by sheets read without
- * :has(), an inline stepper's error above it and its hint below it, a field's control at its own
- * height beside a taller field in a page's own row, an inline stepper's label level with its
- * neighbor's there, the keyboard, and no audit findings in either theme. A stepper taken down with
- * a button focused has a spec of its own, stepper-takedown.spec.tsx.
+ * button is dragged off or one on its hint ends, a blank focus passes through left quiet, and the
+ * error cleared once right while a page's own error keeps its place, a value drawn past the limits
+ * shown as an error once attached or brought back by a reset with nothing said, but not on a field
+ * no one can change, for a refusal the page sets or beside the page's own error, a phone's keyboard
+ * with a minus only where it is needed, the value in figures of one width so the field keeps its
+ * width, every figure shown under the wider spacing a reader may set, the label beside it on one
+ * line at a phone's narrowest width, a stepper that fits a phone at twice the text size, alone and
+ * inside its field in a page's own row, the larger target when asked, a read-only value starting
+ * where a read-only field's words start and standing at the field's height, or at the larger target
+ * when tall, centered at an inline stepper's row's end, and kept in place with a button holding
+ * focus, hidden pieces kept hidden by sheets read without :has(), an inline stepper's error above
+ * it and its hint below it, a field's control at its own height beside a taller field in a page's
+ * own row, an inline stepper's label level with its neighbor's there, the keyboard, and no audit
+ * findings in either theme. A stepper taken down with a button focused has a spec of its own,
+ * stepper-takedown.spec.tsx.
  */
 
 const FIELDS = renderToStaticMarkup(

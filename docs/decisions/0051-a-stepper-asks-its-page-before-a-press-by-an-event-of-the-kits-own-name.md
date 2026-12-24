@@ -81,7 +81,8 @@ worked.
 - A page that refuses a typed value or a key step as well still writes a `beforeinput` listener or
   puts the value back, as it did before.
 - A React page listens through a ref, since no prop of `StepperField` hears the event.
-- The buttons' `aria-disabled` changes after the page's own `input` and `change` listeners.
+- A press's buttons change their `aria-disabled` after the page's own `input` and `change`
+  listeners, where a typed value changes it before them.
 - The event costs bytes in every function of the controls, inside the limit record 13 sets.
 
 ## How it is tested

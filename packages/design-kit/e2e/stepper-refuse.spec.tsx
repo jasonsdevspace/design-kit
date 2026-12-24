@@ -15,8 +15,8 @@ import { hearing, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * back can say why as polite words. Both lines are heard. The plain page can put the value back
  * from a change listener too, and attach its stepper again with new words, `Taken.`, on demand.
  * With `?required` its field is required. A press is judged by the number the field holds as its
- * events end, whatever text the page writes it in, and words the page took a press for outlast one it
- * puts back.
+ * events end, whatever text the page writes it in, and the words of a press the page took are still
+ * said where a later press is put back.
  */
 
 const BODY = renderToStaticMarkup(
