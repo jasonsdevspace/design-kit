@@ -7711,6 +7711,12 @@ figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose fi
 the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
 `dk-row-detail`.
 
+A row's figure is the amount alone, such as "$12,400.00". Words in sight that go with it, such as "a
+month" or "of 2,000", belong in the row's detail. A figure as long as "$12,400.00 a month" leaves
+the title too little room on a phone, and its words can break partway. A long word in the title,
+such as "Infrastructure", needs a shorter figure still, above all in a tile, and shorter again in a
+tile in a panel.
+
 A list of rows does not belong in a table's cell. On a phone the column is often too narrow for a
 title beside its figure, so the title's words can break, beside a short figure too. Give each item a
 row of the [table](#tables) in place of a row in a list, its name the row's header and its amount in

@@ -165,6 +165,26 @@ they fit beside or left more lists with some figures beside their titles and som
 page of the projects that use design-kit writes such a list. A page that needs one would reopen
 this.
 
+Outside a table, a long figure such as "$12,400.00 a month" can break a title too on a screen 18
+times the text size wide or wider. The reference says to keep a row's figure to the amount and to
+write the words that go with it in the detail. Four layouts that would have kept the title whole
+were turned down:
+
+- **A row that wraps, with its sign left out of the count as the line breaks.** The sign needed an
+  exception for each kind of thing written before it, and a popover sized by its rows changed its
+  width.
+- **The grid, with the title's longest word as its least width.** One very long word pushed the
+  figure out of its row and scrolled the page sideways.
+- **The grid, with that least width set by `calc-size()`.** Of the browsers design-kit supports,
+  only those built on Chromium have it.
+- **A row that wraps, filled from its end.** The sign and the figure take the line first, and the
+  words stand beside them or on a line above. It reaches only a row of words, a figure and a sign.
+  It kept every title of ordinary words whole and moved no figure that fit. It adds 135 bytes to
+  `components.css`, and a very long word in a column sized by its content scrolls the page further.
+
+No page of the projects that use design-kit writes such a figure. A page whose figure cannot be
+shortened would reopen this, starting from the last of the four.
+
 ## Consequences
 
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
@@ -242,7 +262,8 @@ The paths are in `packages/design-kit`.
 - 0.9.9: accepted, for a choice's words and a callout, with a field's column left to record 34.
 - 0.9.19: for a figure at a row's end, which breaks only at a space and takes a full line under the
   row's words on a narrow screen, for [#1483], and for a list in a table's cell, which draws as it
-  did at the usual text size and which the reference says to write as table rows, for [#1488].
+  did at the usual text size and which the reference says to write as table rows, and for a long figure outside a table, which the
+  reference says to keep to the amount, for [#1488].
 
 [#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
 [#1488]: https://github.com/jasonsdevspace/design-kit/issues/1488
