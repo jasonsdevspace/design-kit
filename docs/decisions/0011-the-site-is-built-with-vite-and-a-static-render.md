@@ -37,8 +37,8 @@ built, and writes its policy. No script of React's reaches the browser.
 
 ## Decision
 
-Option D. `packages/site` is a private workspace, served under `/design-kit/` in the build, the
-preview and the audits alike, so every link the tests follow is the one a visitor follows. It
+Option D. `packages/site` is a private workspace, served at the root of its own domain in the build,
+the preview and the audits alike, so every link the tests follow is the one a visitor follows. It
 installs the kit from npm at one exact version, as ShelfLens does, under the alias
 `design-kit-release`, so npm fetches the published package rather than linking the workspace beside
 it, and its sheets, components and theme plugin all come from that version. What a visitor sees is
@@ -82,8 +82,8 @@ relative one would lead nowhere from a folder the site does not have.
   pull request rather than the one that later moves the pin, after the version is on npm.
 - A policy in a meta element cannot say which pages may frame the site, which only a header can, and
   GitHub Pages sends none, so the site can be framed. A page that frames it gains little, since the
-  policy lets the site send nothing anywhere, form posts included, and the only choice it keeps is
-  the theme.
+  policy lets the site send nothing but the count of a visit, form posts refused too, and the only
+  choice it keeps is the theme.
 - An inline script the site adds is refused until the policy names it, and the browser tests fail
   on anything the policy refuses.
 - The build, the browser tests and the Lighthouse audit read one list of the site's pages, so a

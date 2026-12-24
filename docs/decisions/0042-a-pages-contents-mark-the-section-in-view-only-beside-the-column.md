@@ -1,6 +1,6 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted, amended in 0.9.17 and 0.9.18
+**Status:** accepted, amended in 0.9.18
 
 ## Context
 

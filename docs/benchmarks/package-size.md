@@ -2,89 +2,89 @@
 
 Run `npm run bench:package` to reproduce it. The raw results are in [package-size.json](package-size.json).
 
-What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
+What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-22 | `93bc2a9f` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-24 | `38592aaa` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.18`, 202.0 KB packed. The sheets a page loads come to 22.3 KB gzipped together. Since the record of version 0.9.17 on 2026-12-19 at `441b5e4b`, it packs 202.0 KB where it packed 199.2 KB, and the sheets together came to 21.8 KB.
+`@jasonsdevspace/design-kit@0.9.19`, 128.4 KB packed. The sheets a page loads come to 18.9 KB gzipped together. Since the record of version 0.9.18 on 2026-12-22 at `93bc2a9f`, it packs 128.4 KB where it packed 202.0 KB, and the sheets together came to 22.3 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
-| dist/base.css       | 5.6 KB   | 1.5 KB  |
-| dist/components.css | 179.2 KB | 18.7 KB |
-| dist/tokens.css     | 23.9 KB  | 3.0 KB  |
+| dist/base.css       | 4.5 KB   | 1.4 KB  |
+| dist/components.css | 125.9 KB | 15.8 KB |
+| dist/tokens.css     | 14.7 KB  | 2.7 KB  |
 
 The modules a page's build imports:
 
 | File                    | Raw     | Gzipped |
 | ----------------------- | ------- | ------- |
-| dist/after-commit.js    | 4.0 KB  | 1.3 KB  |
-| dist/arrival-hook.js    | 5.1 KB  | 1.9 KB  |
-| dist/arrival-presses.js | 0.4 KB  | 0.2 KB  |
-| dist/arrival.js         | 8.9 KB  | 3.1 KB  |
-| dist/busy-hook.js       | 1.0 KB  | 0.5 KB  |
-| dist/busy.js            | 4.6 KB  | 1.8 KB  |
-| dist/button.js          | 3.2 KB  | 1.3 KB  |
-| dist/callout.js         | 4.7 KB  | 1.9 KB  |
+| dist/after-commit.js    | 2.0 KB  | 0.5 KB  |
+| dist/arrival-hook.js    | 1.5 KB  | 0.6 KB  |
+| dist/arrival-presses.js | 0.0 KB  | 0.0 KB  |
+| dist/arrival.js         | 3.3 KB  | 1.1 KB  |
+| dist/busy-hook.js       | 0.4 KB  | 0.2 KB  |
+| dist/busy.js            | 2.3 KB  | 0.9 KB  |
+| dist/button.js          | 2.0 KB  | 0.7 KB  |
+| dist/callout.js         | 2.9 KB  | 1.2 KB  |
 | dist/checkbox-field.js  | 1.7 KB  | 0.7 KB  |
-| dist/chrome.js          | 3.3 KB  | 1.2 KB  |
-| dist/contents.js        | 11.5 KB | 4.0 KB  |
-| dist/controls.js        | 3.4 KB  | 1.3 KB  |
-| dist/copy.js            | 5.0 KB  | 1.8 KB  |
-| dist/dialog.js          | 14.7 KB | 4.9 KB  |
-| dist/fields.js          | 12.8 KB | 3.9 KB  |
-| dist/find.js            | 15.7 KB | 5.2 KB  |
-| dist/focus-hook.js      | 4.4 KB  | 1.7 KB  |
-| dist/focus.js           | 13.6 KB | 4.5 KB  |
-| dist/form-hook.js       | 5.2 KB  | 2.0 KB  |
-| dist/form.js            | 26.4 KB | 8.3 KB  |
-| dist/frames-held.js     | 3.9 KB  | 1.4 KB  |
-| dist/hold-hook.js       | 2.8 KB  | 1.1 KB  |
-| dist/hook-ref.js        | 2.0 KB  | 0.8 KB  |
-| dist/hooks.js           | 1.8 KB  | 0.8 KB  |
-| dist/kept-hook.js       | 1.9 KB  | 0.8 KB  |
-| dist/kept.js            | 20.3 KB | 6.5 KB  |
-| dist/leaving.js         | 2.5 KB  | 1.1 KB  |
-| dist/line.js            | 12.7 KB | 3.9 KB  |
-| dist/live-callout.js    | 0.8 KB  | 0.4 KB  |
-| dist/marks.js           | 1.3 KB  | 0.6 KB  |
-| dist/out-of-sight.js    | 1.3 KB  | 0.7 KB  |
-| dist/page-window.js     | 1.4 KB  | 0.7 KB  |
-| dist/panel.js           | 26.4 KB | 8.1 KB  |
-| dist/popover-hook.js    | 0.5 KB  | 0.3 KB  |
-| dist/popover.js         | 2.4 KB  | 1.1 KB  |
-| dist/presses.js         | 17.6 KB | 5.7 KB  |
-| dist/progress-hook.js   | 1.9 KB  | 0.8 KB  |
-| dist/progress.js        | 5.1 KB  | 2.0 KB  |
-| dist/put-in.js          | 0.4 KB  | 0.3 KB  |
-| dist/react-parts.js     | 2.0 KB  | 0.9 KB  |
-| dist/react.js           | 2.0 KB  | 0.9 KB  |
-| dist/request.js         | 8.9 KB  | 3.3 KB  |
-| dist/roving-hook.js     | 2.3 KB  | 0.9 KB  |
-| dist/roving.js          | 12.0 KB | 4.1 KB  |
-| dist/said-hook.js       | 1.7 KB  | 0.8 KB  |
-| dist/site-header.js     | 4.0 KB  | 1.7 KB  |
-| dist/site-pages.js      | 2.7 KB  | 1.1 KB  |
-| dist/state.js           | 4.3 KB  | 1.7 KB  |
-| dist/status-hooks.js    | 5.9 KB  | 2.0 KB  |
-| dist/status-views.js    | 1.8 KB  | 0.8 KB  |
-| dist/status.js          | 3.0 KB  | 1.2 KB  |
-| dist/stepper-field.js   | 2.9 KB  | 1.1 KB  |
-| dist/stepper.js         | 31.2 KB | 9.2 KB  |
-| dist/table.js           | 4.2 KB  | 1.7 KB  |
-| dist/teardown.js        | 6.6 KB  | 2.3 KB  |
-| dist/theme-choice.js    | 2.0 KB  | 0.9 KB  |
-| dist/theme-switch.js    | 12.7 KB | 4.0 KB  |
-| dist/theme.js           | 4.8 KB  | 1.7 KB  |
+| dist/chrome.js          | 2.8 KB  | 1.0 KB  |
+| dist/contents.js        | 7.1 KB  | 2.4 KB  |
+| dist/controls.js        | 0.9 KB  | 0.3 KB  |
+| dist/copy.js            | 2.9 KB  | 1.0 KB  |
+| dist/dialog.js          | 6.0 KB  | 1.9 KB  |
+| dist/fields.js          | 7.9 KB  | 2.1 KB  |
+| dist/find.js            | 6.5 KB  | 2.2 KB  |
+| dist/focus-hook.js      | 1.3 KB  | 0.5 KB  |
+| dist/focus.js           | 5.0 KB  | 1.6 KB  |
+| dist/form-hook.js       | 1.8 KB  | 0.7 KB  |
+| dist/form.js            | 13.4 KB | 4.0 KB  |
+| dist/frames-held.js     | 1.6 KB  | 0.6 KB  |
+| dist/hold-hook.js       | 1.1 KB  | 0.5 KB  |
+| dist/hook-ref.js        | 1.0 KB  | 0.4 KB  |
+| dist/hooks.js           | 0.5 KB  | 0.2 KB  |
+| dist/kept-hook.js       | 0.8 KB  | 0.3 KB  |
+| dist/kept.js            | 9.5 KB  | 2.8 KB  |
+| dist/leaving.js         | 1.1 KB  | 0.5 KB  |
+| dist/line.js            | 6.1 KB  | 1.6 KB  |
+| dist/live-callout.js    | 0.2 KB  | 0.1 KB  |
+| dist/marks.js           | 0.7 KB  | 0.3 KB  |
+| dist/out-of-sight.js    | 0.3 KB  | 0.2 KB  |
+| dist/page-window.js     | 0.7 KB  | 0.4 KB  |
+| dist/panel.js           | 11.5 KB | 3.4 KB  |
+| dist/popover-hook.js    | 0.3 KB  | 0.2 KB  |
+| dist/popover.js         | 1.1 KB  | 0.5 KB  |
+| dist/presses.js         | 6.8 KB  | 2.0 KB  |
+| dist/progress-hook.js   | 1.0 KB  | 0.4 KB  |
+| dist/progress.js        | 2.7 KB  | 1.0 KB  |
+| dist/put-in.js          | 0.0 KB  | 0.1 KB  |
+| dist/react-parts.js     | 1.0 KB  | 0.4 KB  |
+| dist/react.js           | 0.7 KB  | 0.3 KB  |
+| dist/request.js         | 2.8 KB  | 1.1 KB  |
+| dist/roving-hook.js     | 1.4 KB  | 0.5 KB  |
+| dist/roving.js          | 7.1 KB  | 2.2 KB  |
+| dist/said-hook.js       | 0.8 KB  | 0.4 KB  |
+| dist/site-header.js     | 2.2 KB  | 0.9 KB  |
+| dist/site-pages.js      | 1.4 KB  | 0.6 KB  |
+| dist/state.js           | 0.7 KB  | 0.4 KB  |
+| dist/status-hooks.js    | 3.2 KB  | 1.0 KB  |
+| dist/status-views.js    | 1.4 KB  | 0.6 KB  |
+| dist/status.js          | 0.8 KB  | 0.3 KB  |
+| dist/stepper-field.js   | 2.1 KB  | 0.8 KB  |
+| dist/stepper.js         | 13.3 KB | 3.6 KB  |
+| dist/table.js           | 2.3 KB  | 0.9 KB  |
+| dist/teardown.js        | 2.6 KB  | 0.8 KB  |
+| dist/theme-choice.js    | 1.7 KB  | 0.7 KB  |
+| dist/theme-switch.js    | 7.0 KB  | 1.9 KB  |
+| dist/theme.js           | 2.5 KB  | 0.8 KB  |
 | dist/toast-view.js      | 0.9 KB  | 0.4 KB  |
-| dist/toast.js           | 25.3 KB | 7.8 KB  |
-| dist/vite.js            | 3.0 KB  | 1.4 KB  |
-| dist/watches.js         | 1.0 KB  | 0.4 KB  |
-| dist/words.js           | 8.8 KB  | 3.3 KB  |
+| dist/toast.js           | 10.4 KB | 3.0 KB  |
+| dist/vite.js            | 1.2 KB  | 0.6 KB  |
+| dist/watches.js         | 0.2 KB  | 0.1 KB  |
+| dist/words.js           | 5.8 KB  | 2.1 KB  |
 
 Every other file the package carries, which a page never loads:
 
@@ -97,7 +97,7 @@ Every other file the package carries, which a page never loads:
 | dist/busy-hook.d.ts       | 0.6 KB  | 0.4 KB  |
 | dist/busy.d.ts            | 1.8 KB  | 0.8 KB  |
 | dist/button.d.ts          | 6.0 KB  | 1.9 KB  |
-| dist/callout.d.ts         | 2.8 KB  | 1.2 KB  |
+| dist/callout.d.ts         | 3.0 KB  | 1.3 KB  |
 | dist/checkbox-field.d.ts  | 1.8 KB  | 0.7 KB  |
 | dist/chrome.d.ts          | 6.2 KB  | 2.0 KB  |
 | dist/contents.d.ts        | 1.4 KB  | 0.7 KB  |
@@ -118,7 +118,7 @@ Every other file the package carries, which a page never loads:
 | dist/kept.d.ts            | 3.1 KB  | 1.3 KB  |
 | dist/leaving.d.ts         | 0.8 KB  | 0.4 KB  |
 | dist/line.d.ts            | 5.7 KB  | 2.0 KB  |
-| dist/live-callout.d.ts    | 0.7 KB  | 0.4 KB  |
+| dist/live-callout.d.ts    | 0.8 KB  | 0.4 KB  |
 | dist/marks.d.ts           | 0.6 KB  | 0.4 KB  |
 | dist/out-of-sight.d.ts    | 0.3 KB  | 0.2 KB  |
 | dist/page-window.d.ts     | 0.7 KB  | 0.4 KB  |
@@ -142,7 +142,7 @@ Every other file the package carries, which a page never loads:
 | dist/status-views.d.ts    | 3.6 KB  | 1.3 KB  |
 | dist/status.d.ts          | 3.2 KB  | 1.3 KB  |
 | dist/stepper-field.d.ts   | 2.4 KB  | 1.1 KB  |
-| dist/stepper.d.ts         | 6.8 KB  | 2.6 KB  |
+| dist/stepper.d.ts         | 7.6 KB  | 2.8 KB  |
 | dist/table.d.ts           | 1.0 KB  | 0.5 KB  |
 | dist/teardown.d.ts        | 5.2 KB  | 1.9 KB  |
 | dist/theme-choice.d.ts    | 2.2 KB  | 1.0 KB  |
@@ -156,4 +156,4 @@ Every other file the package carries, which a page never loads:
 | dist/words.d.ts           | 1.8 KB  | 0.9 KB  |
 | LICENSE                   | 1.0 KB  | 0.6 KB  |
 | package.json              | 2.5 KB  | 0.8 KB  |
-| README.md                 | 16.1 KB | 5.6 KB  |
+| README.md                 | 16.9 KB | 5.9 KB  |
