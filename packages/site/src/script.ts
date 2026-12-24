@@ -11,7 +11,7 @@ import { countVisit } from './analytics.js';
 import { buttonToCopy, codes, command, LINE, say, status } from './status-line.js';
 
 /*
- * The script every page of the site loads. It attaches design-kit's theme switch and Pages button
+ * The script every page of the site loads. It attaches design-kit's theme switch and Menu button
  * in the header, puts a copy button beside each block of code, attaches design-kit's contents list
  * and arrow keys where a page shows them, and adds what design-kit does not ship: tabs drawn where
  * a state's code has two blocks, the live copies of the toggles, the rows and the pads of keys, and
@@ -43,8 +43,8 @@ try {
 if (tools && themeSwitch?.hidden !== false) tools.remove();
 
 /*
- * The header's Pages button, which a phone with the text set larger shows in place of the pills,
- * their list its popover. The kit closes the list as focus leaves it or a page is picked.
+ * The header's Menu button, which a screen under 40rem shows in place of the pills, their list its
+ * popover. design-kit closes the list as focus leaves it, a page is picked or the screen widens.
  */
 const pagesButton = document.querySelector<HTMLButtonElement>(
     'body > .dk-site-header .dk-site-pages-button'

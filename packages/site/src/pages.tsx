@@ -115,7 +115,7 @@ const groupOf = (name: string): Group => {
  */
 const Tests = ({ group, commit }: { readonly group: Group; readonly commit: string }) => (
     <details className="site-held">
-        <summary>
+        <summary className="dk-muted">
             <span aria-hidden="true">What the tests check</span>
             <span className="dk-visually-hidden">{`What the tests check for ${group}`}</span>
         </summary>
@@ -214,11 +214,12 @@ const SiteFooter = ({
  * hidden until the site's script attaches it, and a room copy beside it, holding the choice word
  * that draws widest, keeps the section one width before the script and after it, so nothing in the
  * header moves as the switch comes. A visitor without script reads a line in its place. The nav
- * starts with the Pages button, which shows the pills as its popover in their place on a phone with
- * the text set larger, and the site's script closes them as focus leaves them.
+ * starts with the Menu button. The site has more pages than fit one line on a phone, so its header
+ * folds: under 40rem the button stands in the pills' place and shows them as its popover, with
+ * script or without, and the site's script closes them as focus leaves them.
  */
 const SiteNav = ({ current }: { readonly current: Route['file'] | undefined }) => (
-    <header className="dk-site-header">
+    <header className="dk-site-header dk-site-header-fold">
         <a
             className="dk-site-brand"
             href={BASE}
@@ -272,7 +273,7 @@ const SiteNav = ({ current }: { readonly current: Route['file'] | undefined }) =
                 className="dk-button dk-site-pages-button"
                 popoverTarget="site-pages"
             >
-                Pages
+                Menu
             </button>
             <ul className="dk-pills" role="list" id="site-pages" popover="">
                 {ROUTES.filter((route) => route.nav !== null).map((route) => (
@@ -439,11 +440,11 @@ const HeroPanel = ({ theme }: { readonly theme: 'light' | 'dark' }) => (
 const PREVIEWS: Readonly<Record<Extract<Route, { card: string }>['file'], ReactNode>> = {
     'tokens/index.html': (
         <>
-            <span className="site-preview-swatch site-preview-accent" />
-            <span className="site-preview-swatch site-preview-highlight" />
-            <span className="site-preview-swatch site-preview-success" />
-            <span className="site-preview-swatch site-preview-danger" />
-            <span className="site-preview-swatch site-preview-fg" />
+            <span className="site-preview-swatch site-swatch-accent" />
+            <span className="site-preview-swatch site-swatch-highlight" />
+            <span className="site-preview-swatch site-swatch-success" />
+            <span className="site-preview-swatch site-swatch-danger" />
+            <span className="site-preview-swatch site-swatch-fg" />
         </>
     ),
     'controls/index.html': (
@@ -649,7 +650,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                     <HeroPanel theme="light" />
                     <HeroPanel theme="dark" />
                 </div>
-                <figcaption>
+                <figcaption className="dk-muted">
                     A picture of buttons, a field and a callout from design-kit, in the light and
                     dark themes. Try them live under{' '}
                     <a className="dk-cover" href={CONTROLS_PAGE}>
@@ -675,7 +676,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <li>
                     <RuleMark d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Zm-1.2 12.2-3-3 1.4-1.4 1.6 1.6 4-4 1.4 1.4-5.4 5.4Z" />
                     <h3>Works under a strict security policy</h3>
-                    <p>
+                    <p className="dk-muted">
                         The styles are plain files, and the components write no styles into the
                         page. So design-kit works where a page refuses any style it did not serve
                         itself, as this site does. Its one inline script, the one that sets the
@@ -685,7 +686,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <li>
                     <RuleMark d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 2v14a7 7 0 0 1 0-14Z" />
                     <h3>Readable in both themes</h3>
-                    <p>
+                    <p className="dk-muted">
                         Text stands out from its background by at least the 4.5 to 1 contrast the
                         web&rsquo;s accessibility guidelines ask for, and the edge of a control by 3
                         to 1, in the light and dark themes. A test checks each pairing before a
@@ -695,7 +696,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <li>
                     <RuleMark d="M4 6h16v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" />
                     <h3>What you see matches what a screen reader says</h3>
-                    <p>
+                    <p className="dk-muted">
                         A toggle, an open panel, an unavailable control and a field with an error
                         each take their look from what a screen reader announces. So what you see
                         and what it says come from one place.
@@ -713,8 +714,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
  */
 const ThemeName = ({ of }: { readonly of: 'page' | 'other' }) => (
     <>
-        <span className={`site-${of}-light`}>Light</span>
-        <span className={`site-${of}-dark`}>Dark</span>
+        <span className={of === 'page' ? 'site-if-light' : 'site-if-dark'}>Light</span>
+        <span className={of === 'page' ? 'site-if-dark' : 'site-if-light'}>Dark</span>
     </>
 );
 
@@ -808,7 +809,7 @@ const StateChip = ({
             {others.length === 0 ? null : (
                 <>
                     {' '}
-                    <span className="site-state-others">
+                    <span className="site-state-others dk-muted">
                         <span className="site-state-with">with</span>{' '}
                         <code>
                             <Words of={others.join(' ')} />
@@ -953,7 +954,7 @@ const StateCode = ({
     readonly laidOut: boolean;
 }) => (
     <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
-        <summary>
+        <summary className="dk-muted">
             <span aria-hidden="true">The code</span>
             <span className="dk-visually-hidden">{`The code, ${state.name}`}</span>
         </summary>
@@ -1266,7 +1267,7 @@ const StatesIntro = ({
     readonly own?: ReactNode;
 }) => (
     <details className="site-reading">
-        <summary>How to read this page</summary>
+        <summary className="dk-muted">How to read this page</summary>
         <p>
             {opening} {THEME_CHOICE} Each state&rsquo;s name is followed by the class or attribute
             that makes it. The code at the foot of each state holds its markup, with its CSS or
@@ -1841,7 +1842,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 </p>
                 <Scale declared={declared} group="sizes" show="set" />
                 <details className="site-worked">
-                    <summary>Sizes worked out from other tokens or the screen</summary>
+                    <summary className="dk-muted">
+                        Sizes worked out from other tokens or the screen
+                    </summary>
                     <Scale declared={declared} group="sizes" show="worked" />
                 </details>
                 <ScaleHeading id="layers" />
@@ -2024,11 +2027,11 @@ const BehaviorShown = ({
                     {beside}
                 </div>
                 <p className="site-said">
-                    <span className="site-said-name">The status line said</span>{' '}
+                    <span className="dk-muted">The status line said</span>{' '}
                     <span className="site-said-words">nothing yet.</span>
                 </p>
                 <details className="site-code" data-layout="laid-out">
-                    <summary>
+                    <summary className="dk-muted">
                         <span aria-hidden="true">The code</span>
                         <span className="dk-visually-hidden">{`The code, ${behavior.name}`}</span>
                     </summary>

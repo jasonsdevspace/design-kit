@@ -206,6 +206,6 @@ export const LooseTile = () => (
                 </text>
             </g>
         </svg>
-        <figcaption>A little outside the grid.</figcaption>
+        <figcaption className="dk-muted">A little outside the grid.</figcaption>
     </figure>
 );
