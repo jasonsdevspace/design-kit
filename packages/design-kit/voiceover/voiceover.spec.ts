@@ -160,17 +160,17 @@ const answer = (page: Page, voiceOver: Reader) =>
         capture: true,
     });
 
-/**
- * Logs where focus went and which calls moved it, on a passing run as on a failing one, so the two
- * can be compared. Each time counts from the page's start, whose own time puts it beside the
- * driver's log.
+/*
+ * Logs where focus went and which calls moved it as each test ends, passing or failing, so the two
+ * can be compared and a move late in the test is in the log. Each time counts from the page's
+ * start, whose own time puts it beside the driver's log.
  */
-const logMoves = async (page: Page) => {
+test.afterEach(async ({ page }) => {
     const start = await page.evaluate(() => performance.timeOrigin);
     console.log(
         `Page started ${new Date(start).toISOString()}\nFocus: ${JSON.stringify(await followedIn(page))}\nCalls: ${JSON.stringify(await followedIn(page, 'calls'))}`
     );
-};
+});
 
 /** Sees, before the answer, that Blue held focus, so the part had a control to keep. */
 const keptBlue = (record: readonly Followed[]) => {
@@ -188,7 +188,6 @@ test('says the results heading as a late answer with no status words lands focus
     await open(page, 'Filters', FOCUS_BODY, FOCUS_ONLY_SCRIPT);
     await pressBlue(page, voiceOver);
     const { spokenPhrase } = await answer(page, voiceOver);
-    await logMoves(page);
     keptBlue(await followedIn(page));
     expect
         .soft(spokenPhrase, `The answer's window held:\n${spokenPhrase}`)
@@ -211,7 +210,6 @@ test('moves focus once to the heading under the cursor as a late answer with sta
     await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
     await pressBlue(page, voiceOver);
     await answer(page, voiceOver);
-    await logMoves(page);
     const record = await followedIn(page);
     keptBlue(record);
     // `movedOnce` also requires focus to rest on the heading after the landing, so a run where
