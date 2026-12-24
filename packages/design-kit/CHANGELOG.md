@@ -16,13 +16,14 @@ install. A site with many pages can put them behind a button on a phone, in plac
 A live callout that arrives with its words takes its full room at once, so a control below it stays
 where focus put it. A field with a button in a row of fields keeps the button beside its control. A
 row or a tile with a long figure stays inside what holds it at twice the text size on a phone, in a
-table too, and a drawing written as SVG in a hero is as wide as a picture in its place. A page that
-follows the 0.9.18 reference changes no markup, and Upgrading names four things to check. The
-public API adds one class, `dk-site-header-fold`. No public token or property is added or renamed
-since 0.9.18, and no entry's exports change. The theme script is unchanged, so
+table too, and a drawing written as SVG in a hero is as wide as a picture in its place. The first
+press of a stepper's button lands after a wrong value is typed, and a press the page puts back says
+no value. A page that follows the 0.9.18 reference changes no markup, and Upgrading names five
+things to check. The public API adds one class, `dk-site-header-fold`. No public token or property
+is added or renamed since 0.9.18, and no entry's exports change. The theme script is unchanged, so
 `themeScriptHash` is the same.
 
-- **Upgrading.** Four things may ask for a change. The first is a live `Callout` that arrives with
+- **Upgrading.** Five things may ask for a change. The first is a live `Callout` that arrives with
   its words. A test that waits for the words by their text now finds the painted copy at once, which
   goes a tenth of a second later, so it waits for the words in the live region, as
   `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
@@ -42,22 +43,27 @@ since 0.9.18, and no entry's exports change. The theme script is unchanged, so
   is a test, a script or a build that looks for a whole selector in the text of `base.css` or
   `components.css`. It looks for the new form, or reads the sheet with a CSS parser. A search for a
   class name, a property or a value finds what it did. The fourth is a page that holds a sheet to an
-  integrity hash, which takes the new hash with the new version. Nothing else asks for a change, and
-  the markup the 0.9.18 reference shows still draws and works. A page may see these differ with
-  nothing to do. In a `dk-fields` row, the button of a text field, a value or a select sits beside
-  its control where it sat under it. Where the row has no room for that beside another field, as on
-  a phone, the field takes a line of its own. A plain field and one with a button share a line from
-  a row 27.5rem wide, 2 with a button from 34rem, and 3 fields, one with a button, from 38.5rem,
-  more than the measure. A plain field beside a short one with a button is narrower, 264 pixels
-  where it was 400 in a page 1280 pixels wide. The control of a field with a button, and no
-  `dk-field-short`, is narrower beside a long label, since the button took a line of its own before.
-  A short select whose page sets a longer measure, or `none`, can be narrower too, and cut its
-  option. A field whose own `--dk-field-measure` is under its least width, with no `dk-field-short`,
-  grows to that where it has a button. A date, a month, a week or a time with a button draws as it
-  did, so its button can still move under it, and a page gives one a line of its own, outside the
-  row. At a large text size on a phone, a row's figure moves under its words in a list of any kind,
-  where a row with a picture or a `dk-row-actions` and tiles in columns kept it beside them, and the
-  row's sign stands on the line of its words where it stood after the figure.
+  integrity hash, which takes the new hash with the new version. The fifth is a page whose own
+  `input` or `change` listener reads what a stepper shows. A press changes the buttons'
+  `aria-disabled` after those listeners, and the error for a typed value is drawn as a press on the
+  stepper ends, so the listener reads the field's `value` and `validity`, which are right by then.
+  Nothing else asks for a change, and the markup the 0.9.18 reference shows still draws and works. A
+  page may see these differ with nothing to do. In a `dk-fields` row, the button of a text field, a
+  value or a select sits beside its control where it sat under it. Where the row has no room for
+  that beside another field, as on a phone, the field takes a line of its own. A plain field and one
+  with a button share a line from a row 27.5rem wide, 2 with a button from 34rem, and 3 fields, one
+  with a button, from 38.5rem, more than the measure. A plain field beside a short one with a button
+  is narrower, 264 pixels where it was 400 in a page 1280 pixels wide. The control of a field with a
+  button, and no `dk-field-short`, is narrower beside a long label, since the button took a line of
+  its own before. A short select whose page sets a longer measure, or `none`, can be narrower too,
+  and cut its option. A field whose own `--dk-field-measure` is under its least width, with no
+  `dk-field-short`, grows to that where it has a button. A date, a month, a week or a time with a
+  button draws as it did, so its button can still move under it, and a page gives one a line of its
+  own, outside the row. At a large text size on a phone, a row's figure moves under its words in a
+  list of any kind, where a row with a picture or a `dk-row-actions` and tiles in columns kept it
+  beside them, and the row's sign stands on the line of its words where it stood after the figure.
+  On a stepper, the error for a typed value shows as a press on its buttons, its hint or its label
+  ends, and not while the press is down, and a press the page puts back no longer says a value.
 - **Sheets.** The build writes each selector of `base.css` and `components.css` in a form browsers
   match faster: `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`. Every rule
   matches what it did, weighs what it did and keeps its place. On a page of search results in
@@ -99,10 +105,33 @@ since 0.9.18, and no entry's exports change. The theme script is unchanged, so
   Safari, one with no `width` straight in the hero drew wider than its column from 48rem and pushed
   the page sideways, and in every browser one in a `figure` left a few pixels of empty room over its
   caption. An icon deeper in the hero keeps its own size, and so does an `svg` with no `viewBox`, a
-  `dk-site-mark` and a `dk-visually-hidden` one.
-- **Controls.** The `./controls` entry exports its functions in groups that do the same kind of
-  work, which gzip packs smaller. A page that imports one function downloads what it did, to within
-  3 bytes. No name or behavior changes.
+  `dk-site-mark` and a `dk-visually-hidden` one. The detail or the actions of a live callout with no
+  title or message stand where its padding puts them, as they do without `live`. They stood a gap
+  lower, since the callout's empty live region took a row of its own, and the region keeps its box
+  and its place for a screen reader.
+- **Controls.** The first press of a stepper's button lands after a wrong value is typed. The error
+  for a value past the limit, a required value cleared or letters typed over a number was drawn
+  above the field as the pointer went down, which moved the button away and lost the click.
+  `attachStepper` now draws no error while a press is down anywhere in the page, its own buttons,
+  hint and label included, as it already drew none for a press outside the stepper. A press the page
+  takes says its new value alone, so after 99 with a most of 10 a press for less says "10, the
+  most". A press dragged off a button, or one on the hint or the label, has the error drawn and said
+  once as it ends. Letters typed into a blank field are reported that way too, where a press dragged
+  off a button, or one on the hint, left them with no error. A press on the label gives focus back
+  to the field, so it reports none for them. Tab still shows an error at once. A press the page puts
+  back, as a controlled React field that refuses the change does, is judged by the number the field
+  holds as the press's `input` and `change` events end, where the text was compared, so "9" written
+  back for "09" is no longer said. A press put back, or refused by `dk-step`, shows the error where
+  the value is still wrong. Letters typed into a blank field and put back to blank show none, unless
+  the field is required and their error already showed. The page's reason is now heard where the
+  field was past its limit, and through the same `say` it takes the place of an earlier press's
+  words not yet put in. On a page's `status` line both are heard. With no reason given, those words
+  are still said, once, also where the `say` puts them in late or a listener stops the `input`
+  event, and they name the value that press gave where a script sets another before the next press.
+  The buttons' `aria-disabled` changes after the page's own `input` and `change` listeners, where it
+  changed before them. The `./controls` entry exports its functions in groups that do the same kind
+  of work, which gzip packs smaller. That changes no name and no behavior, and a page that imports
+  one function, other than `attachStepper`, downloads what it did, to within 3 bytes.
 - **React.** A live `Callout` mounted on the client with its words, or given `live` with new ones,
   draws at its full size at once. It was a pixel high for 100 ms and then pushed down what was below
   it, which could take a control `useFocusAfterDraw` had just focused off the screen. Its live
@@ -112,11 +141,11 @@ since 0.9.18, and no entry's exports change. The theme script is unchanged, so
   actions are drawn once, so an open detail stays open as `live` is given with new words.
 - **Package.** Each module ships without its comments. Names stay as written, so an error still
   names the function it came from, and the types keep their docs. `controls.js` and the modules it
-  loads come to 48,219 bytes gzipped with no bundler, where they came to 113,162, and leaving the
-  comments out changes no page's bundle. The package packs to 131,151 bytes, where 0.9.18 packed
+  loads come to 48,312 bytes gzipped with no bundler, where they came to 113,162, and leaving the
+  comments out changes no page's bundle. The package packs to 131,474 bytes, where 0.9.18 packed
   206,851. size-limit, run over a build at the `design-kit-v0.9.18` tag and over this release, gives
-  `components.css` at 16,038 bytes, down from 18,470, `tokens.css` at 2,713, down from 3,053, and
-  `base.css` at 1,438, down from 1,505. Every function of the controls is at 22,873 bytes, down from
+  `components.css` at 16,069 bytes, down from 18,470, `tokens.css` at 2,713, down from 3,053, and
+  `base.css` at 1,438, down from 1,505. Every function of the controls is at 22,931 bytes, down from
   23,024, `attachForm` alone at 7,348, down from 7,350, and `Callout` alone at 1,106, up from 1,046.
   Every other figure is the one 0.9.18 gives. The limit of `components.css` falls from 19 KB to 16
   KB, as record 13 gives, and no other limit moved.
@@ -133,11 +162,15 @@ since 0.9.18, and no entry's exports change. The theme script is unchanged, so
   wait, where a row's figure and sign stand on a narrow screen, that the figure is the amount alone,
   with the words that go with it in the row's detail, since a long figure can break the title's
   words on a phone, and that a list of rows does not belong in a table's cell, with a table row for
-  each item in its place. It shows the click handler with which a page answers the skip link itself,
-  for a page whose router keeps the route in the fragment, and says that in Chrome, Tab after a
-  click on plain text in the main content goes to its first control. The README and the reference
-  say how the sheets, their selectors and the modules ship, and link to each sheet's source, which
-  keeps its comments. The links pinned to a tag point at `design-kit-v0.9.19-rc.0`.
+  each item in its place. It says when a stepper holds an error back and what each way of ending the
+  press shows, when a press is judged, when a page's reason takes the place of a value, and that a
+  page that puts a value back later, in `useEffect` or after a save fails, says so itself, since the
+  stepper has already said the value, as in 0.9.18. It shows the click handler with which a page
+  answers the skip link itself, for a page whose router keeps the route in the fragment, and says
+  that in Chrome, Tab after a click on plain text in the main content goes to its first control. The
+  README and the reference say how the sheets, their selectors and the modules ship, and link to
+  each sheet's source, which keeps its comments. The links pinned to a tag point at
+  `design-kit-v0.9.19-rc.0`.
 
 ## 0.9.18
 

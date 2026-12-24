@@ -460,9 +460,10 @@ The page ends a race on a press and draws the result in a live callout that arri
 with a button in its actions, above a Start over button that takes the result away again. For a
 tenth of a second the words are on the screen and the callout's live region is empty, and then the
 region takes them. Loaded with `?alert` after its address, the callout is an alert and not a status.
-Loaded with `?focus`, the press also sends focus to Start over, and `?alert&focus` does both. No page
-of design-kit.dev draws a live callout this way, so the steps are walked on this page, on a pack or
-on a version from npm. It is served from a folder that also has React installed, with
+Loaded with `?focus`, the press also sends focus to Start over, and `?alert&focus` does both. Loaded
+with `?detail` or `?actions`, the callout holds only a detail or only the button, with no message.
+No page of design-kit.dev draws a live callout this way, so the steps are walked on this page, on a
+pack or on a version from npm. It is served from a folder that also has React installed, with
 `npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -470,6 +471,7 @@ on a version from npm. It is served from a folder that also has React installed,
 <html lang="en">
     <head>
         <title>The race</title>
+        <meta name="viewport" content="width=device-width" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
@@ -483,6 +485,13 @@ on a version from npm. It is served from a folder that also has React installed,
 
             const asked = new URLSearchParams(location.search);
             const live = asked.has('alert') ? 'alert' : 'status';
+            const part = ['detail', 'actions'].find((name) => asked.has(name));
+            const actions = h(Button, null, 'Show the log');
+            const result = {
+                detail: { detail: h('p', null, 'The store kept three.') },
+                actions: { actions },
+                message: { actions, children: 'One buyer got the last unit.' },
+            }[part ?? 'message'];
 
             const Race = () => {
                 const [ended, setEnded] = useState(false);
@@ -496,12 +505,7 @@ on a version from npm. It is served from a folder that also has React installed,
                     { className: 'dk-stack' },
                     h('h1', null, 'The race'),
                     h(Button, { onClick: end }, 'End the race'),
-                    ended &&
-                        h(
-                            Callout,
-                            { tone: 'success', live, actions: h(Button, null, 'Show the log') },
-                            'One buyer got the last unit.'
-                        ),
+                    ended && h(Callout, { tone: 'success', live, ...result }),
                     h(Button, { id: 'over', onClick: () => setEnded(false) }, 'Start over')
                 );
             };
@@ -553,6 +557,137 @@ unit.` is said no more than once. SHOULD: it is said, before Start over or after
     - **After.** DOM focus was on Start over after the press, where it was on End the race, and is on
       Show the log after Shift+Tab. MUST: Start over stayed in sight and still from the moment it
       took focus.
+- **A callout with only a detail or only actions.** It answers whether a live callout with no message
+  is still read in its place, and says nothing as it arrives. It is walked twice, with the page
+  loaded with `?detail` and then with `?actions`.
+    - **Before.** The page loaded with the focus logger pasted, no callout in sight, and the reader
+      on End the race.
+    - **Press End the race.** Logged: the reader's words, and no `status` line. MUST: the reader says
+      none of the callout's words, since it has no message to announce.
+    - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
+      in NVDA. Logged: the reader's words and how many moves they took. MUST: the reader says
+      `The store kept three.` once with `?detail`, and `Show the log` as a button with `?actions`. A
+      stop on the empty region before it is noted under side effects.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Start over` as a button.
+    - **After.** The callout is in sight, where it was not, and the reader's place is Start over,
+      where it was End the race. MUST: the room over the detail or the button is no larger than the
+      room under it.
+
+### A stepper after a wrong value
+
+The page is one stepper with a hint, which holds 5 and takes 1 to 10, attached with `attachStepper`.
+A value past its limit has its error drawn between the hint and the stepper, which moves the
+stepper's buttons down. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Seats</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main class="dk-page">
+            <h1>Seats</h1>
+            <div class="dk-field">
+                <label class="dk-field-label" for="players" id="players-label">Players</label>
+                <p class="dk-field-hint" id="players-hint">
+                    Everyone at the table, the dealer too.
+                </p>
+                <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
+                    <span class="dk-visually-hidden">Error:</span>
+                    Enter a whole number from 1 to 10.
+                </p>
+                <div class="dk-stepper" role="group" aria-labelledby="players-label">
+                    <button
+                        type="button"
+                        class="dk-button dk-stepper-down"
+                        aria-controls="players"
+                        hidden=""
+                    >
+                        <span aria-hidden="true">−</span>
+                        <span class="dk-visually-hidden">Lower Players</span>
+                    </button>
+                    <input
+                        class="dk-input dk-stepper-value"
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max="10"
+                        step="1"
+                        id="players"
+                        aria-describedby="players-hint"
+                        value="5"
+                    />
+                    <button
+                        type="button"
+                        class="dk-button dk-stepper-up"
+                        aria-controls="players"
+                        hidden=""
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span class="dk-visually-hidden">Raise Players</span>
+                    </button>
+                    <span class="dk-visually-hidden dk-stepper-limits" id="players-limits"></span>
+                    <span
+                        class="dk-visually-hidden dk-stepper-status"
+                        role="log"
+                        aria-relevant="additions"
+                    ></span>
+                </div>
+            </div>
+        </main>
+        <script type="module">
+            import { attachStepper } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            attachStepper(document.querySelector('.dk-stepper'));
+        </script>
+    </body>
+</html>
+```
+
+The first walk and the last are walked with no reader, in Safari on an iPhone and in Chrome on an
+Android phone, and the second with VoiceOver and with TalkBack there. The stepper's own line is a
+`log`, so the focus logger writes its words as `log` lines.
+
+- **A tap on a step button after a value past the limit.** It answers whether the first tap lands
+  where the value typed before it was wrong.
+    - **Before.** The page loaded with the focus logger pasted, 5 in Players and no error on the
+      screen.
+    - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
+      drawn yet, and the keyboard is still open.
+    - **Tap the button for less once,** with the keyboard still open. Logged: `log "10, the most"`.
+      MUST: Players holds 10 after that one tap. MUST: no error is drawn, during the tap or after
+      it, and no `Error:` line is logged.
+    - **After.** Players holds 10, where it held 5, and the button for more is drawn off.
+- **The same press by a reader.** It answers whether the new value is heard, and heard alone.
+    - **Before.** The page loaded again with the focus logger pasted, the reader on Players, 5 in it
+      and no error on the screen.
+    - **Double tap Players, delete the 5 and type 99.** Logged: the reader's words. MUST: no error is
+      drawn yet.
+    - **Move to Lower Players and double tap once,** by touch on the button or by swipes left, with
+      the keyboard left open. Logged: `log "10, the most"` and the reader's words. MUST: Players
+      holds 10 after that one double tap. MUST: the reader says `10, the most`, once. SHOULD: the
+      reader says no error, before it or after it.
+    - **After.** Players holds 10, where it held 5, and no error is on the screen.
+- **A long press on the hint after a value past the limit.** It answers whether the error waits for
+  the press to end, and is then shown and said once.
+    - **Before.** The page loaded again with the focus logger pasted, 5 in Players and no error on
+      the screen.
+    - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
+      drawn yet.
+    - **Long press the hint,** Everyone at the table, the dealer too, until the browser selects a
+      word or opens its menu, and let go. Logged: whether the error is drawn while the finger is
+      down.
+    - **Dismiss what opened,** with a tap on the empty page under the stepper. Logged: a `log`
+      line that holds `Players: Error:` and `Enter a whole number from 1 to 10.` MUST: the error is
+      on the screen, drawn once.
+    - **Wait 3 seconds.** MUST: the log holds that line once, and the error stands as it did.
+    - **After.** Players holds 99 with its error over it, where it held 5 with none.
 
 ### A waiting line drawn with the first HTML
 
