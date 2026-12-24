@@ -54,17 +54,18 @@ import { doubled, textSize } from './text-size.js';
  * runs to its tile's top and sides where the list asks for it, at the tile's inner corners, with
  * the words still in the tile's padding and the ring whole, and tiles stand apart by the gap a page
  * sets. A row with a figure and no picture keeps its figure beside its title's first line at the
- * usual text size in every holder, a popover and a table's column sized by their content on a wide
- * screen included, and at a large text size on a phone moves it to a full line under its words, its
- * sign at the end of the title's line, every row of the list at once and beside a long figure too,
- * each word of the title whole and its name and keyboard order unchanged. In a table's cell on a
- * screen 18 to 40 times the text size wide, a figure stands beside its title or wholly under the
- * words, every word whole where the column is wide enough for it and the figures ending on one edge,
- * and none from 40 up stands under them. An amount wider than a cell there starts inside its row. There no row reaches past
+ * usual text size in every holder but a table's cell on a phone, a popover sized by its content
+ * included, and at a large text size on a phone moves it to a full line under its words, its sign
+ * at the end of the title's line, every row of the list at once and beside a long figure too, each
+ * word of the title whole and its name and keyboard order unchanged. There no row reaches past
  * what holds it at the spacing WCAG asks a page to allow, a figure breaks only at a space, and the
  * signs line up down the list, on a row with no figure too. In a table there, words out of sight
  * between a row's parts take no room, a dialog written in a row stays inside the screen, and a copy
- * button waiting for its script keeps its room.
+ * button waiting for its script keeps its room. In a table's cell on a screen 18 to 40 times the
+ * text size wide, a figure stands beside its title or wholly under the words, every word whole
+ * where the column is wide enough for it and the figures with a sign ending on one edge, an amount
+ * wider than its cell starts inside its row, its sign clear of its digits, and a sign stays on the
+ * line of the pill or badge before it. From 40 up no figure there is under its words.
  */
 
 const GAMES = [
@@ -4466,6 +4467,78 @@ test("never breaks an amount in a table's cell narrower than it, nor cuts off it
             left >= long.row.left - 0.5,
             () =>
                 `${listName(list)}, the amount ${(long.row.left - left).toFixed(1)}px before its row`
+        );
+    }
+    expect(problems).toEqual([]);
+});
+
+/**
+ * A row in a table's middle column with a short title and the figure given, and what follows it,
+ * beside a note long enough to leave the column no more than its longest word asks for.
+ */
+const heldRow = (figure: string, after: string): string =>
+    '<div class="dk-table-scroll" role="region" aria-label="Shelves" tabindex="0"><table class="dk-table">' +
+    '<tbody><tr><th scope="row">Front</th><td><ul class="dk-rows" role="list"><li><div class="dk-row">' +
+    '<span class="dk-row-text"><span class="dk-row-title">Harbor mug</span></span>' +
+    `<span class="dk-row-figure">${figure}</span>${after}</div></li></ul></td>` +
+    '<td>Restocked every Tuesday morning before the doors open, and again on Friday if the shelf runs ' +
+    'low</td></tr></tbody></table></div>';
+
+test("keeps an amount with no sign after it whole in a table's cell in a split column, on a 390px phone", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Shop',
+        body: `<main class="dk-page"><div class="dk-split"><div>${heldRow('$12,400.00', '')}</div><div>Notes</div></div></main>`,
+    });
+    await expect(page.locator('.dk-row-figure')).toHaveText('$12,400.00');
+    expect(await brokenWords(page, '.dk-row-figure')).toEqual([]);
+});
+
+test("never draws a row's sign over the digits of its amount in a table with fixed columns, on a 320px phone", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Shop',
+        css: '.dk-table { table-layout: fixed; width: 100%; }',
+        body: `<main class="dk-page">${heldRow('$12,400.00', SIGN)}</main>`,
+    });
+    const [digits, sign] = await page.locator('.dk-row-figure, .dk-row-sign').evaluateAll((parts) =>
+        parts.map((part) => {
+            const range = document.createRange();
+            range.selectNodeContents(part);
+            const { left, right, top, bottom } = range.getBoundingClientRect();
+            return { left, right, top, bottom };
+        })
+    );
+    if (!digits || !sign) throw new Error('expected an amount and a sign to measure');
+    const apart =
+        sign.left >= digits.right - 0.5 ||
+        sign.right <= digits.left + 0.5 ||
+        sign.top >= digits.bottom - 0.5;
+    expect(apart, 'the sign clear of the digits').toBe(true);
+});
+
+test("keeps a row's sign on the line of the pill or badge before it in a table's cell, on a 320px phone with the text spaced out", async ({
+    page,
+}) => {
+    const problems: string[] = [];
+    for (const kind of ['dk-pill', 'dk-badge']) {
+        await writePage(page, {
+            width: 320,
+            title: 'Shop',
+            css: SPACED,
+            body: `<main class="dk-page">${heldRow('$12', `<span class="${kind}">New</span>${SIGN}`)}</main>`,
+        });
+        const mark = await box(page.locator(`.${kind}`));
+        const sign = await box(page.locator('.dk-row-sign'));
+        const middle = sign.y + sign.height / 2;
+        check(
+            problems,
+            middle > mark.y && middle < mark.y + mark.height,
+            () => `the sign off the line of the ${kind}`
         );
     }
     expect(problems).toEqual([]);

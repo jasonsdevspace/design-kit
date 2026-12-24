@@ -13,11 +13,11 @@ export interface CellRow {
 }
 
 /**
- * Each row in a table's cell, in order. A figure stands beside its title's first line or wholly
- * under the words, and every line of both and all else in the row stays inside it on both sides.
- * Every word of the title stays whole where the column is wide enough for it, and every word of the
- * figure stays whole. The figures with a sign end on one edge down the list, each sign on its
- * figure's first line.
+ * Each row with a figure, of the lists written straight in a table's cell, in order. A figure
+ * stands beside its title's first line or wholly under the words, and every line of both and all
+ * else in the row stays inside it on both sides. Every word of the title stays whole where the
+ * column is wide enough for it, and every word of the figure stays whole. The figures with a sign
+ * end on one edge down the list, each sign on its figure's first line.
  */
 export const cellRows = (page: Page): Promise<CellRow[]> =>
     page.locator(':is(td, th) > .dk-rows').evaluateAll((lists) => {

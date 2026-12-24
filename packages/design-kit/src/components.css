@@ -5849,12 +5849,13 @@
      * A row whose end holds several buttons, such as a seat's move and remove, groups them in
      * `dk-row-actions`, so they stay together and in order, a step apart as the kit's other groups
      * of buttons are. The text keeps room for about twelve characters of its own size beside the
-     * group, and where the row has less, the group moves under the text to the row's end, so a
-     * name never squeezes to a letter wide at a large text size. Measured in the text's own size,
-     * the point it moves at grows as the text does. A group wider than the row, at twice the text
-     * size on the narrowest phone, wraps inside itself rather than push the page sideways. A figure
-     * moves so in a tile in columns or a row with a picture, its sign with it, except on a screen
-     * narrower than 18 times the text size, where the rule for every figure below places both.
+     * group, and where the row has less, the group moves under the text to the row's end, so a name
+     * never squeezes to a letter wide at a large text size. Measured in the text's own size, the
+     * point it moves at grows as the text does. A group wider than the row, at twice the text size
+     * on the narrowest phone, wraps inside itself rather than push the page sideways. A figure
+     * moves so in a tile in columns, a row with a picture or a list in a table's cell, its sign
+     * with it, except on a screen narrower than 18 times the text size, where the rule for every
+     * figure below places both.
      */
     :where(.dk-row:has(> .dk-row-actions)) {
         display: flex;
@@ -5991,14 +5992,17 @@
      * is lines that wrap. Its figure stands beside the title where the words keep twelve characters
      * there, and wholly under them where they would not, so a long figure never squeezes a title to
      * a letter a line. A word of the title still breaks where its column is narrower than it, since
-     * keeping it whole would widen the table. The row chooses for itself, since a cell's width
-     * comes from every column and a container to query would draw the column nothing wide. It asks
-     * the column for no more width than its widest part does. A moved figure sits a small step
-     * under its words, nearer them than the next option's title, while a row with a picture keeps
-     * its own step. A sign takes only the room its figure keeps for it, so a wide one, or one under
-     * wider text spacing, stays on the figure's line and the figures end on one edge. An amount
-     * breaks only at a space, as on a narrower screen, and the lines end safely, so one wider than
-     * its row runs past the row's end and never off the table's start, where no scroll reaches it.
+     * keeping it whole would widen the table, and one wider than those twelve characters can break
+     * beside a figure or a picture. The row chooses for itself, since a cell's width comes from
+     * every column and a container to query would draw the column nothing wide. It asks the column
+     * for no more width than its widest part does. A moved figure sits a small step under its
+     * words, nearer them than the next option's title, while a row with a picture keeps its own
+     * step. A sign takes only the room kept for it by the figure, pill or badge before it, so a
+     * wide one, or one under wider text spacing, stays on that line and the figures end on one
+     * edge. No figure is narrower than its longest amount, so the sign goes under an amount the
+     * cell cannot hold beside it, never over its digits. An amount breaks only at a space, as on a
+     * narrower screen, and the lines end safely, so one wider than its row runs past the row's end
+     * and never off the table's start, where no scroll reaches it.
      */
     @media (18rem <= width < 40rem) {
         :where(:is(td, th) > .dk-rows > li > .dk-row:has(> .dk-row-figure)) {
