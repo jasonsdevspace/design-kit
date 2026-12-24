@@ -146,9 +146,9 @@ for (const [kind, body] of Object.entries(PICTURES))
             expect(picture.width, 'the picture across the column').toBeCloseTo(whole.width, 0);
             expect(picture.height, 'the picture drawn').toBeGreaterThan(0);
         }
-        // At twice the text size a 1600 by 900 screen gives a content page's subject exactly
+        // At twice the text size a 1568 by 900 screen gives a content page's subject exactly
         // 48rem, which is not wider than the line, so the picture stands over the facts.
-        await draw(page, 1600, { body });
+        await draw(page, 1568, { body });
         await doubled(page, browserName);
         {
             const { subject: whole, picture, facts } = await boxes(page);
