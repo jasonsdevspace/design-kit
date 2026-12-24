@@ -60,7 +60,11 @@ jobs:
               timeout-minutes: 3
               run: npx --no-install guidepup install voiceover
 
+            # The driver logs each phrase it reads, so a failed run shows what VoiceOver said beside
+            # what a passing run heard.
             - name: The pages heard in VoiceOver
+              env:
+                  DEBUG: guidepup:VoiceOver,guidepup:VoiceOverClient
               run: npx --no-install playwright test --config packages/design-kit/voiceover
 
             - name: Keep the report of a failed run
