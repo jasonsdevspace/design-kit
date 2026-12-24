@@ -2939,16 +2939,16 @@ press of an off button does nothing. Each press reads the value again first, so 
 a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
 a React field refusing a change while a save is under way does, is not said, and as the press's
 events end the buttons follow the value kept. A press is judged then, by the number the field holds,
-so "9" put back for "09" is the same value. An error that showed before the press stays only while
-the value kept is still wrong. The words of an earlier press the page took are still said, once, and
-a reason the page gives through the same `say` before they are put in takes their place, while on
-the page's `status` line both are heard. A page that puts the value back later, in `useEffect` or
-after a save fails, says so itself, since the stepper has already said the value. In React, a change
-handler that sets no state and a layout effect both put it back in time. The buttons'
-`aria-disabled` changes after the page's own `input` and `change` listeners. A value the page takes
-after the press's events, as one a timer sets, is not said, and the buttons follow it by the next
-press or focus. A page that takes a value later says it itself as it takes it. `words` is not asked
-for a press that says nothing.
+so "9" put back for "09" is the same value. An error that showed before the press, or that a change
+was waiting to show, stays only while the value kept is still wrong. The words of an earlier press
+the page took are still said, once, and a reason the page gives through the same `say` before they
+are put in takes their place, while on the page's `status` line both are heard. A page that puts the
+value back later, in `useEffect` or after a save fails, says so itself, since the stepper has
+already said the value. In React, a change handler that sets no state and a layout effect both put
+it back in time. The buttons' `aria-disabled` changes after the page's own `input` and `change`
+listeners. A value the page takes after the press's events, as one a timer sets, is not said, and
+the buttons follow it by the next press or focus. A page that takes a value later says it itself as
+it takes it. `words` is not asked for a press that says nothing.
 
 Before a press changes the value, its field fires `dk-step`, which bubbles and is not composed, with
 a `detail` of the `value` the press would step to as the event fires, as the field's string, and
@@ -3028,43 +3028,48 @@ failure it holds, at a submit and a reset as at a change, so a required one draw
 submitted untouched shows its own error, and its form draws no error on it, never marks it, and in
 React hands `invalid` nothing for it. Letters typed into a blank field leave its value blank and
 fire no `change`, so the stepper shows its error for them and says it as focus leaves the field,
-while a blank that focus only passes through stays quiet until it is changed. A press of the
-stepper's own button straight after the letters is left to the press, which sets a number, so no
-error is drawn above the field as the pointer goes down and the press lands. A press dragged off the
-button, or one on the field's hint, shows the error for the letters and says it as the press ends. A
-press the page refuses by `dk-step` sets none, so it shows the error for the letters and says it,
-before the page is asked, so a reason the page says through the same `say` as it refuses takes its
-place. A press on a control anywhere outside the stepper, as a Save button below it, one tied to the
-form from outside it, or a button beside a stepper in no form, holds the error of a change or of
-letters back until the press ends, however long the press is held, so the error drawn above never
-moves the control from under the pointer, and the click and the submit it makes land. A submit the
-form refuses then shows the error and says one message, a press dragged off and let go without a
-click shows the error once it ends, a press that turns into a drag shows it as the drag starts, and
-focus leaving by the keyboard shows it at once. An error put right as the value is typed clears at
-once, before any press. A field that is disabled or read only, or that shows an error of the page's,
-shows no error for the letters, and focus that stays on the value, as when the window is switched,
-reports nothing. A value typed past the range in a field that already shows an error of the page's
-shows both, the page's until the page clears it. As its error clears, a stepper in a form design-kit
-checks is marked `aria-invalid="false"`, as every field not in error is there, and one outside such
-a form loses the mark. A stepper taken down once its field has left the page has every form
-design-kit checks that held the field let go of it and takes its mark away, so a stepper drawn again
-and again in one form leaves no field held, while a field still in the page keeps its mark until its
-form is let go. An error that shows follows `required` and `step` as a script changes them, as it
-does its limits. A refusal the page sets of its own with `setCustomValidity` is left to the page,
-and a stepper that fails it and its range at once shows its range error alone, with the page's words
-at the next submit once the value is in range, since one error shows at a time and a value the field
-cannot hold comes first. A value drawn outside the limits or between steps shows the error as the
-stepper is attached, and again when a form's reset brings it back, with nothing said, so a page that
-draws that state writes no code of its own for it. A field drawn blank shows none, and a required
-one none until it is changed, so a stepper attached again, as on a remount, shows the error for a
-value past its limits but not for a field left blank. A field that is disabled or read only shows
-none, since no one can put it right, and where the page draws its own error in the field, the page's
-error is the one shown as the page loads. The error is cleared as soon as the value is right again,
-and the attach function adds and takes away only its own error, so an error or a hint the page draws
-keeps its place. A page that draws the field again, as React does when the page's own error comes or
-goes, rewrites the field's description and its invalid mark, and the attach function puts its shown
-error back in both at once. It takes the stepper or its field, attaches each stepper once whichever
-it is given, and returns what takes it down again.
+while a blank that focus only passes through stays quiet until it is changed. A press anywhere in
+the page holds the error of a change or of letters back until the press ends, however long it is
+held, so the error drawn above never moves a control from under the pointer. The click lands on the
+stepper's own buttons as on a Save button below it, one tied to the form from outside it, or a
+button beside a stepper in no form, and so does the submit it makes. A press of the stepper's own
+button that has a value to step to, after 99, after letters or after a required value is cleared,
+steps to it on that press, with no error drawn, and says the new value alone, such as "10, the
+most". A press that has none, as one for more after 99, shows the error and says it as the press
+ends. A press the page puts back has the error the change was waiting to show drawn and said where
+the value kept is still wrong, while letters typed into a blank field and put back to blank show
+none, unless the field is required and their error already showed, as after Tab. A press the page
+refuses by `dk-step` leaves the value too, so the error is shown and said before the page is asked,
+and a reason the page says through the same `say` as it refuses takes its place. A press dragged off
+the button, or one on the field's hint or label, shows the error and says it once as the press ends,
+except that letters typed into a blank field are not reported where a press on the label gives focus
+back. A submit the form refuses shows the error and says one message, a press that turns into a drag
+shows it as the drag starts, and focus leaving by the keyboard shows it at once. An error put right
+as the value is typed clears at once, before any press. A field that is disabled or read only, or
+that shows an error of the page's, shows no error for the letters, and focus that stays on the
+value, as when the window is switched, reports nothing. A value typed past the range in a field that
+already shows an error of the page's shows both, the page's until the page clears it. As its error
+clears, a stepper in a form design-kit checks is marked `aria-invalid="false"`, as every field not
+in error is there, and one outside such a form loses the mark. A stepper taken down once its field
+has left the page has every form design-kit checks that held the field let go of it and takes its
+mark away, so a stepper drawn again and again in one form leaves no field held, while a field still
+in the page keeps its mark until its form is let go. An error that shows follows `required` and
+`step` as a script changes them, as it does its limits. A refusal the page sets of its own with
+`setCustomValidity` is left to the page, and a stepper that fails it and its range at once shows its
+range error alone, with the page's words at the next submit once the value is in range, since one
+error shows at a time and a value the field cannot hold comes first. A value drawn outside the
+limits or between steps shows the error as the stepper is attached, and again when a form's reset
+brings it back, with nothing said, so a page that draws that state writes no code of its own for it.
+A field drawn blank shows none, and a required one none until it is changed, so a stepper attached
+again, as on a remount, shows the error for a value past its limits but not for a field left blank.
+A field that is disabled or read only shows none, since no one can put it right, and where the page
+draws its own error in the field, the page's error is the one shown as the page loads. The error is
+cleared as soon as the value is right again, and the attach function adds and takes away only its
+own error, so an error or a hint the page draws keeps its place. A page that draws the field again,
+as React does when the page's own error comes or goes, rewrites the field's description and its
+invalid mark, and the attach function puts its shown error back in both at once. It takes the
+stepper or its field, attaches each stepper once whichever it is given, and returns what takes it
+down again.
 
 **`StepperField` props**
 

@@ -57,7 +57,9 @@ number the field holds with the number before the press, so "9" is the same as "
 words still waiting, says the value once and shows its error if the value is wrong. The same number
 is a press the page put back: the stepper sets its buttons right and says nothing, so the words of
 an earlier press the page took are still said. An error that showed before the press stays only
-while the value kept is still wrong, and one that clears takes its waiting words with it.
+while the value kept is still wrong, and one that clears takes its waiting words with it. An error a
+change was waiting to draw until the press ended counts as one that showed, and is said, as record
+21 has it.
 
 Before that a press waited 100 milliseconds for the page's answer and compared the field's text. The
 wait was there so a refused press would not lose the words before it, which the stepper's own
@@ -108,4 +110,4 @@ finds letters reported once a press dragged off a button or one on the hint ends
 
 - 0.9.14: accepted, amending record 13.
 - 0.9.19: a press settles as its events end, on the number the field holds, in place of a wait for
-  the page's answer.
+  the page's answer, and an error a change was waiting to draw counts as one that showed.
