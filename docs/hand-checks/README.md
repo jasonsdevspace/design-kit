@@ -546,17 +546,18 @@ line in the log, the page loaded with `?alert` logs an `alert` line.
 - **Focus on a control below as the callout arrives.** It answers whether the words are still heard
   where the same press moves focus, and whether the control below stays where focus put it. The page
   is loaded with `?focus`.
-    - **Before.** The page loaded with the focus logger pasted, no callout in sight, DOM focus on End
-      the race and the reader on it.
-    - **Press End the race.** Logged: a `button#over "Start over"` line, then the two `status` lines,
-      and the reader's words. MUST: the reader says Start over once. MUST: `One buyer got the last
-unit.` is said no more than once. SHOULD: it is said, before Start over or after it.
+    - **Before.** The page loaded with the focus logger pasted, no callout in sight, the reader on
+      End the race, and DOM focus on End the race or on nothing.
+    - **Press End the race.** Logged: a `button "End the race"` line first in some readers, a
+      `button#over "Start over"` line, then the two `status` lines, and the reader's words. MUST:
+      the reader says Start over once. MUST: `One buyer got the last unit.` is said no more than
+      once. SHOULD: it is said, before Start over or after it.
     - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing is said again.
     - **Press Shift+Tab, where there is a keyboard,** with Option held in Safari. MUST: DOM focus is
       on Show the log.
-    - **After.** DOM focus was on Start over after the press, where it was on End the race, and is on
-      Show the log after Shift+Tab. MUST: Start over stayed in sight and still from the moment it
-      took focus.
+    - **After.** DOM focus is on Start over after the press, where it was on End the race or on
+      nothing, and where there is a keyboard it is on Show the log after Shift+Tab. MUST: Start over
+      stayed in sight and still from the moment it took focus.
 - **A callout with only a detail or only actions.** It answers whether a live callout with no message
   is still read in its place, and says nothing as it arrives. It is walked twice, with the page
   loaded with `?detail` and then with `?actions`.
@@ -650,43 +651,67 @@ stepper's buttons down. It is served from a folder with design-kit installed, su
 </html>
 ```
 
-The first walk and the last are walked with no reader, in Safari on an iPhone and in Chrome on an
-Android phone, and the second with VoiceOver and with TalkBack there. The stepper's own line is a
-`log`, so the focus logger writes its words as `log` lines.
+The first walk and the last are walked with no reader, in Safari on an iPhone or an iPad and in
+Chrome on an Android phone, and the second with VoiceOver and with TalkBack there. The stepper's own
+line is a `log`, so the focus logger writes its words as `log` lines.
+
+Each walk also pastes these lines after the focus logger, once after each load. They log when the
+browser tells the page that the value typed was changed, and that Players lost focus, which each
+phone does at a time of its own. `attachStepper` fires a `change` of its own on a press, before the
+press's words are put in, so the lines log only the events the browser fired itself, whose
+`isTrusted` is true:
+
+```js
+for (const type of ['change', 'blur']) {
+    document.querySelector('#players').addEventListener(type, (event) => {
+        if (!event.isTrusted) return;
+        window.focusLog.push(type);
+        console.log(type);
+    });
+}
+```
 
 - **A tap on a step button after a value past the limit.** It answers whether the first tap lands
   where the value typed before it was wrong.
-    - **Before.** The page loaded with the focus logger pasted, 5 in Players and no error on the
-      screen.
+    - **Before.** The page loaded with the focus logger and the lines above pasted, 5 in Players and
+      no error on the screen.
     - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
       drawn yet, and the keyboard is still open.
-    - **Tap the button for less once,** with the keyboard still open. Logged: `log "10, the most"`.
+    - **Tap the button for less once,** with the keyboard still open. Logged: whether a `change`
+      line comes before the press's words, whether the keyboard closes, and `log "10, the most"`.
       MUST: Players holds 10 after that one tap. MUST: no error is drawn, during the tap or after
-      it, and no `Error:` line is logged.
+      it, and no `Error:` line is logged. Where no `change` line comes first, the tap met no waiting
+      error, and the block says so under side effects.
     - **After.** Players holds 10, where it held 5, and the button for more is drawn off.
 - **The same press by a reader.** It answers whether the new value is heard, and heard alone.
-    - **Before.** The page loaded again with the focus logger pasted, the reader on Players, 5 in it
-      and no error on the screen.
+    - **Before.** The page loaded again with the focus logger and the lines above pasted, the reader
+      on Players, 5 in it and no error on the screen.
     - **Double tap Players, delete the 5 and type 99.** Logged: the reader's words. MUST: no error is
       drawn yet.
-    - **Move to Lower Players and double tap once,** by touch on the button or by swipes left, with
-      the keyboard left open. Logged: `log "10, the most"` and the reader's words. MUST: Players
-      holds 10 after that one double tap. MUST: the reader says `10, the most`, once. SHOULD: the
-      reader says no error, before it or after it.
+    - **Move to Lower Players,** by touching the button with the keyboard left open, since swipes
+      after typing move along the keyboard's keys. Logged: the reader's words, whether the keyboard
+      closes, and whether a `change` line comes. Where one comes here, Players lost focus before any
+      press, so an error drawn and said now is right.
+    - **Double tap once.** Logged: `log "10, the most"` and the reader's words. MUST: Players holds
+      10 after that one double tap. MUST: the reader says `10, the most`, once. SHOULD, where no
+      `change` line came as the reader moved: the reader says no error, before it or after it.
     - **After.** Players holds 10, where it held 5, and no error is on the screen.
 - **A long press on the hint after a value past the limit.** It answers whether the error waits for
   the press to end, and is then shown and said once.
-    - **Before.** The page loaded again with the focus logger pasted, 5 in Players and no error on
-      the screen.
+    - **Before.** The page loaded again with the focus logger and the lines above pasted, 5 in
+      Players and no error on the screen.
     - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
       drawn yet.
     - **Long press the hint,** Everyone at the table, the dealer too, until the browser selects a
       word or opens its menu, and let go. Logged: whether the error is drawn while the finger is
       down.
-    - **Dismiss what opened,** with a tap on the empty page under the stepper. Logged: a `log`
-      line that holds `Players: Error:` and `Enter a whole number from 1 to 10.` MUST: the error is
-      on the screen, drawn once.
-    - **Wait 3 seconds.** MUST: the log holds that line once, and the error stands as it did.
+    - **Dismiss what opened,** with a tap on the empty page under the stepper, and where the
+      keyboard is still open, close it with its Done or check key, or with Back on Android. Logged:
+      whether a `change` and a `blur` line came, and at which step. By now the log holds a `log`
+      line with `Players: Error:` and `Enter a whole number from 1 to 10.` MUST, where a `change`
+      line was logged: the error is on the screen, drawn once. Where none was logged, the browser
+      never told the page, so this MUST and the next are untestable, and the block says so.
+    - **Wait 3 seconds.** MUST: the log holds the error's line once, and the error stands as it did.
     - **After.** Players holds 99 with its error over it, where it held 5 with none.
 
 ### A waiting line drawn with the first HTML

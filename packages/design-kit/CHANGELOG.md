@@ -17,11 +17,11 @@ A live callout that arrives with its words takes its full room at once, so a con
 where focus put it. A field with a button in a row of fields keeps the button beside its control. A
 row or a tile with a long figure stays inside what holds it at twice the text size on a phone, in a
 table too, and a drawing written as SVG in a hero is as wide as a picture in its place. The first
-press of a stepper's button lands after a wrong value is typed, and a press the page puts back says
-no value. A page that follows the 0.9.18 reference changes no markup, and Upgrading names five
-things to check. The public API adds one class, `dk-site-header-fold`. No public token or property
-is added or renamed since 0.9.18, and no entry's exports change. The theme script is unchanged, so
-`themeScriptHash` is the same.
+press of a stepper's button lands after a wrong value is typed, and the page's reason for putting a
+press back is heard where the field was past its limit. A page that follows the 0.9.18 reference
+changes no markup, and Upgrading names five things to check. The public API adds one class,
+`dk-site-header-fold`. No public token or property is added or renamed since 0.9.18, and no entry's
+exports change. The theme script is unchanged, so `themeScriptHash` is the same.
 
 - **Upgrading.** Five things may ask for a change. The first is a live `Callout` that arrives with
   its words. A test that waits for the words by their text now finds the painted copy at once, which
@@ -44,26 +44,29 @@ is added or renamed since 0.9.18, and no entry's exports change. The theme scrip
   `components.css`. It looks for the new form, or reads the sheet with a CSS parser. A search for a
   class name, a property or a value finds what it did. The fourth is a page that holds a sheet to an
   integrity hash, which takes the new hash with the new version. The fifth is a page whose own
-  `input` or `change` listener reads what a stepper shows. A press changes the buttons'
-  `aria-disabled` after those listeners, and the error for a typed value is drawn as a press on the
-  stepper ends, so the listener reads the field's `value` and `validity`, which are right by then.
-  Nothing else asks for a change, and the markup the 0.9.18 reference shows still draws and works. A
-  page may see these differ with nothing to do. In a `dk-fields` row, the button of a text field, a
-  value or a select sits beside its control where it sat under it. Where the row has no room for
-  that beside another field, as on a phone, the field takes a line of its own. A plain field and one
-  with a button share a line from a row 27.5rem wide, 2 with a button from 34rem, and 3 fields, one
-  with a button, from 38.5rem, more than the measure. A plain field beside a short one with a button
-  is narrower, 264 pixels where it was 400 in a page 1280 pixels wide. The control of a field with a
-  button, and no `dk-field-short`, is narrower beside a long label, since the button took a line of
-  its own before. A short select whose page sets a longer measure, or `none`, can be narrower too,
-  and cut its option. A field whose own `--dk-field-measure` is under its least width, with no
-  `dk-field-short`, grows to that where it has a button. A date, a month, a week or a time with a
-  button draws as it did, so its button can still move under it, and a page gives one a line of its
-  own, outside the row. At a large text size on a phone, a row's figure moves under its words in a
-  list of any kind, where a row with a picture or a `dk-row-actions` and tiles in columns kept it
-  beside them, and the row's sign stands on the line of its words where it stood after the figure.
-  On a stepper, the error for a typed value shows as a press on its buttons, its hint or its label
-  ends, and not while the press is down, and a press the page puts back no longer says a value.
+  `input` or `change` listener reads what a stepper shows. On a press the buttons' `aria-disabled`
+  now changes after those listeners, and the error for a typed value waits for a press on the
+  stepper to end. The listener reads the field instead, its `value` against its `min`, `max` and
+  `step` for a button that is off, and its `validity` for the error. Both are right as the listener
+  runs, unless the page puts the value back after it. Nothing else asks for a change, and the markup
+  the 0.9.18 reference shows still draws and works. A page may see these differ with nothing to do.
+  In a `dk-fields` row, the button of a text field, a value or a select sits beside its control
+  where it sat under it, but for a select too wide for its button, whose button still sits under it.
+  Where the row has no room for that beside another field, as on a phone, the field takes a line of
+  its own. A plain field and one with a button share a line from a row 27.5rem wide, 2 with a button
+  from 34rem, and 3 fields, one with a button, from 38.5rem, more than the measure. A plain field
+  beside a short one with a button is narrower, 264 pixels where it was 400 in a page 1280 pixels
+  wide. The control of a field with a button, and no `dk-field-short`, is narrower beside a long
+  label, since the button took a line of its own before. A short select whose page sets a longer
+  measure, or `none`, can be narrower too, and cut its option. A field whose own
+  `--dk-field-measure` is under its least width, with no `dk-field-short`, grows to that where it
+  has a button. A date, a month, a week or a time with a button draws as it did, so its button can
+  still move under it, and a page gives one a line of its own, outside the row. At a large text size
+  on a phone, a row's figure moves under its words in a list of any kind, where a row with a picture
+  or a `dk-row-actions` and tiles in columns kept it beside them, and the row's sign stands on the
+  line of its words where it stood after the figure. On a stepper, the error for a typed value shows
+  as a press on its buttons, its hint or its label ends, and not while the press is down, and a
+  press the page puts back no longer says the same number written another way, as "9" for "09".
 - **Sheets.** The build writes each selector of `base.css` and `components.css` in a form browsers
   match faster: `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`. Every rule
   matches what it did, weighs what it did and keeps its place. On a page of search results in

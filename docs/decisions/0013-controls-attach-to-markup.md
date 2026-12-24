@@ -1004,7 +1004,8 @@ goes from 1,046 to 1,106, with 174, for the room a live callout's words keep whi
 exports ([#1523]) takes 151 away, a stepper's press that settles as its events end ([#1557]) adds
 72, and an error held while a press is down ([#1563]) takes 14 away. `attachForm` alone goes from
 7,350 to 7,348, with 844, by the order of the exports. Every other entry keeps the figure 0.9.18
-released. The package packs to 131,474 bytes, where 0.9.18 packed 206,851.
+released. A page that loads `controls.js` with no bundler downloads 48,312 bytes gzipped, where
+0.9.18 sent 113,162. The package packs to 131,474 bytes, where 0.9.18 packed 206,851.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
