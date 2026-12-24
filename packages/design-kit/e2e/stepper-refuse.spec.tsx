@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { PUT_IN_AFTER } from '../src/put-in.js';
 import { StatusLine, StepperField } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { hearing, ORIGIN, servePage, stillClock } from './page.js';
+import { hearing, ORIGIN, servePage, stillClock, tabKey } from './page.js';
 
 /*
  * A stepper press the page puts back, as a controlled React field refusing a change does, which
@@ -14,7 +14,9 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * the plain page's stepper speaks on the page's own line, where the listener that puts the value
  * back can say why as polite words. Both lines are heard. The plain page can put the value back
  * from a change listener too, and attach its stepper again with new words, `Taken.`, on demand.
- * With `?required` its field is required.
+ * With `?required` its field is required. A press is judged by the number the field holds as its
+ * events end, whatever text the page writes it in, and words the page took a press for outlast one it
+ * puts back.
  */
 
 const BODY = renderToStaticMarkup(
@@ -373,4 +375,244 @@ test('leaves a required field drawn blank without an error for a press the page 
     await expect(page.locator('#bid')).toHaveValue('');
     await expect(page.locator('.dk-stepper-range')).toBeHidden();
     await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+/** Puts every press back to the text given, as a page that writes its own number does. */
+const putBackAs = (page: Page, text: string) =>
+    page.locator('#bid').evaluate((input: HTMLInputElement, text) => {
+        input.addEventListener('input', () => {
+            input.value = text;
+        });
+    }, text);
+
+for (const [typed, text] of [
+    ['09', '9'],
+    ['9.0', '9'],
+    ['-0', '0'],
+] as const)
+    test(`says nothing for a press put back to the same number written another way, ${typed} as ${text}`, async ({
+        page,
+    }) => {
+        await open(page, false);
+        await page.locator('#bid').fill(typed);
+        await expect(page.locator('#bid')).toHaveValue(typed);
+        await putBackAs(page, text);
+        await press(page, '.dk-stepper-up');
+        await putIn(page);
+        await expect(page.locator('#bid')).toHaveValue(text);
+        expect(await heard(page)).toEqual([]);
+    });
+
+test("says the page's reason for a press put back past the limit, its error kept (React)", async ({
+    page,
+}) => {
+    await open(page, true, '?value=15&saving&why');
+    await press(page, '.dk-stepper-down');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['Wait for the save to finish']);
+    await expect(page.locator('#bid')).toHaveValue('15');
+    await expect(page.locator('.dk-stepper-range')).toBeVisible();
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+});
+
+/** What `openWith` leaves on the page: the words its `say` puts in, and what starts a refusal. */
+type Own = { said: string[]; refuse: () => void };
+
+/** A page whose stepper is given the options written, and which puts presses back once told to. */
+const openWith = async (page: Page, options: string, before = '') => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Bid',
+        body: BODY,
+        script: `import { attachStepper } from './controls.js';
+const input = document.querySelector('#bid');
+input.value = '5';
+${hearing('.dk-stepper-status')}window.said = [];
+let kept = null;
+window.refuse = () => { kept = input.value; };
+input.addEventListener('change', () => { if (kept !== null) input.value = kept; });
+${before}
+attachStepper(document.querySelector('.dk-stepper'), ${options});`,
+    });
+    await expect(page.locator('.dk-stepper-up')).toBeVisible();
+};
+const refuse = (page: Page) =>
+    page.evaluate(() => {
+        (window as unknown as Own).refuse();
+    });
+
+test('says the words of a press the page took through a say that puts them in late, a later press put back', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `{ say: (message) => {
+    clearTimeout(window.late);
+    window.late = setTimeout(() => {
+        const words = typeof message === 'function' ? message() : message;
+        if (words !== null) window.said.push(words);
+    }, 400);
+} }`
+    );
+    await press(page, '.dk-stepper-up');
+    await page.clock.runFor(PUT_IN_AFTER + 50);
+    await refuse(page);
+    await press(page, '.dk-stepper-up');
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => (window as unknown as Own).said)).toEqual(['6']);
+});
+
+test('says the last press the page took where a listener stops every input event', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        '{}',
+        `document.addEventListener('input', (event) => { event.stopPropagation(); }, true);`
+    );
+    // Closer together than the words wait, so each comes before the words of the last are in.
+    for (let taken = 0; taken < 2; taken += 1) {
+        await press(page, '.dk-stepper-up');
+        await page.clock.runFor(60);
+    }
+    await refuse(page);
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['7']);
+});
+
+for (const required of [false, true])
+    test(`${required ? 'keeps the error of a required field left blank' : 'clears the error for letters, and its words,'} by a press put back straight after Tab`, async ({
+        page,
+        browserName,
+    }) => {
+        await open(page, false, required ? '?value=&required' : '?value=');
+        await page.locator('#bid').focus();
+        await page.keyboard.type(browserName === 'firefox' ? 'abc' : 'e');
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('.dk-stepper-up')).toBeFocused();
+        await expect(page.locator('.dk-stepper-range')).toBeVisible();
+        await putBackAs(page, '');
+        await page.keyboard.press('Enter');
+        await putIn(page);
+        await expect(page.locator('#bid')).toHaveValue('');
+        await expect(page.locator('.dk-stepper-range')).toBeVisible({ visible: required });
+        expect(await heard(page)).toEqual(
+            required ? ['Bid: Error: Enter a whole number from 0 to 10.'] : []
+        );
+    });
+
+test('leaves no error, and says nothing, for letters a press put back takes out of a required field', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, false, '?value=&required');
+    await page.locator('#bid').focus();
+    await page.keyboard.type(browserName === 'firefox' ? 'abc' : 'e');
+    await putBackAs(page, '');
+    await page.locator('.dk-stepper-up').click();
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('');
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    expect(await heard(page)).toEqual([]);
+});
+
+test('keeps a mark the page writes on the field in its own listener as a press comes back inside the limit', async ({
+    page,
+}) => {
+    await open(page, false, '?value=12');
+    const read = await page.evaluate(() => {
+        const input = document.querySelector<HTMLInputElement>('#bid');
+        const read: (string | null)[] = [];
+        // Above the field, so each is heard after the stepper's own listeners.
+        for (const type of ['input', 'change'])
+            document.querySelector('main')?.addEventListener(type, () => {
+                read.push(input?.getAttribute('aria-invalid') ?? null);
+                if (type === 'change') input?.setAttribute('aria-invalid', 'true');
+            });
+        document.querySelector<HTMLElement>('.dk-stepper-down')?.click();
+        return read;
+    });
+    // The stepper's own mark is gone by the time the page's listeners read it.
+    expect(read).toEqual([null, null]);
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('10');
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+});
+
+for (const back of ['layout', 'transition'] as const)
+    test(`says nothing for a press React puts back in a ${back === 'layout' ? 'layout effect' : 'transition'}`, async ({
+        page,
+    }) => {
+        await open(page, true, `?back=${back}`);
+        await press(page, '.dk-stepper-up');
+        await putIn(page);
+        await expect(page.locator('#bid')).toHaveValue('5');
+        expect(await heard(page)).toEqual([]);
+    });
+
+test('says a value the page puts back in an effect, after the press has ended (React)', async ({
+    page,
+}) => {
+    await open(page, true, '?back=effect');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('5');
+    expect(await heard(page)).toEqual(['6']);
+});
+
+for (const react of [false, true])
+    test(`says ${react ? "the page's reason through the same say in place of" : "the page's reason on its line after"} the words of a press taken just before`, async ({
+        page,
+    }) => {
+        const why = 'Wait for the save to finish';
+        await open(page, react, react ? '?why' : '?line');
+        await press(page, '.dk-stepper-up');
+        await page.clock.runFor(50);
+        if (react) await call(page, 'refuse');
+        else
+            await page.evaluate((why) => {
+                (window as unknown as Shown).putBack(why);
+            }, why);
+        await press(page, '.dk-stepper-up');
+        // Past the time the line keeps the first words, which polite ones wait out.
+        await page.clock.runFor(3000);
+        expect(await heard(page)).toEqual(react ? [why] : ['6', why]);
+    });
+
+test('says the last value of presses taken, put back and taken', async ({ page }) => {
+    await open(page, false);
+    await press(page, '.dk-stepper-up');
+    await page.locator('#bid').evaluate((input: HTMLInputElement) => {
+        input.addEventListener(
+            'input',
+            () => {
+                input.value = '6';
+            },
+            { once: true }
+        );
+    });
+    await press(page, '.dk-stepper-up');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['7']);
+});
+
+test('says the first press of a held key once where the page puts the rest back', async ({
+    page,
+}) => {
+    await open(page, false);
+    await page.locator('.dk-stepper-up').focus();
+    await page.keyboard.down('Enter');
+    await call(page, 'putBack');
+    // A key held down is pressed again and again, for longer than the words wait.
+    for (let repeat = 0; repeat < 6; repeat += 1) {
+        await page.clock.runFor(30);
+        await page.keyboard.down('Enter');
+    }
+    await page.keyboard.up('Enter');
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('6');
+    expect(await heard(page)).toEqual(['6']);
 });

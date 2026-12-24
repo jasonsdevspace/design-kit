@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { attachStepper, type StepperStep } from '../src/controls.js';
@@ -15,6 +15,8 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * by a signal the effect aborts, so each draw attaches it again with new options, as the rule for
  * taking a control down has it, and `attaches` counts the attaches. With `?left` its words say what
  * is left of 10, state its change sets in a transition, read through a ref an effect keeps current.
+ * With `?back=` its change takes each value and the page puts it back to the start, in a layout
+ * effect, in an effect, or in a transition that leaves the value React holds as it was.
  * With `?raise` its greatest value becomes each value taken, set in a transition. With `?veto` the
  * field's ref listens for `dk-step`, which `steps` records with its detail and which it cancels
  * once `veto` is called, and its `onBeforeInput` and its `onChange` count their calls in
@@ -27,6 +29,7 @@ const held = query.has('held');
 const why = query.has('why');
 const left = query.has('left');
 const raise = query.has('raise');
+const back = query.get('back');
 const vetoing = query.has('veto');
 let attaches = 0;
 
@@ -47,6 +50,12 @@ const Bid = () => {
     // The greatest value, raised to each value taken in a transition, so it is drawn after the
     // press's events.
     const [max, setMax] = useState(10);
+    useLayoutEffect(() => {
+        if (back === 'layout') setValue(Number(start));
+    }, [value, start]);
+    useEffect(() => {
+        if (back === 'effect') setValue(Number(start));
+    }, [value, start]);
     const latest = useRef(() => `${String(count)} left`);
     useEffect(() => {
         latest.current = () => `${String(count)} left`;
@@ -130,7 +139,11 @@ const Bid = () => {
                         startTransition(() => {
                             setMax(next);
                         });
-                    if (defer === null) setValue(next);
+                    if (back === 'transition')
+                        startTransition(() => {
+                            setValue(Number(start));
+                        });
+                    else if (defer === null) setValue(next);
                     else
                         window.setTimeout(() => {
                             setValue(next);

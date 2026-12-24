@@ -1,6 +1,6 @@
 # 51. A stepper asks its page before a press, by an event of the kit's own name
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -50,6 +50,28 @@ and a verb, as the kit's classes and custom properties carry `dk-` and as Web Aw
 `wa-` events. `StepperStep` types the detail, and `HTMLElementEventMap` names the event, so a
 listener on a field is typed with no cast.
 
+In 0.9.19 a press settles as its `input` and `change` events end. React has put a refused value back
+by then where the page refuses in its change handler or in a layout effect. The stepper compares the
+number the field holds with the number before the press, so "9" is the same as "09", -0 the same as
+0 and letters the same as a blank. A new number is a press the page took: the stepper clears any
+words still waiting, says the value once and shows its error if the value is wrong. The same number
+is a press the page put back: the stepper sets its buttons right and says nothing, so the words of
+an earlier press the page took are still said. An error that showed before the press stays only
+while the value kept is still wrong, and one that clears takes its waiting words with it.
+
+Before that a press waited 100 milliseconds for the page's answer and compared the field's text. The
+wait was there so a refused press would not lose the words before it, which the stepper's own
+`input` listener hushed. That listener and the `change` one now leave a press to answer for itself,
+so nothing hushes those words and the wait has no other use. The `input` listener still clears an
+error the new value makes right, before the page's listeners run, so a mark a page writes on the
+field there stays. A timer of the same length stays for the buttons alone, so they follow a value
+the page sets just after the press.
+
+A press is judged once, so a page that puts the value back later, in `useEffect` or after a save
+fails, says so itself. A longer wait was turned down, since it only moves the time at which words
+are lost, and so was saying the old value after a refusal, which would sound like a press that
+worked.
+
 ## Consequences
 
 - It is the kit's first event of its own, so it sets the convention for any after it.
@@ -59,6 +81,7 @@ listener on a field is typed with no cast.
 - A page that refuses a typed value or a key step as well still writes a `beforeinput` listener or
   puts the value back, as it did before.
 - A React page listens through a ref, since no prop of `StepperField` hears the event.
+- The buttons' `aria-disabled` changes after the page's own `input` and `change` listeners.
 - The event costs bytes in every function of the controls, inside the limit record 13 sets.
 
 ## How it is tested
@@ -73,6 +96,15 @@ a step that lands the press elsewhere stops the press, and a field drawn past it
 error as drawn. The smoke types read the detail on a field's listener with no cast and refuse an
 assignment to it.
 
+`stepper-refuse.spec.tsx` puts presses back on a plain page and on a React page, in a change
+handler, a layout effect and a transition, and finds nothing said for the same number written
+another way, a reason heard from past the limit, the words of a press the page took still said where
+the page's `say` puts them in late or a listener stops `input`, and a mark the page writes on the
+field kept. It pins a value put back in `useEffect` as one the stepper has said. `stepper.spec.tsx`
+finds letters reported once a press dragged off a button or one on the hint ends.
+
 ## Amendments
 
 - 0.9.14: accepted, amending record 13.
+- 0.9.19: a press settles as its events end, on the number the field holds, in place of a wait for
+  the page's answer.
