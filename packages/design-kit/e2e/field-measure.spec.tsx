@@ -546,7 +546,8 @@ const withoutItsRules = (page: Page): Promise<number> =>
             for (let at = within.cssRules.length - 1; at >= 0; at -= 1) {
                 const rule = within.cssRules[at];
                 if (rule instanceof CSSStyleRule) {
-                    if (!/\.dk-fields > .*\.dk-field-action/.test(rule.selectorText)) continue;
+                    if (!/\.dk-fields(?:\) >| > \*).*\.dk-field-action/.test(rule.selectorText))
+                        continue;
                     within.deleteRule(at);
                     count += 1;
                 } else if (rule instanceof CSSGroupingRule) count += taken(rule);

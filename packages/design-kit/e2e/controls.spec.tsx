@@ -1235,7 +1235,7 @@ test('passes over an empty live callout in the flow and the room kept for a toas
     const kept = await room();
     expect(kept).toBeGreaterThan(0);
     // And so it does with no :has(): each selector that asks for one taken out of its rule's list,
-    // as a browser without it drops that selector from a :where() and keeps the rest.
+    // as a browser without it finds nothing by that selector and keeps the rest.
     const left = await page.evaluate(() => {
         let asking = 0;
         const membersOf = (list: string) => {
@@ -1253,11 +1253,10 @@ test('passes over an empty live callout in the flow and the room kept for a toas
             for (let at = rules.length - 1; at >= 0; at -= 1) {
                 const rule = rules[at];
                 if (rule instanceof CSSStyleRule && rule.selectorText.includes(':has(')) {
-                    const text = rule.selectorText;
-                    const whole = text.startsWith(':where(') && text.endsWith(')');
-                    const members = whole ? membersOf(text.slice(':where('.length, -1)) : [];
-                    const plain = members.filter((member) => !member.includes(':has('));
-                    if (plain.length > 0) rule.selectorText = `:where(${plain.join(', ')})`;
+                    const plain = membersOf(rule.selectorText).filter(
+                        (member) => !member.includes(':has(')
+                    );
+                    if (plain.length > 0) rule.selectorText = plain.join(', ');
                     else if (rule.parentRule instanceof CSSGroupingRule)
                         rule.parentRule.deleteRule(at);
                     else rule.parentStyleSheet?.deleteRule(at);

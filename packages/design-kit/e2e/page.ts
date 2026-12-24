@@ -1,4 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
     type Browser,
@@ -15,6 +19,7 @@ import {
 import ts from 'typescript';
 
 import { contrast as ratio } from '../examples/palette.js';
+import { SHEETS } from '../scripts/sheets.mjs';
 import type { Followed } from './follow.js';
 import type { Unheard } from './hear.js';
 
@@ -22,7 +27,7 @@ export { follow, type Followed, type Following, following, mark } from './follow
 export { hear, type Hearing, hearing, type Reason, type Unheard } from './hear.js';
 
 /*
- * What every spec that draws the kit in a browser needs: the sheets as the source has them, a page
+ * What every spec that draws the kit in a browser needs: the sheets as the build ships them, a page
  * written into the browser with them, and the reads of what the browser drew. One copy, so a width
  * or a theme added here reaches every spec.
  */
@@ -282,12 +287,37 @@ const MODULES: Readonly<Record<string, readonly [string, string]>> = Object.from
         .map((file) => [`/${file.replace(/\.ts$/, '.js')}`, [js(file), 'text/javascript'] as const])
 );
 
-/** A sheet of the kit's, as the source has it. */
-export const sheet = (name: string): string =>
+/** A sheet of the kit's as its source has it, for a test of what the source writes. */
+export const sourceSheet = (name: string): string =>
     readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
 
+/**
+ * The sheets as the build ships them, written once for each worker from the source as it stands, and
+ * never read from `dist`, which can hold an older build. The build runs in a process of its own,
+ * since Vite sets `NODE_ENV` as it starts, which would change how a spec's own page is bundled.
+ */
+const SHIPPED: ReadonlyMap<string, string> = (() => {
+    const into = mkdtempSync(join(tmpdir(), 'design-kit-sheets-'));
+    try {
+        execFileSync(process.execPath, [
+            fileURLToPath(new URL('../scripts/sheets.mjs', import.meta.url)),
+            into,
+        ]);
+        return new Map(SHEETS.map((name) => [name, readFileSync(join(into, name), 'utf8')]));
+    } finally {
+        rmSync(into, { recursive: true, force: true });
+    }
+})();
+
+/** A sheet of the kit's, as the build ships it. */
+export const sheet = (name: string): string => {
+    const text = SHIPPED.get(name);
+    if (text === undefined) throw new Error(`The build writes no sheet named ${name}`);
+    return text;
+};
+
 /** The kit's sheets, in the order a page loads them. */
-export const KIT = ['tokens.css', 'base.css', 'components.css'].map(sheet).join('\n');
+export const KIT = SHEETS.map(sheet).join('\n');
 
 /**
  * A page written into the browser at the width and height given, in the theme given, with the

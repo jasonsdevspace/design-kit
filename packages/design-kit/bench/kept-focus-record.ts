@@ -20,7 +20,7 @@ export const RESAMPLES = 10_000;
 export const SEED = 1332;
 
 /** Where a pull request's number links to. */
-const PULLS = 'https://github.com/jasonsdevspace/design-kit/pull/';
+export const PULLS = 'https://github.com/jasonsdevspace/design-kit/pull/';
 
 /**
  * One run's time per key in the kit's own calls, in milliseconds, the part of it the style and
@@ -114,14 +114,14 @@ const parsed = (output: string): { readonly number?: unknown; readonly state?: u
 export const pullRequestFrom = ({
     output,
     error,
+    command = 'npm run bench:kept',
 }: {
     readonly output?: string;
     readonly error?: unknown;
+    readonly command?: string;
 }): number => {
     const stop = (found: string) =>
-        new Error(
-            `${found}, so open the draft pull request first and rerun \`npm run bench:kept\``
-        );
+        new Error(`${found}, so open the draft pull request first and rerun \`${command}\``);
     if (error !== undefined)
         throw stop(
             `no pull request for this branch (${

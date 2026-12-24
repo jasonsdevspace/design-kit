@@ -149,10 +149,13 @@ script to 1 KB by `scripts/controls.test.ts`. [Record
 13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets) sets each budget and says why.
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
-sends a page only what it imports. The sheets ship compact and the modules without comments, which
-stay in their [source](packages/design-kit/src). The package npm publishes holds the sheets and
-modules a page loads, and the README, the types and the tokens in the design tokens format, which a
-page never loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped.
+sends a page only what it imports. The sheets ship compact, with their selectors opened so a browser
+passes over more of the rules a page does not use ([record
+58](docs/decisions/0058-the-build-opens-the-sheets-selectors.md)), and the modules without comments,
+which stay in their [source](packages/design-kit/src). The package npm publishes holds the sheets
+and modules a page loads, and the README, the types and the tokens in the design tokens format,
+which a page never loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and
+gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and 99 or 100 for performance. Each shows
@@ -167,6 +170,12 @@ a part that keeps focus costs a page at most 0.283 ms of design-kit's own time p
 draws a thousand result rows afresh on each key, and 0.140 ms per Tab through twenty fields nested
 deep in a kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside design-kit
 before the change.
+
+**What the sheets cost as a page is styled.** In Chromium with its processor slowed as Lighthouse
+slows a phone, a page holding every example in the reference takes 24.7 ms to style with the sheets
+as they ship and 65.5 ms with the same rules as the source writes them. A page saves that once, as
+its elements are first styled, and not on each press or key. [The record](docs/benchmarks/sheets.md)
+gives the spread.
 
 ## Decisions
 
@@ -306,11 +315,13 @@ page scores through the same audit `npm run lighthouse` runs, writing only when 
 `npm run bench:kept` measures what kept focus costs a page per key, the working tree against
 `origin/main`, so it is run on a change's branch. A recording run measures every scene, on a branch
 with an open pull request, and the record names that pull request. With `KEPT_SCENES` set, it
-measures only the scenes named and writes nothing. Each record sits in `docs/benchmarks` beside its
-raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
-working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
-by hand, and no workflow writes them. To measure a change before it ships, run `npm run lighthouse`,
-which audits the same pages and writes no record.
+measures only the scenes named and writes nothing. `npm run bench:sheets` times how long Chromium
+takes to style every example with the sheets as they ship and as their source writes them, on a
+branch with an open pull request, which its record names too. Each record sits
+in `docs/benchmarks` beside its raw results, with the date, commit, machine and Node it ran on, and
+a recording run refuses a working tree with uncommitted changes, so the commit it names is the code
+it measured. Each is run by hand, and no workflow writes them. To measure a change before it ships,
+run `npm run lighthouse`, which audits the same pages and writes no record.
 
 ```bash
 npm run bench:package
@@ -331,7 +342,8 @@ npm run bench:pages
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
     - `changes/` holds each pull request's changelog text until a release folds it in.
-    - `bench/` measures what kept focus costs a page per key.
+    - `bench/` measures what kept focus costs a page per key and what the form the sheets ship in
+      saves as a page is styled.
     - `voiceover/` holds the trial that hears two pages in VoiceOver.
 - `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
 - `scripts/` holds the writer of each GitHub release, the run summaries, the benchmark writer, the
@@ -340,7 +352,8 @@ npm run bench:pages
   `tests.md`, the guide to walking by hand in
   `hand-checks/` with the walks kept there, a file for each piece walked and one for the whole
   site, the benchmarks in `benchmarks/`, which say what the package weighs, how the site's pages
-  score and what kept focus costs a page per key, and the decision records in `decisions/`.
+  score, what kept focus costs a page per key and what the form of the sheets saves, and the
+  decision records in `decisions/`.
 - `.github/` holds the contributing guide, the security policy, the templates, Dependabot and the
   workflows.
 

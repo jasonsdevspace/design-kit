@@ -76,8 +76,9 @@ The paths are in `packages/design-kit`.
 - `.size-limit.json`, at the repository's root, holds each sheet as the package ships it, compact
   and without its comments, to a limit gzipped, as the controls are held to theirs, so the
   components sheet cannot grow unseen as pieces are added. `smoke/sheets.test.ts` finds each sheet
-  the build writes with every character of its source but its comments and space, and that Lightning
-  CSS gives the same rules from both.
+  the build writes with every character of its source but its comments, its space and the selectors
+  the build opens, and holds those to the source's by what they match and weigh, as [record
+  58](0058-the-build-opens-the-sheets-selectors.md) has it.
 - The oldest Node job in CI installs the packed package into an empty project with React beside
   it, where `smoke/consumer.mjs` finds `components.css` where its export resolves and draws the
   strip from `./react` in plain Node, and `smoke/types.ts` type-checks the strip's props as Node
@@ -98,7 +99,7 @@ The paths are in `packages/design-kit`.
 - 0.9.17: a sheet is measured as it ships, without its comments, which the build takes out, for
   [#1406].
 - 0.9.19: a sheet ships and is measured compact, without its indentation and blank lines, for
-  [#1498].
+  [#1498], and with its selectors opened, as record 58 has it.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498

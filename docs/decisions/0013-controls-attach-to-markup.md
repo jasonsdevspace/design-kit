@@ -948,11 +948,18 @@ Only a page with no build step, or a shadow root that takes a sheet as raw text,
 since Lightning CSS gives the same output from a sheet before and after. A minifier was considered
 in place of the compact form. Lightning CSS takes about 400 bytes more off the three together, but
 it rewrites rules, and given no browser floor it drops the `-webkit-fill-available` that stretches a
-row's button where a browser knows only the prefixed name. The compact form changes no selector,
-value or order. It keeps each block's last semicolon and the space after each colon, which code that
+row's button where a browser knows only the prefixed name. The compact form changes no value
+or order, and until [record 58](0058-the-build-opens-the-sheets-selectors.md) it changed no
+selector. It keeps each block's last semicolon and the space after each colon, which code that
 reads a sheet as text relies on, the site's tokens page among it, and a line for each rule, which
 keeps a search and a line number useful to a person. A second, readable copy in the package was
 turned down, since the commented source is in the repository at each release's tag.
+
+In 0.9.19 the build also opens the selectors of `base.css` and `components.css`, so a browser passes
+over more of the rules a page does not use, as record 58 has it ([#1463]). Measured by size-limit
+over main's build and over this change, `components.css` goes from 15,694 bytes to 16,038, with 346
+to spare, and `base.css` from 1,386 to 1,438, with 98. `tokens.css` keeps its selectors and its
+size. No limit moves.
 
 In 0.9.19 the modules ship without their comments too, where until then they shipped with them
 ([#1498]). No bundler reads any comment they hold, and every entry size-limit holds measures the
@@ -999,6 +1006,7 @@ the state and the presses, still run in the order they did, ahead of every piece
 [#1448]: https://github.com/jasonsdevspace/design-kit/issues/1448
 [#1451]: https://github.com/jasonsdevspace/design-kit/issues/1451
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
+[#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463
 [#1465]: https://github.com/jasonsdevspace/design-kit/issues/1465
 [#1473]: https://github.com/jasonsdevspace/design-kit/issues/1473
 [#1474]: https://github.com/jasonsdevspace/design-kit/issues/1474
@@ -1147,8 +1155,10 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
   `attachPopover` alone, `pageWindow` alone, `Callout` alone and each sheet to their budgets, on the
   built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
-  its source but its comments and space, finds that Lightning CSS gives the same rules from both,
-  with the browser floor and without, and reads the same tokens and values from both as text.
+  its source but its comments, its space and the selectors the build opens, holds those to the
+  source's by what they match and weigh, finds that Lightning CSS gives the same rules from both
+  once the source's selectors are put back, with the browser floor and without, and reads the same
+  tokens and values from both as text.
   `smoke/modules.test.ts` finds no comment in a module the build writes, and the docs of every
   function of the controls in the types.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
@@ -1256,5 +1266,6 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   the width that holds the room of a subject's picture while its file loads ([#1499], [#1501]),
   with the figures as 0.9.18-rc.0 and 0.9.18 released them.
 - 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
-  KiB, and for the modules shipped without their comments, for [#1498], and for the controls
-  exported in groups, so the whole has room under its limit ([#1523]).
+  KiB, and for the modules shipped without their comments, for [#1498], for the controls exported in
+  groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
+  ([#1463]).

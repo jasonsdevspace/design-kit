@@ -10,8 +10,8 @@ import {
     lengthOf,
     settle,
     shadowOf,
-    sheet,
     sideways,
+    sourceSheet,
     style,
     tabKey,
     writePage,
@@ -310,7 +310,7 @@ test('is as tall as the screen at any height, by the dynamic height', async ({ p
     }
     // No test can move a phone browser's bars, so the unit itself is held: the dynamic height,
     // which every browser at the kit's floor reads.
-    const rule = /:where\(\.dk-app\) \{[^}]*\}/.exec(sheet('components.css'))?.[0] ?? '';
+    const rule = /:where\(\.dk-app\) \{[^}]*\}/.exec(sourceSheet('components.css'))?.[0] ?? '';
     expect(rule).toMatch(/height: 100dvh;/);
 });
 

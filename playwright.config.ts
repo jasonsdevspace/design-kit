@@ -96,6 +96,9 @@ export default defineConfig({
         {
             name: 'webkit',
             testMatch: [
+                // The shipped sheets beside their source, whose opened selectors each engine matches
+                // its own way.
+                'design-kit/e2e/shipped.spec.ts',
                 // The still clock the specs share, which each engine's page runs.
                 'design-kit/e2e/clock.spec.ts',
                 // The pages a test opens under a thumb, in a context with a phone's settings.
@@ -291,6 +294,9 @@ export default defineConfig({
         {
             name: 'firefox',
             testMatch: [
+                // The shipped sheets beside their source, whose opened selectors each engine matches
+                // its own way.
+                'design-kit/e2e/shipped.spec.ts',
                 // The still clock the specs share, which each engine's page runs.
                 'design-kit/e2e/clock.spec.ts',
                 // The words a browser keeps from a form sent, which Firefox lists over the page.
