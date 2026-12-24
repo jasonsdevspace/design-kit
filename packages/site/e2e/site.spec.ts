@@ -1697,7 +1697,7 @@ test.describe('the tokens page', () => {
     }) => {
         for (const scale of [1, 2]) {
             await textSize(page, scale);
-            for (const width of [390, 768, 1280]) {
+            for (const width of [340, 390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto('/tokens/');
                 // Wider than a phone at this text size, each step sets its name, then its value, then
@@ -1707,14 +1707,20 @@ test.describe('the tokens page', () => {
                     (all, after) =>
                         all.map((step) => {
                             const bar = step.querySelector('.site-space-drawn');
+                            const room = step.querySelector('.site-space-room');
                             const name = step.querySelector('code');
                             const value = step.querySelector('.site-space-value');
-                            if (!bar || !name || !value) return null;
+                            if (!bar || !room || !name || !value) return null;
                             const box = bar.getBoundingClientRect();
                             const words = name.getBoundingClientRect();
                             const figure = value.getBoundingClientRect();
                             const style = getComputedStyle(bar);
+                            const gap = Number.parseFloat(getComputedStyle(step).columnGap);
                             return {
+                                // Whether the line holds the longest bar's room and the name.
+                                fits:
+                                    room.getBoundingClientRect().width + gap + words.width <=
+                                    step.getBoundingClientRect().width,
                                 top: step.getBoundingClientRect().top,
                                 bottom: step.getBoundingClientRect().bottom,
                                 left: box.left,
@@ -1735,13 +1741,23 @@ test.describe('the tokens page', () => {
                     wide
                 );
                 const at = `${String(width)} at text ${String(scale)}`;
-                // At twice the text size on a phone the longest bar and a name are wider than the
-                // line, so each name wraps under its bar, starting where the bar does.
-                const roomy = !(width === 390 && scale === 2);
                 expect(steps.length, at).toBeGreaterThanOrEqual(6);
                 expect(steps.includes(null), at).toBe(false);
                 const drawn = steps.flatMap((step) => (step === null ? [] : [step]));
                 const [first] = drawn;
+                // Where the longest bar and a name are wider than the line, each name wraps under
+                // its bar, starting where the bar does. At twice the text size the narrowest phone
+                // here is such a line, and every width at the usual size holds both.
+                if (width === 340 && scale === 2)
+                    expect(
+                        drawn.filter(({ fits }) => fits),
+                        at
+                    ).toEqual([]);
+                if (scale === 1)
+                    expect(
+                        drawn.filter(({ fits }) => !fits),
+                        at
+                    ).toEqual([]);
                 // One step to a line, each bar starting where the first does and as thick.
                 expect(
                     drawn.slice(1).filter((step, index) => step.top < (drawn[index]?.bottom ?? 0)),
@@ -1752,7 +1768,7 @@ test.describe('the tokens page', () => {
                         (step) =>
                             Math.abs(step.left - (first?.left ?? 0)) > 0.5 ||
                             Math.abs(step.height - (first?.height ?? 0)) > 0.5 ||
-                            (roomy ? !step.beside : !step.under) ||
+                            (step.fits ? !step.beside : !step.under) ||
                             !step.square
                     ),
                     at
