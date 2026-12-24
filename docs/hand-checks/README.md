@@ -1387,3 +1387,107 @@ words on the status line and where focus lands are as they were, and only the sc
       and its control are all on the screen.
     - **After.** DOM focus on Username, where it was on Save account or on nothing before, and the
       reader's place recorded beside it.
+
+### Headings on a zoomed phone
+
+The page is a site header, a content page whose title is set at 3rem, a column the page pads itself
+and marks `dk-padded`, and a footer. Its four headings are, largest first, Tournament reservations,
+the page's title, then Registration, a section's heading, then Garden tables, a panel's title, then
+Leaderboard, an `h3` with no class. A browser's zoom leaves the page a narrower window, and each
+heading gives way to that window's width. It is served from a folder with design-kit installed, such
+as with `npx vite --host`, so the phone and the iPad reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Tournament reservations</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+        <style>
+            :root,
+            .dk-look {
+                --dk-page-title-size: 3rem;
+            }
+            .results {
+                max-width: var(--dk-column);
+                margin-inline: auto;
+                padding-inline: var(--dk-space-4-held);
+            }
+        </style>
+    </head>
+    <body>
+        <header class="dk-site-header">
+            <a class="dk-site-brand" href="?">Scores</a>
+        </header>
+        <main id="main-content" tabindex="-1">
+            <div class="dk-page">
+                <h1>Tournament reservations</h1>
+                <p>
+                    Book a table for the spring games. Each one seats six and is kept for an hour.
+                </p>
+                <section>
+                    <h2>Registration</h2>
+                    <p>The doors open at nine, and the first cards are dealt at ten.</p>
+                    <div class="dk-panel">
+                        <h3 class="dk-panel-title">Garden tables</h3>
+                        <p>The tables outside use a deck that can get wet.</p>
+                    </div>
+                </section>
+            </div>
+            <div class="results dk-padded">
+                <h3>Leaderboard</h3>
+                <p>The four best scores of the day play one more round for the cup.</p>
+            </div>
+        </main>
+        <footer class="dk-footer">
+            <p>Scores are kept on this phone alone.</p>
+        </footer>
+    </body>
+</html>
+```
+
+Both walks are walked with no reader. The first raises Chrome's own Zoom, since a phone's system
+text size does not change a page in Chrome. Zoom is in the page's menu, or in Chrome's Settings,
+then Accessibility, where the menu does not show it. The second is walked in the narrowest window
+the iPad gives Safari, with Page Zoom, from the page menu in the address bar.
+
+At each zoom the page is read from its header to its footer. These are faults, each a fail:
+
+- a heading larger than the one before it in the order above
+- a heading smaller than the body's text, such as the paragraph under the title
+- a word split where it would fit on a line of its own
+- text cut off, or a page that slides sideways
+- the header, the text and the footer starting on different lines, but for the panel's words, which
+  stand further in, inside its edge
+
+These are not. The title can be a little smaller at 200 percent than at 100, the levels can be close
+in size at 200, and at 300 the headings can be the size of the body's text, told from it by their
+weight. A word wider than the whole line has to split, as Tournament, reservations, Registration and
+Leaderboard can at 300 on a narrow screen, and Garden can in the panel.
+
+- **Headings in order as Chrome zooms.** It answers whether the headings keep their order, their
+  words and the page's one starting line as the page is zoomed on a phone.
+    - **Before.** The page loaded in Chrome on a Pixel, with Chrome's zoom at 100 percent as its
+      control shows it. Logged: a screenshot. MUST: the page has none of the faults above.
+    - **Set the zoom to 150 percent.** Logged: the zoom its control shows, and a screenshot. MUST:
+      the body's text is larger than it was. MUST: the page has none of the faults above.
+    - **Set the zoom to 200 percent.** Logged: the zoom its control shows, and a screenshot. MUST:
+      the body's text is larger than it was. MUST: the page has none of the faults above.
+    - **Set the zoom to 300 percent.** Logged: the zoom its control shows, and a screenshot. MUST:
+      the body's text is larger than it was. MUST: the page has none of the faults above.
+    - **After.** The zoom is at 300 percent and the body's text about 3 times the size it had, where
+      the zoom was at 100. It is set back to 100 once the walk is kept.
+- **Headings in order as Safari zooms.** It answers the same in Safari on an iPad, whose window can
+  be as narrow as a phone's.
+    - **Before.** The page loaded in Safari on an iPad, in the narrowest window it gives, with Page
+      Zoom at 100 percent. Logged: a screenshot. MUST: the page has none of the faults above.
+    - **Set Page Zoom to 200 percent.** Logged: the zoom the page menu shows, and a screenshot.
+      MUST: the body's text is larger than it was. MUST: the page has none of the faults above.
+    - **Set Page Zoom to its largest.** Logged: the zoom the page menu shows, and a screenshot.
+      MUST: the body's text is larger than it was. MUST: the page has none of the faults above.
+    - **After.** Page Zoom is at its largest and the body's text larger to match, where it was at
+      100 percent. It is set back to 100 once the walk is kept.
