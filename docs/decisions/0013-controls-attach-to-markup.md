@@ -1011,10 +1011,10 @@ As released in 0.9.19, which holds the code of 0.9.19-rc.0, every figure size-li
 0.9.19-rc.0 released it. `components.css` is 16,069 bytes with 315 to spare, `tokens.css` 2,713 with
 359, `base.css` 1,438 with 98 and every function of the controls 22,931 with 109.
 
-In 0.9.20 every heading over the body's size gives way to a narrow phone's width, as [record
+In 0.9.20 a page's headings over the body's size give way to a narrow phone's width, as [record
 59](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md) has it ([#1571]). Measured
-by size-limit over 0.9.19's build and over this change, `base.css` goes from 1,438 bytes to 1,500,
-with 36 to spare, `components.css` from 16,069 to 16,101, with 283, and `tokens.css` from 2,713 to
+by size-limit over 0.9.19's build and over this change, `base.css` goes from 1,438 bytes to 1,505,
+with 31 to spare, `components.css` from 16,069 to 16,100, with 284, and `tokens.css` from 2,713 to
 2,716, with 356. No limit moves.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
@@ -1305,5 +1305,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   KiB, and for the modules shipped without their comments, for [#1498], for the controls exported in
   groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
   ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
-- 0.9.20: for a heading that gives way to a narrow phone's width at every level ([#1571]),
-  with no limit moved.
+- 0.9.20: for a page's headings, which give way to a narrow phone's width, each level a little
+  sooner ([#1571]), with no limit moved.

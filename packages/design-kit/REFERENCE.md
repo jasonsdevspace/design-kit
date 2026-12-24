@@ -138,20 +138,21 @@ both themes.
 
 `base.css` and `components.css` load after `tokens.css`, since the tokens' first statement declares
 the order of the `dk` layers. `base.css` draws selected text on the accent rather than on the
-browser's blue, since a page keeps one accent, and in the text the accent carries. It sets inline
-code a step smaller than the text around it and lets a long name break anywhere rather than push a
-narrow column wider. Inside a `pre` code takes the block's size, and inside a link it keeps the
-link's underline. A link in running text keeps the browser's underline, in a paragraph, a list, a
-callout, a panel, a dialog, a table, a toast, the strip or the footer, since the accent stands too
-close to the text around it to mark a link by its color alone, and a footer's link takes the
-footer's own muted color. A piece that is a link, such as a button, a pill, a tab, a row or a tab
-bar's link, takes the underline off in its own class, since its edge, its sign or its place in a row
-of links marks it instead, and the site header's brand stands at the header's start, where a link
-home is looked for. A text button puts the underline back, having no edge. The base also puts a
-pointer cursor on a `<summary>`, and on a checkbox or radio and the label around it. A field's
-`placeholder` is drawn in `--dk-muted`, so it follows a page's own palette, and in forced colors it
-keeps the browser's own color. Leave it off a field that is disabled or read-only, where it can be
-taken for a value.
+browser's blue, since a page keeps one accent, and in the text the accent carries. It sizes an `h2`
+and an `h3` with no class as browsers do, up to a limit [on a narrow
+phone](#a-heading-on-a-narrow-phone). It sets inline code a step smaller than the text around it and
+lets a long name break anywhere rather than push a narrow column wider. Inside a `pre` code takes
+the block's size, and inside a link it keeps the link's underline. A link in running text keeps the
+browser's underline, in a paragraph, a list, a callout, a panel, a dialog, a table, a toast, the
+strip or the footer, since the accent stands too close to the text around it to mark a link by its
+color alone, and a footer's link takes the footer's own muted color. A piece that is a link, such as
+a button, a pill, a tab, a row or a tab bar's link, takes the underline off in its own class, since
+its edge, its sign or its place in a row of links marks it instead, and the site header's brand
+stands at the header's start, where a link home is looked for. A text button puts the underline
+back, having no edge. The base also puts a pointer cursor on a `<summary>`, and on a checkbox or
+radio and the label around it. A field's `placeholder` is drawn in `--dk-muted`, so it follows a
+page's own palette, and in forced colors it keeps the browser's own color. Leave it off a field that
+is disabled or read-only, where it can be taken for a value.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
@@ -312,12 +313,11 @@ look that changes its ground and text sets that too.
 
 A look works out again each value design-kit works out from its scale and its columns: the held
 steps, `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
-`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` under
-16 pixels moves the sides of a band it holds, or its own where the page pads it by them, and a wider
-one leaves them at 16. A panel's inset follows the look's steps on a wide page, on a phone and in an
-app's frame, while the page outside keeps its own. A value the
-page sets itself on its root, such as `--dk-band-left`, is worked out again inside a look, so the
-page sets it on the look too.
+`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` under 16 pixels moves the
+sides of a band it holds, or its own where the page pads it by them, and a wider one leaves them at
+16 pixels. A panel's inset follows the look's steps on a wide page, on a phone and in an app's
+frame, while the page outside keeps its own. A value the page sets itself on its root, such as
+`--dk-band-left`, is worked out again inside a look, so the page sets it on the look too.
 
 ```html
 <section class="dk-look masthead">...</section>
@@ -6246,8 +6246,8 @@ says why a content page is a container of its own.
 
 ### A heading on a narrow phone
 
-Every heading larger than the body's text gives way to the screen's width, so on a narrow phone at a
-large text size a long word stays whole in the page's column and each level stays under the one
+A page's headings larger than its body text give way to the screen's width, so on a narrow phone at
+a large text size a long word stays whole in the page's column and each level stays under the one
 above it. A heading keeps its own size, or the size a page sets, wherever that is smaller than its
 limit. The limit is the screen's width less two side steps, `--dk-space-4-held` each, over the
 number here:
@@ -6256,22 +6256,22 @@ number here:
 | ----------------------------------------------------------------------------- | ---------- | ------------------------ |
 | A page's, an explainer's, a band's and a hero's title, and an `h1` in a stack | 6.75       | 42.7 pixels              |
 | A band's heading, and an `h2` with no class                                   | 7          | 41.1                     |
-| A section's heading, a heading in `dk-sections` and a `dk-panel-title`        | 7.25       | 39.7                     |
+| A section's heading and a heading in `dk-sections`                            | 7.25       | 39.7                     |
+| A `dk-panel-title`                                                            | 7.5        | 38.4                     |
 | An `h3` with no class                                                         | 7.6        | 37.9                     |
 
 So a title set at 48 pixels draws at 42.7 on a screen 320 pixels wide, at every text size, and at
 its own size from 356. A size in rem grows with the text until it meets the limit, and no heading
-gets smaller as the text grows. No limit goes under 1rem, so where a phone zooms the page to a
-window of a few words, a heading is never smaller than the text under it.
+gets smaller as the text grows. No limit goes under `--dk-text-body`, so where a phone zooms the
+page to a window of a few words, a heading is never smaller than the text under it.
 
 An `h1` outside those places keeps the browser's size, as `dk-app-title` and `dk-dialog-title` keep
-theirs. A panel is narrower than the page's column, so a long word in its title can break there. A
-page's own rule for a heading replaces the limit with the size. A page that wants the limit as well
-writes it in the rule:
+theirs. A page's own rule for a heading, outside a layer or in one after `dk`, replaces the limit
+with the size. A page that wants the limit as well writes it in the rule:
 
 ```css
 .masthead h2 {
-    font-size: min(2.5rem, max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7));
+    font-size: min(2.5rem, max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 7));
 }
 ```
 
@@ -6424,22 +6424,22 @@ holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` unti
 and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
 display size, in a stack too, and its `h2` at the heading size, or `--dk-band-heading-size` where a
 page sets it. Each gives way, a page's own size included, [on a narrow
-phone](#a-heading-on-a-narrow-phone), and a section it holds spaces as a content page's does. Its own prose and a stack's are held to the measure.
-`dk-band-apart` sets the band on the card's ground, and a piece in it, such as a tile, steps back
-to the page's ground, as in a panel. A grid the band holds is one piece of its flow, so the grid's
-items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's words
-beside its picture, is a `dk-stack`, the flow with no room of its own, at the
-step of what holds it. `dk-sections` sets its sections as many to a row as fit at
-`--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone, `--dk-space-7`
-apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's `h2`, at the
-title size and `--dk-space-3` over its text, and its prose held to the measure. A group stands a
-section's step from what comes before it, or the flow's step under the heading that names it, so a
-group and a section under it read as one page. The first piece in sight after a group or a band's
-section stands the same step from it, so a row that follows reads as the band's own. A heading out
-of sight adds no step, so a group under one starts where a group with no heading does. A section's
-heading at the title size, in a group, in a band, on a content page or in an explainer, draws a
-little smaller on a screen too narrow for the visitor's text size, as at twice the size on a 320px
-phone, so a word as long as "infrastructure" stays whole.
+phone](#a-heading-on-a-narrow-phone), and a section it holds spaces as a content page's does. Its
+own prose and a stack's are held to the measure. `dk-band-apart` sets the band on the card's ground,
+and a piece in it, such as a tile, steps back to the page's ground, as in a panel. A grid the band
+holds is one piece of its flow, so the grid's items stand apart by its gap alone, and a column of
+pieces in a grid's cell, such as a hero's words beside its picture, is a `dk-stack`, the flow with
+no room of its own, at the step of what holds it. `dk-sections` sets its sections as many to a row
+as fit at `--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone,
+`--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's
+`h2`, at the title size and `--dk-space-3` over its text, and its prose held to the measure. A group
+stands a section's step from what comes before it, or the flow's step under the heading that names
+it, so a group and a section under it read as one page. The first piece in sight after a group or a
+band's section stands the same step from it, so a row that follows reads as the band's own. A
+heading out of sight adds no step, so a group under one starts where a group with no heading does. A
+section's heading at the title size, in a group, in a band, on a content page or in an explainer,
+draws a little smaller on a screen too narrow for the visitor's text size, as at twice the size on a
+320px phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -8717,11 +8717,12 @@ tool that reads that format, with light and dark as the theme's two contexts.
 
 ### `@jasonsdevspace/design-kit/base.css`
 
-Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
-videos held to their column, form controls in the page's type, a field's `placeholder`, tables,
-ticked boxes and dots in the accent, a pointer on what takes a click, a summary's height, the focus
-ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, the room a waiting copy button and a
-stepper's hidden button keep, and the reduced-motion rule.
+Type, the size of an `h2` and an `h3` with no class, colors, links, a part in `dk-look`, the
+selection, inline code and code blocks, pictures and videos held to their column, form controls in
+the page's type, a field's `placeholder`, tables, ticked boxes and dots in the accent, a pointer on
+what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
+`.dk-hidden-until-focus`, the room a waiting copy button and a stepper's hidden button keep, and the
+reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 

@@ -71,11 +71,14 @@
      * inside a section in a browser that draws it smaller there.
      */
     :where(h2) {
-        font-size: min(1.5em, max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7));
+        font-size: min(1.5em, max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 7));
     }
 
     :where(h3) {
-        font-size: min(1.17em, max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7.6));
+        font-size: min(
+            1.17em,
+            max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 7.6)
+        );
     }
 
     :where(a) {

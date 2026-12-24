@@ -277,7 +277,7 @@ test('sets the titles in the face, the weight and the size a page names', async 
  * screen less its two held side steps, and never under the body's size.
  */
 const headingRoom = (page: Page): Promise<number> =>
-    fontSizeOf(page, 'max(1rem, (100vw - 2 * var(--dk-space-4-held)) / 7)');
+    fontSizeOf(page, 'max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 7)');
 
 test("keeps a band's heading at a display size a page sets wherever a long word fits, and gives way under the title where it does not", async ({
     page,
@@ -1212,8 +1212,8 @@ for (const [where, markup] of Object.entries(HEADED))
     test(`keeps a long word of a heading whole in ${where}, at 320 wide and twice the text size @no-webkit @no-firefox`, async ({
         page,
     }) => {
-        // A face whose widths match on every machine, its letters a little apart, so each word is
-        // wider than the column at the title size and narrower at the size it gives way to.
+        // A face whose widths match on every machine, its letters a little apart, so each word takes
+        // most of the column at the size its heading draws.
         const css = `:root { --dk-font-sans: Arial, 'Liberation Sans', sans-serif }
             main :is(h2, h3) { letter-spacing: 0.01em }`;
         const body = `<main>${markup}</main>`;
@@ -1446,6 +1446,20 @@ const LADDERS = {
 const LARGE =
     ':root { --dk-page-title-size: 3rem; --dk-hero-title-size: 3rem; --dk-band-heading-size: 3rem }';
 
+/**
+ * A scale a fifth larger, set on a page's root and on a look, so the body's size, which every
+ * heading's limit stops at, passes a limit on the narrowest phone at twice the text size.
+ */
+const LARGER = (holder: string) =>
+    `${holder} { --dk-text-body: 1.2rem; --dk-text-title: 1.5rem; --dk-text-heading: 1.8rem; --dk-text-display: 2.1rem }`;
+const LARGER_BODY = {
+    'its root': { css: LARGER(':root'), around: (body: string) => body },
+    'a look': {
+        css: LARGER('.larger'),
+        around: (body: string) => `<div class="dk-look larger">${body}</div>`,
+    },
+} as const;
+
 /** A narrow phone's widths, and the text sizes a visitor asks for there, the usual one first. */
 const PHONES = [320, 340, 360, 390] as const;
 const TEXT_SIZES = [1, 1.5, 2] as const;
@@ -1454,7 +1468,7 @@ const TEXT_SIZES = [1, 1.5, 2] as const;
 const ladder = (page: Page) =>
     page.locator('main').evaluate((main) => {
         const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize);
-        const body = size(document.body);
+        const body = size(main);
         const headings = [...main.querySelectorAll('h1, h2, h3')].map((heading, index) => ({
             name: `${heading.localName}${heading.className ? `.${heading.className}` : ''} ${String(index)}`,
             level: Number(heading.localName.slice(1)),
@@ -1518,6 +1532,24 @@ for (const [where, body] of Object.entries(LADDERS)) {
                     // A summary's heading keeps the summary's size, whatever its level's own.
                     for (const { size, around } of read.summaries)
                         expect.soft(size, `a summary's heading, ${at}`).toBe(around);
+                }
+            }
+        });
+
+    for (const [holder, { css, around }] of Object.entries(LARGER_BODY))
+        test(`keeps every heading of ${where} in order and over a larger body's text set on ${holder}, on a narrow phone at every text size`, async ({
+            page,
+        }) => {
+            await writePage(page, { width: 320, title: 'Headings', body: around(body), css });
+            for (const scale of TEXT_SIZES) {
+                await textSize(page, scale);
+                for (const width of PHONES) {
+                    await page.setViewportSize({ width, height: 900 });
+                    const read = await ladder(page);
+                    const at = `${String(width)} wide at ${String(scale)}x`;
+                    // Two levels can meet at the body's size here, and neither goes under it.
+                    expect.soft(outOfOrder(read, false), at).toEqual([]);
+                    expect.soft(underBody(read), at).toEqual([]);
                 }
             }
         });
@@ -1592,14 +1624,14 @@ for (const [where, body] of Object.entries(LADDERS)) {
 for (const [where, markup] of Object.entries(TITLED))
     // A hyphen is a break the browser may take, so each half of a name that holds one is a word.
     for (const word of ['ShelfLens', 'inventory-', 'reservations'])
-        test(`keeps "${word}" whole as the title of ${where}, and a section's long word, on every narrow phone at every text size`, async ({
+        test(`keeps "${word}" whole as the title of ${where}, and a section's and a panel's long word, on every narrow phone at every text size`, async ({
             page,
         }) => {
             for (const css of [TITLE_FACE, TITLE_FACE + LARGE]) {
                 await writePage(page, {
                     width: 320,
                     title: 'Titles',
-                    body: `<main>${markup(word)}${UNDER_TITLE}</main>`,
+                    body: `<main>${markup(word)}${UNDER_TITLE}<div class="dk-page">${TITLED_PANEL('h3')}</div></main>`,
                     css,
                 });
                 for (const scale of TEXT_SIZES) {
@@ -1607,7 +1639,7 @@ for (const [where, markup] of Object.entries(TITLED))
                     for (const width of PHONES) {
                         await page.setViewportSize({ width, height: 900 });
                         expect(
-                            await brokenWords(page, 'h1, #section-heading'),
+                            await brokenWords(page, 'h1, #section-heading, .dk-panel-title'),
                             `${String(width)} wide at ${String(scale)}x`
                         ).toEqual([]);
                     }
