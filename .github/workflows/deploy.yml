@@ -1,7 +1,8 @@
 name: Deploy
 
 # Publishes the site to GitHub Pages at design-kit.dev from each push to main, once every check CI
-# runs has passed on that commit, so a merge that fails a check is never deployed.
+# runs has passed on its files, so a merge that fails a check is never deployed. The browser and
+# Lighthouse jobs are left out where a pull request has already passed every check over those files.
 # CI is called from here rather than holding the deploy itself, so the release, which calls CI too,
 # grants its checks read access alone, and only this workflow's deploy job holds what Pages asks.
 on:
@@ -23,17 +24,83 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    # Whether a pull request has already passed every check over the files now on main, so the
+    # browser and Lighthouse jobs need not run over them again. It counts only a run of ci.yml on a
+    # pull request from this repository, whose latest attempt lists every job as passed, each
+    # required one among them, and whose checked commit has main's exact git tree. That commit is the
+    # branch merged into its base as it was then, so the branch's own tree only narrows the search
+    # and never settles it. A draft's run counts too, since a draft runs every check here. Anything
+    # else, an error or a list cut short included, answers false, which runs every check. A job of
+    # its own, which checks out and installs nothing, so no dependency shares its token.
+    passed:
+        name: Look for a pass over the same files
+        runs-on: ubuntu-26.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
+        outputs:
+            passed: ${{ steps.passed.outputs.passed }}
+        steps:
+            - name: Look for a pass over the same files
+              id: passed
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  # The jobs of ci.yml the ruleset requires.
+                  REQUIRED: '["Lint, test and build","Browser tests","Lighthouse audits","Package on oldest Node"]'
+                  RUNS: >-
+                      .workflow_runs[]
+                      | select(.head_commit.tree_id == env.TREE
+                      and .head_repository.id == .repository.id
+                      and .path == ".github/workflows/ci.yml" and .event == "pull_request"
+                      and .status == "completed" and .conclusion == "success")
+                      | "\(.id)/attempts/\(.run_attempt)"
+                  CHECKED: >-
+                      select(.total_count == (.jobs | length)
+                      and all(.jobs[]; .conclusion == "success")
+                      and (env.REQUIRED | fromjson) - [.jobs[].name] == [])
+                      | .jobs[] | select(.name == "Browser tests")
+                      | .steps[] | select(.conclusion == "success")
+                      | .name | select(startswith("Every browser job passed on "))
+                      | ltrimstr("Every browser job passed on ")
+              run: |
+                  api="repos/$GITHUB_REPOSITORY"
+                  sha='^[0-9a-f]{40}$'
+                  passed=false
+                  if TREE=$(gh api "$api/git/commits/$GITHUB_SHA" -q .tree.sha) && [[ "$TREE" =~ $sha ]]; then
+                      export TREE
+                      if runs=$(gh api "$api/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=100" -q "$RUNS"); then
+                          for run in $runs; do
+                              if checked=$(gh api "$api/actions/runs/$run/jobs?per_page=100" -q "$CHECKED") && [[ "$checked" =~ $sha ]] &&
+                                  files=$(gh api "$api/git/commits/$checked" -q .tree.sha) && [ "$files" = "$TREE" ]; then
+                                  passed=true
+                                  echo "::notice::Run ${run%%/*} passed every check over these files, so the browser and Lighthouse jobs are left out."
+                                  break
+                              fi
+                          done
+                      fi
+                  fi
+                  echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
+    # Every check, whatever became of the job above. Only its plain "true" leaves any out.
     checks:
         name: CI
+        needs: passed
+        if: ${{ !cancelled() }}
         uses: $/.github/workflows/ci.yml
+        with:
+            browser-checks-passed: ${{ needs.passed.outputs.passed == 'true' }}
         permissions:
             contents: read
 
     # The site is built in a job with no more than read access, so nothing the build installs or
-    # runs can deploy, and the deploy job runs only GitHub's own Pages actions.
+    # runs can deploy, and the deploy job runs only GitHub's own Pages actions. This job and the two
+    # after it ask for the results they need by name, since a job skipped among the checks would
+    # otherwise skip them.
     site:
         name: Build the site
         needs: checks
+        if: needs.checks.result == 'success' && !cancelled()
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         steps:
@@ -67,6 +134,7 @@ jobs:
     head:
         name: Check the commit is the head of main
         needs: checks
+        if: needs.checks.result == 'success' && !cancelled()
         runs-on: ubuntu-26.04
         timeout-minutes: 5
         permissions:
@@ -90,7 +158,9 @@ jobs:
     deploy:
         name: Deploy the site
         needs: [checks, site, head]
-        if: needs.head.outputs.head == 'true'
+        if: >-
+            needs.checks.result == 'success' && needs.site.result == 'success' &&
+            needs.head.outputs.head == 'true' && !cancelled()
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         permissions:

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
@@ -103,7 +103,29 @@ describe('the kit and CI', () => {
         // passed.
         expect(gate?.if).toBe('always()');
         expect(gate?.steps?.[0]?.env?.['RESULTS']).toBe("${{ join(needs.*.result, ' ') }}");
-        expect(gate?.steps?.[0]?.run).toMatch(/\[ "\$result" = success \] \|\| exit 1/);
+        expect(gate?.steps?.[0]?.env?.['LEFT_OUT']).toBe(
+            '${{ inputs.browser-checks-passed == true }}'
+        );
+        // Its own script, run as the runner runs it, on what the needed jobs can end as. A run that
+        // leaves them out has to have skipped every one, and any other has to have passed them all.
+        const passes = (leftOut: string, results: readonly string[]) =>
+            spawnSync('bash', ['-e', '-c', gate?.steps?.[0]?.run ?? 'exit 1'], {
+                env: { PATH: process.env['PATH'], LEFT_OUT: leftOut, RESULTS: results.join(' ') },
+            }).status === 0;
+        for (const [leftOut, good] of [
+            ['false', 'success'],
+            ['', 'success'],
+            ['true', 'skipped'],
+        ] as const) {
+            const every = browserJobs.map(() => good);
+            for (const result of ['success', 'failure', 'cancelled', 'skipped'])
+                for (const at of browserJobs.keys())
+                    expect(
+                        passes(leftOut, every.with(at, result as typeof good)),
+                        `${leftOut} with one ${result}`
+                    ).toBe(result === good);
+            expect(passes(leftOut, []), `${leftOut} with no result`).toBe(false);
+        }
     });
 
     // Playwright's documentation does not name the variable the weights go in. An upgrade that
@@ -174,6 +196,8 @@ describe('the deploy', () => {
         expect(gate.environment).toBeUndefined();
         expect(gate.permissions).toEqual({ contents: 'read' });
         expect(gate.needs).toBe('checks');
+        // By name, since a job skipped among the checks would otherwise skip this one.
+        expect(gate.if).toBe("needs.checks.result == 'success' && !cancelled()");
         expect(gate.outputs).toEqual({ head: '${{ steps.head.outputs.head }}' });
         const check = (gate.steps ?? []).find((step) => step.id === 'head');
         expect(check?.run).toContain('gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha');
@@ -182,7 +206,10 @@ describe('the deploy', () => {
         expect(check?.run).toContain('::notice::');
 
         expect(deploy.needs).toEqual(['checks', 'site', 'head']);
-        expect(deploy.if).toBe("needs.head.outputs.head == 'true'");
+        expect(deploy.if).toBe(
+            "needs.checks.result == 'success' && needs.site.result == 'success' && " +
+                "needs.head.outputs.head == 'true' && !cancelled()"
+        );
         expect(deploy.permissions).toEqual({
             contents: 'read',
             pages: 'write',

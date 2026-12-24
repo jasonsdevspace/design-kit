@@ -2,10 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { bands, command, heroThird } from '../examples/examples.js';
+import { bands, command, heroDrawing, heroThird } from '../examples/examples.js';
 import { box, forceColors, lengthOf, sideways, style, tabKey, writePage } from './page.js';
 import { brokenWords, cutOff, SPACED } from './spacing.js';
-import { doubled } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * A hero, a band's words beside its picture: the words first and the picture after, one over the
@@ -13,6 +13,7 @@ import { doubled } from './text-size.js';
  * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
  * and at the hero's own size from 48rem, or at a size a page names at every width, a display
  * heading at 48rem broken between words only, a picture filling its cell in its own proportions, a
+ * drawing as wide as a picture in its place and whole, an icon at its own size, a
  * third part after the picture under the words beside it from 48rem and after the picture on a
  * phone, in the order written, the same spacing written on a band or a content page as inside one,
  * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, a hero of
@@ -536,15 +537,159 @@ for (const [kind, markup] of [
         }
     });
 
+/** A drawing whose one shape fills its viewBox, so the shape's box shows how much of it is drawn. */
+const drawing = (width: number, height: number, attributes = '') =>
+    `<svg id="picture" viewBox="0 0 ${String(width)} ${String(height)}" ${attributes} role="img" ` +
+    `aria-label="Cards laid out on a table"><rect id="drawn" width="${String(width)}" ` +
+    `height="${String(height)}" fill="#888" /></svg>`;
+
+const inFigure = (markup: string) =>
+    `<figure>${markup}<figcaption id="caption">The table after a round.</figcaption></figure>`;
+
+for (const [place, placed] of [
+    ['straight in the hero', (markup: string) => markup],
+    ['in its figure', inFigure],
+] as const)
+    test(`draws an svg ${place} as wide as an img there, and whole, once and twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        const measure = async (picture: string, width: number, scale: number) => {
+            await draw(page, width, {
+                body: hero().replace(/<img id="picture"[^>]*>/, () => placed(picture)),
+            });
+            if (scale === 2) await doubled(page, browserName);
+            const drawn = await box(page.locator('#picture'));
+            // How far the caption starts under the picture, nothing where there is no figure.
+            const caption = page.locator('#caption');
+            const under =
+                (await caption.count()) > 0 ? (await box(caption)).y - drawn.y - drawn.height : 0;
+            return { ...drawn, under };
+        };
+        for (const width of [320, 390, 768, 1280])
+            for (const scale of [1, 2]) {
+                // Chromium's own setting outlasts the page, so the usual size is put back.
+                await textSize(page, 1);
+                const img = await measure(
+                    `<img id="picture" src="${PICTURE}" width="800" height="600" alt="" />`,
+                    width,
+                    scale
+                );
+                for (const [name, svg, shape] of [
+                    ['by its viewBox', drawing(800, 600), 600 / 800],
+                    [
+                        'with a width and height',
+                        drawing(800, 600, 'width="200" height="150"'),
+                        600 / 800,
+                    ],
+                    ['taller than wide', drawing(300, 800), 800 / 300],
+                ] as const) {
+                    const at = `${name} at ${String(width)}, ${String(scale)} times the text size`;
+                    await textSize(page, 1);
+                    const drawn = await measure(svg, width, scale);
+                    expect(drawn.width, `the width, ${at}`).toBeCloseTo(img.width, 0);
+                    expect(drawn.x, `where it starts, ${at}`).toBeCloseTo(img.x, 0);
+                    expect(drawn.under, `the room over the caption, ${at}`).toBeCloseTo(
+                        img.under,
+                        0
+                    );
+                    expect(drawn.height / drawn.width, `its shape, ${at}`).toBeCloseTo(shape, 1);
+                    const whole = await box(page.locator('#drawn'));
+                    expect(whole.width, `the width of what is drawn, ${at}`).toBeCloseTo(
+                        drawn.width,
+                        0
+                    );
+                    expect(whole.height, `the height of what is drawn, ${at}`).toBeCloseTo(
+                        drawn.height,
+                        0
+                    );
+                    expect(await sideways(page), at).toBe(0);
+                }
+            }
+    });
+
+test('keeps an icon, an svg out of sight or with no viewBox, and a drawing the page sizes at their own size in a hero', async ({
+    page,
+}) => {
+    const icon =
+        '<svg id="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h16" /></svg>';
+    const classed = icon.replace('<svg ', '<svg class="dk-icon" ');
+    const own = icon.replace('<svg ', '<svg class="own" ');
+    const mark = icon.replace('<svg ', '<svg class="dk-site-mark" ');
+    const unseen = '<svg id="icon" class="dk-visually-hidden" viewBox="0 0 800 600"></svg>';
+    const boxless = '<svg id="icon" width="100" height="50"><path d="M4 12h16" /></svg>';
+    const picture = /<img id="picture"[^>]*>/;
+    for (const [name, body, size, tall] of [
+        [
+            'in a button',
+            hero().replace(
+                '</p></div>',
+                `</p><p><button class="dk-button" type="button">${icon} Start</button></p></div>`
+            ),
+        ],
+        [
+            'in a link in a figure',
+            hero().replace(picture, inFigure(`<a href="#round">${icon} The round</a>`)),
+        ],
+        [
+            'in a caption',
+            hero().replace(picture, inFigure('').replace('The table', `${icon} The table`)),
+        ],
+        [
+            'in a demo in a figure',
+            hero().replace(picture, inFigure(`<div><p>${icon} Ana</p></div>`)),
+        ],
+        ['dk-icon, straight in the hero', hero().replace(picture, classed), '1rem'],
+        ['dk-icon, straight in a figure', hero().replace(picture, inFigure(classed)), '1rem'],
+        ["by the page's rule, straight in the hero", hero().replace(picture, own), '5rem'],
+        [
+            "by the page's rule, straight in a figure",
+            hero().replace(picture, inFigure(own)),
+            '5rem',
+        ],
+        ['out of sight, straight in the hero', hero().replace(picture, unseen), '0px', '1px'],
+        [
+            'out of sight, straight in a figure',
+            hero().replace(picture, inFigure(unseen)),
+            '0px',
+            '1px',
+        ],
+        [
+            'with no viewBox, straight in the hero',
+            hero().replace(picture, boxless),
+            '100px',
+            '50px',
+        ],
+        [
+            'with no viewBox, straight in a figure',
+            hero().replace(picture, inFigure(boxless)),
+            '100px',
+            '50px',
+        ],
+        ["a site's mark, straight in the hero", hero().replace(picture, mark), '1.75rem'],
+        ["a site's mark, straight in a figure", hero().replace(picture, inFigure(mark)), '1.75rem'],
+    ] as const)
+        for (const width of [390, 1280]) {
+            await draw(page, width, { body, css: '.own { width: 5rem; }' });
+            const drawn = await box(page.locator('#icon'));
+            const wide = size ?? '24px';
+            const at = `${name} at ${String(width)}`;
+            expect(drawn.width, at).toBeCloseTo(await lengthOf(page, wide), 0);
+            expect(drawn.height, at).toBeCloseTo(await lengthOf(page, tall ?? wide), 0);
+            expect(await sideways(page), at).toBe(0);
+        }
+});
+
 for (const [name, example] of [
     ['band example', renderToStaticMarkup(bands)],
     ['hero of three parts', `<main>${renderToStaticMarkup(heroThird)}</main>`],
+    ['hero with a drawing', `<main>${renderToStaticMarkup(heroDrawing)}</main>`],
 ] as const)
     test(`lays out the reference's ${name} with nothing pushed sideways`, async ({ page }) => {
         for (const width of [320, 1280]) {
             await writePage(page, { title: 'Bands', body: example, width });
             expect(await sideways(page)).toBe(0);
-            const picture = await box(page.locator('.dk-band-hero > img'));
+            const picture = await box(page.locator('.dk-band-hero > :is(img, svg)'));
             expect(picture.height).toBeGreaterThan(0);
         }
         const results = await new AxeBuilder({ page }).analyze();

@@ -264,16 +264,19 @@ over the pinned release in a job of their own. The browser tests run in WebKit, 
 Firefox in more jobs that split them, as many as each job's matrix lists. The site's tests run
 again, in another job, over the package packed from each commit, so a change that would break the
 site fails before it is released. A gate named Browser tests, the check the ruleset requires, passes
-only where every engine's jobs and both runs of the site's tests all passed. [A flaky
-test](.github/CONTRIBUTING.md#a-flaky-test) in CONTRIBUTING says how a flaky test is quarantined,
-and where it still runs. A VoiceOver workflow of its own hears two pages in VoiceOver on a Mac on
-each push to main, and reports without blocking. The Lighthouse audit runs in a job of its own. A
-push to main runs the same checks from a deploy workflow of its own, and once every job passes, a
-job with read access alone builds the site, and a job that runs only GitHub's Pages actions deploys
-it, so a release that runs CI grants its checks read access alone. Each job runs on a named image,
-Ubuntu but for the WebKit jobs, within a time limit. Playwright's own reporter marks each failed
-browser test on the run's page on GitHub, and the package's size and the Lighthouse scores go to its
-summary from `scripts/summary.mjs`.
+only where every engine's jobs and both runs of the site's tests all passed, or where a merge left
+all of them out. [A flaky test](.github/CONTRIBUTING.md#a-flaky-test) in CONTRIBUTING says how a
+flaky test is quarantined, and where it still runs. A VoiceOver workflow of its own hears two pages
+in VoiceOver on a Mac on each push to main, and reports without blocking. The Lighthouse audit runs
+in a job of its own. A push to main runs the same checks from a deploy workflow of its own. It
+leaves out the browser and Lighthouse jobs where a run on a pull request from this repository, a
+draft included, passed every check over exactly the files the merge puts on main, and runs every job
+where it finds none or cannot tell. Once they pass, a job with read access alone builds the site,
+and a job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its
+checks read access alone. A release runs every job. Each job runs on a named image, Ubuntu but for
+the WebKit jobs, within a time limit. Playwright's own reporter marks each failed browser test on
+the run's page on GitHub, and the package's size and the Lighthouse scores go to its summary from
+`scripts/summary.mjs`.
 
 </details>
 

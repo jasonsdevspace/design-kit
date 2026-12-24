@@ -489,7 +489,7 @@ may change in any release.
 | `--dk-stepper-digits`      | 2                                                                                     | The figures a stepper's field keeps room for                                                                                                                                                                                                                                                                                                 |
 | `--dk-band-room`           | `--dk-space-7`                                                                        | The room above and below a band, inside its ground                                                                                                                                                                                                                                                                                           |
 | `--dk-sections-least`      | 20rem                                                                                 | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                                                                                                                                                                                    |
-| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                                                                                                                                                                                     |
+| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                      | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen, unless it is a drawing or in a figure                                                                                                                                                                              |
 | `--dk-subject-picture`     | 28rem, never past half the screen's height                                            | The widest a subject's picture stands over its facts in one column                                                                                                                                                                                                                                                                           |
 | `--dk-tabs-rule-inset`     | `0px`                                                                                 | The padding a container keeps at its foot under a row on its rule                                                                                                                                                                                                                                                                            |
 | `--dk-pill-font`           | the face around it, the sans face                                                     | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family                                                                                                                                                                          |
@@ -6416,6 +6416,34 @@ loads. A picture that only sets a mood, beside words that already say what the p
 keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
+
+A drawing, an `svg` written in the page, is as wide as an `img` in its place, straight in the hero
+or straight in its `figure`, whatever `width` it names. It needs a `viewBox`, and one without keeps
+its own size. It is never cropped, so on a phone a tall one stands taller than
+`--dk-band-hero-picture`. A `width` and `height` on it, where it names them, keep its `viewBox`'s
+proportions, since a browser takes its shape from them and leaves empty bands beside a drawing of
+another shape. A page that wants it smaller gives it a width in a rule of its own. Colors named by
+the tokens follow the theme. Give it `role="img"` and an `aria-label` that says what it shows, or
+`aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an icon in a
+link or a caption, keeps its own size, and so does a `dk-icon`, a `dk-site-mark` or a
+`dk-visually-hidden` one anywhere in it.
+
+<!-- example: heroDrawing -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Scorekeeper</h1>
+        <p class="dk-lead">Keep score for any card game on one phone.</p>
+    </div>
+    <svg viewBox="0 0 320 240" role="img" aria-label="Three cards laid out on a table">
+        <rect width="320" height="240" rx="12" fill="var(--dk-surface)"></rect>
+        <rect x="40" y="64" width="72" height="112" rx="8" fill="var(--dk-accent)"></rect>
+        <rect x="124" y="64" width="72" height="112" rx="8" fill="var(--dk-control)"></rect>
+        <rect x="208" y="64" width="72" height="112" rx="8" fill="var(--dk-success)"></rect>
+    </svg>
+</div>
+```
 
 A hero may hold a third part after the picture, such as an install command or a note on what the
 page needs. On a phone it comes after the picture, so the picture starts inside the first screen,

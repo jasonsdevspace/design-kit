@@ -2474,7 +2474,20 @@
         object-fit: cover;
     }
 
-    :where(.dk-band-hero > figure :is(img, video)) {
+    /*
+     * A drawing, an svg with a viewBox written in the page, fills the width of its cell, whatever
+     * width it names, and takes its height from its shape, so unlike a photo it is never cropped,
+     * nor held to a height that would draw it smaller. A width and height it names give it that
+     * shape over its viewBox, so they keep the viewBox's proportions. Only an svg straight in the
+     * hero or in its figure is a drawing, since one deeper may be an icon in a link, a caption or a
+     * demo, which keeps its own size. With no viewBox its shapes would not grow with its box, and
+     * one out of sight or a site's mark keeps the size its class gives it.
+     */
+    :where(
+        :is(.dk-band-hero, .dk-band-hero > figure)
+            > svg[viewBox]:not(.dk-site-mark):not(.dk-visually-hidden),
+        .dk-band-hero > figure :is(img, video)
+    ) {
         display: block;
         width: 100%;
         height: auto;
