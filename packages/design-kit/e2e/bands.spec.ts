@@ -1578,7 +1578,11 @@ for (const [where, body] of Object.entries(LADDERS)) {
             for (const width of PHONES) {
                 await page.setViewportSize({ width, height: 900 });
                 const at = `${String(width)} wide at ${String(scale)}x`;
-                expect(await cutOff(page, 'h1, h2, h3, p, .dk-panel, summary'), at).toEqual([]);
+                // A summary's heading is drawn inline, with no box to measure, so the summary is.
+                expect(
+                    await cutOff(page, 'h1, h2, h3:not(summary > h3), p, .dk-panel, summary'),
+                    at
+                ).toEqual([]);
                 expect(await sideways(page), at).toBe(0);
             }
         }
