@@ -27,8 +27,8 @@ changes no markup, and Upgrading names five things to check. The public API adds
 
 - **Upgrading.** Five things may ask for a change. The first is a live `Callout` that arrives with
   its words, which are painted a tenth of a second before they go into the live region. A test that
-  waits for them looks in the live region, as
-  `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`, and
+  waits for them by their text finds the painted copy, which goes, so it looks in the live region,
+  as `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`, and
   does so before it presses a control in the actions. One that finds a waiting callout by
   `data-empty`, or expects its detail and actions to be out of the page, checks that its live region
   is empty instead. The detail and the actions are `inert` until the words go in, so `autoFocus` or
@@ -39,32 +39,39 @@ changes no markup, and Upgrading names five things to check. The public API adds
   rule of the page's own, or the `dk-icon` class where it is an icon. One whose `width` and `height`
   have another shape than its `viewBox` takes the `viewBox`'s proportions or leaves both off. The
   third is a test, a script or a build that looks for a whole selector in the text of `base.css` or
-  `components.css`, which looks for the new form or reads the sheet with a CSS parser. The fourth is
-  a page that holds a sheet to an integrity hash, which takes the new hash. The fifth is a page
-  whose own `input` or `change` listener reads what a stepper shows. The buttons' `aria-disabled`
-  and the error for a typed value now change after it, so it reads the field's `value` and
-  `validity` instead. Nothing else asks for a change, and the markup the 0.9.18 reference shows
-  still draws and works. A page may see these differ with nothing to do. In a `dk-fields` row, a
-  button sits beside its control where it sat under it, and the fields beside it can be narrower or
-  move to a line of their own. At a large text size on a phone, a row's figure moves under its words
-  in a list of any kind, and the row's sign stands on the line of its words. A stepper shows the
-  error for a typed value as a press on its buttons, its hint or its label ends, and not while the
-  press is down.
+  `components.css`. It looks for the new form, where `:where(.a, .b > .c)` ships as
+  `:where(.a), :where(.b) > :where(.c)`, or reads the sheet with a CSS parser. A search for a class
+  name, a property or a value finds what it did. The fourth is a page that holds a sheet to an
+  integrity hash, which takes the new hash. The fifth is a page whose own `input` or `change`
+  listener reads what a stepper shows. On a press the buttons' `aria-disabled` now changes after
+  that listener runs, and the error for a typed value waits for a press on the stepper to end. The
+  listener reads the field instead, its `value` against its `min`, `max` and `step` for a button
+  that is off, and its `validity` for the error. Both are right as it runs, unless the page puts the
+  value back after it. Nothing else asks for a change, and the markup the 0.9.18 reference shows
+  still draws and works. A page may see these differ with nothing to do. In a `dk-fields` row, the
+  button of a text field, a value or a select sits beside its control where it sat under it, but for
+  a select too wide for its button. That field can take a line of its own, and it or a field beside
+  it can be narrower. A date, a month, a week or a time with a button draws as it did, so a page
+  gives one a line of its own, outside the row. At a large text size on a phone, a row's figure
+  moves under its words in a list of any kind, and the row's sign stands on the line of its words. A
+  stepper shows the error for a typed value as a press on its buttons, its hint or its label ends,
+  and not while the press is down.
 - **Sheets.** The build writes each selector of `base.css` and `components.css` in a form browsers
   match faster, with every rule matching and weighing what it did. On a page of search results in
   Chromium, with the processor slowed 4 times as Lighthouse slows a phone, the results draw in 59 ms
-  where they took 99. Styling a page of every example the reference shows, six times over, takes 105
-  ms in Safari on an iPad Pro where it took 339. All three sheets ship with no indentation or blank
-  lines and a line for each rule, at the same paths. On a screen under 40rem, `dk-site-header-fold`
-  beside `dk-site-header` puts the pages in a list under a button, which takes a header with its
-  tools and 6 pages from 221 pixels tall to 61 at 390 wide. In any site header, a list left open as
-  a phone turns keeps its ground on a page with no script. In a `dk-fields` row, a field with a
-  button beside a text, value or select control takes at least 16.5rem, or the whole row where that
-  is less. On a screen narrower than 18 times the visitor's text size, a `dk-row-figure` stands on a
-  full line under the row's words and its `dk-row-sign`, in tiles in columns, a row with a picture
-  and a table too. An `svg` with a `viewBox`, straight in a `dk-band-hero` or in a `figure` there,
-  is as wide as an `img` in its place and is never cropped. The detail or the actions of a live
-  callout with no title or message stand where they do without `live`.
+  where they took 99. Styling a page that holds every example the reference shows six times over
+  takes 105 ms in Safari on an iPad Pro where it took 339. All three sheets ship with no indentation
+  or blank lines and a line for each rule, at the same paths. On a screen under 40rem,
+  `dk-site-header-fold` beside `dk-site-header` puts the pages in a list under a button, which takes
+  a header with its tools and 6 pages from 221 pixels tall to 61 at 390 wide. In any site header, a
+  list left open as a phone turns keeps its ground on a page with no script. In a `dk-fields` row, a
+  field with a button beside a text, value or select control takes at least 16.5rem, or the whole
+  row where that is less. On a screen narrower than 18 times the visitor's text size, a
+  `dk-row-figure` stands on a full line under the row's words and its `dk-row-sign`, in tiles in
+  columns, a row with a picture and a table too. An `svg` with a `viewBox`, straight in a
+  `dk-band-hero` or in a `figure` there, is as wide as an `img` in its place and is never cropped.
+  The detail or the actions of a live callout with no title or message stand where they do without
+  `live`.
 - **Controls.** `attachStepper` draws no error while a press is down anywhere in the page, so the
   button stays under the pointer and the press lands. A press the page takes says its new value
   alone, and one that is dragged off a button, or is on the hint or the label, has the error drawn
