@@ -1018,10 +1018,10 @@ with 31 to spare, `components.css` from 16,069 to 16,100, with 284, and `tokens.
 2,716, with 356. No limit moves.
 
 As released in 0.9.20-rc.0, measured by size-limit over its build and over a build at the
-`design-kit-v0.9.19` tag, the three sheets are the sizes that paragraph gives, all of it from the
-headings and the page's sides ([#1571]). Every other entry keeps the figure 0.9.19 released, every
-function of the controls at 22,931 bytes with 109 to spare. The package packs to 131,540 bytes,
-where 0.9.19 packs to 131,451 by the same command.
+`design-kit-v0.9.19` tag, `base.css` is 1,505 bytes, `components.css` 16,100 and `tokens.css` 2,716,
+as measured for the change above, and nothing else in the release moves a sheet ([#1571]). Every
+other entry keeps the figure 0.9.19 released, every function of the controls at 22,931 bytes with
+109 to spare. The package packs to 131,540 bytes, where 0.9.19 packs to 131,451 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

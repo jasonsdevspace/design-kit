@@ -1391,11 +1391,11 @@ words on the status line and where focus lands are as they were, and only the sc
 ### Headings on a zoomed phone
 
 The page is a site header, a content page whose title is set at 3rem, a column the page pads itself
-and marks `dk-padded`, and a footer. Its four headings are, largest first, Tournament reservations,
-the page's title, then Registration, a section's heading, then Garden tables, a panel's title, then
-Leaderboard, an `h3` with no class. A browser's zoom leaves the page a narrower window, and each
-heading gives way to that window's width. It is served from a folder with design-kit installed, such
-as with `npx vite --host`, so the phone and the iPad reach it too:
+and marks `dk-padded`, and a footer. Its four headings are, from the highest level down, Tournament
+reservations, the page's title, then Registration, a section's heading, then Garden tables, a
+panel's title, then Leaderboard, an `h3` with no class. A browser's zoom leaves the page a narrower
+window, and each heading gives way to that window's width. It is served from a folder with
+design-kit installed, such as with `npx vite --host`, so the phone and the iPad reach it too:
 
 ```html
 <!doctype html>
@@ -1451,9 +1451,10 @@ as with `npx vite --host`, so the phone and the iPad reach it too:
 ```
 
 Both walks are walked with no reader. The first raises Chrome's own Zoom, since a phone's system
-text size does not change a page in Chrome. Zoom is in the page's menu, or in Chrome's Settings,
-then Accessibility, where the menu does not show it. The second is walked in the narrowest window
-the iPad gives Safari, with Page Zoom, from the page menu in the address bar.
+text size does not change a page in Chrome. Zoom is in Chrome's own menu, under the three dots, or
+in Chrome's Settings, then Accessibility, where the menu does not show it. The second is walked with
+Page Zoom, from the page menu in the address bar, in the narrowest window the iPad gives Safari,
+made by dragging the window's corner in, or the divider where two apps share the screen.
 
 At each zoom the page is read from its header to its footer. These are faults, each a fail:
 
@@ -1461,13 +1462,14 @@ At each zoom the page is read from its header to its footer. These are faults, e
 - a heading smaller than the body's text, such as the paragraph under the title
 - a word split where it would fit on a line of its own
 - text cut off, or a page that slides sideways
-- the header, the text and the footer starting on different lines, but for the panel's words, which
-  stand further in, inside its edge
+- the header, the text and the footer starting at different distances from the screen's left edge,
+  but for the panel's words, which stand further in, inside its edge
 
-These are not. The title can be a little smaller at 200 percent than at 100, the levels can be close
-in size at 200, and at 300 the headings can be the size of the body's text, told from it by their
-weight. A word wider than the whole line has to split, as Tournament, reservations, Registration and
-Leaderboard can at 300 on a narrow screen, and Garden can in the panel.
+These are not. Registration and Garden tables can be the same size at any zoom. The title can be a
+little smaller at 150 or 200 percent than at 100. At 300 the headings can all be the size of the
+body's text, told from it by their weight. A word wider than the line it stands on has to split. At
+300 on a narrow screen that can be Tournament, reservations, Registration or Leaderboard, and in the
+panel, whose lines are shorter, Garden, tables or outside.
 
 - **Headings in order as Chrome zooms.** It answers whether the headings keep their order, their
   words and the page's one starting line as the page is zoomed on a phone.
