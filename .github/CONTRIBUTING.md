@@ -81,10 +81,10 @@ which leaves it out of that engine's blocking run, keeps it blocking in the othe
 it in that engine in a job that reports and does not block. That job runs in a quarantine workflow
 of its own on each push to main, not on a pull request, so its results are read from main's runs. A
 push that lands while an earlier push's run is waiting its turn replaces that run, so the earlier
-commit has no result of its own. The test is listed with its engine and an end date on the issue
-that holds the parked findings and quarantined tests. A quarantined test is settled, never made to
-pass by widening a tolerance, a timeout or a retry. On its end date it leaves quarantine, fixed with
-its assertions, tolerances and timeouts as they were, or with an issue of its own.
+commit has no result of its own. Each quarantined test has an issue of its own that names the test,
+its engine and an end date. It is settled, never made to pass by widening a tolerance, a timeout or
+a retry. On its end date it leaves quarantine, fixed with its assertions, tolerances and timeouts as
+they were, or back in the blocking run with its issue still open.
 
 ### Repeating a test on CI's runners
 

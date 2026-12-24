@@ -34,7 +34,8 @@ type FocusPage = { held: () => number; release: () => void };
  * it, and the answer takes that filter away, names the heading by the new count and says it on the
  * status line, all in one change, as a search answer does. The release is marked in the recorder's
  * record, which keeps where focus left as well. The page without its status words is the same
- * change with nothing said.
+ * change with nothing said. Each call a script makes to `focus()` or `blur()` goes in a record of
+ * its own, so focus that moves with no call is seen to move from outside the page.
  */
 const FOCUS_BODY = `<main>
 <h1>Mugs</h1>
@@ -54,6 +55,14 @@ const focusScript = ({
     says: boolean;
 }) => `import { attachStatus, keepFocus } from './controls.js';
 ${following({ leaves: true })}const mark = ${mark.toString()};
+window.calls = [];
+for (const name of ['focus', 'blur']) {
+    const own = HTMLElement.prototype[name];
+    HTMLElement.prototype[name] = function (...given) {
+        mark({ name: \`\${name}() on \${this.id || this.localName}\`, into: 'calls' });
+        return own.apply(this, given);
+    };
+}
 const say = attachStatus(document.querySelector('.screen-status'));
 const heading = document.querySelector('#results-heading');
 const filters = document.querySelector('.filters');
@@ -151,6 +160,18 @@ const answer = (page: Page, voiceOver: Reader) =>
         capture: true,
     });
 
+/**
+ * Logs where focus went and which calls moved it, on a passing run as on a failing one, so the two
+ * can be compared. Each time counts from the page's start, whose own time puts it beside the
+ * driver's log.
+ */
+const logMoves = async (page: Page) => {
+    const start = await page.evaluate(() => performance.timeOrigin);
+    console.log(
+        `Page started ${new Date(start).toISOString()}\nFocus: ${JSON.stringify(await followedIn(page))}\nCalls: ${JSON.stringify(await followedIn(page, 'calls'))}`
+    );
+};
+
 /** Sees, before the answer, that Blue held focus, so the part had a control to keep. */
 const keptBlue = (record: readonly Followed[]) => {
     const marked = record.findIndex((entry) => 'mark' in entry);
@@ -167,6 +188,7 @@ test('says the results heading as a late answer with no status words lands focus
     await open(page, 'Filters', FOCUS_BODY, FOCUS_ONLY_SCRIPT);
     await pressBlue(page, voiceOver);
     const { spokenPhrase } = await answer(page, voiceOver);
+    await logMoves(page);
     keptBlue(await followedIn(page));
     expect
         .soft(spokenPhrase, `The answer's window held:\n${spokenPhrase}`)
@@ -189,6 +211,7 @@ test('moves focus once to the heading under the cursor as a late answer with sta
     await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
     await pressBlue(page, voiceOver);
     await answer(page, voiceOver);
+    await logMoves(page);
     const record = await followedIn(page);
     keptBlue(record);
     // `movedOnce` also requires focus to rest on the heading after the landing, so a run where
