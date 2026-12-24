@@ -964,9 +964,9 @@ size. No limit moves.
 In 0.9.19 the modules ship without their comments too, where until then they shipped with them
 ([#1498]). No bundler reads any comment they hold, and every entry size-limit holds measures the
 same byte for byte. A page that loads `controls.js` with no bundler downloads 48,215 bytes gzipped
-where it downloaded 113,162, and the package packs about 127 KB where 0.9.18 packed 202.0 KB, the
-compact sheets counted in both. Names stay as they are written, so an error's stack names the
-function it came from, and the types keep their docs, which an editor shows.
+where it downloaded 113,162, and the package packed about 127 KB with this change, where 0.9.18
+packed 202.0 KB, the compact sheets counted in both. Names stay as they are written, so an error's
+stack names the function it came from, and the types keep their docs, which an editor shows.
 
 Minifying each module was turned down on Jason's call of 2026-12-22. It would save a page with no
 bundler 11 to 12 KB more, and an error's stack would name a module's own functions by one letter and
@@ -991,6 +991,22 @@ The smallest order a search found, with no grouping, is 22,831 bytes, 42 fewer. 
 since no one could say where a new piece goes in it. The modules that add listeners as they load,
 the state and the presses, still run in the order they did, ahead of every piece.
 
+As released in 0.9.19-rc.0, measured by size-limit over a build at the `design-kit-v0.9.18` tag and
+over a build after each change since, `components.css` goes from 18,470 bytes to 16,069, with 315 to
+spare. The compact form ([#1498]) takes 3,205 bytes away. The opened selectors ([#1463]) add 344, a
+field's button in a row of fields ([#1495]) 182, a row's long figure on a narrow screen ([#1483])
+150, a header that folds ([#1547]) 67, a live callout with no message ([#1558]) 31 and a drawing in
+a hero ([#1546]) 30, while a figure's row in a table ([#1539]) leaves it as it was. `base.css` goes
+from 1,505 to 1,438, with 98 to spare: the opened selectors add 52 and the compact form takes 119
+away. `tokens.css` goes from 3,053 to 2,713, with 359, by the compact form alone. `Callout` alone
+goes from 1,046 to 1,106, with 174, for the room a live callout's words keep while they wait
+([#1472]). Every function of the controls goes from 23,024 to 22,931, with 109. The order of the
+exports ([#1523]) takes 151 away, a stepper's press that settles as its events end ([#1557]) adds
+72, and an error held while a press is down ([#1563]) takes 14 away. `attachForm` alone goes from
+7,350 to 7,348, with 844, by the order of the exports. Every other entry keeps the figure 0.9.18
+released. A page that loads `controls.js` with no bundler downloads 48,312 bytes gzipped, where
+0.9.18 sent 113,162. The package packs to 131,474 bytes, where 0.9.18 packed 206,851.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1008,18 +1024,27 @@ the state and the presses, still run in the order they did, ahead of every piece
 [#1454]: https://github.com/jasonsdevspace/design-kit/issues/1454
 [#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463
 [#1465]: https://github.com/jasonsdevspace/design-kit/issues/1465
+[#1472]: https://github.com/jasonsdevspace/design-kit/issues/1472
 [#1473]: https://github.com/jasonsdevspace/design-kit/issues/1473
 [#1474]: https://github.com/jasonsdevspace/design-kit/issues/1474
 [#1475]: https://github.com/jasonsdevspace/design-kit/issues/1475
 [#1476]: https://github.com/jasonsdevspace/design-kit/issues/1476
 [#1477]: https://github.com/jasonsdevspace/design-kit/issues/1477
 [#1480]: https://github.com/jasonsdevspace/design-kit/issues/1480
+[#1483]: https://github.com/jasonsdevspace/design-kit/issues/1483
 [#1489]: https://github.com/jasonsdevspace/design-kit/issues/1489
+[#1495]: https://github.com/jasonsdevspace/design-kit/issues/1495
 [#1498]: https://github.com/jasonsdevspace/design-kit/issues/1498
 [#1499]: https://github.com/jasonsdevspace/design-kit/issues/1499
 [#1501]: https://github.com/jasonsdevspace/design-kit/issues/1501
 [#1503]: https://github.com/jasonsdevspace/design-kit/issues/1503
 [#1523]: https://github.com/jasonsdevspace/design-kit/issues/1523
+[#1539]: https://github.com/jasonsdevspace/design-kit/issues/1539
+[#1546]: https://github.com/jasonsdevspace/design-kit/issues/1546
+[#1547]: https://github.com/jasonsdevspace/design-kit/issues/1547
+[#1557]: https://github.com/jasonsdevspace/design-kit/issues/1557
+[#1558]: https://github.com/jasonsdevspace/design-kit/issues/1558
+[#1563]: https://github.com/jasonsdevspace/design-kit/issues/1563
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -1268,4 +1293,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.19: for a sheet shipped and measured compact, with the limit of `components.css` lowered to 16
   KiB, and for the modules shipped without their comments, for [#1498], for the controls exported in
   groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
-  ([#1463]).
+  ([#1463]), with the figures as 0.9.19-rc.0 released them.

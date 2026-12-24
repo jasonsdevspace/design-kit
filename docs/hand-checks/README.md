@@ -121,7 +121,7 @@ if (!window.focusLog) {
         for (const change of changes) {
             const node =
                 change.target instanceof Element ? change.target : change.target.parentElement;
-            const region = node?.closest('[role=status], [role=log], [aria-live]');
+            const region = node?.closest('[role=status], [role=alert], [role=log], [aria-live]');
             const words =
                 change.type === 'characterData'
                     ? change.target.data
@@ -453,6 +453,266 @@ description from the first answer on. It is served from a folder with design-kit
   in NVDA in Firefox beside the readers above, since NVDA reads a changed description of the control
   that has focus and Firefox tells it of one. Logged: how many times the answer is said for each
   press, in each reader.
+
+### A live callout that arrives with its words
+
+The page ends a race on a press and draws the result in a live callout that arrives with its words,
+with a button in its actions, above a Start over button that takes the result away again. For a
+tenth of a second the words are on the screen and the callout's live region is empty, and then the
+region takes them. Loaded with `?alert` after its address, the callout is an alert and not a status.
+Loaded with `?focus`, the press also sends focus to Start over, and `?alert&focus` does both. Loaded
+with `?detail` or `?actions`, the callout holds only a detail or only the button, with no message.
+No page of design-kit.dev draws a live callout this way, so the steps are walked on this page, on a
+pack or on a version from npm. It is served from a folder that also has React installed, with
+`npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>The race</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="root"></main>
+        <script type="module">
+            import { Button, Callout, useFocusAfterDraw } from '@jasonsdevspace/design-kit/react';
+            import { createElement as h, useState } from 'react';
+            import { createRoot } from 'react-dom/client';
+
+            const asked = new URLSearchParams(location.search);
+            const live = asked.has('alert') ? 'alert' : 'status';
+            const part = ['detail', 'actions'].find((name) => asked.has(name));
+            const actions = h(Button, null, 'Show the log');
+            const result = {
+                detail: { detail: h('p', null, 'The store kept three.') },
+                actions: { actions },
+                message: { actions, children: 'One buyer got the last unit.' },
+            }[part ?? 'message'];
+
+            const Race = () => {
+                const [ended, setEnded] = useState(false);
+                const focusNext = useFocusAfterDraw();
+                const end = () => {
+                    setEnded(true);
+                    if (asked.has('focus')) focusNext('over');
+                };
+                return h(
+                    'div',
+                    { className: 'dk-stack' },
+                    h('h1', null, 'The race'),
+                    h(Button, { onClick: end }, 'End the race'),
+                    ended && h(Callout, { tone: 'success', live, ...result }),
+                    h(Button, { id: 'over', onClick: () => setEnded(false) }, 'Start over')
+                );
+            };
+
+            createRoot(document.querySelector('#root')).render(h(Race));
+        </script>
+    </body>
+</html>
+```
+
+These walks are walked in NVDA in Firefox and in Chrome beside the readers above, since each browser
+tells a reader of words added to a region in its own way. The live callout's role is kept as the
+setting the walk varies, first as a status and then with `?alert`. Where a step expects a `status`
+line in the log, the page loaded with `?alert` logs an `alert` line.
+
+- **The words heard once as the callout arrives.** It answers whether the result is read once, and
+  not a second time as the painted words give way to the region's.
+    - **Before.** The page loaded with the focus logger pasted, no callout in sight, and the reader
+      on End the race, heard as `End the race, button`.
+    - **Press End the race,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA or
+      JAWS. Logged: the lines `status "Success:"` and `status "One buyer got the last unit."`, and
+      the reader's words. MUST: the reader says `Success:` and then `One buyer got the last unit.`,
+      each once.
+    - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing is said again.
+    - **After.** The callout is in sight, where it was not, and the focus log holds each `status`
+      line once, where it held none. MUST: Start over moved down once as the callout arrived, and
+      did not move again.
+- **The callout read in its place.** It answers whether the words are met once by a visitor who
+  reads on, and whether the button in the actions can be used once they are read.
+    - **Before.** After the walk above, the reader on End the race.
+    - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
+      in NVDA. Logged: the reader's words and how many moves they took. MUST: the reader says
+      `Success:` and then `One buyer got the last unit.`, each once, in one move or two.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Show the log` as a
+      button.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Start over` as a button.
+    - **After.** The reader's place is Start over, where it was End the race.
+- **Focus on a control below as the callout arrives.** It answers whether the words are still heard
+  where the same press moves focus, and whether the control below stays where focus put it. The page
+  is loaded with `?focus`.
+    - **Before.** The page loaded with the focus logger pasted, no callout in sight, the reader on
+      End the race, and DOM focus on End the race or on nothing.
+    - **Press End the race.** Logged: a `button "End the race"` line first in some readers, a
+      `button#over "Start over"` line, then the two `status` lines, and the reader's words. MUST:
+      the reader says Start over once. MUST: `One buyer got the last unit.` is said no more than
+      once. SHOULD: it is said, before Start over or after it.
+    - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing is said again.
+    - **Press Shift+Tab, where there is a keyboard,** with Option held in Safari. MUST: DOM focus is
+      on Show the log.
+    - **After.** DOM focus is on Start over after the press, where it was on End the race or on
+      nothing, and where there is a keyboard it is on Show the log after Shift+Tab. MUST: Start over
+      stayed in sight and still from the moment it took focus.
+- **A callout with only a detail or only actions.** It answers whether a live callout with no message
+  is still read in its place, and says nothing as it arrives. It is walked twice, with the page
+  loaded with `?detail` and then with `?actions`.
+    - **Before.** The page loaded with the focus logger pasted, no callout in sight, and the reader
+      on End the race.
+    - **Press End the race.** Logged: the reader's words, and no `status` line. MUST: the reader says
+      none of the callout's words, since it has no message to announce.
+    - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
+      in NVDA. Logged: the reader's words and how many moves they took. MUST: the reader says
+      `The store kept three.` once with `?detail`, and `Show the log` as a button with `?actions`. A
+      stop on the empty region before it is noted under side effects.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Start over` as a button.
+    - **After.** The callout is in sight, where it was not, and the reader's place is Start over,
+      where it was End the race. MUST: the room over the detail or the button is no larger than the
+      room under it.
+
+### A stepper after a wrong value
+
+The page is one stepper with a hint, which holds 5 and takes 1 to 10, attached with `attachStepper`.
+A value past its limit has its error drawn between the hint and the stepper, which moves the
+stepper's buttons down. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Seats</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main class="dk-page">
+            <h1>Seats</h1>
+            <div class="dk-field">
+                <label class="dk-field-label" for="players" id="players-label">Players</label>
+                <p class="dk-field-hint" id="players-hint">
+                    Everyone at the table, the dealer too.
+                </p>
+                <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
+                    <span class="dk-visually-hidden">Error:</span>
+                    Enter a whole number from 1 to 10.
+                </p>
+                <div class="dk-stepper" role="group" aria-labelledby="players-label">
+                    <button
+                        type="button"
+                        class="dk-button dk-stepper-down"
+                        aria-controls="players"
+                        hidden=""
+                    >
+                        <span aria-hidden="true">−</span>
+                        <span class="dk-visually-hidden">Lower Players</span>
+                    </button>
+                    <input
+                        class="dk-input dk-stepper-value"
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max="10"
+                        step="1"
+                        id="players"
+                        aria-describedby="players-hint"
+                        value="5"
+                    />
+                    <button
+                        type="button"
+                        class="dk-button dk-stepper-up"
+                        aria-controls="players"
+                        hidden=""
+                    >
+                        <span aria-hidden="true">+</span>
+                        <span class="dk-visually-hidden">Raise Players</span>
+                    </button>
+                    <span class="dk-visually-hidden dk-stepper-limits" id="players-limits"></span>
+                    <span
+                        class="dk-visually-hidden dk-stepper-status"
+                        role="log"
+                        aria-relevant="additions"
+                    ></span>
+                </div>
+            </div>
+        </main>
+        <script type="module">
+            import { attachStepper } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            attachStepper(document.querySelector('.dk-stepper'));
+        </script>
+    </body>
+</html>
+```
+
+The first walk and the last are walked with no reader, in Safari on an iPhone or an iPad and in
+Chrome on an Android phone, and the second with VoiceOver and with TalkBack there. The stepper's own
+line is a `log`, so the focus logger writes its words as `log` lines.
+
+Each walk also pastes these lines after the focus logger, once after each load. They log when the
+browser tells the page that the value typed was changed, and that Players lost focus, which each
+phone does at a time of its own. `attachStepper` fires a `change` of its own on a press, before the
+press's words are put in, so the lines log only the events the browser fired itself, whose
+`isTrusted` is true:
+
+```js
+for (const type of ['change', 'blur']) {
+    document.querySelector('#players').addEventListener(type, (event) => {
+        if (!event.isTrusted) return;
+        window.focusLog.push(type);
+        console.log(type);
+    });
+}
+```
+
+- **A tap on a step button after a value past the limit.** It answers whether the first tap lands
+  where the value typed before it was wrong.
+    - **Before.** The page loaded with the focus logger and the lines above pasted, 5 in Players and
+      no error on the screen.
+    - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
+      drawn yet, and the keyboard is still open.
+    - **Tap the button for less once,** with the keyboard still open. Logged: whether a `change`
+      line comes before the press's words, whether the keyboard closes, and `log "10, the most"`.
+      MUST: Players holds 10 after that one tap. MUST: no error is drawn, during the tap or after
+      it, and no `Error:` line is logged. Where no `change` line comes first, the tap met no waiting
+      error, and the block says so under side effects.
+    - **After.** Players holds 10, where it held 5, and the button for more is drawn off.
+- **The same press by a reader.** It answers whether the new value is heard, and heard alone.
+    - **Before.** The page loaded again with the focus logger and the lines above pasted, the reader
+      on Players, 5 in it and no error on the screen.
+    - **Double tap Players, delete the 5 and type 99.** Logged: the reader's words. MUST: no error is
+      drawn yet.
+    - **Move to Lower Players,** by touching the button with the keyboard left open, since swipes
+      after typing move along the keyboard's keys. Logged: the reader's words, whether the keyboard
+      closes, and whether a `change` line comes. Where one comes here, Players lost focus before any
+      press, so an error drawn and said now is right.
+    - **Double tap once.** Logged: `log "10, the most"` and the reader's words. MUST: Players holds
+      10 after that one double tap. MUST: the reader says `10, the most`, once. SHOULD, where no
+      `change` line came as the reader moved: the reader says no error, before it or after it.
+    - **After.** Players holds 10, where it held 5, and no error is on the screen.
+- **A long press on the hint after a value past the limit.** It answers whether the error waits for
+  the press to end, and is then shown and said once.
+    - **Before.** The page loaded again with the focus logger and the lines above pasted, 5 in
+      Players and no error on the screen.
+    - **Tap Players, delete the 5 and type 99.** Logged: an `input#players` line. MUST: no error is
+      drawn yet.
+    - **Long press the hint,** Everyone at the table, the dealer too, until the browser selects a
+      word or opens its menu, and let go. Logged: whether the error is drawn while the finger is
+      down.
+    - **Dismiss what opened,** with a tap on the empty page under the stepper, and where the
+      keyboard is still open, close it with its Done or check key, or with Back on Android. Logged:
+      whether a `change` and a `blur` line came, and at which step. By now the log holds a `log`
+      line with `Players: Error:` and `Enter a whole number from 1 to 10.` MUST, where a `change`
+      line was logged: the error is on the screen, drawn once. Where none was logged, the browser
+      never told the page, so this MUST and the next are untestable, and the block says so.
+    - **Wait 3 seconds.** MUST: the log holds the error's line once, and the error stands as it did.
+    - **After.** Players holds 99 with its error over it, where it held 5 with none.
 
 ### A waiting line drawn with the first HTML
 
