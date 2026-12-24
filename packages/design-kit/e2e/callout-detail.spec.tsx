@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { Button, Callout } from '../src/react.js';
 import { bundle } from './bundle.js';
 import type { Drawing, Lab } from './callout-detail-page.js';
 import { servePage } from './page.js';
@@ -10,7 +12,9 @@ import { doubled } from './text-size.js';
  * outside its live region. Opening the disclosure changes nothing inside the region, for a status
  * and an alert. At 320 pixels it opens downward inside the callout, at one and two times text and
  * right to left, its code scrolls inside itself and the page scrolls nothing sideways, and a
- * paragraph before it stands no further from it than the message's own step.
+ * paragraph before it stands no further from it than the message's own step. A live callout with no
+ * message draws its detail or its actions where one without `live` does, its empty region still
+ * drawn above them.
  */
 
 let app = '';
@@ -140,4 +144,50 @@ for (const row of ROWS)
             expect(gap, 'disclosure under the paragraph').toBeGreaterThanOrEqual(0);
             expect(gap, "at most the message's own step").toBeLessThanOrEqual(box.step);
         }
+    });
+
+const PARTS = {
+    detail: { detail: <p>The store kept three.</p> },
+    actions: { actions: <Button>Undo</Button> },
+} as const;
+
+for (const part of ['detail', 'actions'] as const)
+    test(`starts a live callout's ${part} where its padding puts them, with no message over them`, async ({
+        page,
+    }) => {
+        await servePage(page, {
+            title: 'Try to break it',
+            body: renderToStaticMarkup(
+                <main className="dk-page">
+                    <Callout id="live" live="status" {...PARTS[part]} />
+                    <Callout id="plain" {...PARTS[part]} />
+                </main>
+            ),
+        });
+        const { live, plain, region } = await page.evaluate((part) => {
+            const drawn = (id: string) => {
+                const callout = document.getElementById(id);
+                const first = callout?.querySelector(`.dk-callout-${part}`);
+                if (!callout || !first) throw new Error(`no ${part} in ${id}`);
+                const box = callout.getBoundingClientRect();
+                return { over: first.getBoundingClientRect().top - box.top, height: box.height };
+            };
+            const found = document.querySelector('#live > [role="status"]:first-child:empty');
+            if (!found) throw new Error('no empty region before the rest of the callout');
+            const { position, display, visibility } = getComputedStyle(found);
+            const { width } = found.getBoundingClientRect();
+            return {
+                live: drawn('live'),
+                plain: drawn('plain'),
+                region: { position, display, visibility, wide: width > 0 },
+            };
+        }, part);
+        expect(live.over, 'room over the first part').toBeCloseTo(plain.over, 1);
+        expect(live.height, 'height of the callout').toBeCloseTo(plain.height, 1);
+        expect(region, 'the empty region keeps its box').toEqual({
+            position: 'static',
+            display: 'grid',
+            visibility: 'visible',
+            wide: true,
+        });
     });

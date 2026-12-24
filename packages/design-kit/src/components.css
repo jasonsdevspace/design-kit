@@ -2142,6 +2142,15 @@
     }
 
     /*
+     * A live region with no words is still a row of the callout's grid, so the part after it stands
+     * a gap lower than the callout's padding puts it. That part takes the gap back, and the region
+     * keeps its box and its place, so a screen reader finds it before any words go in.
+     */
+    :where(.dk-callout-body:empty + :is(.dk-callout-detail, .dk-callout-actions)) {
+        margin-block-start: calc(-1 * var(--dk-space-2));
+    }
+
+    /*
      * A line that says a part of the page is loading, inside a region marked aria-busy while it
      * waits. It shows only once the wait outlasts --dk-wait, so a fast answer shows nothing: an
      * animation with no length, delayed by the wait, holds it out of sight until then, and the
