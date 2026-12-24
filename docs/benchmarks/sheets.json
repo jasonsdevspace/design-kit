@@ -1,0 +1,912 @@
+{
+    "recorded": {
+        "date": "2026-12-23",
+        "commit": "86b518e6",
+        "machine": "Apple M2 Max, 12 cores",
+        "node": "v24.22.2"
+    },
+    "chromium": "159.0.8154.6",
+    "elements": 1029,
+    "rounds": [
+        {
+            "source": 65.509,
+            "control": 64.504,
+            "shipped": 25.229
+        },
+        {
+            "source": 65.786,
+            "control": 64.791,
+            "shipped": 25.981
+        },
+        {
+            "source": 64.601,
+            "control": 66.838,
+            "shipped": 30.333
+        },
+        {
+            "source": 64.846,
+            "control": 63.611,
+            "shipped": 24.789
+        },
+        {
+            "source": 68.027,
+            "control": 64.68,
+            "shipped": 23.922
+        },
+        {
+            "source": 65.592,
+            "control": 67.33,
+            "shipped": 24.075
+        },
+        {
+            "source": 73.248,
+            "control": 73.701,
+            "shipped": 24.402
+        },
+        {
+            "source": 65.779,
+            "control": 62.385,
+            "shipped": 25.001
+        },
+        {
+            "source": 65.815,
+            "control": 66.457,
+            "shipped": 29.39
+        },
+        {
+            "source": 67.764,
+            "control": 68.194,
+            "shipped": 25.418
+        },
+        {
+            "source": 65.554,
+            "control": 64.745,
+            "shipped": 24.243
+        },
+        {
+            "source": 66.399,
+            "control": 65.483,
+            "shipped": 24.705
+        },
+        {
+            "source": 65.49,
+            "control": 66.107,
+            "shipped": 25.444
+        },
+        {
+            "source": 72.145,
+            "control": 73.497,
+            "shipped": 25.244
+        },
+        {
+            "source": 63.854,
+            "control": 64.074,
+            "shipped": 30.001
+        },
+        {
+            "source": 65.53,
+            "control": 64.617,
+            "shipped": 24.873
+        },
+        {
+            "source": 65.718,
+            "control": 66.029,
+            "shipped": 23.092
+        },
+        {
+            "source": 66.732,
+            "control": 67.62,
+            "shipped": 24.969
+        },
+        {
+            "source": 66.259,
+            "control": 65.419,
+            "shipped": 24.212
+        },
+        {
+            "source": 72.733,
+            "control": 65.06,
+            "shipped": 24.853
+        },
+        {
+            "source": 63.782,
+            "control": 70.662,
+            "shipped": 29.403
+        },
+        {
+            "source": 65.666,
+            "control": 64.673,
+            "shipped": 24.96
+        },
+        {
+            "source": 66.147,
+            "control": 67.738,
+            "shipped": 24.844
+        },
+        {
+            "source": 65.832,
+            "control": 66.203,
+            "shipped": 23.969
+        },
+        {
+            "source": 64.004,
+            "control": 65.309,
+            "shipped": 26.094
+        },
+        {
+            "source": 66.545,
+            "control": 64.428,
+            "shipped": 24.685
+        },
+        {
+            "source": 65.391,
+            "control": 71.278,
+            "shipped": 22.841
+        },
+        {
+            "source": 71.299,
+            "control": 62.332,
+            "shipped": 24.707
+        },
+        {
+            "source": 63.701,
+            "control": 66.258,
+            "shipped": 30.448
+        },
+        {
+            "source": 63.966,
+            "control": 66.272,
+            "shipped": 24.241
+        },
+        {
+            "source": 64.399,
+            "control": 64.234,
+            "shipped": 24.927
+        },
+        {
+            "source": 65.021,
+            "control": 64.553,
+            "shipped": 23.911
+        },
+        {
+            "source": 64.965,
+            "control": 67.273,
+            "shipped": 22.612
+        },
+        {
+            "source": 74.957,
+            "control": 64.612,
+            "shipped": 26.261
+        },
+        {
+            "source": 67.377,
+            "control": 72.333,
+            "shipped": 24.086
+        },
+        {
+            "source": 65.175,
+            "control": 68.464,
+            "shipped": 29.154
+        },
+        {
+            "source": 68.48,
+            "control": 63.709,
+            "shipped": 25.475
+        },
+        {
+            "source": 65.738,
+            "control": 64.186,
+            "shipped": 24.038
+        },
+        {
+            "source": 64.55,
+            "control": 65.521,
+            "shipped": 23.36
+        },
+        {
+            "source": 73.149,
+            "control": 66.194,
+            "shipped": 25.615
+        },
+        {
+            "source": 66.258,
+            "control": 72.897,
+            "shipped": 24.457
+        },
+        {
+            "source": 64.364,
+            "control": 65.768,
+            "shipped": 24.392
+        },
+        {
+            "source": 63.011,
+            "control": 63.776,
+            "shipped": 29.67
+        },
+        {
+            "source": 65.062,
+            "control": 63.915,
+            "shipped": 25.077
+        },
+        {
+            "source": 65.813,
+            "control": 65.756,
+            "shipped": 23.15
+        },
+        {
+            "source": 63.496,
+            "control": 63.96,
+            "shipped": 24.884
+        },
+        {
+            "source": 65.715,
+            "control": 66.037,
+            "shipped": 24.924
+        },
+        {
+            "source": 72.482,
+            "control": 64.994,
+            "shipped": 24.5
+        },
+        {
+            "source": 64.066,
+            "control": 72.153,
+            "shipped": 24.617
+        },
+        {
+            "source": 65.938,
+            "control": 69.914,
+            "shipped": 31.379
+        },
+        {
+            "source": 64.357,
+            "control": 65.672,
+            "shipped": 23.809
+        },
+        {
+            "source": 65.31,
+            "control": 66.43,
+            "shipped": 26.461
+        },
+        {
+            "source": 65.351,
+            "control": 64.57,
+            "shipped": 23.243
+        },
+        {
+            "source": 72.889,
+            "control": 66.778,
+            "shipped": 24.75
+        },
+        {
+            "source": 65.768,
+            "control": 74.241,
+            "shipped": 24.855
+        },
+        {
+            "source": 65.06,
+            "control": 63.44,
+            "shipped": 25.495
+        },
+        {
+            "source": 65.012,
+            "control": 67.655,
+            "shipped": 28.317
+        },
+        {
+            "source": 65.121,
+            "control": 64.326,
+            "shipped": 24.069
+        },
+        {
+            "source": 64.453,
+            "control": 64.313,
+            "shipped": 24.033
+        },
+        {
+            "source": 63.813,
+            "control": 67.021,
+            "shipped": 24.281
+        },
+        {
+            "source": 66.359,
+            "control": 66.248,
+            "shipped": 25.833
+        },
+        {
+            "source": 72.412,
+            "control": 64.83,
+            "shipped": 23.996
+        },
+        {
+            "source": 68.988,
+            "control": 74.199,
+            "shipped": 23.623
+        },
+        {
+            "source": 67.16,
+            "control": 65.871,
+            "shipped": 30.066
+        },
+        {
+            "source": 66.285,
+            "control": 65.983,
+            "shipped": 25.873
+        },
+        {
+            "source": 64.868,
+            "control": 65.768,
+            "shipped": 24.918
+        },
+        {
+            "source": 66.558,
+            "control": 65.89,
+            "shipped": 24.432
+        },
+        {
+            "source": 73.645,
+            "control": 64.222,
+            "shipped": 24.021
+        },
+        {
+            "source": 65.123,
+            "control": 66.916,
+            "shipped": 24.801
+        },
+        {
+            "source": 65.07,
+            "control": 72.385,
+            "shipped": 25.934
+        },
+        {
+            "source": 66.633,
+            "control": 65.446,
+            "shipped": 29.23
+        },
+        {
+            "source": 64.389,
+            "control": 67.253,
+            "shipped": 23.294
+        },
+        {
+            "source": 64.303,
+            "control": 64.953,
+            "shipped": 24.046
+        },
+        {
+            "source": 66.087,
+            "control": 64.76,
+            "shipped": 24.042
+        },
+        {
+            "source": 63.271,
+            "control": 67.632,
+            "shipped": 23.611
+        },
+        {
+            "source": 71.891,
+            "control": 72.374,
+            "shipped": 26.065
+        },
+        {
+            "source": 66.213,
+            "control": 67.412,
+            "shipped": 23.926
+        },
+        {
+            "source": 63.702,
+            "control": 64.786,
+            "shipped": 29.303
+        },
+        {
+            "source": 63.859,
+            "control": 63.003,
+            "shipped": 23.555
+        },
+        {
+            "source": 65.458,
+            "control": 63.32,
+            "shipped": 24.059
+        },
+        {
+            "source": 65.655,
+            "control": 65.691,
+            "shipped": 24.96
+        },
+        {
+            "source": 72.852,
+            "control": 65.357,
+            "shipped": 23.018
+        },
+        {
+            "source": 65.205,
+            "control": 64.938,
+            "shipped": 25.131
+        },
+        {
+            "source": 63.845,
+            "control": 72.269,
+            "shipped": 23.748
+        },
+        {
+            "source": 63.753,
+            "control": 64.974,
+            "shipped": 28.385
+        },
+        {
+            "source": 64.354,
+            "control": 64.459,
+            "shipped": 23.594
+        },
+        {
+            "source": 63.281,
+            "control": 65.555,
+            "shipped": 24.048
+        },
+        {
+            "source": 65.079,
+            "control": 66.873,
+            "shipped": 24.991
+        },
+        {
+            "source": 66.888,
+            "control": 64.817,
+            "shipped": 24.455
+        },
+        {
+            "source": 76.389,
+            "control": 71.98,
+            "shipped": 23.467
+        },
+        {
+            "source": 64.356,
+            "control": 64.938,
+            "shipped": 25.64
+        },
+        {
+            "source": 65.626,
+            "control": 64.691,
+            "shipped": 30.427
+        },
+        {
+            "source": 65.076,
+            "control": 67.201,
+            "shipped": 23.237
+        },
+        {
+            "source": 65.365,
+            "control": 65.02,
+            "shipped": 23.774
+        },
+        {
+            "source": 64.553,
+            "control": 65.199,
+            "shipped": 24.618
+        },
+        {
+            "source": 63.415,
+            "control": 65.571,
+            "shipped": 23.666
+        },
+        {
+            "source": 74.319,
+            "control": 65.324,
+            "shipped": 25.391
+        },
+        {
+            "source": 68.713,
+            "control": 72.955,
+            "shipped": 23.523
+        },
+        {
+            "source": 65.572,
+            "control": 65.802,
+            "shipped": 28.393
+        },
+        {
+            "source": 65.78,
+            "control": 65.147,
+            "shipped": 24.151
+        },
+        {
+            "source": 65.932,
+            "control": 63.078,
+            "shipped": 25.798
+        },
+        {
+            "source": 64.565,
+            "control": 65.083,
+            "shipped": 23.87
+        },
+        {
+            "source": 73.613,
+            "control": 65.977,
+            "shipped": 24.713
+        },
+        {
+            "source": 67.043,
+            "control": 69.635,
+            "shipped": 25.664
+        },
+        {
+            "source": 65.134,
+            "control": 73.476,
+            "shipped": 23.005
+        },
+        {
+            "source": 65.259,
+            "control": 64.795,
+            "shipped": 29.187
+        },
+        {
+            "source": 65.773,
+            "control": 64.862,
+            "shipped": 24.982
+        },
+        {
+            "source": 65.103,
+            "control": 66.04,
+            "shipped": 23.514
+        },
+        {
+            "source": 65.395,
+            "control": 63.825,
+            "shipped": 23.907
+        },
+        {
+            "source": 65.822,
+            "control": 64.123,
+            "shipped": 24.815
+        },
+        {
+            "source": 72.203,
+            "control": 72.088,
+            "shipped": 27.195
+        },
+        {
+            "source": 66.571,
+            "control": 66.07,
+            "shipped": 24.191
+        },
+        {
+            "source": 67.618,
+            "control": 65.465,
+            "shipped": 29.959
+        },
+        {
+            "source": 63.927,
+            "control": 65.508,
+            "shipped": 23.958
+        },
+        {
+            "source": 64.421,
+            "control": 64.328,
+            "shipped": 24.078
+        },
+        {
+            "source": 66.226,
+            "control": 64.133,
+            "shipped": 24.03
+        },
+        {
+            "source": 74.166,
+            "control": 66.152,
+            "shipped": 24.924
+        },
+        {
+            "source": 65.358,
+            "control": 65.112,
+            "shipped": 25.359
+        },
+        {
+            "source": 66.366,
+            "control": 71.731,
+            "shipped": 22.826
+        },
+        {
+            "source": 64.769,
+            "control": 66.803,
+            "shipped": 29.138
+        },
+        {
+            "source": 63.386,
+            "control": 65.952,
+            "shipped": 25.074
+        },
+        {
+            "source": 65.79,
+            "control": 64.595,
+            "shipped": 24.483
+        },
+        {
+            "source": 72.592,
+            "control": 66.888,
+            "shipped": 24.113
+        },
+        {
+            "source": 63.104,
+            "control": 64.375,
+            "shipped": 24.58
+        },
+        {
+            "source": 64.875,
+            "control": 72.429,
+            "shipped": 23.251
+        },
+        {
+            "source": 65.103,
+            "control": 65.324,
+            "shipped": 23.71
+        },
+        {
+            "source": 63.222,
+            "control": 65.004,
+            "shipped": 29.816
+        },
+        {
+            "source": 65.737,
+            "control": 65.438,
+            "shipped": 25.649
+        },
+        {
+            "source": 63.297,
+            "control": 66.336,
+            "shipped": 24.423
+        },
+        {
+            "source": 65.516,
+            "control": 69.348,
+            "shipped": 25.247
+        },
+        {
+            "source": 73.305,
+            "control": 72.876,
+            "shipped": 24.542
+        },
+        {
+            "source": 64.525,
+            "control": 64.282,
+            "shipped": 23.831
+        },
+        {
+            "source": 63.208,
+            "control": 64.513,
+            "shipped": 25.17
+        },
+        {
+            "source": 65.688,
+            "control": 63.871,
+            "shipped": 31.637
+        },
+        {
+            "source": 64.582,
+            "control": 64.61,
+            "shipped": 23.59
+        },
+        {
+            "source": 63.635,
+            "control": 65.669,
+            "shipped": 24.598
+        },
+        {
+            "source": 72.273,
+            "control": 63.528,
+            "shipped": 23.917
+        },
+        {
+            "source": 65.403,
+            "control": 65.698,
+            "shipped": 22.814
+        },
+        {
+            "source": 65.662,
+            "control": 70.413,
+            "shipped": 25.456
+        },
+        {
+            "source": 65.443,
+            "control": 63.017,
+            "shipped": 25.972
+        },
+        {
+            "source": 64.815,
+            "control": 64.498,
+            "shipped": 30.999
+        },
+        {
+            "source": 64.089,
+            "control": 63.796,
+            "shipped": 23.246
+        },
+        {
+            "source": 73.764,
+            "control": 64.622,
+            "shipped": 23.293
+        },
+        {
+            "source": 68.312,
+            "control": 66.173,
+            "shipped": 25.493
+        },
+        {
+            "source": 66.065,
+            "control": 73.338,
+            "shipped": 23.85
+        },
+        {
+            "source": 65.387,
+            "control": 64.736,
+            "shipped": 24.727
+        },
+        {
+            "source": 64.333,
+            "control": 66.103,
+            "shipped": 23.861
+        },
+        {
+            "source": 64.515,
+            "control": 65.91,
+            "shipped": 31.396
+        },
+        {
+            "source": 67.321,
+            "control": 64.113,
+            "shipped": 24.775
+        },
+        {
+            "source": 65.12,
+            "control": 66.712,
+            "shipped": 23.342
+        },
+        {
+            "source": 72.089,
+            "control": 73.988,
+            "shipped": 24.886
+        },
+        {
+            "source": 65.674,
+            "control": 64.078,
+            "shipped": 24.116
+        },
+        {
+            "source": 65.569,
+            "control": 65.915,
+            "shipped": 24.923
+        },
+        {
+            "source": 65.422,
+            "control": 64.234,
+            "shipped": 27.251
+        },
+        {
+            "source": 65.534,
+            "control": 64.193,
+            "shipped": 29.228
+        },
+        {
+            "source": 65.152,
+            "control": 65.168,
+            "shipped": 24.468
+        },
+        {
+            "source": 73.348,
+            "control": 67.492,
+            "shipped": 25.26
+        },
+        {
+            "source": 68.287,
+            "control": 65.351,
+            "shipped": 22.939
+        },
+        {
+            "source": 65.611,
+            "control": 72.373,
+            "shipped": 25.598
+        },
+        {
+            "source": 63.729,
+            "control": 63.742,
+            "shipped": 24.431
+        },
+        {
+            "source": 65.22,
+            "control": 65.103,
+            "shipped": 23.834
+        },
+        {
+            "source": 64.223,
+            "control": 66.384,
+            "shipped": 29.467
+        },
+        {
+            "source": 72.124,
+            "control": 64.798,
+            "shipped": 25.198
+        },
+        {
+            "source": 66.097,
+            "control": 65.168,
+            "shipped": 24.33
+        },
+        {
+            "source": 63.738,
+            "control": 73.291,
+            "shipped": 23.071
+        },
+        {
+            "source": 63.821,
+            "control": 64.99,
+            "shipped": 23.535
+        },
+        {
+            "source": 64.607,
+            "control": 63.945,
+            "shipped": 23.668
+        },
+        {
+            "source": 68.791,
+            "control": 65.095,
+            "shipped": 23.281
+        },
+        {
+            "source": 64.25,
+            "control": 65.016,
+            "shipped": 30.179
+        },
+        {
+            "source": 65.789,
+            "control": 63.498,
+            "shipped": 24.349
+        },
+        {
+            "source": 71.659,
+            "control": 73.905,
+            "shipped": 25.588
+        },
+        {
+            "source": 65.899,
+            "control": 64.604,
+            "shipped": 25.513
+        },
+        {
+            "source": 64.899,
+            "control": 64.586,
+            "shipped": 25.064
+        },
+        {
+            "source": 64.839,
+            "control": 65.07,
+            "shipped": 23.69
+        },
+        {
+            "source": 64.286,
+            "control": 63.078,
+            "shipped": 24.159
+        },
+        {
+            "source": 65.282,
+            "control": 63.747,
+            "shipped": 29.164
+        },
+        {
+            "source": 73.518,
+            "control": 68.204,
+            "shipped": 24.002
+        },
+        {
+            "source": 70.263,
+            "control": 66.944,
+            "shipped": 24.886
+        },
+        {
+            "source": 64.128,
+            "control": 71.621,
+            "shipped": 23.41
+        },
+        {
+            "source": 65.423,
+            "control": 64.588,
+            "shipped": 23.37
+        }
+    ]
+}
