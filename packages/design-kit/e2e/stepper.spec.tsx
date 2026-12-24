@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { InputField, StepperField, ValueField } from '../src/react.js';
+import { InputField, StatusLine, StepperField, ValueField } from '../src/react.js';
 import {
     box,
     channels,
@@ -27,21 +27,24 @@ import { doubled, textSize } from './text-size.js';
  * limits, or none where one is required, reported as a field's error once changed and said after
  * the field's name, a mark the label hides left out of that name, letters typed into a blank
  * stepper reported as focus leaves it, but not as focus stays, on a locked field or beside the
- * page's own error, nor before a press on its own button that then lands, a blank focus passes
- * through left quiet, and the error cleared once right while a page's own error keeps its place, a
- * value drawn past the limits shown as an error once attached or brought back by a reset with
- * nothing said, but not on a field no one can change, for a refusal the page sets or beside the
- * page's own error, a phone's keyboard with a minus only where it is needed, the value in figures
- * of one width so the field keeps its width, every figure shown under the wider spacing a reader
- * may set, the label beside it on one line at a phone's narrowest width, a stepper that fits a
- * phone at twice the text size, alone and inside its field in a page's own row, the larger target
- * when asked, a read-only value starting where a read-only field's words start and standing at the
- * field's height, or at the larger target when tall, centered at an inline stepper's row's end, and
- * kept in place with a button holding focus, hidden pieces kept hidden by sheets read without
- * :has(), an inline stepper's error above it and its hint below it, a field's control at its own
- * height beside a taller field in a page's own row, an inline stepper's label level with its
- * neighbor's there, the keyboard, and no audit findings in either theme. A stepper taken down with
- * a button focused has a spec of its own, stepper-takedown.spec.tsx.
+ * page's own error, nor before a press on its own button that then lands, but once a press on its
+ * button is dragged off or one on its hint ends, the first press of a step button landing after a
+ * wrong value is typed, with no error drawn until a press put back, refused, dragged off or on the
+ * hint or the label ends, a blank focus passes through left quiet, and the error cleared once right
+ * while a page's own error keeps its place, a value drawn past the limits shown as an error once
+ * attached or brought back by a reset with nothing said, but not on a field no one can change, for
+ * a refusal the page sets or beside the page's own error, a phone's keyboard with a minus only
+ * where it is needed, the value in figures of one width so the field keeps its width, every figure
+ * shown under the wider spacing a reader may set, the label beside it on one line at a phone's
+ * narrowest width, a stepper that fits a phone at twice the text size, alone and inside its field
+ * in a page's own row, the larger target when asked, a read-only value starting where a read-only
+ * field's words start and standing at the field's height, or at the larger target when tall,
+ * centered at an inline stepper's row's end, and kept in place with a button holding focus, hidden
+ * pieces kept hidden by sheets read without :has(), an inline stepper's error above it and its hint
+ * below it, a field's control at its own height beside a taller field in a page's own row, an
+ * inline stepper's label level with its neighbor's there, the keyboard, and no audit findings in
+ * either theme. A stepper taken down with a button focused has a spec of its own,
+ * stepper-takedown.spec.tsx.
  */
 
 const FIELDS = renderToStaticMarkup(
@@ -1604,3 +1607,307 @@ test("clears only its own words from a page's line, and says nothing once typed 
     await page.clock.runFor(300);
     await expect(own).toHaveText('Ann leads.');
 });
+
+/** A stepper drawn blank with a hint, in a form, beside another, both speaking on the page's line. */
+const TWO = renderToStaticMarkup(
+    <main>
+        <h1>Bids</h1>
+        <form>
+            <StepperField id="bid" label="Bid" hint="What you can win" min={0} max={10} />
+            <StepperField id="tricks" label="Tricks" min={0} max={10} defaultValue={5} />
+            <button type="reset">Reset</button>
+        </form>
+        <StatusLine className="page-status" />
+    </main>
+);
+
+/** The page of two steppers on a clock that stands still, each word its line is given kept. */
+const openTwo = async (page: Page): Promise<void> => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Bids',
+        body: TWO,
+        script: `import { attachStepper } from './controls.js';
+const status = document.querySelector('.page-status');
+for (const stepper of document.querySelectorAll('.dk-stepper')) attachStepper(stepper, { status });
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(hear, { line: '.page-status', into: 'said' });
+};
+
+/** Types letters into the blank stepper and presses the pointer down on the part named. */
+const lettersThenDown = async (page: Page, browserName: string, on: string) => {
+    await page.locator('#bid').focus();
+    await page.keyboard.type(browserName === 'firefox' ? 'abc' : 'e');
+    const at = await box(page.locator(on).first(), on);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(page.locator('#bid-range')).toBeHidden();
+};
+
+for (const [way, on] of [
+    ['a press on a step button dragged off it', '.dk-stepper-up'],
+    ['a press on the hint', '.dk-field-hint'],
+] as const)
+    test(`reports letters once ${way} ends, and not while the pointer is down`, async ({
+        page,
+        browserName,
+    }) => {
+        await openTwo(page);
+        await lettersThenDown(page, browserName, on);
+        if (on === '.dk-stepper-up') await page.mouse.move(300, 600, { steps: 4 });
+        await page.mouse.up();
+        await page.clock.runFor(PAST_THE_WAIT);
+        await expect(page.locator('#bid-range')).toBeVisible();
+        expect(await said(page)).toEqual(['Bid: Error: Enter a whole number from 0 to 10.']);
+    });
+
+test('reports no letters for a press on the label, which gives focus back to the field', async ({
+    page,
+    browserName,
+}) => {
+    await openTwo(page);
+    await lettersThenDown(page, browserName, 'label[for="bid"]');
+    await page.mouse.up();
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(page.locator('#bid')).toBeFocused();
+    await expect(page.locator('#bid-range')).toBeHidden();
+    expect(await said(page)).toEqual([]);
+});
+
+test('reports no letters a reset takes away before a press on the hint ends', async ({
+    page,
+    browserName,
+}) => {
+    await openTwo(page);
+    await lettersThenDown(page, browserName, '.dk-field-hint');
+    await page.locator('form').evaluate((form: HTMLFormElement) => {
+        form.reset();
+    });
+    await page.clock.runFor(PAST_THE_WAIT);
+    await page.mouse.up();
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(page.locator('#bid-range')).toBeHidden();
+    expect(await said(page)).toEqual([]);
+});
+
+test('says nothing for a press whose change listener resets the form to the value it had', async ({
+    page,
+}) => {
+    await openTwo(page);
+    await page.locator('#tricks').evaluate((input: HTMLInputElement) => {
+        input.addEventListener('change', () => {
+            input.form?.reset();
+        });
+    });
+    await page.getByRole('button', { name: 'Raise Tricks' }).click();
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(page.locator('#tricks')).toHaveValue('5');
+    expect(await said(page)).toEqual([]);
+});
+
+test("says one stepper's words though a press of another on the same line is put back meanwhile", async ({
+    page,
+}) => {
+    await openTwo(page);
+    await page.locator('#tricks').evaluate((input: HTMLInputElement) => {
+        input.addEventListener('input', () => {
+            input.value = '5';
+        });
+    });
+    await page.locator('#bid').fill('5');
+    await page.getByRole('button', { name: 'Raise Bid' }).click();
+    await page.getByRole('button', { name: 'Raise Tricks' }).click();
+    await page.clock.runFor(PAST_THE_WAIT);
+    expect(await said(page)).toEqual(['6']);
+});
+
+/** What a page of one stepper does with a press: takes it, puts it back, or refuses it. */
+type Answer = 'takes' | 'puts back' | 'puts back with a reason' | 'refuses';
+
+/**
+ * A stepper with a hint, holding the value given, on a clock that stands still. It speaks through
+ * the page's own `say`, whose newer words take the place of any still waiting, and a page that
+ * refuses a press, or puts one back with a reason, gives the reason through it. The words put in
+ * and the clicks that land are kept.
+ */
+const openOne = async (
+    page: Page,
+    { value, required = false, answer }: { value: string; required?: boolean; answer: Answer }
+) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Bid',
+        body: renderToStaticMarkup(
+            <main>
+                <h1>Bid</h1>
+                <StepperField
+                    id="bid"
+                    label="Bid"
+                    hint="What you can win"
+                    min={0}
+                    max={10}
+                    defaultValue={value}
+                    required={required}
+                />
+            </main>
+        ),
+        script: `import { attachStepper } from './controls.js';
+const input = document.querySelector('#bid');
+const answer = ${JSON.stringify(answer)};
+window.said = [];
+window.clicks = 0;
+let waiting = 0;
+const say = (message) => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+        const words = typeof message === 'function' ? message() : message;
+        if (words !== null) window.said.push(words);
+    }, 100);
+};
+let kept = '';
+input.addEventListener('dk-step', (event) => {
+    kept = input.value;
+    if (answer !== 'refuses') return;
+    event.preventDefault();
+    say('Wait for the save to finish');
+});
+input.addEventListener('input', (event) => {
+    if (!answer.startsWith('puts back') || event.inputType) return;
+    input.value = kept;
+    if (answer.endsWith('reason')) say('Wait for the save to finish');
+});
+attachStepper(document.querySelector('.dk-stepper'), { say });
+for (const button of document.querySelectorAll('.dk-stepper button'))
+    button.addEventListener('click', () => { window.clicks += 1; });
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+/** Puts what is named in place of the field's value by the keyboard, as a visitor does. */
+const typeOver = async (page: Page, browserName: string, typed: string) => {
+    await page.locator('#bid').focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    if (typed === 'nothing') await page.keyboard.press('Backspace');
+    else if (typed === 'letters') await page.keyboard.type(browserName === 'firefox' ? 'abc' : 'e');
+    else await page.keyboard.type(typed);
+};
+
+/** Holds the pointer down on the part named, past any wait, and finds no error drawn meanwhile. */
+const holdDown = async (page: Page, on: string) => {
+    const at = await box(page.locator(on).first(), on);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(page.locator('#bid-range')).toBeHidden();
+};
+
+const clicks = (page: Page) =>
+    page.evaluate(() => (window as unknown as { clicks: number }).clicks);
+const BID_ERROR = 'Bid: Error: Enter a whole number from 0 to 10.';
+
+for (const [typed, on, value, words] of [
+    ['99', '.dk-stepper-down', '10', '10, the most'],
+    ['nothing', '.dk-stepper-up', '1', '1'],
+    ['letters', '.dk-stepper-up', '1', '1'],
+] as const)
+    test(`lands the first press of a step button after ${typed} typed over a number, and says its value alone`, async ({
+        page,
+        browserName,
+    }) => {
+        await openOne(page, { value: '5', required: true, answer: 'takes' });
+        await typeOver(page, browserName, typed);
+        await holdDown(page, on);
+        await page.mouse.up();
+        await page.clock.runFor(PAST_THE_WAIT);
+        expect(await clicks(page)).toBe(1);
+        await expect(page.locator('#bid')).toHaveValue(value);
+        await expect(page.locator('#bid-range')).toBeHidden();
+        expect(await said(page)).toEqual([words]);
+    });
+
+for (const [value, typed, on, answer, words] of [
+    ['5', '99', '.dk-stepper-down', 'puts back', [BID_ERROR]],
+    ['5', '99', '.dk-stepper-down', 'puts back with a reason', ['Wait for the save to finish']],
+    ['5', '99', '.dk-stepper-down', 'refuses', ['Wait for the save to finish']],
+    ['5', 'letters', '.dk-stepper-up', 'puts back', [BID_ERROR]],
+    ['', 'letters', '.dk-stepper-up', 'puts back', []],
+] as const)
+    test(`${words.length > 0 ? 'shows the error' : 'shows none'} for ${typed} typed over ${value === '' ? 'a blank' : 'a number'} once a press the page ${answer} ends`, async ({
+        page,
+        browserName,
+    }) => {
+        await openOne(page, { value, required: true, answer });
+        await typeOver(page, browserName, typed);
+        await holdDown(page, on);
+        await page.mouse.up();
+        await page.clock.runFor(PAST_THE_WAIT);
+        expect(await clicks(page)).toBe(1);
+        await expect(page.locator('#bid')).toHaveValue(typed === '99' ? '99' : '');
+        await expect(page.locator('#bid-range')).toBeVisible({ visible: words.length > 0 });
+        expect(await said(page)).toEqual(words);
+    });
+
+test("leaves letters to the page's own error, drawn as focus leaves, where the page refuses the press", async ({
+    page,
+    browserName,
+}) => {
+    await openOne(page, { value: '', answer: 'refuses' });
+    // Listened for after the stepper's own, and drawn below the buttons, so none is moved.
+    await page.locator('#bid').evaluate((input) => {
+        input.addEventListener('blur', () => {
+            const own = document.createElement('p');
+            own.id = 'own-error';
+            own.className = 'dk-field-error';
+            own.textContent = 'Enter a bid';
+            input.closest('.dk-field')?.append(own);
+        });
+    });
+    await typeOver(page, browserName, 'letters');
+    await holdDown(page, '.dk-stepper-up');
+    await page.mouse.up();
+    await page.clock.runFor(PAST_THE_WAIT);
+    expect(await clicks(page)).toBe(1);
+    await expect(page.locator('#own-error')).toBeVisible();
+    await expect(page.locator('#bid-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid');
+    expect(await said(page)).toEqual(['Wait for the save to finish']);
+});
+
+for (const typed of ['99', 'letters'])
+    for (const [way, on] of [
+        ['a press on a step button dragged off it', '.dk-stepper-down'],
+        ['a press on the hint', '.dk-field-hint'],
+        ['a press on the label', 'label[for="bid"]'],
+    ] as const)
+        test(`shows the error for ${typed} typed over a number, and says it once, as ${way} ends`, async ({
+            page,
+            browserName,
+        }) => {
+            await openOne(page, { value: '5', answer: 'takes' });
+            await typeOver(page, browserName, typed);
+            await holdDown(page, on);
+            if (on === '.dk-stepper-down') await page.mouse.move(300, 600, { steps: 4 });
+            await page.mouse.up();
+            await page.clock.runFor(PAST_THE_WAIT);
+            expect(await clicks(page)).toBe(0);
+            await expect(page.locator('#bid-range')).toBeVisible();
+            expect(await said(page)).toEqual([BID_ERROR]);
+        });
+
+for (const typed of ['99', 'nothing', 'letters'])
+    test(`shows the error for ${typed} typed over a number at once as Tab leaves the field`, async ({
+        page,
+        browserName,
+    }) => {
+        await openOne(page, { value: '5', required: true, answer: 'takes' });
+        await typeOver(page, browserName, typed);
+        await page.keyboard.press(tabKey(browserName));
+        // Read with the clock standing still, so an error held for a timer would not show.
+        await expect(page.locator('#bid-range')).toBeVisible();
+        await page.clock.runFor(PAST_THE_WAIT);
+        expect(await said(page)).toEqual([BID_ERROR]);
+    });

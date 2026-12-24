@@ -1,6 +1,6 @@
 # 21. A refused form checks the browser's constraints itself
 
-**Status:** accepted, amended in 0.9.18
+**Status:** accepted, amended in 0.9.19
 
 ## Context
 
@@ -105,31 +105,41 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   blank that focus only passes through stays quiet. The words a stepper says of its own error as
   focus leaves it start with the field's name, as a refusal's do, since focus has moved on by then.
   A field's name, for the stepper and for a refusal, leaves out what its label or legend hides from
-  a screen reader, such as a required mark. A press of the stepper's own button straight after
-  letters is left to the press, read by the button being active as focus leaves the value, since
-  Safari gives a pressed button no focus, so an error drawn above the field never moves the button
-  from under the pointer. Reading where focus went was turned down, since Tab from the value lands
-  on the stepper's own button, and letters left that way would go unreported. Letters in a field
-  that is disabled or read only, or that shows an error of the page's, show no error, and focus that
-  stays on the value, as a switch of window leaves it, reports nothing. A press on a control
-  anywhere outside the stepper, as a Save button below it, one tied to the form from outside it, or
-  a button beside a stepper in no form, holds back the error of a change or of letters until the
-  press ends, read by the pressed element being active in the document, which every engine marks
-  before the value's change and blur, for a mouse and for touch, since the error drawn above would
-  move the control from under the pointer and its click, and the submit it makes, would be lost. The
-  stepper checks again on a short timer until nothing outside it is active, so its click and a
-  refusal it brings have run by then, and a refusal that settled the stepper meanwhile leaves
-  nothing more for it to draw or say. A release the form would not hear, as one dragged off the
-  form, still ends the wait, and so does a press that turns into a drag, by a dragstart listener on
-  the document held only for the wait, since Firefox leaves a dragged link active after the drop. No
-  timeout ends the wait sooner, so a visitor who lets go slowly keeps the click, as WCAG 2.5.2 asks.
-  A listener on the form for the click or the release was turned down, since a press dragged off and
-  let go outside the form reaches no listener there. The stepper's submit listener on the document
-  was turned down below because it heard every submit and kept a removed stepper alive, while the
-  query of what is active is no listener and hears nothing, and the dragstart listener is taken away
-  as the wait ends and with the stepper. Reading where focus went was turned down too, since Safari
-  gives a pressed button no focus. The form never draws on an attached stepper and never marks it.
-  At a submit the form tells each stepper that fails to show its error, and then refuses, so the
+  a screen reader, such as a required mark. No error for a change or for letters is drawn while a
+  press is down anywhere in the page, on the stepper's own buttons, its hint or its label as on a
+  Save button below it, one tied to the form from outside it, or a button beside a stepper in no
+  form. The error drawn above would move the control from under the pointer, and its click, and the
+  submit it makes, would be lost. One wait holds the error for a change and for letters alike, read
+  by an element being active in the document as the value's change and blur fire, which every engine
+  marks before them, for a mouse and for touch. What began the wait decides as it ends. A change has
+  its error drawn and said if the value is still wrong, wherever focus is, so a press on the label,
+  which gives focus back to the field, still has 99 reported once. A blur alone, for letters typed
+  into a blank field, has them reported only if they are still there and focus has not come back.
+  Where one press brings both, the change comes first in every engine and decides. A press that
+  lands on a step button ends the wait and has the error reported before `dk-step` asks the page, so
+  a reason the page gives comes after it, and a press the page takes clears it and says the new
+  value alone. Where the page puts the press back, an error a change was waiting to draw counts as
+  one that showed, so it stays while the value kept is wrong, a required field left blank by letters
+  typed over a number among them, while letters typed into a blank field show none, unless the field
+  is required and their error already showed, as after Tab. Reading where focus went was turned
+  down, since Safari gives a pressed button no focus, and since Tab from the value lands on the
+  stepper's own button, so letters left that way would go unreported. An error drawn where it moves
+  nothing was turned down, since it would change the look of every field, and so was a second wait
+  for the stepper's own buttons beside the first, which would keep two rules for one fault. Letters
+  in a field that is disabled or read only, or that shows an error of the page's, show no error, and
+  focus that stays on the value, as a switch of window leaves it, reports nothing. The stepper
+  checks again on a short timer until nothing is active, so the press's click and a refusal it
+  brings have run by then, and a refusal that settled the stepper meanwhile leaves nothing more for
+  it to draw or say. A release the form would not hear, as one dragged off the form, still ends the
+  wait, and so does a press that turns into a drag, by a dragstart listener on the document held
+  only for the wait, since Firefox leaves a dragged link active after the drop. No timeout ends the
+  wait sooner, so a visitor who lets go slowly keeps the click, as WCAG 2.5.2 asks. A listener on
+  the form for the click or the release was turned down, since a press dragged off and let go
+  outside the form reaches no listener there. The stepper's submit listener on the document was
+  turned down below because it heard every submit and kept a removed stepper alive, while the query
+  of what is active is no listener and hears nothing, and the dragstart listener is taken away as
+  the wait ends and with the stepper. The form never draws on an attached stepper and never marks
+  it. At a submit the form tells each stepper that fails to show its error, and then refuses, so the
   stepper's error is the one error, in plain markup and in React, and its failure is left out of the
   failures `invalid` is handed first. React owns the page's error nodes, as record 20 has it, so the
   stepper's failure stays away from the page entirely. A stepper in which the page shows an error of
@@ -317,10 +327,14 @@ The paths are in `packages/design-kit`.
 - `e2e/stepper.spec.tsx` leaves letters typed into a blank stepper by Tab and finds its error drawn,
   the field marked invalid and the error said once, passes a blank required field by Tab and finds
   nothing, takes a press on its own button straight after letters with no error drawn in between,
-  finds no error for letters as focus stays, as the field turns read only or beside the page's own
-  error, leaves a hidden required mark out of the name it says, and finds the field's name before
-  the error on the status line as focus leaves a value past the range, while a press says the value
-  alone. It runs in Chromium, WebKit and Firefox.
+  lands the first pointer press of a step button after a value past its limit, a required value
+  cleared and letters over a number with only the new value said, shows the error for a press the
+  page puts back, and hears the page's reason alone where it refuses one through the same `say`,
+  shows the error once as a press dragged off a button or one on the hint or the label ends, and at
+  once on Tab, finds no error for letters as focus stays, as the field turns read only or beside the
+  page's own error, leaves a hidden required mark out of the name it says, and finds the field's
+  name before the error on the status line as focus leaves a value past the range, while a press
+  says the value alone. It runs in Chromium, WebKit and Firefox.
 - `e2e/form.spec.tsx` refuses a form the page wrote without `noValidate`, passes over controls
   marked off and a summary hidden by an ancestor or a style, made inert or not focusable, says a
   focused summary's line where no field is marked, names a set none of whose controls can take
@@ -386,3 +400,6 @@ The paths are in `packages/design-kit`.
   the field reads them.
 - 0.9.18: for a refused field scrolled into view with its label or legend and its error before
   focus lands on it without the browser's scroll.
+- 0.9.19: for an error held while a press is down anywhere in the page, the stepper's own buttons,
+  hint and label included, by one wait a change and letters share, so a press on a step button after
+  a wrong value lands.

@@ -182,7 +182,7 @@ costs, and the test behind it.
 51. [A stepper asks its page before a press, by an event of the kit's own
     name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
     cancelable `dk-step` event a press fires on its field, over a synthetic `beforeinput` and a
-    function option.
+    function option, and a press settled as its events end, over a wait for the page's answer.
 52. Not taken. A draft held a record 52 of its own, one record per document read again at every
     check with one landing rule, which was never accepted, and record 56 supersedes its landing
     rule.

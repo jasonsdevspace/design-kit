@@ -124,52 +124,59 @@ const stepperParts = (
  * of its own through the same `say`, which take their place, as newer words on a `say` always do,
  * and letters left in the field are reported, as focus leaving them would report them. A press of
  * an off button, one that would change nothing and one on a field whose step is any fire none, as
- * do the field's own keys, whose steps are the browser's.
- * A press that changes the value fires the input and change events a typed value fires, and says
- * the new value on the stepper's status line, since focus stays on the button. A press whose value
- * the page puts back during those events, as a controlled React field refusing the change does,
- * says nothing, and as the events end its buttons follow the value kept and its error stays as it
- * was before the press. One put back while the words of a press the page took still wait says the
- * value taken, once. A value the page takes after the press's events is not said, since React does
- * not support a controlled field whose state is set after its event, so a page that takes a value
- * later says it itself as it takes it, and the buttons follow it by the next press or focus. A
- * button that would pass the field's least or greatest value is marked off, aria-disabled so focus
- * stays on it, as both are on a field that is disabled or read only, and a press of an off button
- * does nothing. Each is read again as a press lands, so a value a script or a form's reset set is
- * followed. A typed value the browser's constraints refuse, outside the limits, between steps, no
- * number, or none at all in a field that is required, shows the stepper's own error once the value
- * is changed, or as focus leaves letters typed into a blank field, which fire no change, and says
- * it on the status line after the field's name, as a refused form names a field, while a blank in a
- * field that is not required passes and a refusal the page sets of its own is left to the page. An
- * error that would be drawn while a press on a control anywhere outside the stepper is down, as on
- * a Save button below it, waits until the press ends or turns into a drag, so the control is never
- * moved from under the pointer and its click lands. A form that refuses a stepper has it take back
- * words not yet said, so the refusal is the one message, and show its own error for whichever of
- * those failures it holds, a blank or letters as well as a value past the range, since the stepper
- * owns its error at a submit and a reset as at a change and the form never draws on it. A value
- * drawn outside the limits or between steps shows the error as the stepper is attached or a form's
- * reset brings the value back, with nothing said, unless the field is disabled or read only or the
- * page shows an error of its own. The error is cleared as soon as the value is right again, and a
- * reset that goes through settles it on its reset value once its form's errors are gone. A stepper
- * in which the page shows an error of its own leaves its failure to the form. Only the error's own
- * id and the invalid state it set are added and taken away, the state put back to "false" in a form
- * design-kit checks, as the form marks every field not in error, and taken away with the stepper
- * once the field has left the page, as its form lets go of the field then, while a field still in
- * the page keeps it until its form is let go. A hint or an error the page draws keeps its place,
- * and a shown error is put back whenever a page that draws the field again, as React does, rewrites
- * its description or its invalid mark. The field is described by its range in words, after the
- * page's own description, and while the error is shown by the error alone, which names the range
- * itself. A press that lands on a limit says so with the value, and a page's words, given as an
- * option, are said after it in the same message, on the page's status line when one is given. Taken
- * down while one of its buttons has focus, it hands focus to its value where the value is read only
- * and enabled, and otherwise, or where the value refuses focus, to the stepper itself, since an
- * editable value would open a phone's keyboard. The stepper, which the markup draws as a group
- * named by its field's label, then holds focus and draws the focus ring where the browser shows
- * focus. A stepper with no tabindex is given one of -1 then, which stays. Where the stepper refuses
- * focus too, focus goes on to the app frame's body or the page's main content. Focus the page has
- * moved elsewhere stays. It takes the stepper's field or the stepper, attaches each stepper once
- * whichever it is given, runs on the options of its newest holder, and returns what takes it down
- * again.
+ * do the field's own keys, whose steps are the browser's. A press that changes the value fires the
+ * input and change events a typed value fires, and says the new value on the stepper's status line,
+ * since focus stays on the button. A press whose value the page puts back during those events, as a
+ * controlled React field refusing the change does, says nothing, and as the events end its buttons
+ * follow the value kept and an error that showed before the press stays while that value is wrong.
+ * A press is judged by the number the field holds then, so 9 put back for 09 is the same value. The
+ * words of a press the page took that still wait are said, once, unless the page says words of its
+ * own through the same `say`, which take their place. A page that puts a value back later, in an
+ * effect or after a save fails, says so itself, since the stepper has said the value by then. A
+ * value the page takes after the press's events is not said, since React does not support a
+ * controlled field whose state is set after its event, so a page that takes a value later says it
+ * itself as it takes it, and the buttons follow it by the next press or focus. A button that would
+ * pass the field's least or greatest value is marked off, aria-disabled so focus stays on it, as
+ * both are on a field that is disabled or read only, and a press of an off button does nothing.
+ * Each is read again as a press lands, so a value a script or a form's reset set is followed. A
+ * typed value the browser's constraints refuse, outside the limits, between steps, no number, or
+ * none at all in a field that is required, shows the stepper's own error once the value is changed,
+ * or as focus leaves letters typed into a blank field, which fire no change, and says it on the
+ * status line after the field's name, as a refused form names a field, while a blank in a field
+ * that is not required passes and a refusal the page sets of its own is left to the page. An error
+ * that would be drawn while a press is down anywhere in the page, on the stepper's own buttons as
+ * on a Save button below it, waits until the press ends or turns into a drag, so the control is
+ * never moved from under the pointer and its click lands. A press of a step button then answers for
+ * the value it replaces, and one the page puts back or refuses has the error shown where the value
+ * is still wrong, though letters typed into a blank field and put back to blank show none unless
+ * the field is required and their error showed before the press. Letters typed into a blank field
+ * are not reported where focus has come back by then, as a press on the label brings it. A form
+ * that refuses a stepper has it take back words not yet said, so the refusal is the one message,
+ * and show its own error for whichever of those failures it holds, a blank or letters as well as a
+ * value past the range, since the stepper owns its error at a submit and a reset as at a change and
+ * the form never draws on it. A value drawn outside the limits or between steps shows the error as
+ * the stepper is attached or a form's reset brings the value back, with nothing said, unless the
+ * field is disabled or read only or the page shows an error of its own. The error is cleared as
+ * soon as the value is right again, and a reset that goes through settles it on its reset value
+ * once its form's errors are gone. A stepper in which the page shows an error of its own leaves its
+ * failure to the form. Only the error's own id and the invalid state it set are added and taken
+ * away, the state put back to "false" in a form design-kit checks, as the form marks every field
+ * not in error, and taken away with the stepper once the field has left the page, as its form lets
+ * go of the field then, while a field still in the page keeps it until its form is let go. A hint
+ * or an error the page draws keeps its place, and a shown error is put back whenever a page that
+ * draws the field again, as React does, rewrites its description or its invalid mark. The field is
+ * described by its range in words, after the page's own description, and while the error is shown
+ * by the error alone, which names the range itself. A press that lands on a limit says so with the
+ * value, and a page's words, given as an option, are said after it in the same message, on the
+ * page's status line when one is given. Taken down while one of its buttons has focus, it hands
+ * focus to its value where the value is read only and enabled, and otherwise, or where the value
+ * refuses focus, to the stepper itself, since an editable value would open a phone's keyboard. The
+ * stepper, which the markup draws as a group named by its field's label, then holds focus and draws
+ * the focus ring where the browser shows focus. A stepper with no tabindex is given one of -1 then,
+ * which stays. Where the stepper refuses focus too, focus goes on to the app frame's body or the
+ * page's main content. Focus the page has moved elsewhere stays. It takes the stepper's field or
+ * the stepper, attaches each stepper once whichever it is given, runs on the options of its newest
+ * holder, and returns what takes it down again.
  */
 export const attachStepper = (element: HTMLElement, options?: StepperOptions): (() => void) => {
     const field = element.closest<HTMLElement>('.dk-field') ?? element;
@@ -281,6 +288,12 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             setInvalid = false;
         }
     };
+    const errorShows = () => range?.hidden === false;
+    /**
+     * The number the field holds, as a string, so 09 is 9 and -0 is 0, and letters read as a blank
+     * does.
+     */
+    const number = () => String(input.valueAsNumber);
     /** Whether the value is outside the limits or between steps. */
     const outOfRange = () => {
         const { rangeUnderflow, rangeOverflow, stepMismatch } = input.validity;
@@ -314,21 +327,26 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         !pageError() &&
         !isFocused(input) &&
         document.hasFocus();
-    // Each press counts, so a message still waiting when the value is typed over, the form is reset
-    // or the stepper is taken away is left unsaid, and only the stepper's own words are cleared
-    // from a page's line, so the page's own words are left alone.
+    // Goes up each time the stepper is quieted, as by a press the page takes, so a message still
+    // waiting when the value is typed over, the form is reset or the stepper is taken away is left
+    // unsaid, and only the stepper's own words are cleared from a page's line, so the page's own
+    // words are left alone.
     let presses = 0;
     // The page's line the stepper last said something on, so only what it said there is cleared.
     let saidOn: HTMLElement | null = null;
-    // Whether the words of a press the page took still wait, and the stepper's own timer that ends
-    // that wait as the words would be put in. It is the stepper's, not the words', since a line
-    // can drop words uncalled, as a later `say` through the same function does.
-    let waiting = false;
-    let putting = 0;
+    // Whether a press's own events are being fired, which the press answers for as they end.
+    let stepping = false;
+    // The timer that marks the buttons again just after a press.
+    let following = 0;
+    // The wait for a press to end, and what ends it, so nothing is reported once the stepper is
+    // quieted.
+    let holding = 0;
+    let unhold: (() => void) | null = null;
+    // Whether a change began that wait, and not focus leaving letters typed into a blank field.
+    let changed = false;
     const quiet = () => {
         presses += 1;
-        waiting = false;
-        window.clearTimeout(putting);
+        unhold?.();
         if (status) hush(status);
         if (saidOn) unsay(saidOn, part);
     };
@@ -358,15 +376,33 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         };
     };
     /**
-     * Follows a value a `dk-step` listener set in place of the press, which fires no input, with
-     * an error the letters drew before the page was asked, taking back their words where the
-     * value is right. Nothing else waits then, since typing the letters quieted the stepper.
+     * Follows a value a `dk-step` listener set in place of the press, which fires no input, with an
+     * error drawn before the page was asked, taking back its words where the value is right.
+     * Nothing else waits then, since typing the wrong value quieted the stepper.
      */
     const follow = (before: string) => {
-        if (input.value === before || range?.hidden !== false) return;
+        if (input.value === before || !errorShows()) return;
         const bad = wrong();
         if (!bad) quiet();
         report(bad);
+    };
+    /**
+     * Settles a press on the number the field holds as its events end, from the number it held,
+     * whether an error showed or a change's waited to before it, and whether one showed before its
+     * step. A new number is a press the page took, so it takes the place of any words still
+     * waiting. The same number is a press put back, which says nothing, so the page's own words and
+     * those of a press before it stay. An error that showed stays while the value is wrong, and one
+     * that clears takes its words with it.
+     */
+    const land = (held: string, shown: boolean, drawn: boolean) => {
+        const took = number() !== held;
+        const bad = (took || shown) && wrong();
+        if (took || (drawn && !bad)) quiet();
+        mark();
+        report(bad);
+        // Kept on the stepper's own line, since focus stays on the button, and on a page's line
+        // left to leave as every message there does, so the line is free for the words after it.
+        if (took) tell(spoken(presses));
     };
     const press = (raise: boolean) => () => {
         mark();
@@ -395,16 +431,18 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         };
         const value = would();
         if (value === before) return;
-        // Read before the letters below are reported and before the input event, whose listener
-        // quiets the stepper and clears it, and may clear the error too, so a value the page puts
-        // back leaves the error as it was before the press.
-        const was = waiting;
-        const shown = range?.hidden === false;
-        // Letters whose blur was left to this press are reported as that blur would have, before
-        // the page is asked, so words a page says as it refuses the press come after them, and a
-        // press that steps clears them in the same task. Letters the field still has focus on stay
-        // quiet, as they do without a press.
-        if (lettersLeft()) onChange();
+        const held = number();
+        // Read before the error below is reported, so one for letters alone goes with them where
+        // the page puts the press back, while one a change was waiting to draw counts as shown.
+        const waits = unhold !== null && changed;
+        const shown = errorShows() || waits;
+        // An error left to this press is reported as the press's end would have it, before the
+        // page is asked, so words a page says as it refuses the press come after it, and a press
+        // that steps clears it in the same task. Letters a blur left are looked at again, since
+        // the page may have drawn an error of its own as focus left, and those the field still has
+        // focus on stay quiet, as they do without a press.
+        if (waits || lettersLeft()) judge(true);
+        const drawn = errorShows();
         const asked = input.dispatchEvent(
             new CustomEvent<StepperStep>('dk-step', {
                 bubbles: true,
@@ -426,63 +464,41 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             return;
         }
         step(input);
+        stepping = true;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
+        stepping = false;
         // A listener that took the stepper down leaves it as the takedown did.
         if (!attached()) return;
-        // The press settles on the value the field holds as its events end. A value the page put
-        // back, with no words of a press it took waiting, hands the line nothing, so the page's
-        // own words through the same `say`, and polite words on the same line, stay, and words its
-        // change event gave are taken back, while the buttons follow the value kept and the error
-        // is left as it was before the press, since nothing changed. One put back while such words
-        // waited says the value taken in their place.
-        if (input.value === before && !was) {
-            quiet();
-            mark();
-            report(shown);
-        } else {
-            mark();
-            // Kept on the stepper's own line, since focus stays on the button, and on a page's
-            // line left to leave as every message there does, so the line is free for the words
-            // after it.
-            tell(spoken(presses));
-            waiting = true;
-        }
-        // As the words would be put in, the run ends and the buttons follow the value the page
-        // kept by then.
-        putting = window.setTimeout(() => {
-            if (!attached()) return;
-            waiting = false;
-            mark();
-        }, PUT_IN_AFTER);
+        land(held, shown, drawn);
+        // The buttons follow a value the page sets just after the press.
+        window.clearTimeout(following);
+        following = window.setTimeout(mark, PUT_IN_AFTER);
     };
     const onInput = () => {
-        quiet();
-        mark();
+        // A press answers for its own words and buttons as its events end. An error its value puts
+        // right clears here, before the page's listeners, so a mark they write on the field stays.
+        if (!stepping) {
+            quiet();
+            mark();
+        }
         if (!wrong()) report(false);
     };
     /**
-     * Whether a press on anything outside the stepper is down, read by the pressed element, the last
-     * of those the browser marks active, as the tests show every engine marks it before the value's
-     * change and blur, for a mouse and for touch in emulation. An error drawn above a control below
-     * would move the control from under the pointer, and the click would be lost. It is read on the
-     * whole document, since a button tied to the form from outside it, or one beside a stepper in no
-     * form, is moved as well.
+     * Whether a press is down anywhere in the page, read by what the browser marks active, as the
+     * tests show every engine marks it before the value's change and blur, for a mouse and for
+     * touch in emulation. An error drawn above a control would move the control from under the
+     * pointer, and the click would be lost. It is read on the whole document, since a button tied
+     * to the form from outside it, or one beside a stepper in no form, is moved as well as the
+     * stepper's own, and a press on the field's label marks the field active.
      */
-    const pressedOutside = () => {
-        const at = [...input.ownerDocument.querySelectorAll(':active')].at(-1);
-        return at !== undefined && !field.contains(at);
-    };
-    // The wait for such a press to end, and what ends it, never left once the stepper is let go,
-    // since the teardown ends it.
-    let holding = 0;
-    let unhold: (() => void) | null = null;
+    const pressing = () => input.ownerDocument.querySelector(':active') !== null;
     /**
-     * Waits for a press outside the stepper to end, checking again on a short timer, since a
-     * release the form never hears, as one dragged off the page, ends it too, or for the press to
-     * turn into a drag, since Firefox leaves a dragged link active after the drop.
+     * Waits for a press to end, checking again on a short timer, since a release the form never
+     * hears, as one dragged off the page, ends it too, or for the press to turn into a drag, since
+     * Firefox leaves a dragged link active after the drop.
      */
-    const hold = (then: (dragged: boolean) => void) => {
+    const hold = (then: (now: boolean) => void) => {
         if (!unhold) {
             const page = input.ownerDocument;
             const onDrag = () => {
@@ -499,20 +515,24 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             then(false);
         }, 50);
     };
-    const onChange = () => {
-        // Read as the change fires, so a refusal that quiets the stepper before the error is drawn
+    /**
+     * Draws and says the error for the value once no press is down, or at once where told to. For
+     * letters a blur alone left, it does so only if they are still there and focus is not back.
+     */
+    const judge = (at: boolean, left = false) => {
+        // Read as the change fires, so a refusal that quiets the stepper once the error is drawn
         // leaves its words unsaid, as its own words are the one message.
         const pressed = presses;
+        changed = !left;
         unhold?.();
-        const draw = (dragged = false) => {
+        const draw = (now: boolean) => {
             // Held until the press ends, so its click, and a submit it makes, land first.
-            if (!dragged && pressedOutside()) {
+            if (!now && pressing()) {
                 hold(draw);
                 return;
             }
             unhold?.();
-            // A refusal or a reset that settled the stepper meanwhile drew what it fails.
-            if (pressed !== presses) return;
+            if (left && !lettersLeft()) return;
             const bad = wrong();
             report(bad);
             if (bad && range) {
@@ -525,7 +545,10 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
                 tell(() => (pressed === presses && attached() ? words : null));
             }
         };
-        draw();
+        draw(at);
+    };
+    const onChange = () => {
+        if (!stepping) judge(false);
     };
     // Once the reset is done, and never once the stepper is let go, since the teardown clears it,
     // as with focus leaving it.
@@ -544,17 +567,16 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     input.addEventListener('change', onChange, { signal });
     // Letters typed into a blank value leave it blank, so no change fires as focus leaves, and the
     // letters are reported then. A blank that focus only passes through stays quiet, as does a
-    // field no one can change or one showing the page's own error. A press inside the field, read
-    // by its active button whether or not the button takes focus, as Safari's does not, is left to
-    // the press, since an error drawn above would move the button from under the pointer. Tab to
-    // the stepper's own button still reports, since no press follows it. Focus that stays on the
-    // value, as a switch of window leaves it, reports nothing. The page's document tells that
-    // switch, since it has focus wherever focus is in its frames, where a frame's own would lose it
-    // as the visitor moves on to the page, which would read as a switch.
+    // field no one can change or one showing the page's own error. Every engine fires a change
+    // before the blur, so a wait the change began stays the change's to end. Tab to the stepper's
+    // own button reports at once, since no press is down. Focus that stays on the value, as a
+    // switch of window leaves it, reports nothing. The page's document tells that switch, since it
+    // has focus wherever focus is in its frames, where a frame's own would lose it as the visitor
+    // moves on to the page, which would read as a switch.
     input.addEventListener(
         'blur',
         () => {
-            if (lettersLeft() && !field.querySelector(':active')) onChange();
+            if (!unhold && lettersLeft()) judge(false, true);
         },
         { signal }
     );
@@ -603,7 +625,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         kept.disconnect();
         window.clearTimeout(settling);
         window.clearTimeout(resetting);
-        unhold?.();
+        window.clearTimeout(following);
         quiet();
         if (formSteppers.get(input) === settle) formSteppers.delete(input);
         report(false);
