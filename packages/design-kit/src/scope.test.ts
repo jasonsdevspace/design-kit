@@ -1516,6 +1516,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-app-title + *': "an app bar's title and the action the reference writes right after it",
     ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",
+    ':is(.dk-row-figure, .dk-pill, .dk-badge) + .dk-row-sign':
+        "a row's figure, pill or badge and the sign a page writes right after it",
     ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
 };
 
