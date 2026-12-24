@@ -109,7 +109,7 @@ export const Colors = ({ declared }: { readonly declared: Declared }) => (
                 </span>
                 <code className="site-role-name">--dk-{role}</code>
                 <span className="site-role-draws">{draws}</span>
-                <span className="site-role-values">
+                <span className="site-role-values dk-muted">
                     {THEMES.map((theme) => (
                         <span key={theme} className={`site-role-${theme}`}>
                             <span className="site-role-theme">{THEME_NAMES[theme]}</span>{' '}
@@ -297,7 +297,7 @@ export const Spaces = ({ declared }: { readonly declared: Declared }) => (
                         <span className={`site-space-drawn ${drawnAs(name)}`} />
                     </span>
                     <code>{name}</code>
-                    <span className="site-space-value">{tidy(value)}</span>
+                    <span className="site-space-value dk-muted">{tidy(value)}</span>
                 </li>
             ))}
     </ul>
@@ -355,7 +355,7 @@ export const TypeScale = ({ declared }: { readonly declared: Declared }) => (
                         {sampleOf(name)}
                     </span>
                     <code>{name}</code>
-                    <span className="site-type-value">{tidy(value)}</span>
+                    <span className="site-type-value dk-muted">{tidy(value)}</span>
                 </li>
             ))}
     </ul>

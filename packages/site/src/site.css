@@ -73,7 +73,6 @@
 .site-hero-demo figcaption,
 .site-loose-tile figcaption {
     margin-top: var(--dk-space-3);
-    color: var(--dk-muted);
     font-size: var(--dk-text-small);
 }
 
@@ -94,10 +93,6 @@
     color: var(--dk-fg);
 }
 
-.site-hero-panel > * {
-    margin: 0;
-}
-
 .site-hero-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -108,13 +103,9 @@
  * A phone shows the buttons and the callout, so the controls start inside the first screen, and
  * anything wider has room for the field too.
  */
-.site-hero-field {
-    display: none;
-}
-
-@media (min-width: 48.0625rem) {
+@media (width < 48.0625rem) {
     .site-hero-field {
-        display: block;
+        display: none;
     }
 }
 
@@ -136,20 +127,16 @@
 }
 
 /*
- * The drawing on the page for an address the site does not have. A hero sizes a picture and not an
- * svg, so the drawing takes the width a picture has there, under the words on a phone and beside
- * them on a wider screen. It keeps its colors in forced colors, on a ground of its own, as the
- * tiles' drawings do.
+ * The drawing on the page for an address the site does not have, no wider than a hero's picture
+ * stands beside its words, which the hero draws across its figure. It keeps its colors in forced
+ * colors, on a ground of its own, as the tiles' drawings do.
  */
 .site-loose-tile {
-    width: 100%;
     max-width: var(--dk-band-hero-picture, 28rem);
 }
 
 .site-loose-tile svg {
     forced-color-adjust: none;
-    display: block;
-    width: 100%;
     background: var(--dk-bg);
 }
 
@@ -168,32 +155,15 @@
     background: var(--dk-bg);
 }
 
-/* The swatches narrow before they would widen a tile at a large text size. */
+/*
+ * The swatches narrow before they would widen a tile at a large text size. Each takes its color
+ * from the classes the color roles' swatches do.
+ */
 .site-preview-swatch {
     flex: 0 1 1.25rem;
     min-width: 0.5rem;
     height: 2.5rem;
     border-radius: var(--dk-radius-small);
-}
-
-.site-preview-accent {
-    background: var(--dk-accent);
-}
-
-.site-preview-highlight {
-    background: var(--dk-highlight);
-}
-
-.site-preview-success {
-    background: var(--dk-success);
-}
-
-.site-preview-danger {
-    background: var(--dk-danger);
-}
-
-.site-preview-fg {
-    background: var(--dk-fg);
 }
 
 /*
@@ -214,7 +184,7 @@
 .site-preview-words {
     width: 55%;
     height: 0.25rem;
-    border-radius: 999px;
+    border-radius: var(--dk-radius-pill);
     background: currentcolor;
 }
 
@@ -229,7 +199,6 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-sizing: border-box;
     width: 80%;
     height: 3.5rem;
     overflow: hidden;
@@ -260,11 +229,15 @@
     background: var(--dk-accent);
 }
 
-.site-preview-strip {
-    width: 40%;
+.site-preview-strip,
+.site-preview-line {
     height: 0.375rem;
     border-radius: var(--dk-radius-pill);
     background: var(--dk-control);
+}
+
+.site-preview-strip {
+    width: 40%;
 }
 
 /* A page laid out: a hero's words beside its picture, over a group of two sections. */
@@ -299,17 +272,10 @@
     gap: var(--dk-space-2);
 }
 
-.site-preview-line {
-    height: 0.375rem;
-    border-radius: var(--dk-radius-pill);
-    background: var(--dk-control);
-}
-
 /* A phone held upright: its bar at the top, and the one action its screen is for under the thumb. */
 .site-preview-phone {
     display: grid;
     align-content: space-between;
-    box-sizing: border-box;
     width: 2.25rem;
     height: 3.5rem;
     padding: var(--dk-space-1);
@@ -375,7 +341,6 @@
 
 .site-rules p {
     margin: 0;
-    color: var(--dk-muted);
 }
 
 .site-rule-mark {
@@ -429,14 +394,19 @@
     list-style: none;
 }
 
-/* A link to a state stops a step short of its card, so the card's top edge shows. */
-.site-state {
-    container: site-state / inline-size;
+/* The card of a state, and of an example on the behavior page. */
+.site-state,
+.site-behavior {
     min-width: 0;
-    scroll-margin-top: var(--dk-space-4);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-large);
     background: var(--dk-bg);
+}
+
+/* A link to a state stops a step short of its card, so the card's top edge shows. */
+.site-state {
+    container: site-state / inline-size;
+    scroll-margin-top: var(--dk-space-4);
 }
 
 /* A card's head holds its name, and under it the code that draws it, at every width. */
@@ -498,11 +468,6 @@
 .site-state-others {
     display: block;
     line-height: var(--dk-leading-body);
-}
-
-.site-state-with,
-.site-state-with + code {
-    color: var(--dk-muted);
 }
 
 .site-state-attribute > code:first-of-type {
@@ -610,7 +575,6 @@
  * On a phone a card picturing chrome or a page runs to the screen's sides, past the page's own
  * inset, and its picture runs to the card's, with no padding, edges or corners at them, so the
  * picture is as wide as the screen and the inset it draws is its own alone, as around a page.
- * Its label keeps the copy's inset.
  */
 @media (max-width: 48rem) {
     .site-states-wide > .site-state-pictured {
@@ -629,28 +593,16 @@
 
         border-inline: 0;
     }
-
-    .site-states-wide > .site-state-pictured .site-copy-label {
-        padding-inline: var(--site-copy-pad);
-    }
 }
 
 /*
- * A copy is a page of its own, so a list in it draws the markers a page's list draws, rather than
- * those of a list nested in the page's list of states, and a stack's list drops them as the kit
+ * A copy is a page of its own, so a list in it draws the discs a page's list draws, rather than the
+ * markers of a list nested in the page's list of states, and a stack's list drops them as the kit
  * has it.
  */
 @layer copy-defaults {
     .site-copy ul {
         list-style-type: disc;
-    }
-
-    .site-copy :is(ul, ol) ul {
-        list-style-type: circle;
-    }
-
-    .site-copy :is(ul, ol) :is(ul, ol) ul {
-        list-style-type: square;
     }
 }
 
@@ -664,10 +616,10 @@
 }
 
 /*
- * The copy in the other theme draws every color for the scheme the page is not in: the theme the
- * script set, or the system's where no script ran.
+ * The copy in the other theme draws every color for the scheme the page is not in, dark unless the
+ * page is dark, by the theme the script set or the system's where no script ran.
  */
-:root[data-theme='light'] .site-other {
+.site-other {
     color-scheme: dark;
 }
 
@@ -675,48 +627,43 @@
     color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
-    :root:not([data-theme]) .site-other {
-        color-scheme: dark;
-    }
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .site-other {
-        color-scheme: light;
-    }
-}
-
+/* A label keeps the copy's padding on its sides where what the copy holds runs past it. */
 .site-copy-label {
     margin: 0 0 var(--dk-space-3);
+    padding-inline: calc(var(--site-copy-pad) - var(--site-copy-inline));
     color: var(--dk-muted);
     font-size: var(--dk-text-caption);
 }
 
 /*
  * A copy's label names its theme: the page's for the live copy, the other for the preview.
- * Each label holds both names, and the page's theme hides the wrong one: the light page's names
- * show unless the page is dark, so a label never shows both.
+ * Each label holds both names, one for a light page and one for a dark page, and the page's theme
+ * hides the wrong one: the light page's names show unless the page is dark, so a label never shows
+ * both.
  */
-.site-page-dark,
-.site-other-light {
+.site-if-dark {
     display: none;
 }
 
-:root[data-theme='dark'] :is(.site-page-dark, .site-other-light) {
+:root[data-theme='dark'] .site-if-dark {
     display: inline;
 }
 
-:root[data-theme='dark'] :is(.site-page-light, .site-other-dark) {
+:root[data-theme='dark'] .site-if-light {
     display: none;
 }
 
+/* Where no script ran, the system's dark scheme decides both the other copy and the names. */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) :is(.site-page-dark, .site-other-light) {
+    :root:not([data-theme]) .site-other {
+        color-scheme: light;
+    }
+
+    :root:not([data-theme]) .site-if-dark {
         display: inline;
     }
 
-    :root:not([data-theme]) :is(.site-page-light, .site-other-dark) {
+    :root:not([data-theme]) .site-if-light {
         display: none;
     }
 }
@@ -737,20 +684,6 @@
 .site-copy[inert] {
     border-style: dashed;
     border-color: var(--dk-control);
-}
-
-/*
- * Forced colors draw the other theme's copy in the system's colors, as they draw the live one, so
- * it shows no other theme and is left out, and the live copy takes the card's width.
- */
-@media (forced-colors: active) {
-    .site-other {
-        display: none;
-    }
-
-    .site-state-copies {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 /* What a tap on a preview or on a picture's button is told, under the state's two copies. */
@@ -812,15 +745,6 @@ section:has(> .site-roles) {
     border-bottom: 1px solid var(--dk-line);
 }
 
-/* A swatch in a card fills its half rather than sitting beside a value. */
-.site-role-swatches .site-swatch {
-    width: auto;
-    height: auto;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-}
-
 .site-role-name {
     font-weight: var(--dk-weight-strong);
 }
@@ -834,7 +758,6 @@ section:has(> .site-roles) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0 var(--dk-space-3);
-    color: var(--dk-muted);
     font-size: var(--dk-text-caption);
 }
 
@@ -906,10 +829,6 @@ section:has(> .site-roles) {
     line-height: var(--dk-leading-tight);
 }
 
-.site-type-value {
-    color: var(--dk-muted);
-}
-
 .site-text-caption {
     font-size: var(--dk-text-caption);
 }
@@ -973,10 +892,6 @@ section:has(> .site-roles) {
     background: var(--dk-accent);
 }
 
-.site-space-value {
-    color: var(--dk-muted);
-}
-
 .site-space-1 {
     width: var(--dk-space-1);
 }
@@ -1009,8 +924,20 @@ section:has(> .site-roles) {
     width: var(--dk-space-8);
 }
 
-/* In forced colors a rule's mark and each spacing step's bar take the system's text color. */
+/*
+ * Forced colors draw the other theme's copy in the system's colors, as they draw the live one, so
+ * it shows no other theme and is left out, and the live copy takes the card's width.
+ */
 @media (forced-colors: active) {
+    .site-other {
+        display: none;
+    }
+
+    .site-state-copies {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* A rule's mark and each spacing step's bar take the system's text color. */
     .site-rule-mark {
         fill: CanvasText;
     }
@@ -1038,13 +965,6 @@ section:has(> .site-roles) {
  */
 .site-swatch {
     forced-color-adjust: none;
-    display: inline-block;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-inline-end: var(--dk-space-2);
-    border: 1px solid var(--dk-control);
-    border-radius: var(--dk-radius-small);
-    vertical-align: middle;
 }
 
 .site-swatch-bg {
@@ -1116,11 +1036,6 @@ section:has(> .site-roles) {
     padding-bottom: var(--dk-space-4);
 }
 
-/* The summary steps back in the muted text. The kit's base gives it the target and the pointer. */
-.site-code > summary {
-    color: var(--dk-muted);
-}
-
 /* A chosen tab's block stands under the head of tabs by the kit's step, not its own head's. */
 .site-code-panel[role='tabpanel'] .dk-code {
     margin-top: 0;
@@ -1139,23 +1054,11 @@ section:has(> .site-roles) {
 /*
  * The files of the tests that hold a group, closed under its section as a state's code is, and how
  * to read a page of states, closed after its opening, in the small text, which hold to the measure
- * as prose does.
+ * as prose does. The sizes worked out from other tokens are closed under the sizes set directly,
+ * their summary in the same small text and their table in the page's own.
  */
 .site-held,
-.site-reading {
-    font-size: var(--dk-text-small);
-}
-
-.site-held > summary,
-.site-reading > summary,
-.site-worked > summary {
-    color: var(--dk-muted);
-}
-
-/*
- * The sizes worked out from other tokens, closed under the sizes set directly, their summary in the
- * small text the tests' summary takes and their table in the page's own.
- */
+.site-reading,
 .site-worked > summary {
     font-size: var(--dk-text-small);
 }
@@ -1272,11 +1175,6 @@ section:has(> .site-roles) {
         display: grid;
         grid-template-columns: 13rem 5rem minmax(0, 1fr);
         grid-template-areas: 'name value drawn';
-        align-items: baseline;
-    }
-
-    .site-spaces > li {
-        align-items: center;
     }
 
     .site-spaces > li > code,
@@ -1353,14 +1251,10 @@ section:has(> .site-roles) {
  * A copy that holds a content page keeps no room on its sides, so the page's words start at the
  * page's own inset, as a band's do, rather than at that inset inside the copy's padding as well. So
  * does one that holds the explainer a piece is drawn inside, so the piece starts at the explainer's
- * inset alone. Its label keeps the copy's inset.
+ * inset alone.
  */
 .site-copy:has(> :is(.dk-page, .site-explained)) {
     --site-copy-inline: 0px;
-}
-
-.site-copy:has(> :is(.dk-page, .site-explained)) > .site-copy-label {
-    padding-inline: var(--site-copy-pad);
 }
 
 /*
@@ -1380,16 +1274,9 @@ section:has(> .site-roles) {
 }
 
 /*
- * Each example on the behavior page in one card: the example working at the top, what its status
- * line said last under it, and its code across the foot, closed until a reader opens it.
+ * An example on the behavior page works at the top of its card, over what its status line said last
+ * and its code across the foot, closed until a reader opens it.
  */
-.site-behavior {
-    min-width: 0;
-    border: 1px solid var(--dk-line);
-    border-radius: var(--dk-radius-large);
-    background: var(--dk-bg);
-}
-
 .site-behavior-live {
     padding: var(--dk-space-4-held);
 }
@@ -1400,10 +1287,6 @@ section:has(> .site-roles) {
     padding: var(--dk-space-3) var(--dk-space-4-held);
     border-top: 1px solid var(--dk-line);
     font-size: var(--dk-text-small);
-}
-
-.site-said-name {
-    color: var(--dk-muted);
 }
 
 /* The hand of cards in two rows of four, so the up and down arrows have a row to move to. */
