@@ -6000,13 +6000,30 @@
             row-gap: var(--dk-space-1);
         }
 
-        :where(:is(td, th) > .dk-rows > li > .dk-row > .dk-row-figure:has(+ .dk-row-sign)) {
-            max-width: calc(100% - 1em - var(--dk-space-3));
-            margin-inline-end: calc(1em + var(--dk-space-3));
+        :where(:is(td, th) > .dk-rows > li > .dk-row > .dk-row-figure) {
             overflow-wrap: normal;
         }
 
-        :where(:is(td, th) > .dk-rows > li > .dk-row > .dk-row-figure + .dk-row-sign) {
+        :where(
+            :is(td, th)
+                > .dk-rows
+                > li
+                > .dk-row:has(> .dk-row-figure)
+                > :is(.dk-row-figure, .dk-pill, .dk-badge):has(+ .dk-row-sign)
+        ) {
+            min-width: min-content;
+            max-width: calc(100% - 1em - var(--dk-space-3));
+            margin-inline-end: calc(1em + var(--dk-space-3));
+        }
+
+        :where(
+            :is(td, th)
+                > .dk-rows
+                > li
+                > .dk-row:has(> .dk-row-figure)
+                > :is(.dk-row-figure, .dk-pill, .dk-badge)
+                + .dk-row-sign
+        ) {
             max-width: 1em;
             margin-inline-start: calc(-1em - var(--dk-space-3));
         }
