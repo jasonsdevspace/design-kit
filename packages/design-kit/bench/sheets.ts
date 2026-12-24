@@ -36,7 +36,8 @@ import {
  * spends on styles. The page that goes first takes turns, so a slow moment falls on each. It writes
  * `docs/benchmarks/sheets.md` and its raw results beside it, naming the pull request the branch is
  * squashed into, so it stops on a branch with none, and refuses a working tree with changes outside
- * the records, since the commit the record names would not be the code it measured. It takes about a minute, and nothing else should be running beside it.
+ * the records, since the commit the record names would not be the code it measured. It takes about a
+ * minute, and nothing else should be running beside it.
  */
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
