@@ -279,6 +279,20 @@ whether a double tap gave the filter focus. NVDA was checked in Chrome on 0.9.18
 kept. Each of the walks above is kept, with what it did not record, in [the piece's
 file](../hand-checks/a-part-that-keeps-focus.md).
 
+Two tests of the VoiceOver workflow once expected the late landing on a Mac runner. One or both
+failed on about two pushes in five, which was most of what failed there. The trials of December 25,
+2026, count only the tries that reached the answer. In Playwright's WebKit, focus left the heading
+for nothing 3 to 27 ms after the landing in 10 of 40 tries, with no call from a script on the page,
+and a longer wait before the answer did not stop it. In Safari on the same kind of runner it did so
+in 1 of 53 tries on a page with no status words. In 4 more, focus stayed on the heading and
+VoiceOver said the region or the page's name in its place. In Safari on a Mac by hand, focus stayed
+on the heading in all 16 tries of December 24, 2026. Where the page moved focus itself, in the same
+task as the removal, focus stayed on the heading in all 60 tries on the runner, and VoiceOver said
+the heading in all but 1, where a system message was the last thing it said. The runs made side by
+side are too few to say design-kit's wait of about two frames is the cause, and landing sooner would
+take focus from pages that place it themselves, so the landing stays. The two tests were taken out
+on the owner's call of December 25, 2026, and the landing heard in VoiceOver stays a hand check.
+
 ## Consequences
 
 - A page names where focus goes when a later change takes the focused control away, in plain script
