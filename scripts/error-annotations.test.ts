@@ -265,7 +265,7 @@ describe("a failed check's reason, as the runner reads it", () => {
         const step = jobs['browser']?.steps?.find(({ name }) => name === naming);
         expect(step?.if).toBe('failure()');
         expect(step?.env?.['NEEDS']).toBe('${{ toJSON(needs) }}');
-        expect(step?.env?.['LEFT_OUT']).toBe('${{ inputs.browser-checks-passed == true }}');
+        expect(step?.env?.['LEFT_OUT']).toBe('${{ inputs.checks-passed == true }}');
     });
 
     it('marks what a script says only in a run, on one line', () => {

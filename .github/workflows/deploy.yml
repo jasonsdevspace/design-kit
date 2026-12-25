@@ -1,8 +1,8 @@
 name: Deploy
 
 # Publishes the site to GitHub Pages at design-kit.dev from each push to main, once every check CI
-# runs has passed on its files, so a merge that fails a check is never deployed. The browser and
-# Lighthouse jobs are left out where a pull request has already passed every check over those files.
+# runs has passed on its files, so a merge that fails a check is never deployed. Where a pull
+# request has already passed every check over those files, only the oldest Node check runs again.
 # CI is called from here rather than holding the deploy itself, so the release, which calls CI too,
 # grants its checks read access alone, and only this workflow's deploy job holds what Pages asks.
 on:
@@ -24,9 +24,10 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # Whether a pull request has already passed every check over the files now on main, so the
-    # browser and Lighthouse jobs need not run over them again. It counts only a run of ci.yml on a
-    # pull request from this repository, whose latest attempt lists every job as passed, each
+    # Whether a pull request has already passed every check over the files now on main, so ci.yml's
+    # jobs need not run over them again. The oldest Node check alone still runs, since a release
+    # publishes the package it proves, so nothing may leave it out. A pass is only a run of ci.yml
+    # on a pull request from this repository, whose latest attempt lists every job as passed, each
     # required one among them, and whose checked commit has main's exact git tree. That commit is the
     # branch merged into its base as it was then, so the branch's own tree only narrows the search
     # and never settles it. A draft's run counts too, since a draft runs every check here. Anything
@@ -74,7 +75,7 @@ jobs:
                               if checked=$(gh api "$api/actions/runs/$run/jobs?per_page=100" -q "$CHECKED") && [[ "$checked" =~ $sha ]] &&
                                   files=$(gh api "$api/git/commits/$checked" -q .tree.sha) && [ "$files" = "$TREE" ]; then
                                   passed=true
-                                  echo "::notice::Run ${run%%/*} passed every check over these files, so the browser and Lighthouse jobs are left out."
+                                  echo "::notice::Run ${run%%/*} passed every check over these files, so only the oldest Node check runs again."
                                   break
                               fi
                           done
@@ -89,7 +90,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: $/.github/workflows/ci.yml
         with:
-            browser-checks-passed: ${{ needs.passed.outputs.passed == 'true' }}
+            checks-passed: ${{ needs.passed.outputs.passed == 'true' }}
         permissions:
             contents: read
 

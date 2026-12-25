@@ -78,7 +78,7 @@ Each is in `.github/workflows`, and the Actions tab lists it by the name here.
 | Workflow                                       | What it does                                                    | When it runs                                                    | A merge waits | When it fails                                                                                                                             |
 | ---------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [CI](workflows/ci.yml)                         | Checks, builds and tests the package and the site               | Each push to a pull request, and inside Deploy and Release      | Yes           | Fix what the run's page names, and push. For a test that failed by chance, see [A flaky test](#a-flaky-test)                              |
-| [Pull request message](workflows/message.yml)  | Checks the title and body against the writing rules             | Each push to a pull request, and each edit of its title or body | Yes           | Edit the title or body, and it runs again                                                                                                 |
+| [Pull request message](workflows/message.yml)  | Checks the title and body against the writing rules             | Each push to a pull request, and each edit of its title or body | Yes           | Edit the title or body as the run's page says, and it runs again                                                                          |
 | [Deploy](workflows/deploy.yml)                 | Runs CI's checks, then puts the site on design-kit.dev          | Each push to main                                               | No            | The site stays as it was. Use "Re-run failed jobs" for a failure by chance, or merge a fix, which deploys                                 |
 | [Release](workflows/release.yml)               | Runs CI, stages the package on npm and makes the GitHub release | A `design-kit-v` tag                                            | No            | See [When a release run fails](#when-a-release-run-fails)                                                                                 |
 | [Quarantined tests](workflows/quarantine.yml)  | Runs the tests held out for being flaky                         | Each push to main                                               | No            | Re-run it, since only listing the tests turns the run red. A test that fails marks its own job. See [A flaky test](#a-flaky-test)         |
@@ -94,6 +94,9 @@ Each is in `.github/workflows`, and the Actions tab lists it by the name here.
   with the manifests and checks the Markdown's links and heading anchors. Package on oldest Node
   installs the packed package in an empty project and type-checks a page's use of it. The site's
   tests run a second time, over the package packed from the commit.
+- **What a deploy leaves out.** Where a pull request passed every check over the same files, a
+  deploy skips CI's jobs, all but Package on oldest Node, and a notice on the run's page names the
+  run that passed. Browser tests then passes because the jobs it waits on were skipped.
 - **A deploy to re-run.** The run keeps the built site for one day. After that, use "Re-run all
   jobs".
 

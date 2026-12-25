@@ -12,9 +12,7 @@ on:
 permissions:
     contents: read
 
-# The job reads the cache of installed dependencies as CI's do, and the Dependency cache workflow
-# alone writes it.
-cache-mode: read
+cache-mode: read # dependencies.yml says why
 
 jobs:
     # A seed from the run's number and attempt, printed before the run. The job fails on any

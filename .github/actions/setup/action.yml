@@ -22,8 +22,7 @@ runs:
               package-manager-cache: false
 
         # The installed dependencies the Dependency cache workflow kept from main, for this system,
-        # its architecture, Node and the lockfile, so only a miss installs here. This step reads the
-        # cache and never writes it, and that workflow alone saves under its key.
+        # its architecture, Node and the lockfile, so only a miss installs here.
         - name: Restore installed dependencies
           id: deps
           uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
