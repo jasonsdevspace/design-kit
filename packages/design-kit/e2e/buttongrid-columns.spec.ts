@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { columnsOf } from './columns.js';
 import { box, sideways, writePage } from './page.js';
 import { doubled } from './text-size.js';
 
@@ -41,14 +42,6 @@ const widen = (grid: Locator, width: number) =>
     grid.evaluate((element, px) => {
         if (element instanceof HTMLElement) element.style.width = `${String(px)}px`;
     }, width);
-
-/** How many columns a grid draws, from where its first row's cells start. */
-const columnsOf = async (grid: Locator): Promise<number> => {
-    const starts = await grid
-        .getByRole('button')
-        .evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().y)));
-    return starts.filter((y) => y === starts[0]).length;
-};
 
 /**
  * The grid's width, its gap, the least width a cell is held to, measured beside the grid so its

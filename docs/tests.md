@@ -1,8 +1,11 @@
 # What each test holds
 
-Each promise design-kit makes is held by a test, listed here by area and linked to its file. The
-ones a page leans on most are in [the README](../README.md#the-gotchas-and-the-test-behind-each). A
-path that does not start with `packages/site/` is under `packages/design-kit/`.
+Each promise design-kit makes is held by a test. This page lists some of them by area, each linked
+to its file, and most of the browser specs are not on it. The ones a page leans on most are in [the
+README](../README.md#the-gotchas-and-the-test-behind-each). The files that hold each group of pieces
+the site shows are listed in [`examples/held.ts`](../packages/design-kit/examples/held.ts), and each
+browser spec says what it holds in a comment near its top. A path that does not start with
+`packages/site/` is under `packages/design-kit/`.
 
 ## Cascade layers, weight and contrast
 

@@ -1,10 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { PUT_IN_AFTER } from '../src/put-in.js';
 import { StatusLine, StepperField } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { hearing, ORIGIN, servePage, stillClock } from './page.js';
+import { hearing } from './page.js';
+import { openBid, press, putIn } from './stepper-press.js';
 
 /*
  * A stepper press asking its page by `dk-step` before the value changes, which the page can cancel
@@ -99,32 +99,13 @@ test.beforeAll(async () => {
     app = hearing('#root > [role="log"]') + (await bundle('stepper-refuse-page.tsx'));
 });
 
-/** The page given, at the query given, on a clock that stands still, with its stepper attached. */
-const open = async (page: Page, react: boolean, query = '') => {
-    await stillClock(page.clock);
-    await servePage(
-        page.context(),
-        react
-            ? { title: 'Bid', body: '<div id="root"></div>', script: app }
-            : { title: 'Bid', body: BODY, script: SCRIPT }
+/** The page given, the React one or the plain one, at the query given. */
+const open = (page: Page, react: boolean, query = '') =>
+    openBid(
+        page,
+        react ? { body: '<div id="root"></div>', script: app } : { body: BODY, script: SCRIPT },
+        query
     );
-    await page.goto(`${ORIGIN}/${query}`);
-    await expect(page.locator('.dk-stepper-up')).toBeVisible();
-};
-
-/**
- * Presses a button with focus on it, and reads whether it is marked off as the press's events
- * end, in the same task.
- */
-const press = (page: Page, button: '.dk-stepper-up' | '.dk-stepper-down') =>
-    page.locator(button).evaluate((pressed: HTMLButtonElement) => {
-        pressed.focus();
-        pressed.click();
-        return pressed.getAttribute('aria-disabled') === 'true';
-    });
-
-/** Past the moment the line puts a press's words in, as the stepper's own timer ends the run. */
-const putIn = (page: Page) => page.clock.runFor(PUT_IN_AFTER + 50);
 
 /** What the page holds by the name given. */
 const shown = <K extends keyof Shown>(page: Page, name: K) =>

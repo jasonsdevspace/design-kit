@@ -179,17 +179,6 @@ export const movedOnce = async (
 };
 
 /**
- * The words a judging `hear` kept apart under the name given, `heard` where none is given, as
- * written where a screen reader could not hear them, as they stand, or nothing where no judging
- * `hear` keeps a record under that name.
- */
-export const unheardIn = (page: Page | Frame, into = 'heard'): Promise<Unheard[] | undefined> =>
-    page.evaluate(
-        (name) => (window as unknown as Record<string, Unheard[] | undefined>)[`${name}Unheard`],
-        into
-    );
-
-/**
  * Waits two of the page's frames, or until its clock is seen standing still, when no frame comes
  * until the test steps it, or until `FRAMES_FOR` has passed in real time, as for a page out of
  * sight, which draws no frame while its clock runs. A clock stands still where the page's time
