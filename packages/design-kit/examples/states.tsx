@@ -190,6 +190,114 @@ const BADGED: readonly {
     { name: 'Skyjo', detail: '2 to 8 players' },
 ];
 
+/*
+ * The three dialogs and the theme pictures the reference prints too, which `examples.tsx` draws
+ * from here. They are not in `pieces.tsx`, since this module imports nothing but React and types.
+ * Each dialog comes without its opening button, which the reference and the site write differently.
+ */
+
+/** The dialog that asks a question, without the button that opens it. */
+export const questionDialog: State['draw'] = (_kit, id) => (
+    <dialog
+        className="dk-dialog"
+        id={id('end-game')}
+        aria-labelledby={id('end-game-title')}
+        aria-describedby={id('end-game-text')}
+    >
+        <h2 className="dk-dialog-title" id={id('end-game-title')}>
+            End the game now?
+        </h2>
+        <p id={id('end-game-text')}>The scores so far are kept in the history.</p>
+        <form method="dialog" className="dk-dialog-actions">
+            <button type="submit" className="dk-button" value="keep">
+                Keep playing
+            </button>
+            <button type="submit" className="dk-button dk-button-accent" value="end">
+                End the game
+            </button>
+        </form>
+    </dialog>
+);
+
+/** The sheet of a round's options, without the button that opens it. */
+export const sheetDialog: State['draw'] = ({ SelectField }, id) => (
+    <dialog
+        className="dk-dialog dk-dialog-sheet"
+        id={id('round-options')}
+        aria-labelledby={id('round-options-title')}
+    >
+        <h2 className="dk-dialog-title" id={id('round-options-title')} tabIndex={-1} autoFocus>
+            Round options
+        </h2>
+        <SelectField id={id('dealt')} label="Cards dealt">
+            <option value="10">Ten each</option>
+            <option value="7">Seven each</option>
+        </SelectField>
+        <form method="dialog" className="dk-dialog-actions">
+            <button type="submit" className="dk-button dk-button-accent">
+                Done
+            </button>
+        </form>
+    </dialog>
+);
+
+/** The panel of filters from the side, without the button that opens it. */
+export const sideDialog: State['draw'] = ({ CheckboxField, SelectField, StatusLine }, id) => (
+    <dialog
+        className="dk-dialog dk-dialog-side"
+        id={id('filters')}
+        aria-labelledby={id('filters-title')}
+    >
+        <h2 className="dk-dialog-title" id={id('filters-title')} tabIndex={-1} autoFocus>
+            Filters
+        </h2>
+        <form className="dk-close" method="dialog">
+            <button
+                type="submit"
+                className="dk-button dk-button-text dk-button-quiet"
+                value="close"
+            >
+                <span aria-hidden="true">×</span>
+                <span className="dk-visually-hidden">Close</span>
+            </button>
+        </form>
+        <StatusLine />
+        <SelectField id={id('filter-sort')} label="Sort by">
+            <option value="relevance">Relevance</option>
+            <option value="price">Price, low to high</option>
+        </SelectField>
+        <CheckboxField id={id('filter-in-stock')} name="in-stock" label="In stock only" />
+        <form method="dialog" className="dk-dialog-actions">
+            <button type="button" className="dk-button">
+                Clear
+            </button>
+            <button type="submit" className="dk-button dk-button-accent" value="show">
+                Show results
+            </button>
+        </form>
+    </dialog>
+);
+
+/** The picture drawn for each theme, each shown in its own theme alone. */
+export const themePictures: State['draw'] = (_kit, _id, asset = (name) => name) => (
+    <p>
+        <img
+            className="dk-only-light"
+            src={asset('flow-light.svg')}
+            width="640"
+            height="320"
+            alt="An order waits its turn behind any order for the same product."
+        />
+        <img
+            className="dk-only-dark"
+            src={asset('flow-dark.svg')}
+            width="640"
+            height="320"
+            alt="An order waits its turn behind any order for the same product."
+        />
+    </p>
+);
+
 export const CONTROLS: readonly Control[] = [
     {
         name: 'Buttons',
@@ -1109,7 +1217,7 @@ export const Tricks = () => {
         </form>
     </dialog>
 </>`,
-                draw: (_kit, id) => (
+                draw: (kit, id) => (
                     <>
                         <button
                             type="button"
@@ -1119,31 +1227,7 @@ export const Tricks = () => {
                         >
                             End the game
                         </button>
-                        <dialog
-                            className="dk-dialog"
-                            id={id('end-game')}
-                            aria-labelledby={id('end-game-title')}
-                            aria-describedby={id('end-game-text')}
-                        >
-                            <h2 className="dk-dialog-title" id={id('end-game-title')}>
-                                End the game now?
-                            </h2>
-                            <p id={id('end-game-text')}>
-                                The scores so far are kept in the history.
-                            </p>
-                            <form method="dialog" className="dk-dialog-actions">
-                                <button type="submit" className="dk-button" value="keep">
-                                    Keep playing
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="dk-button dk-button-accent"
-                                    value="end"
-                                >
-                                    End the game
-                                </button>
-                            </form>
-                        </dialog>
+                        {questionDialog(kit, id)}
                     </>
                 ),
             },
@@ -1178,7 +1262,7 @@ export const Tricks = () => {
         </form>
     </dialog>
 </>`,
-                draw: ({ SelectField }, id) => (
+                draw: (kit, id) => (
                     <>
                         <button
                             type="button"
@@ -1188,29 +1272,7 @@ export const Tricks = () => {
                         >
                             Round options
                         </button>
-                        <dialog
-                            className="dk-dialog dk-dialog-sheet"
-                            id={id('round-options')}
-                            aria-labelledby={id('round-options-title')}
-                        >
-                            <h2
-                                className="dk-dialog-title"
-                                id={id('round-options-title')}
-                                tabIndex={-1}
-                                autoFocus
-                            >
-                                Round options
-                            </h2>
-                            <SelectField id={id('dealt')} label="Cards dealt">
-                                <option value="10">Ten each</option>
-                                <option value="7">Seven each</option>
-                            </SelectField>
-                            <form method="dialog" className="dk-dialog-actions">
-                                <button type="submit" className="dk-button dk-button-accent">
-                                    Done
-                                </button>
-                            </form>
-                        </dialog>
+                        {sheetDialog(kit, id)}
                     </>
                 ),
             },
@@ -1251,7 +1313,7 @@ export const Tricks = () => {
         </form>
     </dialog>
 </>`,
-                draw: ({ CheckboxField, SelectField, StatusLine }, id) => (
+                draw: (kit, id) => (
                     <>
                         <button
                             type="button"
@@ -1261,52 +1323,7 @@ export const Tricks = () => {
                         >
                             Filters
                         </button>
-                        <dialog
-                            className="dk-dialog dk-dialog-side"
-                            id={id('filters')}
-                            aria-labelledby={id('filters-title')}
-                        >
-                            <h2
-                                className="dk-dialog-title"
-                                id={id('filters-title')}
-                                tabIndex={-1}
-                                autoFocus
-                            >
-                                Filters
-                            </h2>
-                            <form className="dk-close" method="dialog">
-                                <button
-                                    type="submit"
-                                    className="dk-button dk-button-text dk-button-quiet"
-                                    value="close"
-                                >
-                                    <span aria-hidden="true">×</span>
-                                    <span className="dk-visually-hidden">Close</span>
-                                </button>
-                            </form>
-                            <StatusLine />
-                            <SelectField id={id('filter-sort')} label="Sort by">
-                                <option value="relevance">Relevance</option>
-                                <option value="price">Price, low to high</option>
-                            </SelectField>
-                            <CheckboxField
-                                id={id('filter-in-stock')}
-                                name="in-stock"
-                                label="In stock only"
-                            />
-                            <form method="dialog" className="dk-dialog-actions">
-                                <button type="button" className="dk-button">
-                                    Clear
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="dk-button dk-button-accent"
-                                    value="show"
-                                >
-                                    Show results
-                                </button>
-                            </form>
-                        </dialog>
+                        {sideDialog(kit, id)}
                     </>
                 ),
             },
@@ -1603,24 +1620,7 @@ export const Settings = () => {
         alt="An order waits its turn behind any order for the same product."
     />
 </p>`,
-                draw: (_kit, _id, asset = (name) => name) => (
-                    <p>
-                        <img
-                            className="dk-only-light"
-                            src={asset('flow-light.svg')}
-                            width="640"
-                            height="320"
-                            alt="An order waits its turn behind any order for the same product."
-                        />
-                        <img
-                            className="dk-only-dark"
-                            src={asset('flow-dark.svg')}
-                            width="640"
-                            height="320"
-                            alt="An order waits its turn behind any order for the same product."
-                        />
-                    </p>
-                ),
+                draw: themePictures,
             },
         ],
     },
