@@ -275,7 +275,7 @@ printf '{"sha":"%s"}' "$NEWEST" | jq -r "$4"
         }
     };
 
-    // Run once, since the deploy job's check is held above to be this one's own text.
+    // Only the check job's step is run, since the deploy job's is held above to the same text.
     it('says to deploy the newest commit of main and no older one', () => {
         const check = (gate.steps ?? []).find((step) => step.id === 'head');
         const newest = 'b'.repeat(40);
