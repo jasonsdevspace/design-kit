@@ -1023,6 +1023,10 @@ as measured for the change above, and nothing else in the release moves a sheet 
 other entry keeps the figure 0.9.19 released, every function of the controls at 22,931 bytes with
 109 to spare. The package packs to 131,540 bytes, where 0.9.19 packs to 131,451 by the same command.
 
+As released in 0.9.20, which holds the code of 0.9.20-rc.0, every figure size-limit gives is as
+0.9.20-rc.0 released it. `base.css` is 1,505 bytes with 31 to spare, `components.css` 16,100 with
+284, `tokens.css` 2,716 with 356 and every function of the controls 22,931 with 109.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
