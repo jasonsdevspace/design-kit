@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Button, ChoiceField, InputField, StatusLine } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { FORMS, OneForm } from './form-view.js';
-import { frames, hear, hearing, servePage, stillClock } from './page.js';
+import { frames, hear, heardWhereWritten, hearing, servePage, stillClock } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
@@ -15,7 +15,8 @@ import { doubled } from './text-size.js';
  * second refusal heard again, "Form cleared." where a reset follows a refusal, and a
  * field's error the page draws again with new words while a refusal through the hook stands. A
  * refused field is brought into view with its label or legend and its error, clear of a pinned
- * header and inside a dialog that scrolls, by the least scroll, and only where the refusal lands.
+ * header and inside a dialog that scrolls, by the least scroll, and only where the refusal lands. A
+ * form in a dialog says its message on a line inside the dialog, where a screen reader can hear it.
  */
 
 const FORM = renderToStaticMarkup(
@@ -904,7 +905,7 @@ ${ATTACH_ALL}`,
         expect(await partsInside(page, { under: '.dk-site-header-pinned' })).toEqual(ALL_INSIDE);
     });
 
-    test('shows a refused field inside a modal dialog that scrolls, and leaves the page behind it', async ({
+    test('shows a refused field inside a modal dialog that scrolls, says it where it is heard, and leaves the page behind it', async ({
         page,
     }) => {
         const lines = (count: number) =>
@@ -921,7 +922,6 @@ ${ATTACH_ALL}`,
                     <main>
                         <div className="room" />
                         <div className="room" />
-                        <StatusLine className="screen-status" />
                     </main>
                     <dialog className="dk-dialog" id="cover" aria-labelledby="cover-title">
                         <h2 className="dk-dialog-title" id="cover-title">
@@ -933,10 +933,12 @@ ${ATTACH_ALL}`,
                             {lines(40)}
                             <Button type="submit">{title.save}</Button>
                         </form>
+                        {/* Inside the dialog, since the page behind it is inert and unheard. */}
+                        <StatusLine className="screen-status" />
                     </dialog>
                 </>
             ),
-            script: ATTACH_ALL,
+            script: hearing('.screen-status', { judge: true }) + ATTACH_ALL,
         });
         await page.waitForFunction(() => 'ready' in window);
         await page.evaluate(() => {
@@ -958,5 +960,9 @@ ${ATTACH_ALL}`,
         await expect(page.locator('#title')).toBeFocused();
         expect(await partsInside(page, { box: '#cover' })).toEqual(ALL_INSIDE);
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        await expect
+            .poll(() => page.evaluate(() => (window as unknown as Form).heard))
+            .toEqual(['Title: Error: Enter a value.']);
+        await heardWhereWritten(page);
     });
 });

@@ -1469,6 +1469,35 @@ test.describe('a part that keeps focus', () => {
             });
         });
 
+    for (const [when, away] of [
+        ['while the window is blurred', true],
+        ['after the window comes back', false],
+    ] as const)
+        test(`lands on the target once the focused control alone is removed ${when}`, async ({
+            browserName,
+            playwright,
+        }) => {
+            test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+            await whileBlurred(playwright, async (page, back) => {
+                const remove = () =>
+                    page.evaluate(() => {
+                        (window as unknown as Kept).$('#blue').remove();
+                    });
+                if (away) {
+                    await remove();
+                    await pastLanding(page);
+                    // Nothing moves while the window is away.
+                    expect(await focusedId(page)).toBe('body');
+                    await back();
+                } else {
+                    await back();
+                    expect(await focusedId(page)).toBe('blue');
+                    await remove();
+                }
+                await expect(page.locator('#filters-heading')).toBeFocused();
+            });
+        });
+
     for (const [how, moved, still] of [
         ['moves focus to a control outside', '#outside', 'outside'],
         ['blurs the control', '#blue', 'body'],

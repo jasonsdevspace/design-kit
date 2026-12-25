@@ -502,6 +502,7 @@ walks above heard and what follows:
   With none, focus stayed on Ceramic, and pressing Enter landed it on the heading. Firefox, NVDA in
   Chrome and VoiceOver in Safari were walked on 0.9.19, reported on December 24, 2026, with an
   answer pending. Focus was on the heading as the window came back, and Shift-Tab went to Under $20.
+  The walk in Chrome with no reader has since given way to a browser test that blurs a real window.
 - NVDA in Chrome was checked on this page on 0.9.18-rc.0, as the [accessibility
   statement](../ACCESSIBILITY.md#checked-by-hand) says. Nothing was found wrong, and no log was
   kept. The first two walks joined the hand checks with NVDA in Chrome, on the owner's call of
