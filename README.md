@@ -226,6 +226,9 @@ npm run verify
   engine's tests held out of its blocking run while they are flaky there, in a project of their
   own. Its web server takes port 4180, or the port `E2E_PORT` names, a whole number from 1024 to
   65535, and any other value stops the run with an error that names it.
+- A run of the unit tests or the browser tests takes two workers on your own machine, since a run
+  on half its cores can take more than it has to spare. `--maxWorkers` for the unit tests and
+  `--workers` for the browser tests change that for one run, as in `npm run e2e -- --workers=4`.
 - `npm run e2e:free-port` runs the same tests on the first port from 4190 to 4289 that nothing
   holds, so a run in one worktree does not stop a run in another.
 - `npm run lighthouse` builds the site and audits every page against the gates CI holds it to.

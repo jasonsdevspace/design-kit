@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { build, type IndexHtmlTransformHook } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { sourceSheet } from '../scripts/source-sheets.mjs';
 import { themeScript } from './theme.js';
@@ -16,6 +17,20 @@ import {
     themeScriptHash,
     themeScriptPlugin,
 } from './vite.js';
+
+/** The folders a test made, taken away once it ends, whether or not it passed. */
+const folders: string[] = [];
+
+/** A folder of the test's own, so two runs at once never write to the same file. */
+const folder = (): string => {
+    const made = mkdtempSync(join(tmpdir(), 'floor-'));
+    folders.push(made);
+    return made;
+};
+
+afterEach(() => {
+    for (const made of folders.splice(0)) rmSync(made, { recursive: true, force: true });
+});
 
 /** The plugin's page transform, called as Vite calls it. */
 const transform = (html: string): string => {
@@ -98,7 +113,7 @@ describe('the browser floor', () => {
     });
 
     it('reads a version for each browser the sentence names, and every browser it names', () => {
-        const at = new URL(`file://${tmpdir()}/floor-readme.md`);
+        const at = pathToFileURL(join(folder(), 'readme.md'));
         writeFileSync(
             at,
             'This sets the floor: Chrome 123, Edge 124, Firefox 120, Safari 17.5 and Opera 109. More.'
@@ -138,7 +153,7 @@ describe('the browser floor', () => {
         css = ':root { --ground: light-dark(#ffffff, #121212); }',
         floor = true
     ) => {
-        const root = mkdtempSync(join(tmpdir(), 'floor-'));
+        const root = folder();
         writeFileSync(join(root, 'index.html'), '<link rel="stylesheet" href="./page.css">');
         writeFileSync(join(root, 'page.css'), css);
         await build({
