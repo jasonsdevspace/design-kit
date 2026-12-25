@@ -1,6 +1,6 @@
 # 10. The markup each piece draws lives in one module of examples
 
-**Status:** accepted, amended in 0.9.12
+**Status:** accepted, amended in 0.9.21
 
 ## Context
 
@@ -54,9 +54,14 @@ states of the page chrome and of an explainer's pieces the same way. The chrome'
 explainer's layout are marked as pictures, which the site draws inert in both themes, since a live
 copy would give a page a second portfolio navigation or a second h1. The README's blocks for the
 steps, the panel, the table and the code block are drawn from it, so the README and the site show
-one markup. Each state a component draws also holds the React a page writes for it, which the site
-shows beside the state's markup, and `examples/elements.ts` reads that React with TypeScript's
-parser and builds it with the components it is given, without running it as code.
+one markup. The question dialog, the sheet, the side panel and the pictures for each theme are each
+drawn once too, in `examples/states.tsx`, which the reference's blocks draw them from. They sit
+there rather than in `examples/pieces.tsx` because `examples/states.tsx` imports no code but
+React's. Only the dialog itself is shared, and a button that opens one is written where it is
+drawn, since the reference's script and the teardown tests find theirs by its id, while the site's
+name the dialog they open. Each state a component draws also holds the React a page writes for it,
+which the site shows beside the state's markup, and `examples/elements.ts` reads that React with
+TypeScript's parser and builds it with the components it is given, without running it as code.
 `examples/format.ts` lays out markup as the repository's formatter lays out HTML, for the README's
 blocks and the site's, and imports nothing of the kit's, so the site lays out what the version it
 pins draws. A control whose markup has no words beside a tag is marked as laid out, as the README
@@ -89,6 +94,8 @@ the list too.
 - The control states the site shows are a list of their own in `examples/states.tsx`, beside the
   states the browser tests draw from `controlStates`, since the site draws them from the version it
   pins. A state added to the kit is added to both, and nothing fails when only one has it.
+- A change to one of the three dialogs or to the theme pictures is made in its one definition, and
+  in the React written out beside its state, which fails its test until it matches.
 - The blocks now live in `REFERENCE.md`, which the package README links at each release's tag, and
   `npm run examples` writes them there.
 - The examples are not in the package's `files`, so a page that installs the kit gets none of them.
@@ -123,3 +130,6 @@ The paths are in `packages/design-kit`.
 -->`, so a React part the reference prints is the one the type check and the browser tests run.
 - 0.9.12: for the hidden "Error:", whose space sits after its span, and for a kept space at the
   start or end of a line, which is dropped since the break beside it reads as one.
+- 0.9.21: for the question dialog, the sheet, the side panel and the theme pictures, each drawn from
+  one definition for the reference and the site, with a button that opens a dialog still
+  written where it is drawn.

@@ -20,6 +20,7 @@ import {
     ValueField,
 } from '../src/react.js';
 import * as pieces from './pieces.js';
+import * as states from './states.js';
 
 export { SOURCE } from './pieces.js';
 
@@ -28,11 +29,12 @@ export { SOURCE } from './pieces.js';
  * draw and the browser tests import it rather than keep copies. A piece is drawn by its component
  * where the block shows all of what the component draws, and written as a page without React
  * writes it otherwise. The skip link, the strip, the footer page, a site's header, and an
- * explainer's steps, panel, table and code block come from `pieces.tsx`, which the site draws them
+ * explainer's steps, panel, table and code block come from `pieces.tsx`, and the question dialog,
+ * the sheet, the side panel and the theme pictures from `states.tsx`, which the site draws them
  * from too.
  * The reference prints each example in EXAMPLES as HTML, and a test fails when one of its blocks no
- * longer matches. The reference prints none of the states of each control, which the browser tests
- * draw from `controlStates` and the site from `states.tsx`.
+ * longer matches. It does not print `controlStates`, the states of each control the browser tests
+ * draw. The site draws its own list of them from `states.tsx`.
  * The package ships none of this.
  */
 
@@ -1329,43 +1331,8 @@ export const dialog: ReactElement = (
         <button type="button" className="dk-button" id="finish">
             Finish the game
         </button>
-        <dialog
-            className="dk-dialog"
-            id="end-game"
-            aria-labelledby="end-game-title"
-            aria-describedby="end-game-text"
-        >
-            <h2 className="dk-dialog-title" id="end-game-title">
-                End the game now?
-            </h2>
-            <p id="end-game-text">The scores so far are kept in the history.</p>
-            <form method="dialog" className="dk-dialog-actions">
-                <button type="submit" className="dk-button" value="keep">
-                    Keep playing
-                </button>
-                <button type="submit" className="dk-button dk-button-accent" value="end">
-                    End the game
-                </button>
-            </form>
-        </dialog>
-        <dialog
-            className="dk-dialog dk-dialog-sheet"
-            id="round-options"
-            aria-labelledby="round-options-title"
-        >
-            <h2 className="dk-dialog-title" id="round-options-title" tabIndex={-1} autoFocus>
-                Round options
-            </h2>
-            <SelectField id="dealt" label="Cards dealt">
-                <option value="10">Ten each</option>
-                <option value="7">Seven each</option>
-            </SelectField>
-            <form method="dialog" className="dk-dialog-actions">
-                <button type="submit" className="dk-button dk-button-accent">
-                    Done
-                </button>
-            </form>
-        </dialog>
+        {states.questionDialog(kit, pieces.asWritten)}
+        {states.sheetDialog(kit, pieces.asWritten)}
     </>
 );
 
@@ -1378,35 +1345,7 @@ export const sidePanel: ReactElement = (
         <button type="button" className="dk-button" id="show-filters">
             Filters
         </button>
-        <dialog className="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
-            <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
-                Filters
-            </h2>
-            <form className="dk-close" method="dialog">
-                <button
-                    type="submit"
-                    className="dk-button dk-button-text dk-button-quiet"
-                    value="close"
-                >
-                    <span aria-hidden="true">×</span>
-                    <span className="dk-visually-hidden">Close</span>
-                </button>
-            </form>
-            <StatusLine />
-            <SelectField id="filter-sort" label="Sort by">
-                <option value="relevance">Relevance</option>
-                <option value="price">Price, low to high</option>
-            </SelectField>
-            <CheckboxField id="filter-in-stock" name="in-stock" label="In stock only" />
-            <form method="dialog" className="dk-dialog-actions">
-                <button type="button" className="dk-button">
-                    Clear
-                </button>
-                <button type="submit" className="dk-button dk-button-accent" value="show">
-                    Show results
-                </button>
-            </form>
-        </dialog>
+        {states.sideDialog(kit, pieces.asWritten)}
     </>
 );
 
@@ -2014,24 +1953,7 @@ export const progress: ReactElement = (
 );
 
 /** A diagram drawn for each theme, each shown in its own theme alone. */
-export const themePictures: ReactElement = (
-    <p>
-        <img
-            className="dk-only-light"
-            src="flow-light.svg"
-            width="640"
-            height="320"
-            alt="An order waits its turn behind any order for the same product."
-        />
-        <img
-            className="dk-only-dark"
-            src="flow-dark.svg"
-            width="640"
-            height="320"
-            alt="An order waits its turn behind any order for the same product."
-        />
-    </p>
-);
+export const themePictures: ReactElement = states.themePictures(kit, pieces.asWritten);
 
 /** A copy button and the page's status line, before a page attaches the button. */
 export const copyButton: ReactElement = (
