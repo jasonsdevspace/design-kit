@@ -1,14 +1,6 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-    chmodSync,
-    existsSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -262,10 +254,11 @@ describe('the deploy', () => {
                 `#!/usr/bin/env bash
 [ "$1 $2 $3" = "api repos/owner/name/commits/main -q" ] || exit 1
 printf '{"sha":"%s"}' "$NEWEST" | jq -r "$4"
-`
+`,
+                { mode: 0o755 }
             );
-            chmodSync(gh, 0o755);
             const output = join(at, 'output');
+            writeFileSync(output, '');
             const { status, stdout } = spawnSync('bash', ['-e', '-c', check?.run ?? 'exit 1'], {
                 encoding: 'utf8',
                 env: {
@@ -276,11 +269,7 @@ printf '{"sha":"%s"}' "$NEWEST" | jq -r "$4"
                     GITHUB_OUTPUT: output,
                 },
             });
-            return {
-                status,
-                stdout,
-                output: existsSync(output) ? readFileSync(output, 'utf8') : '',
-            };
+            return { status, stdout, output: readFileSync(output, 'utf8') };
         } finally {
             rmSync(at, { recursive: true, force: true });
         }
