@@ -31,19 +31,20 @@ const sources = [
 
 /**
  * The kit by its own name, or a path into the workspace's copy of it, other than the modules of the
- * examples and the helper the site may import: the states and the pieces, the palette, the
+ * examples and the helpers the site may import: the states and the pieces, the palette, the
  * formatter, the reader of the React each state shows, the list of the tests that hold each group,
- * and the recorder the browser tests share to hear a status line, and other than the changelog,
- * which the Releases pages read as text and which runs nothing.
+ * and what the browser tests share to hear a status line, to force colors, to read a sideways
+ * scroll, to space text out and to set the text size, and other than the changelog, which the
+ * Releases pages read as text and which runs nothing.
  */
 const OTHER_WAY =
-    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/((examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js|CHANGELOG\.md)')(?=['"/])|design-kit\/(src|dist)\//;
+    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/((examples\/(states|pieces|palette|format|elements|held)|e2e\/(hear|reflow|spacing|text-size))\.js|CHANGELOG\.md)')(?=['"/])|design-kit\/(src|dist)\//;
 
 /** The kit's modules the site may reach, as paths in its workspace without their extensions. */
 const EXAMPLES = ['states', 'pieces', 'palette', 'format', 'elements', 'held'].map(
     (name) => `examples/${name}`
 );
-const HELPERS = ['e2e/hear'];
+const HELPERS = ['hear', 'reflow', 'spacing', 'text-size'].map((name) => `e2e/${name}`);
 
 /** The kit's workspace. */
 const KIT = new URL('packages/design-kit/', ROOT);

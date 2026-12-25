@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { forceColors, lengthOf, ringByKeyboard, tabKey, writePage } from './page.js';
+import { forceColors, lengthOf, ringByKeyboard, sideways, tabKey, writePage } from './page.js';
 import { SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -43,11 +43,6 @@ const outOfSight = async (link: Locator) => {
     expect(box.width, 'hidden width').toBe(0);
     expect(box.height, 'hidden height').toBeLessThanOrEqual(1);
 };
-
-const sideways = (page: Page) =>
-    page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
 
 test('keeps a link hidden until focused out of sight, taking no room, and in the accessibility tree', async ({
     page,

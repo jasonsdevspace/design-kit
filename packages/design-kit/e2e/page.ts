@@ -25,6 +25,7 @@ import type { Unheard } from './hear.js';
 
 export { follow, type Followed, type Following, following, mark } from './follow.js';
 export { hear, type Hearing, hearing, type Reason, type Unheard } from './hear.js';
+export { forceColors, sideways } from './reflow.js';
 
 /*
  * What every spec that draws the kit in a browser needs: the sheets as the build ships them, a page
@@ -561,12 +562,6 @@ export const switchPlaces = (group: Locator, others: readonly string[] = []) =>
         };
     }, others);
 
-/** How far the page itself scrolls sideways, which is nothing when it reflows. */
-export const sideways = (page: Page): Promise<number> =>
-    page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
-
 /**
  * What a phone held on its side keeps at each edge, in pixels, and the rule that sets them as the
  * safe area tokens, one copy for every spec that draws a piece clear of them.
@@ -716,18 +711,6 @@ export const lengthOf = (page: Page, value: string): Promise<number> =>
         probe.remove();
         return resolved;
     }, value);
-
-/**
- * Turns forced colors on for the page, or off again, and fails where the page does not then match
- * them, so a test of forced colors never passes on a page drawn in the author's colors.
- */
-export const forceColors = async (page: Page, active = true): Promise<void> => {
-    await page.emulateMedia({ forcedColors: active ? 'active' : 'none' });
-    expect(
-        await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-        'whether the page draws in forced colors'
-    ).toBe(active);
-};
 
 /**
  * Brings focus to the element as the keyboard does, by leaving it backward and coming back, so the
