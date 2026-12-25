@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -9,10 +11,11 @@ import { parse } from 'yaml';
  * Promises no workflow linter checks: the kit runs nothing of its own when it is installed, the
  * required Browser tests job waits on every job that runs browser tests, in each engine and over
  * the site, and fails when any of them did, so a browser job added to CI cannot pass a pull request
- * unseen, and the deploy puts only the commit at the head of main on Pages. The installed Playwright
- * splits the WebKit and Firefox shards by the weights CI gives them. No workflow or local action
- * writes an expression into a shell line, and the run that repeats a test by hand runs on its
- * engine's CI runner and worker count and refuses an input outside its bounds.
+ * unseen, and the deploy puts only the commit at the head of main on Pages. The installed
+ * Playwright splits each job's shards by the weights CI gives them. The quarantine leaves an engine
+ * out only where Playwright lists none of its tests. No workflow or local action writes an
+ * expression into a shell line, and the run that repeats a test by hand runs on its engine's CI
+ * runner and worker count and refuses an input outside its bounds.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -36,7 +39,9 @@ interface Job {
     readonly permissions?: Record<string, string>;
     readonly environment?: unknown;
     readonly outputs?: Record<string, string>;
-    readonly strategy?: { readonly matrix?: { readonly shard?: readonly number[] } };
+    readonly strategy?: {
+        readonly matrix?: { readonly shard?: readonly number[]; readonly engine?: string };
+    };
     readonly steps?: readonly Step[];
 }
 
@@ -138,15 +143,19 @@ describe('the kit and CI', () => {
     // dropped it would split the shards evenly again with no error, and the slowest would lose its
     // room under the time limit. The heaviest shard is listed with the weights and without, which
     // opens no browser, and the weights must give it more tests.
-    it.each(['webkit', 'firefox'])(
+    it.each(['chromium', 'site', 'site-kit', 'webkit', 'firefox'])(
         'split the %s shards by weights the installed Playwright reads',
-        (engine) => {
-            const { strategy, steps } = workflow('ci').jobs[engine] ?? {};
+        (id) => {
+            const { strategy, steps } = workflow('ci').jobs[id] ?? {};
             const total = strategy?.matrix?.shard?.length ?? 0;
             const name = 'PWTEST_SHARD_WEIGHTS';
-            const weights =
-                (steps ?? []).map(({ env }) => env?.[name]).find((value) => value !== undefined) ??
-                '';
+            const step = (steps ?? []).find(({ env }) => env?.[name] !== undefined);
+            const weights = step?.env?.[name] ?? '';
+            // The folder and the engine the job's own line names, so the tests listed are its own.
+            const [, folder, engine = ''] =
+                /(?:playwright test|npm run e2e --) (?:(packages\/[\w-]+) )?--project (\w+) --shard "\$SHARD\/\$SHARDS"/.exec(
+                    step?.run ?? ''
+                ) ?? [];
             const shares = weights.split(':').map(Number);
             const heaviest = shares.indexOf(Math.max(...shares)) + 1;
             const listed = (value: string) =>
@@ -155,6 +164,7 @@ describe('the kit and CI', () => {
                     [
                         'node_modules/@playwright/test/cli.js',
                         'test',
+                        ...(folder === undefined ? [] : [folder]),
                         '--list',
                         `--project=${engine}`,
                         `--shard=${String(heaviest)}/${String(total)}`,
@@ -173,6 +183,63 @@ describe('the kit and CI', () => {
         },
         60_000
     );
+});
+
+describe('the quarantine workflow', () => {
+    const { jobs } = workflow('quarantine');
+    const step = (jobs['listed']?.steps ?? []).find(({ id }) => id === 'listed');
+    const NONE = 'Listing tests:\nTotal: 0 tests in 0 files';
+    const ONE = 'Listing tests:\n  [e] › a.spec.ts:1:1 › a\nTotal: 1 test in 1 file';
+
+    /** What the step writes for the job after it, with npx standing in for Playwright's list. */
+    const engines = (npx: string) => {
+        const at = mkdtempSync(join(tmpdir(), 'quarantine-'));
+        try {
+            const output = join(at, 'output');
+            writeFileSync(output, '');
+            const { status } = spawnSync(
+                'bash',
+                ['-e', '-c', `npx() { ${npx}; }\n${step?.run ?? ''}`],
+                { env: { PATH: process.env['PATH'], GITHUB_OUTPUT: output, NONE, ONE } }
+            );
+            return { status, output: readFileSync(output, 'utf8').trim() };
+        } finally {
+            rmSync(at, { recursive: true, force: true });
+        }
+    };
+
+    it.each([
+        ['no engine where no test is tagged', 'echo "$NONE"', []],
+        [
+            'the one engine with a test tagged for it',
+            'case "$*" in *webkit*) echo "$ONE" ;; *) echo "$NONE" ;; esac',
+            ['webkit'],
+        ],
+        [
+            'every engine where the list reads another way',
+            'echo "Nothing"',
+            ['chromium', 'webkit', 'firefox'],
+        ],
+    ])('starts %s', (_name, npx, expected) => {
+        expect(engines(npx)).toEqual({ status: 0, output: `engines=${JSON.stringify(expected)}` });
+    });
+
+    // A failed step stops the job after it, so a list that failed never reads as nothing to run.
+    it.each(['chromium', 'webkit', 'firefox'])(
+        'fails with no answer where the list fails in %s',
+        (engine) => {
+            const failed = engines(`echo "$NONE"; case "$*" in *${engine}*) return 1 ;; esac`);
+            expect(failed.status).not.toBe(0);
+            expect(failed.output).toBe('');
+        }
+    );
+
+    it('starts a job for each engine listed, and none where the list is empty', () => {
+        const { needs, if: when, strategy } = jobs['quarantine'] ?? {};
+        expect(needs).toBe('listed');
+        expect(when).toBe("needs.listed.outputs.engines != '[]'");
+        expect(strategy?.matrix?.engine).toBe('${{ fromJSON(needs.listed.outputs.engines) }}');
+    });
 });
 
 describe('the deploy', () => {
