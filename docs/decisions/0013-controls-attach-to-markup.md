@@ -1316,4 +1316,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
   ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
 - 0.9.20: for a page's headings, which give way to a narrow phone's width, each level a little
-  sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 released them.
+  sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 and 0.9.20 released them.

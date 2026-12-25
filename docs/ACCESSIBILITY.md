@@ -7,7 +7,7 @@ relies on for services such as e-commerce, holds web content to the WCAG success
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
 its own conformance. This statement was last checked on December 24, 2026, against design-kit at
-0.9.19.
+0.9.20.
 
 ## How it is checked
 
@@ -158,13 +158,13 @@ README shows.
   space of no width the choice draws to hold its box beside the words' first line.
 - In Chromium, which draws a picker's icon at the end of a dated field and cuts the field's words
   short at it, a 320 pixel screen at twice the text size leaves a dated field less room than its
-  words take. A date as typed fits there in the system typeface, and the empty date pattern, a
-  month, a week and a date with a time do not, so a chosen month shows with its year cut short. A
-  dated field in a panel on that screen cuts a typed date short as well, and a wider typeface cuts
-  more. The words and the icon are the browser's own parts, drawn at the text size the visitor set,
-  and no padding the field could give up makes room for a month or a date with a time, so the field
-  stays padded as every other field is. A page that must show a whole month on that screen asks for
-  it with a select or a text field.
+  words take. A date fits there in the system typeface, empty or typed. A long month's name, a
+  chosen week and a date with a time do not, so December shows with its year cut short. In a panel
+  on that screen the empty date pattern is cut short too and a typed date reaches the icon, and a
+  wider typeface cuts more. The words and the icon are the browser's own parts, drawn at the text
+  size the visitor set, and no padding the field could give up makes room for a month or a date with
+  a time, so the field stays padded as every other field is. A page that must show a whole month on
+  that screen asks for it with a select or a text field.
 - A read-only text field is one line, which cannot wrap, so at 320 pixels wide with twice the text
   size and the wider spacing even a short phrase can run past its edge and be cut off, by an amount
   that depends on the typeface. A value of words is a `ValueField`, a read-only textarea that

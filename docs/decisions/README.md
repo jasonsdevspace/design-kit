@@ -214,5 +214,5 @@ costs, and the test behind it.
     to the classes an app uses and a source written that way.
 59. [A heading gives way to the screen, each level a little
     sooner](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md): a limit by the
-    screen's width on every heading over the body's size, never under it, and the page's side steps
-    held at 16 pixels, over sizes with no limit and a limit on the text tokens.
+    screen's width on a page's headings over the body's size, never under it, and the page's side
+    steps held at 16 pixels, over sizes with no limit and a limit on the text tokens.
