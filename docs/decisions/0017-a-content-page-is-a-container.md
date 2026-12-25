@@ -58,9 +58,9 @@ Option C. `dk-page` spaces its children by `--dk-flow-step`, with the lead `--dk
 title, and its sections by `--dk-space-7`, with `--dk-space-6` above its first child, as an
 explainer has, so its title clears the header's rule, sets its `h1` at the display size and a
 section's `h2` at the title size, starts its text at the strip's inset by the band insets, and holds
-its prose to the measure, and its fields as below, while a table or a grid of tiles keeps the
-column's width. On a narrow phone at a large text size its headings give way to the screen's width,
-and its side steps stop at 16 pixels, as [record
+its prose and its steps to the measure, and its fields as below, while a table or a grid of tiles
+keeps the column's width. On a narrow phone at a large text size its headings give way to the
+screen's width, and its side steps stop at 16 pixels, as [record
 59](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md) has it. The first piece in
 sight after a section or a group of sections, in a page or a band, takes the sections'
 `--dk-space-7` above it, so it reads as the page's own and not as the end of that section. A band in
@@ -146,3 +146,4 @@ The paths are in `packages/design-kit`.
   button.
 - 0.9.20: for its headings, which give way to a narrow phone's width at a large text size, and its
   side steps, held at 16 pixels, as record 59 has it.
+- 0.9.21: for a list of steps, held to the measure as the prose beside it is.

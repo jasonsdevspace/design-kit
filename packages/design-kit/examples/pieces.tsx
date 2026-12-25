@@ -443,6 +443,15 @@ export const steps: State = {
                 <strong className="dk-steps-title">It waits its turn.</strong>{' '}
                 <span className="dk-steps-note">Behind any order for the same product.</span>
             </li>
+            <li>
+                <span className="dk-steps-arrow" aria-hidden="true">
+                    ↓
+                </span>
+                <strong className="dk-steps-title">
+                    Someone approves it. <span className="dk-badge">By hand</span>
+                </strong>{' '}
+                <span className="dk-steps-note">Nothing ships until they do.</span>
+            </li>
         </ol>
     ),
 };
