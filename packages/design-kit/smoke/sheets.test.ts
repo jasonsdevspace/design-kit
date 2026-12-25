@@ -6,7 +6,9 @@ import type { Rule } from 'postcss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { declaredIn, withoutComments } from '../examples/palette.js';
-import { compact, SHEETS, writeSheets } from '../scripts/sheets.mjs';
+import { compact, writeSheets } from '../scripts/sheets.mjs';
+import { filled, NAME, SHEETS } from '../scripts/source-sheets.mjs';
+import { OUT_OF_SIGHT } from '../src/out-of-sight.js';
 import { lightningcssFloor } from '../src/vite.js';
 import { holdsClosed, parse, plainChains, transform } from './chains.js';
 
@@ -31,8 +33,12 @@ const textOf = (sheet: string): string =>
 const tokensIn = (sheets: string): readonly (readonly [string, string])[] =>
     [...declaredIn(sheets)].map(([name, value]) => [name, value.replace(/\s+/g, ' ')]);
 
+/**
+ * A source sheet with the list of pieces out of sight put in place of its name here, and never by
+ * the build's own reader, so a mistake in that one is not made on both sides.
+ */
 const source = (name: string): string =>
-    readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
+    readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8').replaceAll(NAME, OUT_OF_SIGHT);
 
 /** The sheets whose selectors the build opens. The tokens keep theirs as the source writes them. */
 const OPENED = ['base.css', 'components.css'];
@@ -157,6 +163,24 @@ describe('the sheets the package ships', () => {
         const sources = tokensIn(SHEETS.map(source).join('\n'));
         expect(sources.length).toBeGreaterThan(0);
         expect(tokensIn(SHEETS.map(shipped).join('\n'))).toEqual(sources);
+    });
+
+    it.each(SHEETS)('ships %s with no name left for the build to fill in', (name) => {
+        expect(shipped(name)).not.toContain(':--');
+    });
+
+    it('fills in the list of pieces out of sight, and stops on another name with its sheet and line', () => {
+        expect(filled('base.css', `:where(p:not(${NAME})) {}`)).toBe(
+            `:where(p:not(${OUT_OF_SIGHT})) {}`
+        );
+        const { length } = source('components.css').split('\n');
+        const misspelled = readFileSync(new URL('../src/components.css', import.meta.url), 'utf8');
+        expect(() =>
+            filled('components.css', `${misspelled}:where(p:not(:--out-of-site)) {}`)
+        ).toThrow(`components.css:${String(length)} names :--out-of-site,`);
+        expect(() => filled('tokens.css', `\n:where(p:not(${NAME}-in-print)) {}`)).toThrow(
+            `tokens.css:2 names ${NAME}-in-print,`
+        );
     });
 
     it.each(SHEETS)('ships %s with no comment in it', (name) => {

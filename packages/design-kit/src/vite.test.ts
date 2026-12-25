@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { build, type IndexHtmlTransformHook } from 'vite';
 import { describe, expect, it } from 'vitest';
 
+import { sourceSheet } from '../scripts/source-sheets.mjs';
 import { themeScript } from './theme.js';
 import {
     browserFloor,
@@ -170,12 +171,7 @@ describe('the browser floor', () => {
     const sheetsBuilt = async (transformer: 'postcss' | 'lightningcss', floor: boolean, own = '') =>
         built(
             transformer,
-            [
-                ...['tokens', 'base'].map((name) =>
-                    readFileSync(new URL(`${name}.css`, import.meta.url), 'utf8')
-                ),
-                own,
-            ].join('\n'),
+            [...['tokens', 'base'].map((name) => sourceSheet(`${name}.css`)), own].join('\n'),
             floor
         );
 

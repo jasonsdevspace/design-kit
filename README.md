@@ -342,7 +342,8 @@ npm run bench:pages
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
     - `changes/` holds each pull request's changelog text until a release folds it in.
-    - `scripts/` holds the writer of the compact sheets the package ships.
+    - `scripts/` holds the reader of the source sheets and the writer of the compact ones the package
+      ships.
     - `lint/` holds reads the lint must refuse and reads it must pass, so a rule that stops firing
       fails the lint.
     - `bench/` measures what kept focus costs a page per key and what the form the sheets ship in

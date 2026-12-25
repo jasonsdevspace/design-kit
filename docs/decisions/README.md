@@ -216,3 +216,7 @@ costs, and the test behind it.
     sooner](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md): a limit by the
     screen's width on a page's headings over the body's size, never under it, and the page's side
     steps held at 16 pixels, over sizes with no limit and a limit on the text tokens.
+60. [The source names the list of pieces out of sight, and the build fills it
+    in](0060-the-source-names-the-list-of-pieces-out-of-sight.md): `:--out-of-sight` in the source
+    sheets, with the list put in as plain text by the build, over a copy in every rule, a script
+    that rewrites the copies, the custom selectors plugin and a class for a name.

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +11,7 @@ import {
     THEMES,
     withoutComments,
 } from '../examples/palette.js';
+import { sourceSheet } from '../scripts/source-sheets.mjs';
 
 /*
  * The tokens as a page reads them, from the sheet itself. Every color role holds its light and its
@@ -21,7 +20,7 @@ import {
  * `examples/palette.ts`, which the site uses too, on the tokens sheet of the version it pins.
  */
 
-const sheet = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+const sheet = sourceSheet('tokens.css');
 const declared = declaredIn(sheet);
 
 /** A sheet read flat, with no space just inside a bracket, so how it is wrapped does not count. */
@@ -72,18 +71,14 @@ describe('the tokens', () => {
     });
 
     it('reads the tokens of the three sheets without a property a page sets', () => {
-        const all = ['tokens.css', 'base.css', 'components.css']
-            .map((name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))
-            .join('\n');
+        const all = ['tokens.css', 'base.css', 'components.css'].map(sourceSheet).join('\n');
         const page = pagePropertiesIn(all);
         expect(page.has('--dk-button-grid-least')).toBe(true);
         expect([...declaredIn(all).keys()].filter((name) => page.has(name))).toEqual([]);
     });
 
     it("sets every property a page sets back to initial on a widget's container, and the app page's switch", () => {
-        const all = ['tokens.css', 'base.css', 'components.css']
-            .map((name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))
-            .join('\n');
+        const all = ['tokens.css', 'base.css', 'components.css'].map(sourceSheet).join('\n');
         const [, body = ''] = /:where\(\.dk-widget\) \{([^}]*)\}/.exec(flatten(sheet)) ?? [];
         const reset = [...body.matchAll(/(--[\w-]+): initial;/g)].map(([, name = '']) => name);
         expect(body.replace(/--[\w-]+: initial;/g, '').trim()).toBe('');
@@ -211,7 +206,7 @@ describe('the tokens', () => {
             )
         ).toEqual(expect.arrayContaining(['.dk-app', '.dk-tabbar-page > :not(.dk-skip)']));
         // The sheets read the band insets, and none works the column's inset out again.
-        const components = readFileSync(new URL('./components.css', import.meta.url), 'utf8');
+        const components = sourceSheet('components.css');
         expect(components).not.toMatch(/100% - var\(--dk-column\)/);
         expect(components).not.toMatch(/- var\(--dk-app-column\)/);
         expect(flat.match(/- var\(--dk-app-column\)/g)).toHaveLength(1);
@@ -305,7 +300,7 @@ describe('the tokens', () => {
     });
 
     it("keeps a busy button's dots at 3:1 on every ground at the faintest of their pulse", () => {
-        const components = readFileSync(new URL('./components.css', import.meta.url), 'utf8');
+        const components = sourceSheet('components.css');
         const floor = Number(
             /@keyframes dk-busy\s*\{\s*to\s*\{\s*opacity:\s*([\d.]+)/.exec(components)?.[1]
         );

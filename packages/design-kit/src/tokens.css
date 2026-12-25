@@ -25,6 +25,11 @@
  * Which unit goes where: rem for anything that should grow with the visitor's own text size, em for
  * code set in running text, which sizes to the text around it, and px for what must not scale, a
  * border, the focus ring and a shadow.
+ *
+ * `:--out-of-sight` in a selector stands for the list of pieces out of sight, which a step between
+ * neighbors passes over. `out-of-sight.ts`, beside this sheet, holds the list, and the build puts
+ * it in place of the name. No browser reads the name, so a rule copied from here into a page needs
+ * the list put in, or it loses each selector that holds the name, with no error.
  */
 
 @layer dk.tokens, dk.base, dk.components;
@@ -625,38 +630,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    4
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        5
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(4 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(5 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(
@@ -670,38 +645,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    6
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        7
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(6 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(7 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(
@@ -716,38 +661,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    8
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        9
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(8 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(9 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(
@@ -756,38 +671,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    9
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        10
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(9 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(10 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(
@@ -796,38 +681,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    10
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        11
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(10 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(11 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(
@@ -836,38 +691,8 @@
     }
 
     :where(
-        .dk-button-grid:has(
-                > :nth-child(
-                    12
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-            ):not(
-                :has(
-                    > :nth-child(
-                        13
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
-                )
+        .dk-button-grid:has(> :nth-child(12 of :not(:--out-of-sight))):not(
+                :has(> :nth-child(13 of :not(:--out-of-sight)))
             )
     ) {
         --_dk-button-grid-even: calc(

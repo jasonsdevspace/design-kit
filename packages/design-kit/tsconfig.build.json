@@ -5,7 +5,8 @@
         "declaration": false,
         "removeComments": true,
         "rootDir": "src",
-        "outDir": "dist"
+        "outDir": "dist",
+        "allowJs": false
     },
     "include": ["src/*.ts", "src/*.tsx"],
     "exclude": ["src/*.test.ts", "src/*.test.tsx"]

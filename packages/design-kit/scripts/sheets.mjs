@@ -10,22 +10,21 @@
  * nothing and matches what it did. `tokens.css` keeps its selectors, since apps read it as text and
  * it has almost nothing to gain. Record 58 holds the figures and what takes this out again.
  *
- * Vite's own PostCSS reads each sheet. No value or order changes, and no rule's weight, where a
+ * Vite's own PostCSS reads each sheet, with the list of pieces out of sight already in place of its
+ * name, as `source-sheets.mjs` puts it. No value or order changes, and no rule's weight, where a
  * minifier rewrites rules and can drop a fallback. Three things stay for code that reads a sheet as
  * text and for a person who opens one: each block's last semicolon, the space after a declaration's
  * colon, and a line for each rule. Vite would also rewrite a `url()` and inline an `@import` as it
  * reads a sheet, and the sheets hold neither, as `smoke/sheets.test.ts` shows by holding each
  * shipped sheet to its source. Run as a script, it writes into the folder it is given.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { preprocessCSS, resolveConfig } from 'vite';
 
 import { isRunDirectly } from '../../../scripts/repository.mjs';
-
-/** The sheets in the order a page loads them. */
-export const SHEETS = ['tokens.css', 'base.css', 'components.css'];
+import { SHEETS, sourceSheet } from './source-sheets.mjs';
 
 const sources = join(import.meta.dirname, '../src');
 
@@ -250,7 +249,7 @@ export const writeSheets = async (into) => {
     );
     for (const name of SHEETS) {
         const path = join(sources, name);
-        const { code } = await preprocessCSS(readFileSync(path, 'utf8'), path, config);
+        const { code } = await preprocessCSS(sourceSheet(name), path, config);
         writeFileSync(join(into, name), code);
     }
 };
