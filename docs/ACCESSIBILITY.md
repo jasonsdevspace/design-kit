@@ -132,16 +132,16 @@ Chrome on Windows. The sheet was walked with motion on alone. The look at [a Win
 theme](hand-checks/README.md#a-windows-contrast-theme) was made in Chrome on Windows, in Night sky
 and in Desert, with no reader. Nothing was found wrong, and no log was kept.
 
-A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
+The VoiceOver workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
-runner through Guidepup, on each push to main, and reports without blocking. On the focus page it
-asserts that VoiceOver's cursor stays where the reader moved it before a late answer landed, and on
-the status page that the count is said once. A count said twice back to back is logged once, since
-Guidepup keeps a phrase only when it differs from the last, so a repeat is caught by the browser
-tests that record what the page says. No test here hears the results heading said as focus lands on
-it, since on the runner focus at times left the heading with no call from the page, or VoiceOver
-said something else in its place, as [record
+runner through Guidepup, on each push to main. A failure turns its run red and blocks nothing. On
+the focus page it asserts that VoiceOver's cursor stays where the reader moved it before a late
+answer landed, and on the status page that the count is said once. A count said twice back to back
+is logged once, since Guidepup keeps a phrase only when it differs from the last, so a repeat is
+caught by the browser tests that record what the page says. No test here hears the results heading
+said as focus lands on it, since on the runner focus at times left the heading with no call from the
+page, or VoiceOver said something else in its place, as [record
 48](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#heard-in-screen-readers)
 has it. That is walked by hand on each release that changes the piece, as [the hand-check
 guide](hand-checks/README.md#which-readers-walk) says. Where focus lands is held by the browser
@@ -287,8 +287,8 @@ README shows.
 - No blocking test runs a screen reader. What one would announce is checked through the names, roles
   and states the browser gives it, and a status line through each message added to it, the same
   words said twice put in twice. A VoiceOver workflow of its own hears two pages on a Mac on each
-  push to main and reports without blocking, and the screen readers themselves are walked by hand,
-  as [Checked by hand](#checked-by-hand) records.
+  push to main, where a failure turns its run red and blocks nothing, and the screen readers
+  themselves are walked by hand, as [Checked by hand](#checked-by-hand) records.
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.
 - A page that sets its own palette, or the ground of a dark part, answers for the contrast of its
