@@ -34,8 +34,8 @@ run-name: Repeat ${{ inputs.spec }} in ${{ inputs.engine }}
 permissions:
     contents: read
 
-# The job reads the cache of installed dependencies as CI's do, and the dependencies workflow alone
-# writes it.
+# The job reads the cache of installed dependencies as CI's do, and the Dependency cache workflow
+# alone writes it.
 cache-mode: read
 
 jobs:

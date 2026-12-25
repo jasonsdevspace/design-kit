@@ -1,4 +1,4 @@
-name: Kept focus model
+name: Nightly focus test
 
 # The model test of kept focus on random seeds, once a day and by hand. The unit tests run it on one
 # fixed seed in CI, which blocks, and this run looks for cases that seed never reaches. It blocks
@@ -12,8 +12,8 @@ on:
 permissions:
     contents: read
 
-# The job reads the cache of installed dependencies as CI's do, and the dependencies workflow alone
-# writes it.
+# The job reads the cache of installed dependencies as CI's do, and the Dependency cache workflow
+# alone writes it.
 cache-mode: read
 
 jobs:
@@ -21,7 +21,7 @@ jobs:
     # failure, which it prints as the environment variables that run that case again on any
     # machine.
     model:
-        name: Kept focus model on ${{ github.ref_name }} on a random seed
+        name: Focus test on ${{ github.ref_name }} on a random seed
         runs-on: ubuntu-26.04
         # A group for each ref, so a run on main and one by hand on a branch never wait on each other.
         concurrency:

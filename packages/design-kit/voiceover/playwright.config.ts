@@ -2,8 +2,8 @@ import { withGuidepup } from '@guidepup/playwright';
 import { defineConfig, devices } from '@playwright/test';
 
 /*
- * The kit's focus and status pages heard in VoiceOver on a Mac runner, through Guidepup, by the
- * VoiceOver workflow alone. Guidepup takes over VoiceOver on the machine it runs on, and
+ * design-kit's focus and status pages heard in VoiceOver on a Mac runner, through Guidepup, by the
+ * VoiceOver tests workflow alone. Guidepup takes over VoiceOver on the machine it runs on, and
  * `withGuidepup` runs one test at a time in a headed browser, so the folder sits outside the specs
  * the repository's own config matches and its spec skips itself off a CI runner. WebKit stands in
  * for Safari, the browser VoiceOver is walked with on a Mac. A failure is kept, never retried, so

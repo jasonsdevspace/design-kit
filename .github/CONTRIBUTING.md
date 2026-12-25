@@ -18,7 +18,7 @@ npm run lighthouse
 `npm run e2e` needs `npx playwright install chromium webkit firefox` the first time. A change to a
 piece's markup also needs `npm run examples`, which writes the blocks the package's reference prints
 from the examples. CI also builds and packs the package and installs it on the oldest Node it
-supports, as Dev setup describes.
+supports, as [The workflows](#the-workflows) describes.
 
 ### Running the browser tests in a worktree
 
@@ -71,6 +71,32 @@ tests, not the version `.nvmrc` names, which changes nothing a test measures. Wr
 in place of `packages/design-kit` inside the quotes, or `-g` and part of a test's name after it,
 narrows the run. WebKit runs on a Mac in CI, so `npm run e2e -- --project webkit` checks it.
 
+## The workflows
+
+Each is in `.github/workflows`, and the Actions tab lists it by the name here.
+
+| Workflow                                       | What it does                                                    | When it runs                                                    | A merge waits | When it fails                                                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [CI](workflows/ci.yml)                         | Checks, builds and tests the package and the site               | Each push to a pull request, and inside Deploy and Release      | Yes           | Fix what the run's page names, and push. For a test that failed by chance, see [A flaky test](#a-flaky-test)                              |
+| [Pull request message](workflows/message.yml)  | Checks the title and body against the writing rules             | Each push to a pull request, and each edit of its title or body | Yes           | Edit the title or body, and it runs again                                                                                                 |
+| [Deploy](workflows/deploy.yml)                 | Runs CI's checks, then puts the site on design-kit.dev          | Each push to main                                               | No            | The site stays as it was. Use "Re-run failed jobs" for a failure by chance, or merge a fix, which deploys                                 |
+| [Release](workflows/release.yml)               | Runs CI, stages the package on npm and makes the GitHub release | A `design-kit-v` tag                                            | No            | See [When a release run fails](#when-a-release-run-fails)                                                                                 |
+| [Quarantined tests](workflows/quarantine.yml)  | Runs the tests held out for being flaky                         | Each push to main                                               | No            | Re-run it, since only listing the tests turns the run red. A test that fails marks its own job. See [A flaky test](#a-flaky-test)         |
+| [VoiceOver tests](workflows/voiceover.yml)     | Hears two pages in VoiceOver on a Mac                           | Each push to main, or by hand                                   | No            | Compare what VoiceOver said in the log with a passing run's                                                                               |
+| [Dependency cache](workflows/dependencies.yml) | Saves the installed packages for other runs                     | Each push to main                                               | No            | Re-run it. A job that finds no cache installs its own                                                                                     |
+| [Nightly focus test](workflows/kept-model.yml) | Tries kept focus on random cases                                | Once a day, or by hand                                          | No            | Put the last `KEPT_MODEL_` settings in the log before `npx vitest run packages/design-kit/src/kept-model.test.ts`                         |
+| [Repeat a test](workflows/repeat.yml)          | Runs one spec or one test up to 20 times                        | By hand                                                         | No            | The test is still flaky, unless the run's page names an input or the time limit. See [Repeating a test](#repeating-a-test-on-cis-runners) |
+
+- **Where to look.** The run's page names each failed test at its line, and a failed browser job's
+  summary links its report with the command that opens it. The Browser tests check fails when any
+  browser or site job does, and names which.
+- **What only CI checks.** Lint, test and build also audits the workflows, compares the lockfile
+  with the manifests and checks the Markdown's links and heading anchors. Package on oldest Node
+  installs the packed package in an empty project and type-checks a page's use of it. The site's
+  tests run a second time, over the package packed from the commit.
+- **A deploy to re-run.** The run keeps the built site for one day. After that, use "Re-run all
+  jobs".
+
 ## A flaky test
 
 CI fails a browser test's shard where the test passes only on its retry, so a flaky test is named
@@ -78,8 +104,8 @@ rather than hidden. A test goes into quarantine in the engine it is flaky in whe
 on a retry in CI twice, or when it has failed with the code unchanged and shows nothing a person
 could notice. It is tagged `@quarantine-` and that engine's name, such as `@quarantine-webkit`,
 which leaves it out of that engine's blocking run, keeps it blocking in the other engines, and runs
-it in that engine in a job that reports and does not block. That job runs in a quarantine workflow
-of its own on each push to main, not on a pull request, so its results are read from main's runs.
+it in that engine in a job that reports and does not block. That job runs in the Quarantined tests
+workflow on each push to main, not on a pull request, so its results are read from main's runs.
 The workflow lists the tagged tests first, and starts a job only for an engine that has one. A push
 that lands while an earlier push's run is waiting its turn replaces that run, so the earlier commit
 has no result of its own. Each quarantined test has an issue of its own that names the test, its
@@ -173,8 +199,26 @@ release reaches npm". Around it, in this order, a maintainer:
 The release workflow stages nothing for a version npm has already published, and passes, with its
 summary saying so. It stops on a version that is staged and not yet promoted, since npm's lookup does
 not show a staged version and the workflow cannot tell one staged by an earlier run from one staged
-from other code. A run whose later step failed is repeated with "Re-run failed jobs", which keeps the
-staging and runs only what failed.
+from other code.
+
+### When a release run fails
+
+Look first at which job failed, and at whether the package's npm page holds the version as staged. A
+re-run uses the same commit, and GitHub allows one for 30 days.
+
+- **The tag or the commit is wrong.** The tag may name a commit from before the version bump, or a
+  check may have found a real fault. A re-run fails the same way. If npm holds the version as
+  staged, reject it there. Merge any fix, then delete the tag and push it again on the right commit,
+  which starts a new run. Never move the tag of a version that is already promoted.
+- **A check failed by chance.** Use "Re-run failed jobs". It runs that check again, then the staging
+  and the GitHub release.
+- **Stage on npm failed.** If npm holds the version as staged, reject it there first, since the job
+  stops at a staged version and a failed job does not prove what npm holds. Then use "Re-run failed
+  jobs", which stages the tarball the checks proved. The run keeps that tarball for seven days.
+  After that, use "Re-run all jobs", which packs it again.
+- **Only Release on GitHub failed.** Leave the staged version as it is and use "Re-run failed jobs",
+  not "Re-run all jobs", which would stop at the staged version. It makes the GitHub release,
+  whether or not the version is promoted yet.
 
 ## Security and accessibility
 

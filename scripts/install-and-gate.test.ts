@@ -185,7 +185,7 @@ describe('the kit and CI', () => {
     );
 });
 
-describe('the quarantine workflow', () => {
+describe('the Quarantined tests workflow', () => {
     const { jobs } = workflow('quarantine');
     const step = (jobs['listed']?.steps ?? []).find(({ id }) => id === 'listed');
     const NONE = 'Listing tests:\nTotal: 0 tests in 0 files';
