@@ -410,14 +410,14 @@ jobs:
                   engine: firefox
 
             # Left alone, Playwright gives each shard the same number of tests in file order, and a
-            # test's cost differs from file to file, so the first shard would pass 7 minutes on a
-            # slow run. The weights are each shard's share of the tests, in hundredths, set so the
-            # shards take about the same time. Set them again when the shards' median times over ten
-            # runs differ by more than a minute. One run cannot show it, since a runner can be a
-            # fifth slower than another. Every shard reads the whole list, since each works out
-            # where the others end, and Playwright refuses a list whose length is not the number of
-            # shards. Its documentation does not name the variable, so a unit test checks that the
-            # installed version still reads it.
+            # test's cost differs from file to file, so the last shard would take the longest. The
+            # weights are each shard's share of the tests, in hundredths, set so the shards take
+            # about the same time. Set them again when the shards' median times over ten runs differ
+            # by more than a minute. One run cannot show it, since a runner can be a fifth slower
+            # than another. Every shard reads the whole list, since each works out where the others
+            # end, and Playwright refuses a list whose length is not the number of shards. Its
+            # documentation does not name the variable, so a unit test checks that the installed
+            # version still reads it.
             - name: Browser tests in Firefox
               env:
                   SHARD: ${{ matrix.shard }}
