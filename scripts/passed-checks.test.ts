@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 /*
- * A merge leaves out every job but the oldest Node check, and only where a pull request has already
- * passed every check over the files it puts on main. The deploy's lookup is run here with its own
- * shell and filters against answers in the shape GitHub gives, and the conditions around it are
- * read, so every other run, a release's included, runs every job.
+ * A merge leaves out every job but the oldest Node check and the Browser tests gate, and only where
+ * a pull request has already passed every check over the files it puts on main. The deploy's lookup
+ * is run here with its own shell and filters against answers in the shape GitHub gives, and the
+ * conditions around it are read, so every other run, a release's included, runs every job.
  */
 
 interface Step {
