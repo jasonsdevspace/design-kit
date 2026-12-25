@@ -415,7 +415,7 @@ const Explainer = ({ build }: { readonly build: Build }) => (
 const HeroPanel = ({ theme }: { readonly theme: 'light' | 'dark' }) => (
     <div className={`site-hero-panel site-${theme}`}>
         <p className="dk-eyebrow">{theme === 'light' ? 'Light' : 'Dark'}</p>
-        <div className="site-hero-buttons">
+        <div className="dk-actions">
             <kit.Button accent>Save rule</kit.Button>
             <kit.Button>Filters</kit.Button>
         </div>
@@ -1016,16 +1016,20 @@ const stateIdOf = (control: Control, state: State) => `${idOf(control.name)}-${i
  * long section is one link from its start. Each leads to its state's card, and the list is named
  * for its section, since two sections can name a state alike. A section of one state has none,
  * since its state follows the lead, and the own palette page's few states follow their paragraph.
+ * The wrapper that draws them as design-kit's contents list is a plain one, not a nav, so a page of
+ * many sections gains no landmark for each.
  */
 const StateLinks = ({ control }: { readonly control: Control }) =>
     control.states.length < 2 ? null : (
-        <ul className="site-state-links" role="list" aria-label={`States of ${control.name}`}>
-            {control.states.map((state) => (
-                <li key={state.name}>
-                    <a href={`#${stateIdOf(control, state)}`}>{state.name}</a>
-                </li>
-            ))}
-        </ul>
+        <div className="dk-contents">
+            <ul className="site-state-links" role="list" aria-label={`States of ${control.name}`}>
+                {control.states.map((state) => (
+                    <li key={state.name}>
+                        <a href={`#${stateIdOf(control, state)}`}>{state.name}</a>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 
 /**

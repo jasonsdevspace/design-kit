@@ -766,7 +766,7 @@ test.describe('the landing page', () => {
         const bottom = await page
             .locator('.site-hero-panel')
             .first()
-            .locator('.site-hero-buttons')
+            .locator('.dk-actions')
             .evaluate((buttons) => buttons.getBoundingClientRect().bottom);
         // Where each block above the buttons ends, so a failure says which one grew.
         const ends = await page.evaluate(() =>
@@ -1173,7 +1173,7 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
                         const siblings = [...(block.parentElement?.children ?? [])];
                         return (
                             shown(block) &&
-                            !block.matches('.dk-contents') &&
+                            !block.matches('.dk-page > .dk-contents') &&
                             siblings.slice(0, siblings.indexOf(block)).some(shown)
                         );
                     })
@@ -1305,7 +1305,7 @@ test.describe('the links to each state of a section', () => {
                             }));
                         const listed = [
                             ...section.querySelectorAll(
-                                ':scope > .site-lead + ul.site-state-links > li > a'
+                                ':scope > .site-lead + div.dk-contents > ul.site-state-links > li > a'
                             ),
                         ].map((link) => ({
                             name: link.textContent,
@@ -1334,13 +1334,38 @@ test.describe('the links to each state of a section', () => {
         });
     }
 
+    test("insets each link as the page's list of contents does, at the text size as it is and at twice it", async ({
+        page,
+    }) => {
+        /** The room each link that matches keeps at its start and end, each pair once. */
+        const insets = (selector: string) =>
+            page.locator(selector).evaluateAll((links) => [
+                ...new Set(
+                    links.map((link) => {
+                        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(link);
+                        return `${paddingInlineStart} ${paddingInlineEnd}`;
+                    })
+                ),
+            ]);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${BASE}controls/`);
+        for (const scale of [1, 2]) {
+            await textSize(page, scale);
+            const contents = await insets('main > nav.dk-contents .dk-contents-list > ul > li > a');
+            expect(contents, `the list of contents at ${String(scale)}`).toHaveLength(1);
+            expect(await insets('main section .site-state-links a'), String(scale)).toEqual(
+                contents
+            );
+        }
+    });
+
     for (const width of [390, 1280]) {
         test(`brings each Buttons state's card to the top when the keyboard follows its link, at ${width} wide`, async ({
             page,
         }) => {
             await page.setViewportSize({ width, height: 900 });
             await page.goto(`${BASE}controls/`);
-            const links = page.locator('#buttons ~ .site-state-links a');
+            const links = page.locator('#buttons ~ .dk-contents > .site-state-links a');
             for (const link of await links.all()) {
                 const target = (await link.getAttribute('href')) ?? '';
                 await link.focus();
@@ -8785,7 +8810,12 @@ test.describe('the pages of states, each opened and each section led the same wa
             const shown: (readonly [Locator, 'top' | 'bottom'])[] = [
                 [first.locator(':scope > h2'), 'bottom'],
                 ...((await first.locator('.site-state').count()) > 1
-                    ? [[first.locator(':scope > .site-state-links'), 'bottom'] as const]
+                    ? [
+                          [
+                              first.locator(':scope > .dk-contents > .site-state-links'),
+                              'bottom',
+                          ] as const,
+                      ]
                     : []),
                 ...(CARDED.includes(path)
                     ? ([
