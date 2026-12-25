@@ -2400,12 +2400,13 @@
      * by the flow, as an explainer's are, with sections a larger step apart and no rule between
      * them, its title at the display size and a section's heading at the title size, a short step
      * over its text, its text starting at the strip's inset. Only its prose, its steps and its
-     * fields hold to the measure, so a table, a grid of tiles or a figure takes the column. The spacing is set on
-     * the page, between what it holds, so a reader's own sheet that adds room under a paragraph
-     * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
-     * --dk-display-weight and --dk-page-title-size where a page sets them, and otherwise the face
-     * around it, the heading's weight and the display size, and its lines are balanced. A band's
-     * heading takes --dk-band-heading-size where a page sets it, and the heading size otherwise.
+     * fields hold to the measure, so a table, a grid of tiles or a figure takes the column. The
+     * spacing is set on the page, between what it holds, so a reader's own sheet that adds room
+     * under a paragraph adds the room it asks for and breaks nothing. Its title takes
+     * --dk-display-font, --dk-display-weight and --dk-page-title-size where a page sets them, and
+     * otherwise the face around it, the heading's weight and the display size, and its lines are
+     * balanced. A band's heading takes --dk-band-heading-size where a page sets it, and the heading
+     * size otherwise.
      *
      * A page's headings over the body's size give way to the screen's width, so on a narrow phone
      * at a large text size a long word stays whole in the page's column and the levels keep their
@@ -2885,9 +2886,9 @@
     }
 
     /*
-     * Prose a page, a band, a stack or a section of theirs holds keeps to the measure, and a split
-     * row, a description list and a list of steps with it, so an end stays near its start and the
-     * steps end where the words over them do.
+     * Prose straight in a page, a band or a stack, or in a section of a page, a band or a group,
+     * keeps to the measure, and a split row, a description list and a list of steps with it, so an
+     * end stays near its start and the steps end where the words over them do.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack, :is(.dk-page, .dk-band, .dk-sections) > section)

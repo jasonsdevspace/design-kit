@@ -20,19 +20,19 @@ import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
- * A landing page's bands and a group of sections: every title and a band's heading in the face,
- * the weight and the size a page names, a band lining its content up with the column and
- * spacing it by the flow, its room above and below its own unless a page sets --dk-band-room, its
- * prose and a list of steps at the measure, a row and a switch in it reaching past its column by their ring, its sides
- * held on an app's page, nothing cut off on a narrow phone at twice the text size, a grid in a band
- * spacing its items by its gap alone, a stack in a grid's cell spacing what it holds by the flow, a
- * group of sections side by side on a wide page and one to a row on a phone, each section with a
- * page section's heading and steps, the group a section's step from what comes before it, a
- * section's subheading sized and spaced as an explainer's, a band set apart painted on the card's
- * ground with its words in contrast, a long word of a section's heading or a page's title whole on
- * a narrow phone at twice the text size, every heading in its level's order there, over the body's
- * text and no smaller as the text grows, the page's parts starting on one line, and no audit
- * findings.
+ * A landing page's bands and a group of sections: every title and a band's heading in the face, the
+ * weight and the size a page names, a band lining its content up with the column and spacing it by
+ * the flow, its room above and below its own unless a page sets --dk-band-room, its prose and a
+ * list of steps at the measure, a row and a switch in it reaching past its column by their ring,
+ * its sides held on an app's page, nothing cut off on a narrow phone at twice the text size, a grid
+ * in a band spacing its items by its gap alone, a stack in a grid's cell spacing what it holds by
+ * the flow, a group of sections side by side on a wide page and one to a row on a phone, each
+ * section with a page section's heading and steps, the group a section's step from what comes
+ * before it, a section's subheading sized and spaced as an explainer's, a band set apart painted on
+ * the card's ground with its words in contrast, a long word of a section's heading or a page's
+ * title whole on a narrow phone at twice the text size, every heading in its level's order there,
+ * over the body's text and no smaller as the text grows, the page's parts starting on one line, and
+ * no audit findings.
  */
 
 const BODY = `<main id="main-content">

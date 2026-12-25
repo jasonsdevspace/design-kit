@@ -6969,11 +6969,12 @@ A word too long for a step breaks inside it, and a web address may break anywher
 after its dots and slashes to choose where it does. A `dk-badge` in a step's title marks what sets
 that step apart, such as one a person approves.
 
-Straight in a page, a band, a stack or a section of theirs, the list holds to `--dk-measure`, as the
-prose beside it does. A page whose steps hold more than words, such as a picture beside them, sets
-`--dk-measure` on the list, to a length or to `none` for the column's width. What the steps hold
-takes that value too, so prefer a length, and set `--dk-measure` back on the `li` of a step that
-holds prose or fields.
+Straight in a page, a band or a stack, or in a section of a page, a band or a `dk-sections` group,
+the list holds to `--dk-measure`, as the prose beside it does. A page whose steps hold more than
+words, such as a picture beside them, sets `--dk-measure` on the list, to a length or to `none` for
+the column's width. A field, a `dk-lead` and the prose of a `dk-stack` in a step take that value
+too, so prefer a length, and set `--dk-measure` back to `34rem`, or the page's own, on the `li` of a
+step that holds one. A step's title, its note and a paragraph straight in it run the step's width.
 
 ### Panels
 
