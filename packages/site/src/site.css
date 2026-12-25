@@ -93,12 +93,6 @@
     color: var(--dk-fg);
 }
 
-.site-hero-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dk-space-2);
-}
-
 /*
  * A phone shows the buttons and the callout, so the controls start inside the first screen, and
  * anything wider has room for the field too.
@@ -350,36 +344,16 @@
 }
 
 /*
- * The links to each state of a section, under its lead, set off and drawn as the list of sections
- * is on a narrow screen. They run in columns wide enough for a state's longer name, read down each,
- * so a phone keeps one and a wide screen ends the list sooner.
+ * The links to each state of a section take their look from design-kit's contents list and run in
+ * columns wide enough for a state's longer name, read down each, so a phone keeps one and a wide
+ * screen ends the list sooner.
  */
 .site-state-links {
-    padding-inline-start: var(--dk-space-3);
-    border-inline-start: 2px solid var(--dk-line);
-    font-size: var(--dk-text-small);
-    list-style: none;
     columns: 20em;
 }
 
 .site-state-links > li {
     break-inside: avoid;
-}
-
-.site-state-links a {
-    display: flex;
-    align-items: center;
-    min-height: var(--dk-strip);
-    padding-block: var(--dk-space-2);
-    padding-inline: var(--dk-space-3);
-    border-radius: var(--dk-radius);
-    color: var(--dk-muted);
-    text-decoration: none;
-}
-
-.site-state-links a:hover {
-    background: var(--dk-surface);
-    color: var(--dk-fg);
 }
 
 /*
@@ -1128,10 +1102,6 @@ section:has(> .site-roles) {
  * one width.
  */
 @media (max-width: 48rem) {
-    .site-state-links a {
-        min-height: var(--dk-target);
-    }
-
     /*
      * A color card sets its swatches down its start, beside its name, what it draws and its
      * values, which keep the card's step from its edges at the top and foot, where the swatches
