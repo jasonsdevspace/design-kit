@@ -288,9 +288,10 @@ the merge puts on main, and runs every job where it finds none or cannot tell. O
 with read access alone builds the site, and a job that runs only GitHub's Pages actions deploys it,
 so a release that runs CI grants its checks read access alone. A release runs every job. Each job
 runs on a named image, Ubuntu but for the WebKit jobs, within a time limit. Playwright's own
-reporter marks each failed browser test on the run's page on GitHub, and the job's summary links its
-report with the command that opens it. The package's size, each size beside its limit and the
-Lighthouse scores go to the run's summary from `scripts/summary.mjs`.
+reporter marks each failed browser test on the run's page on GitHub, and a failed browser job's
+report is linked in the run's summary with the command that opens it. The package's size, what the
+size check measured beside each limit, and the Lighthouse scores go to the same summary from
+`scripts/summary.mjs`.
 
 </details>
 

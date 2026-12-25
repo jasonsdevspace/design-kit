@@ -284,27 +284,33 @@ describe('the size limits', () => {
         expect(stdout).toMatch(/1,505 bytes of +1,536 bytes, 31 bytes left +base\.css/);
     });
 
-    it('fail the job where one is passed or a file is missing, with the table and the reason', () => {
+    it('fail the job where a size is over or a file is missing, with the table and why', () => {
         // The check calls an entry with no file passed, and fails all the same.
         const gone = { name: 'gone.css', passed: true, size: 0 };
         const past = { name: 'a|b.css', passed: false, size: 1540, sizeLimit: 1536 };
         const { status, errors, summary } = sized([base, past, gone], 1);
         expect(status).toBe(1);
         expect(errors).toEqual([
-            '::error::Missed the size limits: a|b.css (4 bytes past); gone.css (no file found)',
+            '::error::Missed the size limits: a|b.css (4 bytes past), gone.css (no file found)',
         ]);
         expect(summary).toContain('| a\\|b.css | 4 bytes past | 1,540 bytes | 1,536 bytes |');
         expect(summary).toContain('| gone.css | no file found | 0 bytes | None |');
         expect(summary).toContain('| base.css |');
     });
 
-    it('fail the job where the check stops before it measures, and say why in plain text', () => {
+    it('fail the job where the check stops before it measures, with the reason in plain text and all of it in the log', () => {
         const error =
-            'Error: Build failed with 1 error:\n\n\u001b[31m[UNRESOLVED_IMPORT] \u001b[0mCould not resolve x\n   | excerpt';
-        const { status, errors } = sized({ error }, 1);
+            'Error: Build failed with 1 error:\n\n\u001b[31m[UNRESOLVED_IMPORT] \u001b[0mCould not resolve x\n::warning::excerpt';
+        const { status, stdout, errors } = sized({ error }, 1);
         expect(status).toBe(1);
         expect(errors).toEqual([
             '::error::The size check stopped: Error: Build failed with 1 error:  [UNRESOLVED_IMPORT] Could not resolve x',
+        ]);
+        expect(stdout.trimEnd().split('\n')).toEqual([
+            '| Error: Build failed with 1 error:',
+            '| ',
+            '| [UNRESOLVED_IMPORT] Could not resolve x',
+            '| ::warning::excerpt',
         ]);
     });
 });

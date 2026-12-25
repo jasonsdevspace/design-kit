@@ -244,7 +244,7 @@ export const packedOf = (tarball) => {
 /** A size to the byte, since a limit can be a few bytes away. */
 const bytes = (/** @type {number} */ size) => `${size.toLocaleString('en-US')} bytes`;
 
-/** What an entry has left under its limit, or what it misses. */
+/** The room an entry has left under its limit, how far it is past it, or that it has no file. */
 const room = (/** @type {SizeEntry} */ { size, sizeLimit }) => {
     if (sizeLimit === undefined) return 'no file found';
     return size > sizeLimit ? `${bytes(size - sizeLimit)} past` : `${bytes(sizeLimit - size)} left`;
@@ -267,9 +267,11 @@ const sizeRows = (/** @type {readonly SizeEntry[]} */ entries) =>
  */
 const saySizes = (result) => {
     if (!Array.isArray(result)) {
-        // The first lines hold the reason, in color, and the rest an excerpt or a stack.
-        const why = stripVTControlCharacters(result.error).split('\n').slice(0, 3).join(' ');
-        sayError(`The size check stopped: ${why}`);
+        const lines = stripVTControlCharacters(result.error).split(/\r?\n|\r/);
+        // The log holds all of it, each line after a bar so none starts a workflow command. The first
+        // lines are the reason, and the rest an excerpt or a stack.
+        for (const line of lines) console.log(`| ${line}`);
+        sayError(`The size check stopped: ${lines.slice(0, 3).join(' ')}`);
         return;
     }
     const rows = sizeRows(result);
@@ -282,7 +284,7 @@ const saySizes = (result) => {
     );
     if (missed.length > 0)
         sayError(
-            `Missed the size limits: ${missed.map((entry) => `${entry.name} (${room(entry)})`).join('; ')}`
+            `Missed the size limits: ${missed.map((entry) => `${entry.name} (${room(entry)})`).join(', ')}`
         );
 };
 
