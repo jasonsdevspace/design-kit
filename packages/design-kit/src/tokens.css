@@ -27,9 +27,9 @@
  * border, the focus ring and a shadow.
  *
  * `:--out-of-sight` in a selector stands for the list of pieces out of sight, which a step between
- * neighbors passes over. `out-of-sight.ts`, beside this sheet, holds the list, and the build puts it
- * in place of the name. No browser reads the name, so a rule copied from here into a page needs the
- * list put in, or it loses each selector that holds the name, with no error.
+ * neighbors passes over. `out-of-sight.ts`, beside this sheet, holds the list, and the build puts
+ * it in place of the name. No browser reads the name, so a rule copied from here into a page needs
+ * the list put in, or it loses each selector that holds the name, with no error.
  */
 
 @layer dk.tokens, dk.base, dk.components;

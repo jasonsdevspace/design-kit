@@ -238,8 +238,8 @@ in the reference names every function, hook, component and type each entry holds
 The modules ship readable but without comments, for your bundler to minify, and the types keep each
 function's docs for your editor. The sheets ship compact, with a line for each rule. Their selectors
 ship in a form browsers match faster, so one copied from a browser's tools reads differently from
-the source, and you search the source for its class names instead. To read a sheet with
-the comments that explain it, open its source:
+the source, and you search the source for the class names of the piece it styles instead. To read a
+sheet with the comments that explain it, open its source:
 [`tokens.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/tokens.css),
 [`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/base.css)
 or
@@ -247,7 +247,7 @@ or
 There, `:--out-of-sight` stands for the list of hidden pieces in
 [`out-of-sight.ts`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/out-of-sight.ts),
 which the build puts in its place. If you copy a rule that holds the name, put the list in too, or
-the rule loses each selector that holds it, with no error.
+the rule loses each selector that holds the name, with no error.
 
 ## The theme and a strict policy
 

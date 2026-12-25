@@ -2,8 +2,9 @@
  * The source sheets as the build reads them. A rule that passes over the pieces out of sight names
  * their list as `:--out-of-sight`, the spelling of a custom selector in the CSS Extensions draft.
  * No browser reads the name, so the list `src/out-of-sight.ts` holds is put in its place, as plain
- * text, before anything else reads a sheet. A test or a benchmark that reads a source sheet reads
- * it through here, so it sees the rules a page gets. Record 60 holds the choice.
+ * text, before anything else reads a sheet. A test or a benchmark of the rules a page
+ * gets reads a source sheet through here. A test of what the source itself writes reads the file.
+ * Record 60 holds the choice.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

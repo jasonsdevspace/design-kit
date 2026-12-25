@@ -8716,13 +8716,13 @@ The three sheets ship compact: a line for each rule, with no comments or indenta
 `components.css` each selector ships in a form browsers match faster, with the same matches and the
 same weight: `:where(.a, .b > .c)` in the source is `:where(.a), :where(.b) > :where(.c)` as it
 ships. So a selector copied from a browser's tools reads differently from the source, and a search
-for its class names finds the rule. In the source, `:--out-of-sight` stands for the list in
-[`out-of-sight.ts`](src/out-of-sight.ts), the pieces out of sight a step passes over, and the build
-puts the list in its place. A rule copied from the source into a page needs the list put in too, or
-it loses each selector that holds the name, with no error. Code that reads a sheet as text is best
-given a CSS parser, since the space between a sheet's parts and the form of its selectors can change
-in any release. The modules ship with their names as written and no comments, for a page's bundler
-to minify, and their types keep the docs an editor shows.
+for the class names of the piece it styles finds the rule. In the source, `:--out-of-sight` stands
+for the list in [`out-of-sight.ts`](src/out-of-sight.ts), the pieces out of sight a step passes
+over, and the build puts the list in its place. A rule copied from the source into a page needs the
+list put in too, or it loses each selector that holds the name, with no error. Code that reads a
+sheet as text is best given a CSS parser, since the space between a sheet's parts and the form of
+its selectors can change in any release. The modules ship with their names as written and no
+comments, for a page's bundler to minify, and their types keep the docs an editor shows.
 
 ### `@jasonsdevspace/design-kit/tokens.css`
 
