@@ -1,0 +1,37 @@
+name: Keep a browser report
+description: Uploads Playwright's report, and links it in the run's summary with how to open it.
+
+inputs:
+    name:
+        description: The name the report is kept under, one for each job of a run.
+        required: true
+
+# The step that uses this runs it only on a failure. A condition here could not ask that, since
+# within an action `failure()` is about the action's own steps, not the job's.
+runs:
+    using: composite
+    steps:
+        - name: Upload the report
+          id: report
+          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          with:
+              name: ${{ inputs.name }}
+              path: playwright-report
+              retention-days: 7
+
+        # A job that failed before its tests ran has no report, so there is nothing to link. The
+        # tests that failed are named on the run's page by Playwright's own reporter.
+        - name: Link the report
+          if: steps.report.outputs.artifact-url != ''
+          shell: bash
+          env:
+              NAME: ${{ inputs.name }}
+              ID: ${{ steps.report.outputs.artifact-id }}
+              URL: ${{ steps.report.outputs.artifact-url }}
+          run: |
+              {
+                  printf '### Browser report\n\n[%s](%s) shows each failed test step by step, with its trace. ' "$NAME" "$URL"
+                  printf 'It is kept for 7 days, and needs a GitHub account to download. To open it, run this in a checkout:\n\n'
+                  printf '```bash\ngh api repos/%s/actions/artifacts/%s/zip > /tmp/%s.zip && npx playwright show-report /tmp/%s.zip\n```\n' \
+                      "$GITHUB_REPOSITORY" "$ID" "$NAME" "$NAME"
+              } >> "$GITHUB_STEP_SUMMARY"

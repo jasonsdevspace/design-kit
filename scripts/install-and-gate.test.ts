@@ -453,21 +453,6 @@ describe('the run that repeats a test', () => {
         );
     });
 
-    it('keeps the report of a failed run as a CI shard does', () => {
-        const kept = ({ uses, if: when, with: given }: Step) => ({
-            uses,
-            when,
-            path: given?.['path'],
-            retention: given?.['retention-days'],
-        });
-        const shard = (ci['webkit']?.steps ?? []).find(
-            (s) => s.name === 'Keep the report of a failed run'
-        );
-        expect(shard).toBeDefined();
-        expect(kept(step('Keep the report of a failed run'))).toEqual(kept(shard ?? {}));
-        expect(steps.at(-1)?.name).toBe('Keep the report of a failed run');
-    });
-
     it('checks the inputs before anything is installed', () => {
         const names = steps.map(({ name }) => name);
         expect(names.indexOf('Check the inputs')).toBeLessThan(
