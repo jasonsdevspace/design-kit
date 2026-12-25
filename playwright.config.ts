@@ -153,9 +153,16 @@ export default defineConfig({
                 // draws or reaches its own way, and a piece hidden until found, which not every
                 // engine draws, among the steps a piece out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
-                // How a phone's list of rows is pressed and reached by the keyboard, the rings that
-                // shows, and words measured in the Mac's system font.
+                // How a phone's rows, each kind in a spec of its own, are pressed and reached by
+                // the keyboard, the rings that shows, and words measured in the Mac's system font.
                 'design-kit/e2e/rows.spec.ts',
+                'design-kit/e2e/rows-actions.spec.ts',
+                'design-kit/e2e/rows-covered.spec.ts',
+                'design-kit/e2e/rows-figures.spec.ts',
+                'design-kit/e2e/rows-marks.spec.ts',
+                'design-kit/e2e/rows-options.spec.ts',
+                'design-kit/e2e/rows-pictures.spec.ts',
+                'design-kit/e2e/rows-tiles.spec.ts',
                 // Where focus goes after a real press, built around Safari's way.
                 'design-kit/e2e/panel.spec.ts',
                 // A dark part and what opens from it, by each engine's own reading of a scheme.
@@ -180,11 +187,9 @@ export default defineConfig({
                 // A control kept in view as a live callout's words go in above it, by each engine's
                 // focus scroll, and what Tab reaches while they wait.
                 'design-kit/e2e/callout-room.spec.tsx',
-                // The list role Safari drops with a list's markers, and words measured in the Mac's
-                // system font.
+                // Words measured in the Mac's system font.
                 'design-kit/e2e/stack.spec.ts',
-                // A breadcrumb's list role, which Safari drops with a list's markers, and its trail
-                // wrapped in each engine's layout.
+                // A breadcrumb's trail wrapped in each engine's layout.
                 'design-kit/e2e/breadcrumb.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',

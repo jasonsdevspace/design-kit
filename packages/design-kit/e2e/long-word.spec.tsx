@@ -13,19 +13,22 @@ import { doubled } from './text-size.js';
  * button, a link button, a button with an icon, a pill, a link pill, a tab, a tab link and a dock's
  * main action with their words in a label, a badge in a line and in a tile, and a web address in a
  * step's title and in its note, each drawn alone at 320 wide and at once and twice the text size,
- * left to right and right to left, and the steps under WCAG text spacing as well. The choices are drawn without :has() as well, and every choice,
- * callout and step on a page that loads the components without the base sheet. The word breaks inside its piece, so its words stay inside the piece and
- * the box around it, a choice reaches past its field by no more than its highlight's padding, and
- * the page never scrolls sideways. The ring of a button in a panel and a tab in its row, held to
+ * left to right and right to left, and the steps under WCAG text spacing as well. The choices are
+ * drawn without :has() as well, and every choice, callout and step, and a button, a pill and a tab
+ * at both text sizes, on a page that loads the components without the base sheet. The word breaks
+ * inside its piece, so its words stay inside the piece and the box around it, a choice reaches past
+ * its field by no more than its highlight's padding, and the page never scrolls sideways, with the
+ * box sizing the base sheet sets. The ring of a button in a panel and a tab in its row, held to
  * what holds them, is drawn whole, and a labeled chip in a narrow column on a wide screen wraps
  * inside the column with its corners the target's half. A short word stays whole in a callout and
- * in steps in each frame or row that sizes them by their content, in a choice that does not mark its words in each
- * frame that sizes its field by content, as the field width spec has design-kit's own choices, and
- * in a button's, a pill's and a tab's label and in a badge in each of those frames and in a page's
- * own column. A count after a choice's words keeps its size beside a long word, and a choice with a
- * count, which may break a short word where a frame sizes its field by content, keeps its words and
- * its count inside the field there. A piece out of sight after a choice's words leaves a short word
- * whole, and a choice that scrolls under a table's pinned column passes under the pinned cell.
+ * in steps in each frame or row that sizes them by their content, in a choice that does not mark
+ * its words in each frame that sizes its field by content, as the field width spec has design-kit's
+ * own choices, and in a button's, a pill's and a tab's label and in a badge in each of those frames
+ * and in a page's own column. A count after a choice's words keeps its size beside a long word, and
+ * a choice with a count, which may break a short word where a frame sizes its field by content,
+ * keeps its words and its count inside the field there. A piece out of sight after a choice's words
+ * leaves a short word whole, and a choice that scrolls under a table's pinned column passes under
+ * the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -201,6 +204,9 @@ const BARE = [
     "a step's note",
 ];
 
+/** The pieces whose label breaks a word there too, held at both text sizes in every engine. */
+const BARE_LABELED = ['a button', 'a pill', 'a tab'];
+
 /** The page around a piece, its sheets given whole where the kit's three are not wanted. */
 const draw = async (
     page: Page,
@@ -327,6 +333,29 @@ for (const dir of ['ltr', 'rtl'] as const) {
                     await inside(page, holder, words);
                 }
             );
+
+        if (BARE_LABELED.includes(name))
+            for (const scale of [1, 2] as const)
+                test(`breaks a long word in the label of ${name} at 320 wide and ${scale === 1 ? 'the usual' : 'twice the'} text size on a page without the base sheet, ${way}`, async ({
+                    page,
+                    browserName,
+                }) => {
+                    await draw(page, piece, {
+                        dir,
+                        sheets: `${sheet('tokens.css')}${sheet('components.css')}`,
+                    });
+                    if (scale === 2) await doubled(page, browserName);
+                    const past = await pastBox(page, holder, words);
+                    expect(past.words, `the words past ${holder}`).toBeLessThanOrEqual(0.5);
+                    expect(past.own, `the words past their own ${words}`).toBeLessThanOrEqual(0.5);
+                    // A plain pill's padding and edge take it past its place here. A button and a tab,
+                    // both button elements, fit.
+                    if (name !== 'a pill') expect(await sideways(page)).toBe(0);
+                    // The box sizing the base sheet sets, which the reference tells a page without
+                    // it to set, holds the piece's padding inside its place as well.
+                    await page.addStyleTag({ content: '* { box-sizing: border-box; }' });
+                    await inside(page, holder, words);
+                });
     }
 }
 

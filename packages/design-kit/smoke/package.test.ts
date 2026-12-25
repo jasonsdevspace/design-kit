@@ -109,10 +109,12 @@ describe('the published package', () => {
         }
     });
 
-    it('packs its build, its README and its license, and no changelog', () => {
+    it('packs nothing outside its build but its README, its license and its manifest, so no changelog', () => {
         // The changelog is a page on GitHub, which the README links, and each release carries its
         // entry as its notes, so a page that installs the package never reads it. The dry run lists
-        // the files from disk without the scripts a pack would run, so nothing is built here.
+        // the files from disk without the scripts a pack would run, so nothing is built here, and a
+        // checkout with no build passes. The oldest Node check in CI packs a fresh build, and fails
+        // where the tarball holds no build.
         const args = ['pack', '--dry-run', '--json', '--ignore-scripts'];
         const { stdout, stderr, status, error } = spawnSync('npm', args, {
             cwd: fileURLToPath(new URL('..', import.meta.url)),
