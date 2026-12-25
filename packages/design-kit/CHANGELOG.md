@@ -7,6 +7,61 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.20
+
+The code, styles and types of `0.9.20-rc.0`, so a page on that prerelease changes nothing. No public
+token, property or class is added or renamed since 0.9.19, and no entry's exports change. The theme
+script is unchanged since 0.9.19, so `themeScriptHash` is the same. size-limit holds the budgets
+`0.9.20-rc.0` held, and every figure is the one it gives.
+
+For a page coming from 0.9.19, the release adds what follows. On a narrow phone at a large text
+size, a page's headings give way to the screen's width with their levels' order kept, and no title
+gets smaller as the text grows. A page's sides stop at 16 pixels, so its lines are wider there. No
+page has to change its markup, and Upgrading names four cases that may ask for a change in a page's
+own CSS.
+
+- **Upgrading.** A page at design-kit's own sizes, with a root text size of 16 pixels or less,
+  changes nothing, and at the usual text size draws as it did. A page may see its layout differ with
+  nothing to do, since its column is wider at a large text size: what stood on two rows can fit one,
+  and a `dk-subject` stands its picture beside its facts on a slightly narrower screen. What may ask
+  for a change:
+    - A page that uses `--dk-space-4` to line its own column up with the header, as the reference's
+      `dk-padded` example did, or to pull a piece out to the screen's edge, writes
+      `padding-inline: var(--dk-space-4-held)` or
+      `margin-inline: calc(-1 * var(--dk-space-4-held))`, or the two no longer meet at a large text
+      size.
+    - A page whose own layer comes before `dk`, as in `@layer page, dk`, and sizes an `h2` or an
+      `h3` there, by its tag, a class or a reset, now gets design-kit's size. It names its layer
+      after `dk`, as `@layer dk, page`, or sizes them outside a layer.
+    - A page whose `--dk-space-4` is over 16 pixels, set by the page or by a root size over 16
+      pixels, has its sides narrow to 16 at the usual text size. One that wants wider sides sets
+      both on `:root, .dk-look`:
+      `--dk-band-left: calc(max(var(--dk-safe-left), var(--dk-column-inset)) + 1.5rem)`, and the
+      same for `--dk-band-right` with `--dk-safe-right`.
+    - A page that sets `--dk-band-heading-size`, `--dk-text-heading` or `--dk-text-title` above 36
+      pixels draws a band's heading at up to 41.1 on a screen 320 pixels wide and a section's at up
+      to 39.7, where both stopped at 36. One that wants the smaller band heading sets
+      `--dk-band-heading-size: min(3rem, (100vw - 2rem) / 8)`, its own size in place of 3rem.
+- **Tokens.** `--dk-band-left` and `--dk-band-right` end in `--dk-space-4-held` where they ended in
+  `--dk-space-4`, so a page's sides stay at 16 pixels as the text grows. At 320 pixels wide and
+  twice the text size a line has 288 pixels where it had 256.
+- **Sheets.** A page's headings larger than its body text stop at a share of the screen's width, a
+  little sooner for each level down, and never under the body's size. A bare `h1`, an app's title
+  and a dialog's title keep their own size. At 320 pixels wide and twice the text size a title draws
+  at 42.7 pixels where it drew at 37.9, a band's heading at 41.1 and a section's at 39.7, both from
+  32, an `h2` with no class at 41.1 from 48, and a `dk-panel-title` at 38.4 from 40. `base.css` now
+  sizes an `h2` and an `h3` with no class, at the 1.5em and 1.17em browsers draw them. A page's
+  contents hold their links' side padding at 12 pixels, so a link's focus ring stays on the screen
+  at a large text size.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.19` tag and over this release,
+  gives `base.css` at 1,505 bytes, up from 1,438, `components.css` at 16,100, up from 16,069, and
+  `tokens.css` at 2,716, up from 2,713. Every other figure is the one 0.9.19 gives, and no limit
+  moved.
+- **Docs.** The reference adds [a heading on a narrow
+  phone](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/REFERENCE.md#a-heading-on-a-narrow-phone),
+  with what each heading does there, a page's own title size among them, and how a page writes the
+  same limit in a rule of its own. The links pinned to a tag point at `design-kit-v0.9.20`.
+
 ## 0.9.20-rc.0
 
 On a narrow phone at a large text size, a page's headings give way to the screen's width with their

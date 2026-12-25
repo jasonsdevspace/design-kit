@@ -116,6 +116,11 @@ answer pending, in NVDA in Chrome, in VoiceOver in Safari and, for the first tim
 Mac, and focus was on the results heading as the window came back. The iPad stood in for the iPhone
 the guide names. The focus logs and the versions of the readers and browsers were not recorded.
 
+Before 0.9.20, [headings on a zoomed phone](hand-checks/README.md#headings-on-a-zoomed-phone) were
+checked on 0.9.20-rc.0 with no reader, on the guide's page and on design-kit.dev, in Chrome on a
+Pixel with its zoom raised as far as 300 percent and in Safari on an iPad in a narrow window with
+Page Zoom raised to its largest. Nothing was found wrong, and the screenshots were not recorded.
+
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
