@@ -44,18 +44,19 @@ browser spec says what it holds in a comment near its top. A path that does not 
 
 ## The React components
 
-| Gotcha                                                                                                     | Where it is tested                                                |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| The chrome draws the markup a page without React writes, and opens no link in a new tab                    | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button never submits unless a page says so, and an off one runs no click handler                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A toggle has `aria-pressed` whether on or off, and an action has none                                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A button hands its ref on to the `<button>` it draws                                                       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a button's ref lands on the design-kit button                                          | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused              | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| Focus moved through a field's ref, after the field is drawn again, lands on its control                    | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)       |
-| A field lists only what it draws in `aria-describedby`, and is invalid only with an error                  | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A callout has a role only when the page asks, and its actions sit outside the message                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
-| A live callout with nothing to say is still drawn, and success, warning and danger say their tone in words | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx) |
+| Gotcha                                                                                                     | Where it is tested                                                                |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The chrome draws the markup a page without React writes, and opens no link in a new tab                    | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| A button never submits unless a page says so, and an off one runs no click handler                         | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| A toggle has `aria-pressed` whether on or off, and an action has none                                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| A button hands its ref on to the `<button>` it draws                                                       | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| Focus moved through a button's ref lands on the design-kit button                                          | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)                       |
+| A field's ref is typed as the `<input>` or `<select>` it draws, and one of another is refused              | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| Focus moved through a field's ref, after the field is drawn again, lands on its control                    | [`e2e/ref.spec.ts`](../packages/design-kit/e2e/ref.spec.ts)                       |
+| A field lists only what it draws in `aria-describedby`, and is invalid only with an error                  | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| A callout has a role only when the page asks, and its actions sit outside the message                      | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| A live callout with nothing to say is still drawn, and success, warning and danger say their tone in words | [`src/react.test.tsx`](../packages/design-kit/src/react.test.tsx)                 |
+| Markup in the words of a toast, a status line or a field's error is shown as text                          | [`src/words-as-text.test.tsx`](../packages/design-kit/src/words-as-text.test.tsx) |
 
 ## The page chrome in the browser
 
@@ -154,6 +155,7 @@ browser spec says what it holds in a comment near its top. A path that does not 
 | The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                                              | [`packages/site/e2e/site.spec.ts`](../packages/site/e2e/site.spec.ts)                         |
 | The site pins one exact release of design-kit, and the modules it imports from `packages/design-kit` take only types from the package's sources | [`packages/site/src/published.test.ts`](../packages/site/src/published.test.ts)               |
 | The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin                                 | [`packages/site/src/policy.test.ts`](../packages/site/src/policy.test.ts)                     |
+| A counted visit leaves no cookie and nothing in the browser's storage                                                                           | [`packages/site/e2e/analytics.spec.ts`](../packages/site/e2e/analytics.spec.ts)               |
 | A copy of a state in the other theme draws in that theme                                                                                        | [`packages/site/e2e/site.spec.ts`](../packages/site/e2e/site.spec.ts)                         |
 | Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme                                | [`packages/site/e2e/keyboard.spec.ts`](../packages/site/e2e/keyboard.spec.ts)                 |
 | The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first                                        | [`packages/site/e2e/tokens.spec.ts`](../packages/site/e2e/tokens.spec.ts)                     |

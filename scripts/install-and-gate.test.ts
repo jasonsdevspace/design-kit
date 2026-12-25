@@ -306,6 +306,57 @@ describe('the deploy', () => {
         for (const step of later) expect(step.if, step.name).toBe(IS_HEAD);
     });
 
+    /**
+     * What a check says of a commit where main's newest is another or the same. A stand-in for `gh`
+     * puts the check's own filter through jq, as `gh` does, and refuses any other call.
+     */
+    const answer = (check: Step | undefined, commit: string, newest: string) => {
+        const at = mkdtempSync(join(tmpdir(), 'deploy-head-'));
+        try {
+            const gh = join(at, 'gh');
+            writeFileSync(
+                gh,
+                `#!/usr/bin/env bash
+[ "$1 $2 $3" = "api repos/owner/name/commits/main -q" ] || exit 1
+printf '{"sha":"%s"}' "$NEWEST" | jq -r "$4"
+`,
+                { mode: 0o755 }
+            );
+            const output = join(at, 'output');
+            writeFileSync(output, '');
+            const { status, stdout } = spawnSync('bash', ['-e', '-c', check?.run ?? 'exit 1'], {
+                encoding: 'utf8',
+                env: {
+                    PATH: `${at}:${process.env['PATH'] ?? ''}`,
+                    NEWEST: newest,
+                    GITHUB_REPOSITORY: 'owner/name',
+                    GITHUB_SHA: commit,
+                    GITHUB_OUTPUT: output,
+                },
+            });
+            return { status, stdout, output: readFileSync(output, 'utf8') };
+        } finally {
+            rmSync(at, { recursive: true, force: true });
+        }
+    };
+
+    // Only the check job's step is run, since the deploy job's is held above to the same text.
+    it('says to deploy the newest commit of main and no older one', () => {
+        const check = (gate.steps ?? []).find((step) => step.id === 'head');
+        const newest = 'b'.repeat(40);
+        const older = 'a'.repeat(40);
+        expect(answer(check, newest, newest)).toEqual({
+            status: 0,
+            stdout: '',
+            output: 'head=true\n',
+        });
+        expect(answer(check, older, newest)).toEqual({
+            status: 0,
+            stdout: `::notice::A newer commit, ${newest}, is on main, so ${older} is left out.\n`,
+            output: 'head=false\n',
+        });
+    });
+
     it('checks nothing out in the job that holds the token that deploys', () => {
         expect(steps.length).toBeGreaterThan(0);
         expect(steps.filter((step) => /^actions\/checkout@/.test(step.uses ?? ''))).toEqual([]);
