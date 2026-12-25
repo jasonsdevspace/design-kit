@@ -13,13 +13,14 @@ answer it, and each time a walk is walked it is kept as a block in the piece's f
 
 ### Which readers walk
 
-Each release walks the steps of every piece it changes with VoiceOver in Safari on an iPhone,
-TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. These follow WebAIM's 2026
-survey of screen reader users, where VoiceOver and TalkBack carry nearly all use on phones, and
+Each release walks the steps of every piece it changes with VoiceOver in Safari on an iPhone or an
+iPad, TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. These follow WebAIM's
+2026 survey of screen reader users, where VoiceOver and TalkBack carry nearly all use on phones, and
 VoiceOver with Safari is the pairing that walks WebKit. JAWS in Chrome, NVDA in Chrome, NVDA in
 Firefox and a walk of every piece on both phones are walked from time to time, as the project's
 owner decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a
-release.
+release. A dialog and a sheet, a toast with Undo and a row of tabs are each walked once with NVDA in
+Chrome, so a later walk has a first block to be compared with, and from time to time after it.
 
 ### The checklist
 
@@ -46,9 +47,9 @@ Before the first step:
   walk whose end would match its start cannot tell a change from none, and is rewritten.
 - **Each precondition seen.** What a step needs is proven by something that can be seen, never
   assumed: `document.activeElement` read in the remote inspector, `chrome://inspect` for Chrome on
-  Android and Safari's Web Inspector for an iPhone or a Mac, the focus logger below, the reader's
-  own words, or a delay long enough to see on screen, such as links that stay 3 seconds after a
-  press.
+  Android and Safari's Web Inspector for an iPhone, an iPad or a Mac, the focus logger below, the
+  reader's own words, or a delay long enough to see on screen, such as links that stay 3 seconds
+  after a press.
 - **One action per step,** in the reader's own command, such as VO-Space, a double tap, a swipe
   right, Tab or B for the next button in NVDA's browse mode, or a wait of a stated length. NVDA's
   down arrow moves by line, so it passes over every control that shares a line with the one it
@@ -216,8 +217,8 @@ Its walks are kept in [its file](a-part-named-by-its-loading-line.md).
 
 - **The name in the browser's tree before and after the answer.** It answers whether the article is
   named by its loading line while it waits and by its heading once the content is drawn. It is
-  walked with no reader, in Firefox's Accessibility Inspector, in Xcode's Accessibility Inspector
-  pointed at Safari and in the Accessibility pane of Chrome's developer tools.
+  walked with no reader, in Firefox's Accessibility Inspector and in Xcode's Accessibility Inspector
+  pointed at Safari. A browser test reads the same names from Chrome's own tree.
     - **Before.** The page loaded, the line out of sight, and the focus logger pasted, with no focus
       line logged.
     - **Read the article's name** in the inspector. Logged: the name. MUST: it is
@@ -790,13 +791,13 @@ after it starts, in one change. It is served from a folder with design-kit insta
     - **Move on once as each line shows,** with the reader's next item command. Logged: the reader's
       words. MUST: each line is said as it shows or read in place, never both.
     - **After.** The product drawn and every line gone, where none showed before.
-- **Script off.** It answers whether, with script off, no waiting line is shown or read and the
-  `<noscript>` line is. It is walked in each browser.
+- **The page's own line with script off.** It answers whether the `<noscript>` line shows and is
+  read with script off. It is walked in each browser. That no waiting line shows or is read there is
+  held by a browser test, whose pages never draw a `<noscript>`.
     - **Before.** JavaScript turned off, seen in the browser's settings, and the page not loaded.
-    - **Load the page.**
-    - **Move on through the page one item at a time** with the reader's next item command. Logged:
-      the reader's words. MUST: no waiting line shows or is read. MUST: the `<noscript>` line shows
-      and is read.
+    - **Load the page.** MUST: the `<noscript>` line shows.
+    - **Move on to the line after the heading,** with the reader's next item command. Logged: the
+      reader's words. MUST: the reader says `The store needs JavaScript.`.
     - **After.** The `<noscript>` line shown, where nothing showed before.
 
 NVDA and JAWS read a page into a view of their own once it has loaded, so there a line may be read
@@ -913,13 +914,13 @@ since no walk had covered NVDA.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.
 - **A filter taken away while the visitor is in another window.** It answers whether focus lands
   where a late answer takes the focused filter away while the browser window lacks focus, and lands
-  as the window comes back. It is walked with a keyboard and no reader in Chrome, Firefox and
-  Safari on macOS, and with NVDA in Chrome on Windows and VoiceOver in Safari on macOS. Another
-  app's window, such as Notes, stands beside the browser window so the page stays partly in view. A
-  window covered whole may count as out of sight, and then nothing lands, as for a page out of
-  sight. Phones are left out, since a phone browser has no second window beside the page. Each walk
-  comes back to the browser twice, once by Alt-Tab on Windows or Cmd-Tab on macOS and once by a
-  click on the browser window's title bar.
+  as the window comes back. It is walked with a keyboard and no reader in Firefox and Safari on
+  macOS, and with NVDA in Chrome on Windows and VoiceOver in Safari on macOS. In Chrome with no
+  reader a browser test blurs a real window. Another app's window, such as Notes, stands beside the
+  browser window so the page stays partly in view. A window covered whole may count as out of sight,
+  and then nothing lands, as for a page out of sight. Phones are left out, since a phone browser has
+  no second window beside the page. Each walk comes back to the browser twice, once by Alt-Tab on
+  Windows or Cmd-Tab on macOS and once by a click on the browser window's title bar.
     - **Before.** The page loaded again with the focus logger pasted, and Blue focused by Tab.
       Logged: a `button "Blue"` line.
     - **Press Blue** with Enter, then within the two seconds the answer waits, go to the other
@@ -1129,14 +1130,14 @@ such as with `npx vite --host`, so the phones reach it too:
 
 ### A refused form
 
-The page holds four small forms, each attached with `attachForm` and each with room around it taller
-than a screen. The account form has a required Username, whose id is `username`, far above its
-Contact field and its Save account button. The team form has a Notes field far above a required
-Team name and its Save team button. The seat form has a required set of fourteen choices and its
-Save seat button. Edit the table opens a `dk-dialog` whose form has a required Table name far above
-its House rule field and its Save table button. Opened with `?pinned` after its address, the page
-pins its site header. It is served from a folder with design-kit installed, such as with
-`npx vite --host`, so the phones reach it too:
+The page holds three small forms, each attached with `attachForm` and each with room around it
+taller than a screen. The account form has a required Username, whose id is `username`, far above
+its Contact field and its Save account button. The team form has a Notes field far above a required
+Team name and its Save team button. Edit the table opens a `dk-dialog` whose form has a required
+Table name far above its House rule field and its Save table button. The dialog holds a status line
+of its own, since the page behind an open dialog is inert and a line there is not heard. Opened with
+`?pinned` after its address, the page pins its site header. It is served from a folder with
+design-kit installed, such as with `npx vite --host`, so the phones reach it too:
 
 ```html
 <!doctype html>
@@ -1201,14 +1202,6 @@ pins its site header. It is served from a folder with design-kit installed, such
                 <button type="submit" class="dk-button">Save team</button>
             </form>
             <div class="lines"></div>
-            <form id="seat-form">
-                <fieldset class="dk-field dk-choice-field" id="seat" role="radiogroup">
-                    <legend class="dk-field-label">Seat</legend>
-                    <div class="dk-choices"></div>
-                </fieldset>
-                <button type="submit" class="dk-button">Save seat</button>
-            </form>
-            <div class="lines"></div>
             <button type="button" class="dk-button" id="edit">Edit the table</button>
             <div class="lines"></div>
             <div
@@ -1231,6 +1224,7 @@ pins its site header. It is served from a folder with design-kit installed, such
                 </div>
                 <button type="submit" class="dk-button">Save table</button>
             </form>
+            <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
         </dialog>
         <script type="module">
             import {
@@ -1245,17 +1239,10 @@ pins its site header. It is served from a folder with design-kit installed, such
                     line.textContent = `Round ${round} of the game so far.`;
                     lines.append(line);
                 }
-            for (let seat = 1; seat <= 14; seat += 1) {
-                const choice = document.createElement('label');
-                choice.className = 'dk-choice';
-                choice.innerHTML =
-                    '<input type="radio" name="seat" required />' +
-                    '<span class="dk-choice-words"></span>';
-                choice.querySelector('span').textContent = `Seat ${seat}`;
-                $('.dk-choices').append(choice);
-            }
             for (const form of document.querySelectorAll('form')) {
-                attachForm(form, { status: $('.screen-status') });
+                // A form in the dialog speaks on the dialog's own line.
+                const line = form.closest('dialog')?.querySelector('[role="log"]');
+                attachForm(form, { status: line ?? $('.screen-status') });
                 form.addEventListener('submit', (event) => {
                     event.preventDefault();
                 });
@@ -1272,21 +1259,14 @@ pins its site header. It is served from a folder with design-kit installed, such
 ```
 
 A refused field's words on the status line are its name, `Error:` and its error, such as
-`Username: Error: Enter a value.`. The first four walks are walked with no reader in Safari on an
-iPhone and in Chrome on an Android phone, and the four after them with no reader in Safari on an
-iPhone. JAWS and NVDA take no new walk for this piece, since nothing they are told changes: the
+`Username: Error: Enter a value.`. The first three walks are walked with no reader in Safari on an
+iPhone or an iPad and in Chrome on an Android phone, and the three after them with no reader in
+Safari on an iPhone or an iPad. The on-screen keyboard is part of these walks, so they are walked
+with no hardware keyboard attached. A field the top edge cuts, a set of choices longer than the
+screen and a pinned header with the keyboard closed are held by browser tests in Chromium, Firefox
+and WebKit. JAWS and NVDA take no new walk for this piece, since nothing they are told changes: the
 words on the status line and where focus lands are as they were, and only the scroll is new.
 
-- **A field the top edge cuts.** It answers whether a refused field the top of the screen cuts comes
-  onto the screen with its label and its error.
-    - **Before.** The page loaded with the focus logger pasted, the keyboard closed, and the page
-      scrolled until the top edge of the screen cuts Team name's control, with its label above the
-      edge and Save team on the screen. Logged: no focus line yet.
-    - **Tap Save team.** Logged: an `input#team` line and a
-      `log "Team name: Error: Enter a value."` line, whether the keyboard opens, and where it does,
-      whether the label, the error and the control are all above it once it settles. MUST: Team
-      name's label, its error and its control are all on the screen.
-    - **After.** DOM focus on Team name, where it started on nothing.
 - **A field wholly off the screen.** It answers whether a refused field with none of it on the
   screen comes onto the screen with its label and its error, with the keyboard closed and with it
   open. Its field has the id `username`, which Safari takes for a login field, the case of WebKit's
@@ -1295,9 +1275,9 @@ words on the status line and where focus lands are as they were, and only the sc
       scrolled until Save account is on the screen and Username is wholly above it. Logged: no focus
       line yet.
     - **Tap Save account.** Logged: an `input#username` line, a
-      `log "Username: Error: Enter a value."` line, and where on the screen the field stands, at its
-      top edge or in its middle. MUST: Username's label, its error and its control are all on the
-      screen.
+      `log "Username: Error: Enter a value."` line, whether the keyboard opens, and where on the
+      screen the field stands, at its top edge or in its middle. MUST: Username's label, its error
+      and its control are all on the screen, and above the keyboard where it opened.
     - **Scroll until Contact is on the screen** and Username is wholly above it.
     - **Tap Contact.** Logged: an `input#contact` line. The precondition is seen on the screen, the
       keyboard open and Username not in sight.
@@ -1319,7 +1299,7 @@ words on the status line and where focus lands are as they were, and only the sc
     - **After.** DOM focus on Team name, where it was on Notes before.
 - **Enter in the field in error.** It answers whether a field that already has focus stays in sight
   as its new error pushes it down. It is walked with no reader, then with VoiceOver in Safari on an
-  iPhone and TalkBack in Chrome on an Android phone, where a tap is a double tap.
+  iPhone or an iPad and TalkBack in Chrome on an Android phone, where a tap is a double tap.
     - **Before.** The page loaded with the focus logger pasted, and Team name empty with no error
       under its label.
     - **Tap Team name.** Logged: an `input#team` line. The keyboard opens.
@@ -1329,23 +1309,10 @@ words on the status line and where focus lands are as they were, and only the sc
       name's control is still above the keyboard.
     - **After.** The error shown under Team name's label, where none was before, and DOM focus still
       on Team name.
-- **A set of choices longer than the screen.** It answers whether the choice that takes focus is on
-  the screen with the set's error. It is walked with Safari's page zoom at 200 percent, set from the
-  page menu in the address bar.
-    - **Before.** The page loaded with the focus logger pasted, the zoom at 200 percent, and the
-      page scrolled until Save seat is on the screen and the Seat legend is above it. Logged: no
-      focus line yet.
-    - **Tap Save seat.** Logged: an `input` line, a `log "Seat: Error: Choose an option."` line, and
-      whether the legend is on the screen. MUST: Seat 1, the choice that takes focus, is on the
-      screen with its words, and the error is on the screen above it.
-    - **After.** DOM focus on Seat 1, where it started on nothing.
-- **Under a pinned header.** It answers whether a refused field's label stops below a pinned header,
-  with the keyboard closed and with it open. It is walked on the page opened with `?pinned`.
+- **Under a pinned header with the keyboard open.** It answers whether a refused field's label stops
+  below a pinned header while the keyboard is open. It is walked on the page opened with `?pinned`.
     - **Before.** The page loaded with the focus logger pasted and the keyboard closed. The header
-      stays at the top of the screen as the page scrolls. The page is scrolled until the header
-      covers Team name's label and Save team is on the screen.
-    - **Tap Save team.** Logged: an `input#team` line. MUST: Team name's label is below the header,
-      and its error and its control are on the screen.
+      stays at the top of the screen as the page scrolls.
     - **Scroll until Contact is on the screen** and Username is above the screen.
     - **Tap Contact.** Logged: an `input#contact` line. The keyboard opens.
     - **Press Go on the keyboard.** Logged: an `input#username` line, and whether the header is
@@ -1373,9 +1340,9 @@ words on the status line and where focus lands are as they were, and only the sc
       screen, and whether the zoom changed. MUST: Team name's control is on the screen.
     - **After.** DOM focus on Team name, where it started on nothing.
 - **The refusal heard once.** It answers whether a reader hears a refused field's name and error
-  once, and where it stands after. It is walked with VoiceOver in Safari on an iPhone, TalkBack in
-  Chrome on an Android phone and VoiceOver in Safari on macOS, in a window short enough on macOS for
-  the precondition to hold.
+  once, and where it stands after. It is walked with VoiceOver in Safari on an iPhone or an iPad,
+  TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS, in a window short enough
+  on macOS for the precondition to hold.
     - **Before.** The page loaded with the focus logger pasted, the reader on Save account, and
       Username off the screen above it. Logged: a `button "Save account"` line, or none where the
       reader does not focus the button.
@@ -1493,3 +1460,448 @@ panel, whose lines are shorter, Garden, tables or outside.
       MUST: the body's text is larger than it was. MUST: the page has none of the faults above.
     - **After.** Page Zoom is at its largest and the body's text larger to match, where it was at
       100 percent. It is set back to 100 once the walk is kept.
+
+### A dialog and a sheet
+
+The page has a button that opens a question in a dialog and one that opens a sheet, both the
+reference's, each with a Close in its corner. A line at the top says whether the device asks for
+less motion. It is served from a folder with design-kit installed, such as with `npx vite --host`,
+so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Game</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Game</h1>
+            <p id="motion"></p>
+            <button type="button" class="dk-button" id="leave">Leave</button>
+            <button type="button" class="dk-button" id="options">Options</button>
+            <p>Ana deals the next round.</p>
+        </main>
+        <dialog
+            class="dk-dialog"
+            id="leave-game"
+            aria-labelledby="leave-game-title"
+            aria-describedby="leave-game-text"
+        >
+            <h2 class="dk-dialog-title" id="leave-game-title">Leave the game for now?</h2>
+            <form class="dk-close" method="dialog">
+                <button type="submit" class="dk-button dk-button-text dk-button-quiet">
+                    <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span>
+                </button>
+            </form>
+            <p id="leave-game-text">The scores are kept.</p>
+            <form class="dk-dialog-actions" method="dialog">
+                <button type="submit" class="dk-button" autofocus>Keep playing</button>
+                <button type="submit" class="dk-button dk-button-accent">Leave the game</button>
+            </form>
+        </dialog>
+        <dialog
+            class="dk-dialog dk-dialog-sheet"
+            id="round-options"
+            aria-labelledby="round-options-title"
+        >
+            <h2 class="dk-dialog-title" id="round-options-title" tabindex="-1" autofocus>
+                Round options
+            </h2>
+            <form class="dk-close" method="dialog">
+                <button type="submit" class="dk-button dk-button-text dk-button-quiet">
+                    <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span>
+                </button>
+            </form>
+            <div class="dk-field">
+                <label class="dk-field-label" for="dealt">Cards dealt</label>
+                <select class="dk-select" id="dealt">
+                    <option>Ten each</option>
+                    <option>Seven each</option>
+                </select>
+            </div>
+        </dialog>
+        <script type="module">
+            import { attachDialog } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            $('#leave').addEventListener('click', attachDialog($('#leave-game')));
+            $('#options').addEventListener('click', attachDialog($('#round-options')));
+            const less = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            $('#motion').textContent = less ? 'Motion is off.' : 'Motion is on.';
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold where DOM focus goes in each engine, so these walks ask only what the reader says
+and where its cursor stands. The reader's words are written down as they are heard, and the walks
+need no focus logger and no inspector. These are no fault:
+
+- TalkBack reading all a dialog holds three times as it opens, which the [known
+  limitations](../ACCESSIBILITY.md#known-limitations) name
+- a phone's reader going on to the browser's own controls past the last item of a dialog
+- a first Escape in NVDA that only leaves focus mode, which is pressed again and noted
+
+The reader's own way to close is a scrub on an iPhone or an iPad, two fingers moved quickly right,
+left and right, a swipe down then left in TalkBack, and Escape on a keyboard.
+
+- **A question, opened and closed.** It answers whether a reader says the question as it opens, is
+  kept inside it, and is back on the button that opened it once it closes.
+    - **Before.** The page loaded, no dialog in sight, NVDA's screen layout off, by NVDA+V, and the
+      reader on Leave, heard as `Leave, button`.
+    - **Press Leave.** Logged: the reader's words. MUST: the reader says `Leave the game for now?`.
+      MUST: it says `Keep playing` as a button. SHOULD: it says a dialog opened, and
+      `The scores are kept.`.
+    - **Move on past Leave the game,** the last thing in the dialog, with the reader's next item
+      command, until the reader stops, starts the dialog again or reaches the browser's own
+      controls. MUST: it never says `Ana deals the next round.` or anything else of the page behind.
+    - **Press Leave the game,** where the reader stopped, or going back to it. Logged: the reader's
+      words. MUST: the dialog is gone, and the reader says `Leave, button`.
+    - **Move on once.** MUST: the reader says `Options, button`, so its cursor stood on Leave and
+      not at the top of the page.
+    - **After.** The reader is on Options, where it was on Leave.
+- **A sheet, opened and closed.** It answers whether a reader says the sheet's name as it opens, and
+  is back on its button once the reader's own command closes it. It is walked with motion on. A
+  release that changes the sheet's motion or where its focus lands walks it again with motion off,
+  on the two phones alone, the motion setting the one the walk varies. Reduce Motion is in
+  Accessibility, then Motion, in the settings of an iPhone or an iPad, and Remove animations is in
+  Android's Accessibility settings.
+    - **Before.** The page loaded, `Motion is on.` on the screen, or `Motion is off.` where motion
+      is off, NVDA's screen layout off, and the reader on Options, heard as `Options, button`.
+    - **Press Options.** Logged: the reader's words. MUST: the sheet rises from the bottom edge, or
+      with motion off is there at once. MUST: the reader says `Round options`.
+    - **Move on once.** MUST: the reader says `Close` as a button, the × in the corner, so its
+      cursor came into the sheet with focus.
+    - **Close the sheet with the reader's own command.** Logged: the reader's words. MUST: the sheet
+      is gone, the page is still this one, and the reader says `Options, button`.
+    - **After.** The words written down hold `Round options`, where they held none, and the sheet is
+      gone again. The motion setting is put back where it was changed.
+
+### A toast with Undo
+
+The page saves a round on a press and shows the reference's toast with Undo, which takes the round
+away again. A line says how many rounds are saved. It is served from a folder with design-kit
+installed, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Rounds</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Rounds</h1>
+            <button type="button" class="dk-button" id="save">Save the round</button>
+            <p id="saved">Rounds saved: 2</p>
+        </main>
+        <div class="dk-toast">
+            <p class="dk-toast-message" aria-hidden="true"></p>
+            <div
+                class="dk-visually-hidden dk-toast-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+            <div class="dk-toast-buttons">
+                <button
+                    type="button"
+                    tabindex="0"
+                    class="dk-button dk-button-text dk-toast-action"
+                    hidden=""
+                ></button>
+                <button
+                    type="button"
+                    tabindex="0"
+                    class="dk-button dk-button-text dk-button-quiet dk-toast-close"
+                    hidden=""
+                >
+                    <span aria-hidden="true">×</span>
+                    <span class="dk-visually-hidden">Close</span>
+                </button>
+            </div>
+        </div>
+        <script type="module">
+            import { attachToast } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            const show = attachToast($('.dk-toast'));
+            let saved = 2;
+            const count = (change) => {
+                saved += change;
+                $('#saved').textContent = `Rounds saved: ${saved}`;
+            };
+            $('#save').addEventListener('click', () => {
+                count(1);
+                show('Round saved.', { label: 'Undo', onAction: () => count(-1) });
+            });
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold where DOM focus goes and how long the toast stays, so these walks ask only what
+the reader says and where its cursor stands. The reader's words are written down as they are heard,
+and the walks need no focus logger and no inspector. As the toast leaves, the reader can stand on
+Save the round or at the start of the main content, since some readers press a button without
+focusing it, and neither is a fault. The last walk is for readers used with a keyboard, VoiceOver on
+macOS and NVDA.
+
+- **The message heard once.** It answers whether a toast is heard once, with its Undo named, and
+  leaves the reader where it was.
+    - **Before.** The page loaded, no toast in sight, NVDA's screen layout off, by NVDA+V, and the
+      reader on Save the round, heard as `Save the round, button`.
+    - **Press Save the round.** Logged: the reader's words. MUST: the reader says
+      `Round saved. Undo is available.` once.
+    - **Move on once.** Logged: the reader's words. MUST: the message is not said again, and the
+      reader says `Rounds saved: 3`, so its cursor stayed on the button.
+    - **After.** The toast in sight and the count at 3, where there was no toast and it read 2.
+- **Undo reached and pressed.** It answers whether a reader finds Undo and stands somewhere useful
+  once the toast is gone.
+    - **Before.** After the walk above, the reader on `Rounds saved: 3` and the toast in sight.
+    - **Move on to Undo,** with the reader's next item command. Logged: the reader's words. MUST:
+      the message is met once on the way, never twice, and the reader says `Undo` as a button.
+    - **Press Undo.** Logged: the reader's words. MUST: the toast is gone and the count reads 2.
+      MUST: the reader is on Save the round or at the start of the main content.
+    - **After.** The count at 2 and no toast, where it read 3 with one.
+- **The toast dismissed by the keyboard.** It answers whether a reader can go to the toast and put
+  it away, and keep what it said was done.
+    - **Before.** Save the round pressed again, the toast in sight and the count at 3.
+    - **Press F8,** with Fn on a Mac. Logged: the reader's words. MUST: the reader says `Undo` as a
+      button. SHOULD, in NVDA: it says F8 as the button's key.
+    - **Press Escape.** Logged: the reader's words. Where the first Escape in NVDA only leaves focus
+      mode, it is pressed again, and that is noted. MUST: the toast is gone, the count still reads
+      3, and the message is not said again. MUST: the reader is on Save the round or at the start of
+      the main content.
+    - **After.** No toast, where one was in sight.
+
+### A row of tabs
+
+The page is a row of three tabs named Game, each with a panel of one sentence, chosen by a press or
+as the arrow keys reach it. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Backgammon</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Backgammon</h1>
+            <div class="dk-tabs" role="tablist" aria-label="Game">
+                <button
+                    type="button"
+                    class="dk-tab"
+                    role="tab"
+                    id="scores-tab"
+                    aria-selected="true"
+                    aria-controls="scores"
+                >
+                    <span class="dk-tab-label">Scores</span>
+                </button>
+                <button
+                    type="button"
+                    class="dk-tab"
+                    role="tab"
+                    id="players-tab"
+                    aria-selected="false"
+                    aria-controls="players"
+                    tabindex="-1"
+                >
+                    <span class="dk-tab-label">Players</span>
+                </button>
+                <button
+                    type="button"
+                    class="dk-tab"
+                    role="tab"
+                    id="rules-tab"
+                    aria-selected="false"
+                    aria-controls="rules"
+                    tabindex="-1"
+                >
+                    <span class="dk-tab-label">Rules</span>
+                </button>
+            </div>
+            <div id="scores" role="tabpanel" aria-labelledby="scores-tab">
+                <p>Ana leads by four points.</p>
+            </div>
+            <div id="players" role="tabpanel" aria-labelledby="players-tab" hidden="">
+                <p>Ana and Ben are at the table.</p>
+            </div>
+            <div id="rules" role="tabpanel" aria-labelledby="rules-tab" hidden="">
+                <p>The first to seven points wins.</p>
+            </div>
+        </main>
+        <script type="module">
+            import { attachRoving } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const row = document.querySelector('[role="tablist"]');
+            const choose = (chosen) => {
+                for (const tab of row.querySelectorAll('[role="tab"]')) {
+                    tab.setAttribute('aria-selected', String(tab === chosen));
+                    document.getElementById(tab.getAttribute('aria-controls')).hidden =
+                        tab !== chosen;
+                }
+            };
+            row.addEventListener('click', (event) => {
+                const tab = event.target.closest('[role="tab"]');
+                if (tab) choose(tab);
+            });
+            attachRoving(row, { onMove: choose });
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold which tab a key moves to, so these walks ask only what the reader says. The
+reader's words are written down as they are heard, and the walks need no focus logger and no
+inspector. A stop on the row's own name, Game, or on a panel's name is no fault, and is passed with
+one more move.
+
+- **A tab, its state and its panel.** It answers whether a reader says which tab is chosen, says so
+  again as another is pressed, and goes on to that tab's panel.
+    - **Before.** The page loaded, NVDA's screen layout off, by NVDA+V, and the reader on the
+      heading, Backgammon.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Scores`, that it is a tab
+      and that it is selected. SHOULD: it says `Game`, and that the tab is the first of three.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Players` as a tab, and
+      does not say it is selected.
+    - **Press Players.** Logged: the reader's words. In NVDA, press Escape next where the press
+      turned focus mode on, before moving off the tab. MUST: the reader is still on Players, and
+      says it is selected, at once or as it is moved off and back on.
+    - **Move on twice.** Logged: the reader's words. MUST: the reader says `Rules` as a tab, and
+      then `Ana and Ben are at the table.`, with nothing of the other panels between them.
+    - **After.** The reader in the panel of Players, where Scores was chosen before.
+- **The arrow keys heard.** It answers whether a tab chosen by an arrow key is said with its state.
+  It is walked with VoiceOver in Safari on macOS and with NVDA in Chrome.
+    - **Before.** The page loaded again, Quick Nav off in VoiceOver, and DOM focus on Scores, by
+      Tab, with Option held in Safari, and heard as the reader lands on it. In NVDA, Enter is then
+      pressed to turn focus mode on.
+    - **Press Right Arrow once.** Logged: the reader's words. MUST: the reader says `Players` as a
+      tab, and that it is selected.
+    - **After.** The panel of Players on the screen, where the panel of Scores was.
+
+### A Windows contrast theme
+
+This look is for a release that changes a color, an edge, a focus ring or a state's mark. Browser
+tests draw each piece in the one set of system colors a browser stands in for a theme, and Windows'
+own themes pair their colors in ways of their own. The page holds the pieces that tell their state
+by a color or an edge. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the Windows machine reaches it:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Edges</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Edges</h1>
+            <p>
+                <button type="button" class="dk-button">Resting</button>
+                <button type="button" class="dk-button" aria-pressed="true">Pressed</button>
+                <button type="button" class="dk-button" aria-disabled="true">Off</button>
+                <button type="button" class="dk-button dk-button-accent">Accent</button>
+            </p>
+            <div class="dk-tabs" role="group" aria-label="Show">
+                <button type="button" class="dk-tab" aria-pressed="true">
+                    <span class="dk-tab-label">Chosen tab</span>
+                </button>
+                <button type="button" class="dk-tab" aria-pressed="false">
+                    <span class="dk-tab-label">Other tab</span>
+                </button>
+            </div>
+            <nav aria-label="Pages">
+                <ul class="dk-pills" role="list">
+                    <li>
+                        <a class="dk-pill" href="?" aria-current="page">
+                            <span class="dk-pill-label">Current page</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dk-pill" href="?other"
+                            ><span class="dk-pill-label">Other page</span></a
+                        >
+                    </li>
+                </ul>
+            </nav>
+            <div class="dk-field">
+                <label class="dk-field-label" for="right">A right field</label>
+                <input class="dk-input" id="right" />
+            </div>
+            <div class="dk-field">
+                <label class="dk-field-label" for="wrong">A wrong field</label>
+                <p class="dk-field-error" id="wrong-error">
+                    <span class="dk-visually-hidden">Error:</span> Enter a value.
+                </p>
+                <input
+                    class="dk-input"
+                    id="wrong"
+                    aria-invalid="true"
+                    aria-describedby="wrong-error"
+                />
+            </div>
+            <div class="dk-callout dk-callout-danger">
+                <div class="dk-callout-body">
+                    <span class="dk-visually-hidden">Error:</span> A callout with an edge.
+                </div>
+            </div>
+            <div class="dk-panel">
+                <h2 class="dk-panel-title">A panel with an edge</h2>
+                <div class="dk-close">
+                    <button type="button" class="dk-button dk-button-text dk-button-quiet">
+                        <span aria-hidden="true">×</span
+                        ><span class="dk-visually-hidden">Close the panel</span>
+                    </button>
+                </div>
+                <p>Its Close is in the corner.</p>
+            </div>
+        </main>
+    </body>
+</html>
+```
+
+It is walked with no reader, in Chrome on Windows. These are faults, each a fail:
+
+- words that cannot be read on what they stand on
+- Pressed, Chosen tab or Current page drawn the same as the one beside it
+- Off drawn the same as Resting
+- the wrong field drawn the same as the right one but for its words
+- no edge around a button, a field, the callout or the panel, except the panel's ×, a quiet button,
+  which has none in any colors
+
+Two themes stand for the four, one dark and one light. A theme is chosen in Windows' Settings, under
+Accessibility and then Contrast themes, where Apply turns it on.
+
+- **States and edges in a contrast theme.** It answers whether each state, edge and focus ring still
+  shows in Windows' own colors.
+    - **Before.** The page loaded in Chrome with no contrast theme on, in design-kit's own colors.
+    - **Turn on Night sky,** press Apply and come back to Chrome. Logged: a screenshot. MUST: the
+      page's colors changed, and it has none of the faults above.
+    - **Press Tab from Resting to the panel's ×.** MUST: each stop has a ring, the × among them.
+    - **Turn on Desert,** press Apply and come back to Chrome. Logged: a screenshot. MUST: the page
+      has none of the faults above.
+    - **Press Tab through the page again,** from Resting to the panel's ×. MUST: each stop has a
+      ring, the × among them.
+    - **After.** The page in Desert's colors, where it was in design-kit's. The theme is put back to
+      None, with Apply, once the look is kept.
