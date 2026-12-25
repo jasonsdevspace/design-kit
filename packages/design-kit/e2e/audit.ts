@@ -8,9 +8,9 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Fails where axe finds anything wrong in the page, or in the part of it that `include` names, and
- * says each rule broken with the elements that break it. `at` says which case failed, for a check
- * made in a loop. What axe cannot settle by itself, such as a contrast over a picture, is no
- * failure.
+ * says for each element the rule it breaks and why, such as the contrast measured. `at` says which
+ * case failed, for a check made in a loop. What axe cannot settle by itself, such as a contrast over
+ * a picture, is no failure.
  */
 export const expectNoFindings = async (
     page: Page,
@@ -20,9 +20,11 @@ export const expectNoFindings = async (
     if (include !== undefined) axe.include(include);
     const { violations } = await axe.analyze();
     expect(
-        violations.map(
-            ({ id, nodes }) =>
-                `${id} at ${nodes.map(({ target }) => target.flat().join(' ')).join(', ')}`
+        violations.flatMap(({ id, nodes }) =>
+            nodes.map(
+                ({ target, failureSummary = '' }) =>
+                    `${id} at ${target.flat().join(' ')}: ${failureSummary.replace(/\s+/g, ' ')}`
+            )
         ),
         at
     ).toEqual([]);

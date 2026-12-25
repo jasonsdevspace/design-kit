@@ -4,8 +4,9 @@ import { expectNoFindings } from './audit.js';
 import { writePage } from './page.js';
 
 /*
- * The accessibility check the specs share, which fails on a page with a fault, naming the rule and
- * the element, and only for a fault in the part it is asked to read, and passes on a page with none.
+ * The accessibility check the specs share, which fails on a page with a fault, naming the rule, the
+ * element and what was measured, and only for a fault in the part it is asked to read, and passes on
+ * a page with none.
  */
 
 /** A page with a picture that has no words for it, or has them, beside a paragraph. */
@@ -29,6 +30,14 @@ test('fails on a fault with its rule and its element, and says which case failed
     const failure = await said(expectNoFindings(page, { at: 'in the light theme' }));
     expect(failure).toContain('image-alt at #mug');
     expect(failure).toContain('in the light theme');
+});
+
+test('says the contrast it measured where words are too faint', async ({ page }) => {
+    await draw(page, ' alt="A blue mug"');
+    await page.addStyleTag({ content: '#words { color: #bbb; background: #fff; }' });
+    const failure = await said(expectNoFindings(page));
+    expect(failure).toContain('color-contrast at #words');
+    expect(failure).toContain('insufficient color contrast of');
 });
 
 test('passes on a page with no fault', async ({ page }) => {
