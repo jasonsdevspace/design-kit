@@ -156,11 +156,14 @@ jobs:
                   engine: chromium
 
             # Chromium alone here: the specs that run in WebKit or Firefox as well run there in jobs
-            # of their own.
+            # of their own. The weights are each shard's share of the tests, in hundredths, set so
+            # the shards take about the same time, as the Firefox job's are. With equal shares the
+            # last shard would take over two minutes more than the second.
             - name: Browser tests in Chromium
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
+                  PWTEST_SHARD_WEIGHTS: '33:42:25'
               run: npm run e2e -- packages/design-kit --project chromium --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
@@ -172,14 +175,19 @@ jobs:
                   retention-days: 7
 
     # The site's tests in Chromium over the release of design-kit the site pins, as the deployed
-    # site draws it. In a job of their own, since they are the slow ones, and split among
+    # site draws it. In jobs of their own, since they are the slow ones, and split among
     # design-kit's tests by count they all landed in the last shard and brought it close to its time
-    # limit.
+    # limit. In shards, as many as the matrix lists, since whole they were often the last job a pull
+    # request waited for.
     site:
-        name: Site tests over the pinned design-kit release
+        name: Site tests over the pinned design-kit release, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -195,23 +203,34 @@ jobs:
               with:
                   engine: chromium
 
+            # The weights are each shard's share of the tests, in hundredths, set so the shards take
+            # about the same time, as the Firefox job's are.
             - name: Site tests over the pinned design-kit release
-              run: npx --no-install playwright test packages/site --project chromium
+              env:
+                  SHARD: ${{ matrix.shard }}
+                  SHARDS: ${{ strategy.job-total }}
+                  PWTEST_SHARD_WEIGHTS: '61:39'
+              run: npx --no-install playwright test packages/site --project chromium --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: playwright-report-site
+                  name: playwright-report-site-${{ matrix.shard }}
                   path: playwright-report
                   retention-days: 7
 
-    # A job of its own, beside the Chromium shards, so it adds nothing to their time.
+    # Jobs of their own, beside the Chromium shards, so they add nothing to their time, in as many
+    # shards as the job above. Each shard packs and installs design-kit for itself.
     site-kit:
-        name: Site tests over this commit's design-kit
+        name: Site tests over this commit's design-kit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -237,6 +256,10 @@ jobs:
             # differs, or where only one side holds a file. A change that breaks the site's audits
             # or its policy fails here, before it is released, not when the pin moves.
             - name: Site tests over this commit's design-kit
+              env:
+                  SHARD: ${{ matrix.shard }}
+                  SHARDS: ${{ strategy.job-total }}
+                  PWTEST_SHARD_WEIGHTS: '61:39'
               run: | # zizmor: ignore[adhoc-packages] the tarball this step just packed
                   npm run build --workspace @jasonsdevspace/design-kit
                   npm pack --workspace @jasonsdevspace/design-kit --pack-destination "$RUNNER_TEMP"
@@ -250,22 +273,22 @@ jobs:
                   fi
                   resolved="$(cd packages/site && node -p "path.dirname(require.resolve('design-kit-release/package.json'))")"
                   diff -rq "$RUNNER_TEMP/kit/package/dist" "$resolved/dist"
-                  npx --no-install playwright test packages/site --project chromium
+                  npx --no-install playwright test packages/site --project chromium --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: playwright-report-site-kit
+                  name: playwright-report-site-kit-${{ matrix.shard }}
                   path: playwright-report
                   retention-days: 7
 
-    # The check the ruleset requires and the site's build waits on, under the name it always had.
-    # It needs the Chromium, WebKit and Firefox shards and the site's two test jobs, so a test that
-    # fails in any engine blocks a merge. It runs whatever the jobs it needs did, and passes only
-    # where each of them passed, so a shard that failed, was canceled or was skipped fails it, as
-    # does a needed job it heard nothing from. On a merge that leaves them out, each of them has to
-    # be skipped instead.
+    # The check the ruleset requires and the site's build waits on, under the name it always had. It
+    # needs the Chromium, WebKit and Firefox shards and the shards of the site's two test jobs, so a
+    # test that fails in any engine blocks a merge. It runs whatever the jobs it needs did, and
+    # passes only where each of them passed, so a shard that failed, was canceled or was skipped
+    # fails it, as does a needed job it heard nothing from. On a merge that leaves them out, each of
+    # them has to be skipped instead.
     browser:
         name: Browser tests
         needs: [chromium, webkit, firefox, site, site-kit]
@@ -305,9 +328,9 @@ jobs:
     # job takes 6.1 minutes at the median, the longest of a run's five takes 6.9, and one on the
     # slowest Mac measured takes 7.7, inside the 10 minute limit. That longest job is the whole
     # stage where no other run holds a Mac. In four, the longest takes 8.3 at the median and 9.7 on
-    # the slowest Mac, too close to the limit. A push to main starts two more Mac jobs, the
-    # quarantined tests in WebKit and the job that keeps the Mac jobs' dependencies, each under a
-    # minute and in a workflow of its own, so two of the seven wait where it runs these jobs too.
+    # the slowest Mac, too close to the limit. A push to main starts more Mac jobs in workflows of
+    # their own, the job that keeps the Mac jobs' dependencies, the VoiceOver pages and, while a
+    # test is quarantined in WebKit, that test, so some wait where it runs these jobs too.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         if: inputs.browser-checks-passed != true
@@ -360,7 +383,7 @@ jobs:
     # WebKit. In shards, each on a runner of its own, as many as the matrix lists. Firefox runs the
     # specs slower than Chromium, and the slowest of three shards took 8.2 minutes as a whole job at
     # the median and 9.8 on the slowest run measured, close to the 10 minute limit. In four, by the
-    # times those runs give, a job takes 5.3 to 5.7 minutes at the median and just under 7 on the
+    # times those runs give, a job takes 5.5 to 5.8 minutes at the median and just under 7 on the
     # slowest run.
     firefox:
         name: Browser tests in Firefox, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
@@ -389,15 +412,17 @@ jobs:
             # Left alone, Playwright gives each shard the same number of tests in file order, and a
             # test's cost differs from file to file, so the first shard would pass 7 minutes on a
             # slow run. The weights are each shard's share of the tests, in hundredths, set so the
-            # shards take about the same time. Every shard reads the whole list, since each works
-            # out where the others end, and Playwright refuses a list whose length is not the number
-            # of shards. Its documentation does not name the variable, so a unit test checks that
-            # the installed version still reads it.
+            # shards take about the same time. Set them again when the shards' median times over ten
+            # runs differ by more than a minute. One run cannot show it, since a runner can be a
+            # fifth slower than another. Every shard reads the whole list, since each works out
+            # where the others end, and Playwright refuses a list whose length is not the number of
+            # shards. Its documentation does not name the variable, so a unit test checks that the
+            # installed version still reads it.
             - name: Browser tests in Firefox
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
-                  PWTEST_SHARD_WEIGHTS: '22:24:30:24'
+                  PWTEST_SHARD_WEIGHTS: '24:27:29:20'
               run: npm run e2e -- --project firefox --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run

@@ -22,27 +22,54 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    # Which engines have a test in quarantine, by Playwright's own list, since a spec can build a
+    # test's tag from a table a search of the files would not read. The list opens no browser. An
+    # engine is left out only where Playwright lists none of its tests and ends well. A list that
+    # fails turns the run red, and running the failed jobs again starts the job below once it passes.
+    listed:
+        name: List the quarantined tests
+        runs-on: ubuntu-26.04
+        timeout-minutes: 5
+        outputs:
+            engines: ${{ steps.listed.outputs.engines }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            - name: List the quarantined tests
+              id: listed
+              run: |
+                  engines=''
+                  for engine in chromium webkit firefox; do
+                      list=$(npx --no-install playwright test --list --project "$engine-quarantine" --pass-with-no-tests --reporter list)
+                      echo "$list"
+                      if ! grep -qxF 'Total: 0 tests in 0 files' <<< "$list"; then
+                          engines="$engines${engines:+,}\"$engine\""
+                      fi
+                  done
+                  echo "engines=[$engines]" >> "$GITHUB_OUTPUT"
+
     # The tests an engine's own project leaves out while they are flaky in it, tagged for that
     # engine's quarantine, in its quarantine project on the runner its shards have, and the results
     # are read from main's runs. The job reports and never blocks: a failure marks its check, but
     # the run passes, and nothing waits on it. Every other test still fails its CI shard where it
-    # passes only on a retry. With no test tagged for an engine, that engine's job passes.
+    # passes only on a retry. An engine with no test tagged for it starts no job.
     quarantine:
         name: Quarantined tests in ${{ matrix.engine }}
-        runs-on: ${{ matrix.runner }}
+        needs: listed
+        if: needs.listed.outputs.engines != '[]'
+        runs-on: ${{ matrix.engine == 'webkit' && 'macos-26' || 'ubuntu-26.04' }}
         timeout-minutes: 10
         continue-on-error: true
         strategy:
             fail-fast: false
             matrix:
-                include:
-                    - engine: chromium
-                      runner: ubuntu-26.04
-                    - engine: webkit
-                      runner: macos-26
-                      workers: 2
-                    - engine: firefox
-                      runner: ubuntu-26.04
+                engine: ${{ fromJSON(needs.listed.outputs.engines) }}
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +90,7 @@ jobs:
             - name: Quarantined tests
               env:
                   ENGINE: ${{ matrix.engine }}
-                  WORKERS: ${{ matrix.workers }}
+                  WORKERS: ${{ matrix.engine == 'webkit' && '2' || '' }}
               run: npm run e2e -- --project "$ENGINE-quarantine" --pass-with-no-tests ${WORKERS:+--workers "$WORKERS"}
 
             - name: Keep the report of a failed run

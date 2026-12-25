@@ -79,11 +79,12 @@ on a retry in CI twice, or when it has failed with the code unchanged and shows 
 could notice. It is tagged `@quarantine-` and that engine's name, such as `@quarantine-webkit`,
 which leaves it out of that engine's blocking run, keeps it blocking in the other engines, and runs
 it in that engine in a job that reports and does not block. That job runs in a quarantine workflow
-of its own on each push to main, not on a pull request, so its results are read from main's runs. A
-push that lands while an earlier push's run is waiting its turn replaces that run, so the earlier
-commit has no result of its own. Each quarantined test has an issue of its own that names the test,
-its engine and an end date. It is settled, never made to pass by widening a tolerance, a timeout or
-a retry. On its end date it leaves quarantine, fixed with its assertions, tolerances and timeouts as
+of its own on each push to main, not on a pull request, so its results are read from main's runs.
+The workflow lists the tagged tests first, and starts a job only for an engine that has one. A push
+that lands while an earlier push's run is waiting its turn replaces that run, so the earlier commit
+has no result of its own. Each quarantined test has an issue of its own that names the test, its
+engine and an end date. It is settled, never made to pass by widening a tolerance, a timeout or a
+retry. On its end date it leaves quarantine, fixed with its assertions, tolerances and timeouts as
 they were, or back in the blocking run with its issue still open.
 
 ### Repeating a test on CI's runners
