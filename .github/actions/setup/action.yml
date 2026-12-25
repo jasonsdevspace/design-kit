@@ -19,7 +19,7 @@ runs:
           uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
           with:
               node-version-file: .nvmrc
-              cache: 'npm'
+              package-manager-cache: false
 
         # The installed dependencies the dependencies workflow kept from main, for this system, its
         # architecture, Node and the lockfile, so only a miss installs here. This step reads the

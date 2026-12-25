@@ -1,0 +1,21 @@
+name: Install a browser
+description: One of Playwright's browsers, downloaded and started once.
+
+inputs:
+    engine:
+        description: The engine to install, chromium, webkit or firefox.
+        required: true
+
+runs:
+    using: composite
+    steps:
+        # Only the browser is downloaded, not the system libraries, and started once, so a browser
+        # that cannot start, or a library the runner image lacks, fails this step rather than a
+        # test. Each job sets the time limit on its own step, since a step in an action takes none.
+        - name: Install the browser and start it once
+          shell: bash
+          env:
+              ENGINE: ${{ inputs.engine }}
+          run: |
+              npx --no-install playwright install "$ENGINE"
+              node -e "require('@playwright/test')[process.env.ENGINE].launch({ timeout: 30_000 }).then((b) => b.close())"

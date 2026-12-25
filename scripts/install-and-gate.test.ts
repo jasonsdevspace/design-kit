@@ -10,9 +10,9 @@ import { parse } from 'yaml';
  * required Browser tests job waits on every job that runs browser tests, in each engine and over
  * the site, and fails when any of them did, so a browser job added to CI cannot pass a pull request
  * unseen, and the deploy puts only the commit at the head of main on Pages. The installed Playwright
- * splits the WebKit and Firefox shards by the weights CI gives them. No workflow writes an
- * expression into a shell line, and the run that repeats a test by hand runs on its engine's CI
- * runner and worker count and refuses an input outside its bounds.
+ * splits the WebKit and Firefox shards by the weights CI gives them. No workflow or local action
+ * writes an expression into a shell line, and the run that repeats a test by hand runs on its
+ * engine's CI runner and worker count and refuses an input outside its bounds.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -57,6 +57,11 @@ const runsBlockingBrowserTests = ({ steps }: Job) =>
     !(steps ?? []).some(({ run }) => /--project[ =]["']?[^\s"']*-quarantine\b/.test(run ?? ''));
 
 const workflow = (name: string) => parse(read(`.github/workflows/${name}.yml`)) as Workflow;
+
+/** The steps of one of the repository's own actions, which its workflows' jobs run as a step. */
+const actionSteps = (name: string) =>
+    (parse(read(`.github/actions/${name}/action.yml`)) as { runs: { steps: readonly Step[] } }).runs
+        .steps;
 
 describe('the kit and CI', () => {
     it('publish a kit that runs no script of its own when it is installed', () => {
@@ -239,19 +244,25 @@ describe('the deploy', () => {
     });
 });
 
-describe('every workflow', () => {
+describe('every workflow and local action', () => {
     // An expression in a shell line is pasted into the script before the shell reads it, so a
     // typed input or an event's text could run as a command. A value reaches a script through
     // `env:` instead, where the shell reads it as data.
+    const pasted = (steps: readonly Step[]) =>
+        steps.filter(({ run }) => (run ?? '').includes('${{')).map(({ name }) => name);
+
     it.each(readdirSync(new URL('../.github/workflows/', import.meta.url)))(
         '%s writes no expression into a shell line',
         (file) => {
             const { jobs } = parse(read(`.github/workflows/${file}`)) as Workflow;
-            const pasted = Object.values(jobs)
-                .flatMap(({ steps }) => steps ?? [])
-                .filter(({ run }) => (run ?? '').includes('${{'))
-                .map(({ name }) => name);
-            expect(pasted).toEqual([]);
+            expect(pasted(Object.values(jobs).flatMap(({ steps }) => steps ?? []))).toEqual([]);
+        }
+    );
+
+    it.each(readdirSync(new URL('../.github/actions/', import.meta.url)))(
+        'the %s action writes no expression into a shell line',
+        (name) => {
+            expect(pasted(actionSteps(name))).toEqual([]);
         }
     );
 });
@@ -310,7 +321,8 @@ describe('the run that repeats a test', () => {
     });
 
     it('hands every input to a script through its environment, under its own name', () => {
-        for (const { env } of steps) {
+        // The browser's install is a local action, whose own step hands the engine on the same way.
+        for (const { env } of [...steps, ...actionSteps('browser')]) {
             for (const [name, value] of Object.entries(env ?? {})) {
                 const input = /^\$\{\{ inputs\.(\w+) \}\}$/.exec(value)?.[1];
                 if (input !== undefined) expect(name).toBe(input.toUpperCase());
