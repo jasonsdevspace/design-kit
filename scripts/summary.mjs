@@ -1,6 +1,7 @@
 /**
  * What a check writes to its run's page on GitHub, so a reviewer sees what it found without
- * opening the log: a table or a line, never the log itself, and nothing at all outside a run.
+ * opening the log: a table or a line, never the log itself. Outside a run no summary is written,
+ * and an error is only printed.
  *
  * Run as `node scripts/summary.mjs package <tarball>` after packing. The Lighthouse audit calls
  * `lighthouseSummary` itself. A summary reports a check and never decides it, so the workflow

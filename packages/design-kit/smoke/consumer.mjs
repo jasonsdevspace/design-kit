@@ -22,7 +22,9 @@ import { SHEETS, TOKENS_FORMAT, VALUE_EXPORTS } from './exports.mjs';
 // A control character becomes a space, so the marked line stays one line.
 process.on('uncaughtExceptionMonitor', (error) => {
     const held = String(error?.message ?? error).replace(/\p{Cc}+/gu, ' ');
-    console.error(`::error::the packed package failed a check on Node ${process.version}: ${held}`);
+    console.error(
+        `::error::the check of the packed package failed on Node ${process.version}: ${held}`
+    );
 });
 
 // The job's setup step can quietly install a newer Node than the one asked for, and then

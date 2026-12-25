@@ -182,7 +182,7 @@ jobs:
                   fi
                   tarball="$RUNNER_TEMP/package/jasonsdevspace-design-kit-$VERSION.tgz"
                   if [ ! -f "$tarball" ]; then
-                      # Any job can choose the names in an artifact, so they are printed as one line.
+                      # Any job can choose the names in an artifact, so they print as one line.
                       held=$(ls "$RUNNER_TEMP/package") || held=nothing
                       echo "::error::the packed package is not $VERSION, the artifact holds: ${held//[[:cntrl:]]/ }"
                       exit 1

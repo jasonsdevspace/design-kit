@@ -285,7 +285,7 @@ describe("a failed check's reason, as the runner reads it", () => {
         );
         expect(status).toBe(1);
         expect(stderr.split('\n').filter((line) => line.startsWith('::'))).toEqual([
-            `::error::the packed package failed a check on Node ${process.version}: FLOOR names the Node this run is meant to be on`,
+            `::error::the check of the packed package failed on Node ${process.version}: FLOOR names the Node this run is meant to be on`,
         ]);
     });
 

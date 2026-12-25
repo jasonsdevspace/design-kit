@@ -316,10 +316,10 @@ jobs:
                       [ "$result" = "$expected" ] || exit 1
                   done
 
-            # Each group of needed jobs that did not end as the run expects, with how it ended, on the
-            # run's page. A group goes by its id here, and the site's two by the release or the
-            # commit they run over. An id is this file's own and a result is one of GitHub's four
-            # words, so the marked line stays one line.
+            # Names each group of needed jobs that did not end as the run expects, and how it ended,
+            # on the run's page. A group goes by its id here, and the site's two by the release or
+            # the commit they run over. An id is this file's own and a result is one of GitHub's
+            # four words, so the marked line stays one line.
             - name: Name each group of browser jobs that did not pass
               if: failure()
               env:
