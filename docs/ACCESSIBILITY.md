@@ -79,6 +79,7 @@ guide](hand-checks/README.md).
 
 - [A part named by its loading line](hand-checks/a-part-named-by-its-loading-line.md)
 - [A part that keeps focus](hand-checks/a-part-that-keeps-focus.md)
+- [Headings on a zoomed phone](hand-checks/headings-on-a-zoomed-phone.md)
 - [Every piece](hand-checks/every-piece.md), the walks of the whole site, those made before the
   steps in the guide among them
 
@@ -116,10 +117,11 @@ answer pending, in NVDA in Chrome, in VoiceOver in Safari and, for the first tim
 Mac, and focus was on the results heading as the window came back. The iPad stood in for the iPhone
 the guide names. The focus logs and the versions of the readers and browsers were not recorded.
 
-Before 0.9.20, [headings on a zoomed phone](hand-checks/README.md#headings-on-a-zoomed-phone) were
-checked on 0.9.20-rc.0 with no reader, on the guide's page and on design-kit.dev, in Chrome on a
-Pixel with its zoom raised as far as 300 percent and in Safari on an iPad in a narrow window with
-Page Zoom raised to its largest. Nothing was found wrong, and the screenshots were not recorded.
+Before 0.9.20, [headings on a zoomed phone](hand-checks/headings-on-a-zoomed-phone.md) were checked
+on 0.9.20-rc.0, on the guide's page and on design-kit.dev, in Chrome on a Pixel and in Safari on an
+iPad in a narrow window. The walks ask for no reader, for Chrome's zoom up to 300 percent and for
+Page Zoom up to its largest. Nothing was found wrong. The zoom shown at each step, the screenshots
+and the versions of the browsers were not recorded.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
