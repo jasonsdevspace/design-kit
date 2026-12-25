@@ -18,6 +18,13 @@ import { fileURLToPath } from 'node:url';
 
 import { SHEETS, TOKENS_FORMAT, VALUE_EXPORTS } from './exports.mjs';
 
+// A failed assertion's message goes on the run's page, and Node still prints the error and fails.
+// A control character becomes a space, so the marked line stays one line.
+process.on('uncaughtExceptionMonitor', (error) => {
+    const held = String(error?.message ?? error).replace(/\p{Cc}+/gu, ' ');
+    console.error(`::error::the packed package failed a check on Node ${process.version}: ${held}`);
+});
+
 // The job's setup step can quietly install a newer Node than the one asked for, and then
 // everything below proves nothing about the Node it names.
 const floor = process.env.FLOOR;
