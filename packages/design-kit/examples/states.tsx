@@ -193,7 +193,8 @@ const BADGED: readonly {
 /*
  * The three dialogs and the theme pictures the reference prints too, which `examples.tsx` draws
  * from here. They are not in `pieces.tsx`, since this module imports nothing but React and types.
- * Each dialog comes without its opening button, which the reference and the site write differently.
+ * Each dialog comes without its opening button. The site's names the dialog it opens, the
+ * reference's has an id for its script to find, and the reference shows the sheet with none.
  */
 
 /** The dialog that asks a question, without the button that opens it. */

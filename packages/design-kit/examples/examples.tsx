@@ -33,8 +33,8 @@ export { SOURCE } from './pieces.js';
  * the sheet, the side panel and the theme pictures from `states.tsx`, which the site draws them
  * from too.
  * The reference prints each example in EXAMPLES as HTML, and a test fails when one of its blocks no
- * longer matches. The reference prints none of the states of each control, which the browser tests
- * draw from `controlStates` and the site from `states.tsx`.
+ * longer matches. It does not print `controlStates`, the states of each control the browser tests
+ * draw. The site draws its own list of them from `states.tsx`.
  * The package ships none of this.
  */
 
