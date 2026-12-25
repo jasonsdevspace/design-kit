@@ -282,9 +282,9 @@ export default defineConfig({
                 'site/e2e/install.spec.ts',
                 // The site's tests tagged `@webkit`, the room a contrast grid keeps for its widest
                 // pinned ground, measured by each engine's widths of the words.
-                'site/e2e/site.spec.ts',
+                'site/e2e/tokens.spec.ts',
             ],
-            // Every kit spec listed, the site's install spec whole, and of the site's other spec
+            // Every kit spec listed, the site's install spec whole, and of the tokens page's spec
             // only the tests tagged for this engine.
             grep: [/ design-kit\/e2e\//, / site\/e2e\/install\.spec\.ts /, /@webkit\b/],
             grepInvert: [/@no-webkit/, quarantine('webkit')],

@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /*
  * Forced colors and the page's own sideways scroll, apart from the page helpers, which hand both to
- * every spec of design-kit's. The site's spec takes them from here, since the page helpers build
+ * every spec of design-kit's. The site's specs take them from here, since the page helpers build
  * the sheets as they load.
  */
 

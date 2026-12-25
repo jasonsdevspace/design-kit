@@ -302,8 +302,8 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
 - `e2e/form.spec.tsx` draws a field's error again with new words, an address among them, while a
   refusal through `useFormRefusal` stands, in Chromium, WebKit and Firefox, and finds no exception,
   one error with the field's id, shown, described and marked, focus on the field and the refusal
-  said once on the screen's status line. `packages/site/e2e/site.spec.ts` refuses the site's form,
-  drawn by the React components to static HTML and attached from plain script, and finds both
+  said once on the screen's status line. `packages/site/e2e/behavior.spec.ts` refuses the site's
+  form, drawn by the React components to static HTML and attached from plain script, and finds both
   fields marked invalid, focus on its first field and that field's name said on the status line.
 - `e2e/checked.spec.tsx` runs each case of a stepper in a refused form both through `attachForm` and
   in a form React draws again through `useFormRefusal`, and finds the stepper's own error the one
