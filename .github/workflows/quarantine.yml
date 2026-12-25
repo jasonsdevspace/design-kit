@@ -10,9 +10,7 @@ on:
 permissions:
     contents: read
 
-# The jobs read the cache of installed dependencies as CI's do, and the Dependency cache workflow
-# alone writes it.
-cache-mode: read
+cache-mode: read # dependencies.yml says why
 
 # One run at a time in a group of its own, apart from the deploy's, so it never holds up a deploy.
 # One that has started finishes, so the commit it runs on keeps its results, and a newer push

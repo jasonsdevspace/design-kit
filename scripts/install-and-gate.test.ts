@@ -114,9 +114,7 @@ describe('the kit and CI', () => {
         // passed.
         expect(gate?.if).toBe('always()');
         expect(gate?.steps?.[0]?.env?.['RESULTS']).toBe("${{ join(needs.*.result, ' ') }}");
-        expect(gate?.steps?.[0]?.env?.['LEFT_OUT']).toBe(
-            '${{ inputs.browser-checks-passed == true }}'
-        );
+        expect(gate?.steps?.[0]?.env?.['LEFT_OUT']).toBe('${{ inputs.checks-passed == true }}');
         // Its own script, run as the runner runs it, on what the needed jobs can end as. A run that
         // leaves them out has to have skipped every one, and any other has to have passed them all.
         const passes = (leftOut: string, results: readonly string[]) =>

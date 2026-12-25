@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 /*
- * A merge leaves the browser and Lighthouse jobs out only where a pull request has already passed
- * every check over the files it puts on main. The deploy's lookup is run here with its own shell
- * and filters against answers in the shape GitHub gives, and the conditions around it are read, so
- * every other run, a release's included, runs every job.
+ * A merge leaves out every job but the oldest Node check and the Browser tests gate, and only where
+ * a pull request has already passed every check over the files it puts on main. The deploy's lookup
+ * is run here with its own shell and filters against answers in the shape GitHub gives, and the
+ * conditions around it are read, so every other run, a release's included, runs every job.
  */
 
 interface Step {
@@ -47,7 +47,7 @@ const release = workflow('release').jobs;
 
 /** The gate, which needs every browser job, and the jobs a merge can leave out. */
 const gate = ci.jobs['browser'] ?? {};
-const leftOut = [...(gate.needs ?? []), 'lighthouse'];
+const leftOut = [...(gate.needs ?? []), 'lighthouse', 'verify'];
 /** What the ruleset requires of ci.yml: the gate, and each job the gate does not wait on. */
 const required = Object.entries(ci.jobs)
     .filter(([id]) => !(gate.needs ?? []).includes(id))
@@ -228,13 +228,13 @@ describe('looking for a pass over the files a merge puts on main', () => {
     });
 });
 
-describe('leaving the browser and Lighthouse jobs out', () => {
+describe('leaving out the jobs a pull request has passed', () => {
     it('is for a plain yes from the lookup, and the checks run whatever became of it', () => {
         const { needs, if: when, with: given } = deploy['checks'] ?? {};
         expect(needs).toBe('passed');
         expect(when).toBe('${{ !cancelled() }}');
         expect(given).toEqual({
-            'browser-checks-passed': "${{ needs.passed.outputs.passed == 'true' }}",
+            'checks-passed': "${{ needs.passed.outputs.passed == 'true' }}",
         });
     });
 
@@ -246,12 +246,12 @@ describe('leaving the browser and Lighthouse jobs out', () => {
     it('leaves out those jobs alone, and only where the input says so', () => {
         const { inputs } = ci.on['workflow_call'] as { inputs: Record<string, unknown> };
         expect(inputs).toMatchObject({
-            'browser-checks-passed': { type: 'boolean', default: false },
+            'checks-passed': { type: 'boolean', default: false },
         });
         for (const [id, job] of Object.entries(ci.jobs)) {
             if (id === 'browser') continue;
             expect(job.if, id).toBe(
-                leftOut.includes(id) ? 'inputs.browser-checks-passed != true' : undefined
+                leftOut.includes(id) ? 'inputs.checks-passed != true' : undefined
             );
             // A job that waits on one left out would be left out with it.
             expect(job.needs, id).toBeUndefined();
@@ -283,7 +283,7 @@ describe('leaving the browser and Lighthouse jobs out', () => {
     it('is asked for by the deploy alone', () => {
         const asking = readdirSync(folder).filter((file) =>
             Object.values(workflow(file.replace(/\.yml$/, '')).jobs).some(
-                (job) => job.with !== undefined && 'browser-checks-passed' in job.with
+                (job) => job.with !== undefined && 'checks-passed' in job.with
             )
         );
         expect(asking).toEqual(['deploy.yml']);

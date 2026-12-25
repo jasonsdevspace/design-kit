@@ -273,8 +273,8 @@ from the commit, so a change that would break the site fails before it is releas
 audits every page. A merge waits on all of these, and on a check of the pull request's title and
 body.
 
-A push to main runs the same checks, without the browser and Lighthouse jobs where a pull request
-has passed them over the same files, and deploys the site once they pass. [The
+A push to main runs the same checks and deploys the site once they pass. Where a pull request has
+passed them over the same files, only the oldest Node check runs again. [The
 workflows](.github/CONTRIBUTING.md#the-workflows) in CONTRIBUTING lists every workflow, when it runs
 and what to do when it fails.
 

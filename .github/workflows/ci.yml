@@ -1,9 +1,9 @@
 name: CI
 
 # A push to main runs these checks through the deploy workflow, which calls this one and builds and
-# deploys the site once they pass, so no caller of this workflow has to grant what a deploy needs. A
-# merge leaves the browser and Lighthouse jobs out where a pull request has passed every check over
-# the same files. Every other run, a release's included, runs every job.
+# deploys the site once they pass, so no caller of this workflow has to grant what a deploy needs.
+# Where a pull request has passed every check over the same files, a merge runs only the oldest Node
+# check and the Browser tests gate. Every other run, a release's included, runs every job.
 on:
     # Every pull request, not only those into main, so a PR stacked on
     # another's branch is checked before it is merged down.
@@ -13,7 +13,7 @@ on:
     # check reports.
     workflow_call:
         inputs:
-            browser-checks-passed:
+            checks-passed:
                 description: Whether a pull request has passed every check over these files.
                 type: boolean
                 default: false
@@ -25,11 +25,7 @@ on:
 permissions:
     contents: read
 
-# Every job reads the cache of installed dependencies and none writes it, so no job that runs a
-# test, a lint or a build holds a token that can write what main's runs restore. The Dependency
-# cache workflow alone writes it. A release calls this workflow reading the cache, which asks no
-# more.
-cache-mode: read
+cache-mode: read # dependencies.yml says why
 
 # A newer push to a pull request supersedes the run in progress. Runs called from main or a tag wait
 # their turn.
@@ -40,6 +36,10 @@ concurrency:
 jobs:
     verify:
         name: Lint, test and build
+        # Not on a merge of files that have passed. The input is empty on a pull request and false
+        # for a caller that does not name it, and either runs the job, here and in each job below
+        # with this condition.
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         steps:
@@ -51,11 +51,11 @@ jobs:
             # zizmor audits the workflows for unpinned actions, broad permissions, event text pasted
             # into a script, cache poisoning, kept credentials and the rest of its rules. It shows
             # its findings on the run's page and fails on any, with this job's read access alone,
-            # before anything is installed.
+            # before anything is installed. The action installs the newest zizmor its own commit
+            # locks by hash, so moving the action's pin moves zizmor too.
             - name: Audit the workflows
               uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
               with:
-                  version: 1.32.0
                   advanced-security: false
                   annotations: true
 
@@ -131,17 +131,14 @@ jobs:
                   node scripts/summary.mjs sizes "$RUNNER_TEMP/sizes.json" || cat "$RUNNER_TEMP/sizes.json"
                   exit "$status"
 
-    # The design-kit tests in Chromium, in shards on runners of their own, since the whole run came
-    # close to the time limit. The matrix's list alone sets how many, which each shard reads as the
+    # The design-kit tests in Chromium, in shards on runners of their own, since one job would run
+    # past the time limit. The matrix's list alone sets how many, which each shard reads as the
     # strategy's total. The required check is the gate below, so the shards can be named for what
     # they run. A name here holds no expression, since GitHub shows a skipped matrix job's name as
     # it is written, and adds the shard itself to one that runs.
     chromium:
         name: Browser tests in Chromium
-        # Not on a merge of files that have passed. The input is empty on a pull request and false
-        # for a caller that does not name it, and either runs the job, here and in each job below
-        # with this condition.
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -164,9 +161,7 @@ jobs:
                   engine: chromium
 
             # Chromium alone here: the specs that run in WebKit or Firefox as well run there in jobs
-            # of their own. The weights are each shard's share of the tests, in hundredths, set so
-            # the shards take about the same time, as the Firefox job's are. With equal shares the
-            # last shard would take over two minutes more than the second.
+            # of their own. The Firefox job says what the weights are.
             - name: Browser tests in Chromium
               env:
                   SHARD: ${{ matrix.shard }}
@@ -181,13 +176,12 @@ jobs:
                   name: playwright-report-chromium-${{ matrix.shard }}
 
     # The site's tests in Chromium over the release of design-kit the site pins, as the deployed
-    # site draws it. In jobs of their own, since they are the slow ones, and split among
-    # design-kit's tests by count they all landed in the last shard and brought it close to its time
-    # limit. In shards, as many as the matrix lists, since whole they were often the last job a pull
-    # request waited for.
+    # site draws it. In jobs of their own, since they come after design-kit's in file order and take
+    # longer each, so beside those they would all land in the last shard. In shards, since one job
+    # would take about as long as the longest browser job.
     site:
         name: Site tests over the pinned design-kit release
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -209,8 +203,7 @@ jobs:
               with:
                   engine: chromium
 
-            # The weights are each shard's share of the tests, in hundredths, set so the shards take
-            # about the same time, as the Firefox job's are.
+            # The Firefox job says what the weights are.
             - name: Site tests over the pinned design-kit release
               env:
                   SHARD: ${{ matrix.shard }}
@@ -228,7 +221,7 @@ jobs:
     # shards as the job above. Each shard packs and installs design-kit for itself.
     site-kit:
         name: Site tests over this commit's design-kit
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -304,7 +297,7 @@ jobs:
             - name: Every browser job passed on ${{ github.sha }}
               env:
                   RESULTS: ${{ join(needs.*.result, ' ') }}
-                  LEFT_OUT: ${{ inputs.browser-checks-passed == true }}
+                  LEFT_OUT: ${{ inputs.checks-passed == true }}
               run: |
                   echo "The needed jobs ended as: $RESULTS"
                   expected=success
@@ -325,7 +318,7 @@ jobs:
               if: failure()
               env:
                   NEEDS: ${{ toJSON(needs) }}
-                  LEFT_OUT: ${{ inputs.browser-checks-passed == true }}
+                  LEFT_OUT: ${{ inputs.checks-passed == true }}
               run: |
                   jq -r '
                       to_entries[]
@@ -341,21 +334,15 @@ jobs:
     # browser's own bars, a number field's inner room and what a table's frame scrolls to, drawn in
     # its engine too. On a Mac, where WebKit runs on what the image already has: on Ubuntu it needs
     # system packages from a mirror that has been slow enough to run a job out of time. In shards,
-    # each on a runner of its own, as many as the matrix lists. Three workers on the runner's three
-    # cores gained nothing, since each test ran slower. They are the only jobs on a Mac in a pull
-    # request's run, and an account may use only five Mac runners at once, so there are five and
-    # they can all start together. In eight, the last to start waited 5.1 minutes for a Mac at the
-    # median and 14.7 at worst, and the stage ended 9.4 minutes after the run asked for it at the
-    # median, though its longest job took 5.4. In five, by the times those runs give each test, a
-    # job takes 6.1 minutes at the median, the longest of a run's five takes 6.9, and one on the
-    # slowest Mac measured takes 7.7, inside the 10 minute limit. That longest job is the whole
-    # stage where no other run holds a Mac. In four, the longest takes 8.3 at the median and 9.7 on
-    # the slowest Mac, too close to the limit. A push to main starts more Mac jobs in workflows of
-    # their own, the job that keeps the Mac jobs' dependencies, the VoiceOver pages and, while a
+    # each on a runner of its own, as many as the matrix lists. They are the only jobs on a Mac in a
+    # pull request's run, and an account may use only five Mac runners at once, so there are five
+    # and they can all start together. More would wait for a Mac, and with fewer the longest would
+    # come close to the time limit on a slow one. A push to main starts more Mac jobs in workflows
+    # of their own, the job that keeps the Mac jobs' dependencies, the VoiceOver pages and, while a
     # test is quarantined in WebKit, that test, so some wait where it runs these jobs too.
     webkit:
         name: Browser tests in WebKit
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: macos-26
         timeout-minutes: 10
         strategy:
@@ -378,11 +365,8 @@ jobs:
                   engine: webkit
 
             # Two workers, since Playwright's default of half the cores gives the Mac runner's three
-            # cores one, where the Ubuntu runners' four give two, and one left the WebKit shards the
-            # slowest jobs of the run, near their time limit. The weights are each shard's share of
-            # the tests, in hundredths, set so the shards take about the same time, as the Firefox
-            # job's are. A test's cost differs as much as threefold from file to file, and with
-            # equal shares the longest shard would take over a minute more.
+            # cores one, where the Ubuntu runners' four give two. A third gains nothing, since each
+            # test then runs slower. The Firefox job says what the weights are.
             - name: Browser tests in WebKit
               env:
                   SHARD: ${{ matrix.shard }}
@@ -400,14 +384,11 @@ jobs:
     # buttons unless `appearance: textfield` takes them away and it rounds lengths its own way, in
     # the current Firefox Playwright brings rather than design-kit's floor. On Ubuntu, as Chromium
     # is, where Firefox starts on what the image already has, which leaves the Mac runners to
-    # WebKit. In shards, each on a runner of its own, as many as the matrix lists. Firefox runs the
-    # specs slower than Chromium, and the slowest of three shards took 8.2 minutes as a whole job at
-    # the median and 9.8 on the slowest run measured, close to the 10 minute limit. In four, by the
-    # times those runs give, a job takes 5.5 to 5.8 minutes at the median and just under 7 on the
-    # slowest run.
+    # WebKit. In shards, each on a runner of its own, as many as the matrix lists. With fewer, the
+    # longest would come close to the time limit on a slow runner.
     firefox:
         name: Browser tests in Firefox
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
         strategy:
@@ -430,14 +411,14 @@ jobs:
                   engine: firefox
 
             # Left alone, Playwright gives each shard the same number of tests in file order, and a
-            # test's cost differs from file to file, so the last shard would take the longest. The
-            # weights are each shard's share of the tests, in hundredths, set so the shards take
-            # about the same time. Set them again when the shards' median times over ten runs differ
-            # by more than a minute. One run cannot show it, since a runner can be a fifth slower
-            # than another. Every shard reads the whole list, since each works out where the others
-            # end, and Playwright refuses a list whose length is not the number of shards. Its
-            # documentation does not name the variable, so a unit test checks that the installed
-            # version still reads it.
+            # test's cost differs from file to file, so some shards would take far longer. The
+            # weights, here and in each job above that names them, are each shard's share of the
+            # tests, in hundredths, set so the shards take about the same time. Set them again when
+            # the shards' median times over ten runs differ by more than a minute. One run cannot
+            # show it, since one runner can be slower than another. Every shard reads the whole
+            # list, since each works out where the others end, and Playwright refuses a list whose
+            # length is not the number of shards. Its documentation does not name the variable, so a
+            # unit test checks that the installed version still reads it.
             - name: Browser tests in Firefox
               env:
                   SHARD: ${{ matrix.shard }}
@@ -457,7 +438,7 @@ jobs:
     # the site's byte budgets too.
     lighthouse:
         name: Lighthouse audits
-        if: inputs.browser-checks-passed != true
+        if: inputs.checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 15
         steps:
