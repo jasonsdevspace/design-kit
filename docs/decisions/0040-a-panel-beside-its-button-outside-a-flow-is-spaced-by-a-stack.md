@@ -39,5 +39,5 @@ App frame section says to, and the site drops its own rule.
 
 ## How it is tested
 
-`packages/site/e2e/site.spec.ts` finds each button on the controls page whose panel starts open in a
-stack, in its live copy and in its picture, with the panel the stack's step under the button.
+`packages/site/e2e/controls.spec.ts` finds each button on the controls page whose panel starts open
+in a stack, in its live copy and in its picture, with the panel the stack's step under the button.

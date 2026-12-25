@@ -8,12 +8,12 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * project, each with its reason, and a test tagged `@no-webkit` or `@no-firefox` is left out of
  * that engine. A test tagged `@no-chromium` measures what only a Mac's system font shows, figures
  * of different widths, which CI's Linux Chromium draws alike, so it is left out of Chromium and
- * runs in each engine that lists its spec. Of the site's tests, only those tagged `@webkit` run in
- * WebKit as well. The site's tests open the built site, which the config builds and serves under
- * the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's name, such as
- * `@quarantine-webkit`, is left out of that engine's project and runs in that engine's quarantine
- * project, the same specs in the same engine, which the quarantine workflow runs on each push to
- * main in a job that reports and does not block.
+ * runs in each engine that lists its spec. Of the site's tests, its install spec and those tagged
+ * `@webkit` run in WebKit as well. The site's tests open the built site, which the config builds
+ * and serves under the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's
+ * name, such as `@quarantine-webkit`, is left out of that engine's project and runs in that
+ * engine's quarantine project, the same specs in the same engine, which the quarantine workflow
+ * runs on each push to main in a job that reports and does not block.
  */
 /**
  * The port a run names in `E2E_PORT`, or 4180 where it names none. Any other value stops the run
@@ -282,9 +282,9 @@ export default defineConfig({
                 'site/e2e/install.spec.ts',
                 // The site's tests tagged `@webkit`, the room a contrast grid keeps for its widest
                 // pinned ground, measured by each engine's widths of the words.
-                'site/e2e/site.spec.ts',
+                'site/e2e/tokens.spec.ts',
             ],
-            // Every kit spec listed, the site's install spec whole, and of the site's other spec
+            // Every kit spec listed, the site's install spec whole, and of the tokens page's spec
             // only the tests tagged for this engine.
             grep: [/ design-kit\/e2e\//, / site\/e2e\/install\.spec\.ts /, /@webkit\b/],
             grepInvert: [/@no-webkit/, quarantine('webkit')],

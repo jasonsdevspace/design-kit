@@ -1,6 +1,6 @@
 /*
  * The recorder of what a status line says, which the page helpers hand every spec of the kit's and
- * the site's spec takes from here, since it reads the page alone and imports nothing of the kit.
+ * the site's specs take from here, since it reads the page alone and imports nothing of the kit.
  */
 
 /** What `hear` keeps, and from where. */

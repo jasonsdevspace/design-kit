@@ -155,34 +155,35 @@ The paths are in `packages/site`.
   assets folder and the theme script's hash alone, never the whole origin, with styles and images
   from the origin and nothing else by default.
 - `e2e/site.spec.ts` finds the switch in every page under its policy, with scripts allowed from the
-  site's own path alone, nothing the policy refuses and no style attribute. It finds the choice the
-  portfolio saved checked and drawn, in the header's Settings section, the group named Theme and
-  described as saved for design-kit.dev, and a new choice drawn at once, saved with the portfolio's
-  value, and kept after a reload. Under System it finds the page following the system's theme as it
-  changes. It finds a choice saved in another tab checked and drawn, and one saved while the page
-  was away checked and drawn when the page is shown again as if from the back and forward cache,
-  and the arrow keys moving between the choices as radios do. Where the browser refuses storage it
-  finds a choice drawn, and still drawn once every listener has heard the system's theme change. It
-  finds the header's parts, the main content and the footer's text in the same place with the
-  script and without it, and the switch within the header, or the explainer's footer, from a small
-  phone to a laptop and at twice the text size, with the header's open list inside the screen.
-- `e2e/site.spec.ts` also finds the header's Settings section taken away where the switch fails to
-  attach, the error reported, and the page's other pieces attached.
-- `e2e/site.spec.ts` also finds a block copied to the clipboard with the status saying so, and
+  site's own path alone, nothing the policy refuses and no style attribute.
+  `e2e/theme-switch.spec.ts` finds the choice the portfolio saved checked and drawn, in the header's
+  Settings section, the group named Theme and described as saved for design-kit.dev, and a new
+  choice drawn at once, saved with the portfolio's value, and kept after a reload. Under System it
+  finds the page following the system's theme as it changes. It finds a choice saved in another tab
+  checked and drawn, and one saved while the page was away checked and drawn when the page is shown
+  again as if from the back and forward cache, and the arrow keys moving between the choices as
+  radios do. Where the browser refuses storage it finds a choice drawn, and still drawn once every
+  listener has heard the system's theme change. It finds the header's parts, the main content and
+  the footer's text in the same place with the script and without it, and the switch within the
+  header, or the explainer's footer, from a small phone to a laptop and at twice the text size.
+  `e2e/header.spec.ts` finds the header's open list inside the screen.
+- `e2e/theme-switch.spec.ts` also finds the header's Settings section taken away where the switch
+  fails to attach, the error reported, and the page's other pieces attached.
+- `e2e/state-code.spec.ts` finds a block copied to the clipboard with the status saying so, and
   saying so again for a second block. Where the browser refuses to write to the clipboard, or has
   none, it finds the block's text selected, with the status saying how to copy it. It finds no copy
   button with no script.
-- `e2e/site.spec.ts` also finds a live toggle flipped by a click and by Space, and the panel a live
-  button names closed and opened again with it. It finds the status line in the page before
+- `e2e/state-copies.spec.ts` finds a live toggle flipped by a click and by Space, and the panel a
+  live button names closed and opened again with it. It finds the status line in the page before
   anything is copied, only on a page with code, and the words for copying what was selected given
   for a touch screen on a phone.
-- `e2e/site.spec.ts` also finds each copy labeled by its theme, the live one marked Live, in both
-  themes, the previews and pictures framed by a dashed edge, light on the left on a wide screen and
-  the live copy first on a phone. It finds a tap on a preview answered by the note and the status
-  line, the note closed by Escape, by a tap elsewhere and by the page's switch, its button
-  switching the theme and the page's switch with it and leaving focus on the live copy, a drag
-  that ends on a preview taken for no tap, and nothing added to the keyboard's path until a tap
-  brings the note.
+- `e2e/state-copies.spec.ts` also finds each copy labeled by its theme, the live one marked Live, in
+  both themes, the previews and pictures framed by a dashed edge, light on the left on a wide screen
+  and the live copy first on a phone. It finds a tap on a preview answered by the note and the
+  status line, the note closed by Escape, by a tap elsewhere and by the page's switch, its button
+  switching the theme and the page's switch with it and leaving focus on the live copy, a drag that
+  ends on a preview taken for no tap, and nothing added to the keyboard's path until a tap brings
+  the note.
 - `bench/lighthouse.ts` holds every page, with the switch in its header or the explainer's footer,
   to its layout shift gate.
 - `e2e/site.spec.ts` also finds the words the behavior page's examples say, and the kit's default
@@ -193,8 +194,8 @@ The paths are in `packages/site`.
   page with live examples.
 - `e2e/site.spec.ts` also reads each page as the build wrote it, with the selectors the live script
   attaches by, and finds the live script on every page that shows a live example and on no other. It
-  finds two scripts on those pages and on the behavior page, and one on every other page. It finds
-  Escape closing an open panel and leaving the preview note.
+  finds two scripts on those pages and on the behavior page, and one on every other page.
+  `e2e/state-copies.spec.ts` finds Escape closing an open panel and leaving the preview note.
 - `bench/lighthouse.ts` also holds each page's script and its sheets, gzipped, to the budgets in
   `src/budgets.ts`, measured over the files the build wrote. `src/budgets.test.ts` finds the scripts
   a page loads or preloads and the sheets it links counted, however their tags are written, a file

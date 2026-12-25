@@ -113,22 +113,24 @@ The paths are in `packages/site`.
   and nothing the page's policy refuses, with the theme script setting the theme only because its
   hash lets it run. It also finds each copy drawn in the other theme inert and drawn in a ground and
   text that differ from the page's, and each state's copy in the visitor's theme carrying the
-  attribute printed under it. On the controls page it finds a live copy of every state. On the
-  tokens page it finds each swatch drawn in the value printed beside it, in both themes, and every
-  pairing at or above what it needs, listed tightest first. On the page chrome page it finds the
-  page's own skip link, strip and footer live and every copy of a state inert, and on the explainer
-  pieces page each piece live in the visitor's theme and the explainer's layout drawn only as a
-  picture. It finds the explainer marked as the current page in its strip and footer, with a header
-  that leads back to the site, every other page's strip and footer leading to it, an id on each of
-  its section headings, and every link within the site leading to one of its pages and to the id it
-  names, where it names one, outside the inert copies. It finds each state's code showing the markup
-  the copy beside it draws, every space of a sentence kept where its markup is as written, React for
-  each state a component draws and none where none does, the code opening with no script, and no
-  page widened with every block of code open, at any width or at twice the text size.
+  attribute printed under it. On the controls page `e2e/controls.spec.ts` finds a live copy of every
+  state. On the tokens page `e2e/tokens.spec.ts` finds each swatch drawn in the value printed beside
+  it, in both themes, and every pairing at or above what it needs, listed tightest first. On the
+  page chrome page `e2e/page-chrome.spec.ts` finds the page's own skip link, strip and footer live
+  and every copy of a state inert, and on the explainer pieces page `e2e/explainer-pieces.spec.ts`
+  finds each piece live in the visitor's theme and the explainer's layout drawn only as a picture.
+  `e2e/how-it-works.spec.ts` finds the explainer marked as the current page in its strip and footer,
+  with a header that leads back to the site, every other page's strip and footer leading to it,
+  and an id on each of its section headings. `e2e/site.spec.ts` finds every link within the site
+  leading to one of its pages and to the id it names, where it names one, outside the inert copies.
+  `e2e/state-code.spec.ts` finds each state's code showing the markup the copy beside it draws,
+  every space of a sentence kept where its markup is as written, React for each state a component
+  draws and none where none does, the code opening with no script, and no page widened with every
+  block of code open, at any width or at twice the text size.
 - `e2e/keyboard.spec.ts` finds every copy in the other theme inert, and walks every page by Tab in
   either theme until focus comes back round or leaves the page, finding focus moving on each press
   and never landing inside a copy.
-- `e2e/site.spec.ts` also finds each state's two copies filling the column on a wide screen, both
+- `e2e/state-copies.spec.ts` finds each state's two copies filling the column on a wide screen, both
   named, a picture named as a picture, the live copy a group named by its state's name, a copy
   button one width whatever it says, and each disclosure, theme choice and site link with a pointer
   cursor and a target of the size the kit holds to, at a laptop's width and a phone's.
@@ -144,10 +146,10 @@ The paths are in `packages/site`.
   the site may import bring in the kit's source or its package by `import type` or `export type`
   alone.
 - `src/releases.test.tsx` finds the versions read from the pin down, the first sentence of each
-  opening, every opening plain words and code spans alone, and the versions paged ten to a page
-  with every one on one page. `e2e/site.spec.ts` opens every page of releases by its address and
-  finds its versions, its row with its own number current, and its head the first page's but for
-  its title and description.
+  opening, every opening plain words and code spans alone, and the versions paged ten to a page with
+  every one on one page. `e2e/releases.spec.ts` opens every page of releases by its address and
+  finds its versions, its row with its own number current, and its head the first page's but for its
+  title and description.
 - `e2e/not-found.spec.ts` serves the built `404.html` with status 404 at an address one folder down
   and at one several folders down, and finds its sheet, its script and its icon loaded, every
   address on it from the site's root, and its links working by keyboard with script off. The

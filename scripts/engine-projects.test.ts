@@ -10,10 +10,10 @@ import config from '../playwright.config.js';
 /*
  * A spec path typed wrong or left behind by a rename in an engine's testMatch would drop that spec
  * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine,
- * or out of it where the engine runs a spec's tagged tests only. A test tagged for an engine's
- * quarantine left in that engine's own project would still block, one its quarantine project missed
- * would run nowhere in that engine, and one left out of another engine would lose its blocking run
- * there.
+ * or out of it where the engine runs a spec's tagged tests only. A test tagged for an engine in a
+ * spec that engine does not list would never run there. A test tagged for an engine's quarantine
+ * left in that engine's own project would still block, one its quarantine project missed would run
+ * nowhere in that engine, and one left out of another engine would lose its blocking run there.
  */
 const E2E = [
     new URL('../packages/design-kit/e2e/', import.meta.url),
@@ -51,6 +51,25 @@ describe('the engine projects', () => {
             []
         );
     });
+
+    it.each(['webkit', 'firefox'])(
+        'run a test tagged for %s, or for its quarantine, only from a spec it lists',
+        (engine) => {
+            const tag = new RegExp(`@(?:quarantine-)?${engine}\\b`);
+            const patterns = (config.projects ?? [])
+                .filter(({ name }) => name === engine)
+                .flatMap(({ testMatch }) => testMatch ?? []);
+            expect(patterns).not.toEqual([]);
+            const unrun = SPECS.filter(
+                (file) =>
+                    tag.test(readFileSync(file, 'utf8')) &&
+                    !patterns.some((pattern) =>
+                        matchesGlob(fileURLToPath(file), `**/${String(pattern)}`)
+                    )
+            );
+            expect(unrun.map((file) => fileURLToPath(file))).toEqual([]);
+        }
+    );
 
     it('tag a test only by an engine they run', () => {
         const tags = SPECS.flatMap((file) =>
@@ -98,8 +117,8 @@ describe('the quarantine', () => {
         const titles = [
             `${engine} design-kit/e2e/focus.spec.tsx a test`,
             `${engine} site/e2e/install.spec.ts a test`,
-            `${engine} site/e2e/site.spec.ts a test @webkit`,
-            `${engine} site/e2e/site.spec.ts a test`,
+            `${engine} site/e2e/tokens.spec.ts a test @webkit`,
+            `${engine} site/e2e/tokens.spec.ts a test`,
         ];
 
         it(`gives ${engine}'s quarantine the specs and settings of ${engine}`, () => {
@@ -125,7 +144,7 @@ describe('the quarantine', () => {
     it('runs only the tests its engine runs', () => {
         const webkit = projects.find(({ name }) => name === 'webkit');
         const quarantine = projects.find(({ name }) => name === 'webkit-quarantine');
-        const outside = 'webkit site/e2e/site.spec.ts a test';
+        const outside = 'webkit site/e2e/tokens.spec.ts a test';
         const inside = 'webkit design-kit/e2e/focus.spec.tsx a test';
         expect(runs(webkit, outside)).toBe(false);
         expect(runs(quarantine, `${outside} @quarantine-webkit`)).toBe(false);
