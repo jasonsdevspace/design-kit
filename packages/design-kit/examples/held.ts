@@ -38,9 +38,14 @@ export const HELD = {
     'App frame': ['e2e/app.spec.ts', 'e2e/dock.spec.ts'],
     'Tab bar': ['e2e/tabbar.spec.ts'],
     'Button grid': ['e2e/buttongrid.spec.ts'],
-    'Raised panel': ['e2e/app.spec.ts', 'e2e/rows.spec.ts'],
-    Rows: ['e2e/rows.spec.ts', 'e2e/empty.spec.tsx'],
-    Tiles: ['e2e/rows.spec.ts'],
+    'Raised panel': ['e2e/app.spec.ts', 'e2e/rows-tiles.spec.ts'],
+    Rows: [
+        'e2e/rows.spec.ts',
+        'e2e/rows-options.spec.ts',
+        'e2e/rows-figures.spec.ts',
+        'e2e/empty.spec.tsx',
+    ],
+    Tiles: ['e2e/rows-tiles.spec.ts', 'e2e/rows-pictures.spec.ts'],
     'Pinned table': ['e2e/pinned.spec.ts'],
     'Theme switch': [
         'src/react.test.tsx',

@@ -144,7 +144,7 @@ browser spec says what it holds in a comment near its top. A path that does not 
 | Each state the site shows draws the attribute printed under it                                                                                               | [`examples/states.test.tsx`](../packages/design-kit/examples/states.test.tsx)         |
 | Each state's React draws the state's own markup, laid out as the repository lays out code                                                                    | [`examples/states.test.tsx`](../packages/design-kit/examples/states.test.tsx)         |
 | Each state's React draws what the version the site pins draws for the state                                                                                  | [`packages/site/src/code.test.ts`](../packages/site/src/code.test.ts)                 |
-| The package exports what the smoke test loads and nothing else, has a changelog entry for its version, and packs its build, its README and its license alone | [`smoke/package.test.ts`](../packages/design-kit/smoke/package.test.ts)               |
+| The package exports what the smoke test loads and nothing else, has a changelog entry for its version, and packs its README, its license and its build alone | [`smoke/package.test.ts`](../packages/design-kit/smoke/package.test.ts)               |
 
 ## The showcase site
 

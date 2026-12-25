@@ -1433,7 +1433,9 @@ fields](#a-field-with-a-button-in-a-row), where the word breaks inside. A frame 
 button by its content, such as a table's cell, a float or an inline block, keeps a short word such
 as Remove whole. A track the page makes narrower than a short word, such as a `minmax(0, 1fr)`
 column beside others or in a table's cell, squeezes the button, and the word breaks inside it rather
-than running past its track.
+than running past its track. The label breaks the word on a page without the base sheet too. Such a
+page sets `box-sizing: border-box` itself, as the base sheet does, or a link drawn as a button runs
+past its place by its padding and its edge.
 
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
@@ -4386,13 +4388,15 @@ the one that is the current page carries `aria-current` and stands on the highli
 weight, which forced colors keep. A link pill is the field height, and a thumb's on a phone. The
 list keeps room for the focus ring at its sides, its text still on the column's line, and no margin
 above or below, so a container's step stands it from what is around it. It keeps `role="list"`,
-since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row that switches
+since Safari drops the role of a list drawn with no markers outside a `nav`. A row that switches
 what one part of a page shows, or pages or toggles underlined where chosen, is tabs, below.
 
 A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
 name in a chip, breaks inside the pill, and a chip with such a word wraps onto more lines inside its
 column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
-word whole and wider than its place.
+word whole and wider than its place. The label breaks the word on a page without the base sheet too.
+Such a page sets `box-sizing: border-box` itself, as the base sheet does, or a plain pill or a link
+pill runs past its place by its padding and its edge.
 
 A pill draws in the face of the text around it, and a page sets `--dk-pill-font` for another, such as
 the mono face for chips that name languages and tools, on a list by a class of its own or on
@@ -4601,8 +4605,8 @@ as a pill's does, and a flush row, below, sets its words on the column's edges. 
 `role="list"`, as the pills do, and each link fills its item down to the rule.
 
 A tab's words go in a `dk-tab-label` span, so a word too long for the screen, such as a category's
-name from a catalog, breaks inside the tab. A tab written without it keeps a long word whole and
-wider than its place.
+name from a catalog, breaks inside the tab, on a page without the base sheet too. A tab written
+without it keeps a long word whole and wider than its place.
 
 A row of toggles where pressing one releases the one that was on is one choice, though a screen
 reader hears each toggle as a control of its own and cannot tell that the others let go. The page
@@ -4808,12 +4812,12 @@ too, or the eyebrows in that part keep the root's accent:
 
 A breadcrumb, the trail of pages above the one a visitor is on, is a `nav class="dk-breadcrumb"`
 around an ordered list of links, the WAI-ARIA breadcrumb pattern. The page names the nav, such as
-Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, since Safari drops
-a list's role once its markers go and a screen reader would lose the trail's order and length. The
-current page is marked `aria-current="page"`, on its link or on a `span` of plain words, and a trail
-may stop at the current page's parent instead, such as one link back to a list of projects. An item
-out of sight, such as one hidden until focused, is passed over, so a separator stands only between
-two items in sight.
+Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, as on design-kit's
+other lists. Safari can drop the role of a list drawn with no markers, but keeps it for one in a
+`nav`, as this one is. The current page is marked `aria-current="page"`, on its link or on a `span`
+of plain words, and a trail may stop at the current page's parent instead, such as one link back to
+a list of projects. An item out of sight, such as one hidden until focused, is passed over, so a
+separator stands only between two items in sight.
 
 The trail is muted at the small size and wraps onto as many lines as it needs, never scrolling
 sideways, a long name breaking inside its item. Between two items the sheet draws a slash, an edge
@@ -6324,15 +6328,15 @@ tall on a phone, where it runs in two columns where two hold its longest word. A
 a section's step in by `--dk-space-3`. `dk-contents-list` holds the eyebrow that names the list and
 the list itself, and is the part that stays in sight, `--dk-space-4` under `--dk-sticky-top`, the
 room a [pinned site header](#site-header) keeps, and scrolls within itself on a window too short for
-it, with room for a focused link's ring. The `nav` is named by its eyebrow, and `role="list"` keeps
-the lists announced as lists in Safari. The `id` and `tabindex="-1"` are for a link back, whose
-focus lands on the `nav`, so the keyboard goes on from there. A page with a `dk-contents` as a child
-of its `dk-page` takes the gutter on its own, so no page class is needed, and a page without one is
-unchanged. In a picture, in an app's frame, in a tab bar page, in a band or anywhere outside a
-`dk-page` the list stays in the flow at every width, and on paper it prints in the flow as an
-outline however wide the paper is. The lengths are in rem, so the line and the gutter follow the
-text size a visitor and the page set, and at twice the text size a laptop keeps the list in the flow
-as a phone does.
+it, with room for a focused link's ring. The `nav` is named by its eyebrow, and its lists carry
+`role="list"`, as every list design-kit draws with no markers does. The `id` and `tabindex="-1"` are
+for a link back, whose focus lands on the `nav`, so the keyboard goes on from there. A page with a
+`dk-contents` as a child of its `dk-page` takes the gutter on its own, so no page class is needed,
+and a page without one is unchanged. In a picture, in an app's frame, in a tab bar page, in a band
+or anywhere outside a `dk-page` the list stays in the flow at every width, and on paper it prints in
+the flow as an outline however wide the paper is. The lengths are in rem, so the line and the gutter
+follow the text size a visitor and the page set, and at twice the text size a laptop keeps the list
+in the flow as a phone does.
 
 `attachContents(element)` takes the `nav` or anything in it, once the markup is on the page, and
 marks the link to the section in view with `aria-current="location"`, drawn in the page's text at

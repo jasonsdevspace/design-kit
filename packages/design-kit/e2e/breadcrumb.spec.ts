@@ -15,7 +15,9 @@ import { doubled } from './text-size.js';
  * boxes in either direction and shown in forced colors, a heading after it at the eyebrow's step,
  * as is a title row that starts with the heading while a part of the page or a box keeps its step,
  * its face a page's own where it names one, and no audit findings in either theme or in forced
- * colors.
+ * colors. The names and roles are the ones Playwright works out from the markup, alike in every
+ * engine and never read from an engine's own accessibility tree, so they cannot show a role Safari
+ * drops. Safari keeps the role of a list in a nav, with its markers or without.
  */
 
 /** The reference's trail and the title under it, in a content page, as a page writes them. */
