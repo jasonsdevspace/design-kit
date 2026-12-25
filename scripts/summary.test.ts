@@ -1,10 +1,19 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parse } from 'yaml';
 
 import {
     lighthouseSummary,
@@ -175,5 +184,127 @@ describe('an audit that stopped partway', () => {
         expect(lighthouseSummary([], gates)).toBe(
             '### Lighthouse\n\nThe audit stopped before it measured a page.\n'
         );
+    });
+});
+
+interface Step {
+    readonly name?: string;
+    readonly if?: string;
+    readonly uses?: string;
+    readonly run?: string;
+    readonly with?: Record<string, unknown>;
+}
+interface Steps {
+    readonly steps?: readonly Step[];
+}
+const root = join(import.meta.dirname, '..');
+const read = (path: string) => parse(readFileSync(join(root, path), 'utf8')) as unknown;
+const jobsOf = (file: string) =>
+    Object.entries((read(`.github/workflows/${file}`) as { jobs: Record<string, Steps> }).jobs);
+
+/** Runs a step with bash, as the runner does, and gives what it wrote for the run's page. */
+const ran = (step: Step | undefined, env: Record<string, string>, before = '') => {
+    const at = mkdtempSync(join(tmpdir(), 'step-'));
+    made.push(at);
+    const { status, stdout, stderr } = spawnSync(
+        'bash',
+        ['-e', '-c', `${before}\n${step?.run ?? 'exit 2'}`],
+        {
+            cwd: root,
+            encoding: 'utf8',
+            env: {
+                PATH: process.env['PATH'],
+                GITHUB_ACTIONS: 'true',
+                GITHUB_REPOSITORY: 'o/r',
+                GITHUB_STEP_SUMMARY: join(at, 'summary'),
+                RUNNER_TEMP: at,
+                ...env,
+            },
+        }
+    );
+    return {
+        status,
+        stdout,
+        errors: stderr.split('\n').filter((line) => line.startsWith('::error::')),
+        summary: existsSync(join(at, 'summary')) ? readFileSync(join(at, 'summary'), 'utf8') : '',
+    };
+};
+
+describe("a failed browser job's report", () => {
+    const REPORT = '$/.github/actions/report';
+
+    it('is kept by the one action, on a failure alone, last in every job that runs browser tests', () => {
+        const browser = readdirSync(join(root, '.github/workflows'))
+            .flatMap(jobsOf)
+            .filter(([, { steps }]) =>
+                steps?.some(({ run }) => /playwright test(?! --list)|npm run e2e\b/.test(run ?? ''))
+            );
+        expect(browser.map(([id]) => id)).toEqual(
+            expect.arrayContaining(['chromium', 'site-kit', 'quarantine', 'repeat', 'voiceover'])
+        );
+        for (const [id, { steps }] of browser)
+            expect(steps?.at(-1), id).toMatchObject({ if: 'failure()', uses: REPORT });
+    });
+
+    it('is kept a week, and linked with the command that opens it, where one was uploaded', () => {
+        const { runs } = read('.github/actions/report/action.yml') as { runs: Steps };
+        expect(runs.steps?.[0]?.with).toMatchObject({
+            path: 'playwright-report',
+            'retention-days': 7,
+        });
+        const link = runs.steps?.find(({ name }) => name === 'Link the report');
+        expect(link?.if).toBe("steps.report.outputs.artifact-url != ''");
+        const URL = 'https://github.com/o/r/actions/runs/1/artifacts/42';
+        const { status, summary } = ran(link, { NAME: 'playwright-report-site-1', ID: '42', URL });
+        expect(status).toBe(0);
+        expect(summary).toContain(`[playwright-report-site-1](${URL})`);
+        expect(summary).toContain(
+            '\ngh api repos/o/r/actions/artifacts/42/zip > /tmp/playwright-report-site-1.zip && npx playwright show-report /tmp/playwright-report-site-1.zip\n'
+        );
+    });
+});
+
+describe('the size limits', () => {
+    const step = jobsOf('ci.yml')
+        .find(([id]) => id === 'verify')?.[1]
+        .steps?.find(({ name }) => name === 'Size limits');
+    /** Runs the step with npm standing in for the check, on what it prints and how it exits. */
+    const sized = (result: unknown, exit: number) =>
+        ran(
+            step,
+            { RESULT: JSON.stringify(result) },
+            `npm() { echo "$RESULT"; return ${String(exit)}; }`
+        );
+    const base = { name: 'base.css', passed: true, size: 1505, sizeLimit: 1536 };
+
+    it('are shown beside each size, with the room left, on a pass', () => {
+        const { status, stdout, errors, summary } = sized([base], 0);
+        expect({ status, errors }).toEqual({ status: 0, errors: [] });
+        expect(summary).toContain('| base.css | 31 bytes left | 1,505 bytes | 1,536 bytes |');
+        expect(stdout).toMatch(/1,505 bytes of +1,536 bytes, 31 bytes left +base\.css/);
+    });
+
+    it('fail the job where one is passed or a file is missing, with the table and the reason', () => {
+        // The check calls an entry with no file passed, and fails all the same.
+        const gone = { name: 'gone.css', passed: true, size: 0 };
+        const past = { name: 'a|b.css', passed: false, size: 1540, sizeLimit: 1536 };
+        const { status, errors, summary } = sized([base, past, gone], 1);
+        expect(status).toBe(1);
+        expect(errors).toEqual([
+            '::error::Missed the size limits: a|b.css (4 bytes past); gone.css (no file found)',
+        ]);
+        expect(summary).toContain('| a\\|b.css | 4 bytes past | 1,540 bytes | 1,536 bytes |');
+        expect(summary).toContain('| gone.css | no file found | 0 bytes | None |');
+        expect(summary).toContain('| base.css |');
+    });
+
+    it('fail the job where the check stops before it measures, and say why in plain text', () => {
+        const error =
+            'Error: Build failed with 1 error:\n\n\u001b[31m[UNRESOLVED_IMPORT] \u001b[0mCould not resolve x\n   | excerpt';
+        const { status, errors } = sized({ error }, 1);
+        expect(status).toBe(1);
+        expect(errors).toEqual([
+            '::error::The size check stopped: Error: Build failed with 1 error:  [UNRESOLVED_IMPORT] Could not resolve x',
+        ]);
     });
 });

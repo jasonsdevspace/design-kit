@@ -121,9 +121,14 @@ jobs:
               run: npm run build
 
             # What a page is sent of the controls and each sheet, gzipped, held to the limits in
-            # .size-limit.json.
+            # .size-limit.json. The check runs once and alone decides the step, and what it measured
+            # is said in the log and in the run's summary.
             - name: Size limits
-              run: npm run size
+              run: |
+                  status=0
+                  npm run --silent size -- --json > "$RUNNER_TEMP/sizes.json" || status=$?
+                  node scripts/summary.mjs sizes "$RUNNER_TEMP/sizes.json" || cat "$RUNNER_TEMP/sizes.json"
+                  exit "$status"
 
     # The design-kit tests in Chromium, in shards on runners of their own, since the whole run came
     # close to the time limit. The matrix's list alone sets how many, which each shard reads as the
@@ -169,11 +174,9 @@ jobs:
 
             - name: Keep the report of a failed run
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: $/.github/actions/report
               with:
                   name: playwright-report-chromium-${{ matrix.shard }}
-                  path: playwright-report
-                  retention-days: 7
 
     # The site's tests in Chromium over the release of design-kit the site pins, as the deployed
     # site draws it. In jobs of their own, since they are the slow ones, and split among
@@ -215,11 +218,9 @@ jobs:
 
             - name: Keep the report of a failed run
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: $/.github/actions/report
               with:
                   name: playwright-report-site-${{ matrix.shard }}
-                  path: playwright-report
-                  retention-days: 7
 
     # Jobs of their own, beside the Chromium shards, so they add nothing to their time, in as many
     # shards as the job above. Each shard packs and installs design-kit for itself.
@@ -278,11 +279,9 @@ jobs:
 
             - name: Keep the report of a failed run
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: $/.github/actions/report
               with:
                   name: playwright-report-site-kit-${{ matrix.shard }}
-                  path: playwright-report
-                  retention-days: 7
 
     # The check the ruleset requires and the site's build waits on, under the name it always had. It
     # needs the Chromium, WebKit and Firefox shards and the shards of the site's two test jobs, so a
@@ -391,11 +390,9 @@ jobs:
 
             - name: Keep the report of a failed run
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: $/.github/actions/report
               with:
                   name: playwright-report-webkit-${{ matrix.shard }}
-                  path: playwright-report
-                  retention-days: 7
 
     # The stepper, the controls and the pieces in Firefox too, since its number field keeps its spin
     # buttons unless `appearance: textfield` takes them away and it rounds lengths its own way, in
@@ -448,11 +445,9 @@ jobs:
 
             - name: Keep the report of a failed run
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: $/.github/actions/report
               with:
                   name: playwright-report-firefox-${{ matrix.shard }}
-                  path: playwright-report
-                  retention-days: 7
 
     # Lighthouse over the built site, held to ShelfLens's gates: accessibility at a hundred, and on
     # a first visit as a slow phone makes it, performance at ninety or more, a good largest paint
