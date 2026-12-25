@@ -21,13 +21,14 @@ import { doubled } from './text-size.js';
  * box sizing the base sheet sets. The ring of a button in a panel and a tab in its row, held to
  * what holds them, is drawn whole, and a labeled chip in a narrow column on a wide screen wraps
  * inside the column with its corners the target's half. A short word stays whole in a callout and
- * in steps in each frame or row that sizes them by their content, in a choice that does not mark its words in each
- * frame that sizes its field by content, as the field width spec has design-kit's own choices, and
- * in a button's, a pill's and a tab's label and in a badge in each of those frames and in a page's
- * own column. A count after a choice's words keeps its size beside a long word, and a choice with a
- * count, which may break a short word where a frame sizes its field by content, keeps its words and
- * its count inside the field there. A piece out of sight after a choice's words leaves a short word
- * whole, and a choice that scrolls under a table's pinned column passes under the pinned cell.
+ * in steps in each frame or row that sizes them by their content, in a choice that does not mark
+ * its words in each frame that sizes its field by content, as the field width spec has design-kit's
+ * own choices, and in a button's, a pill's and a tab's label and in a badge in each of those frames
+ * and in a page's own column. A count after a choice's words keeps its size beside a long word, and
+ * a choice with a count, which may break a short word where a frame sizes its field by content,
+ * keeps its words and its count inside the field there. A piece out of sight after a choice's words
+ * leaves a short word whole, and a choice that scrolls under a table's pinned column passes under
+ * the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -347,7 +348,8 @@ for (const dir of ['ltr', 'rtl'] as const) {
                     const past = await pastBox(page, holder, words);
                     expect(past.words, `the words past ${holder}`).toBeLessThanOrEqual(0.5);
                     expect(past.own, `the words past their own ${words}`).toBeLessThanOrEqual(0.5);
-                    // A plain pill's padding and edge take it past its place here. A button and a tab fit.
+                    // A plain pill's padding and edge take it past its place here. A button and a tab,
+                    // both button elements, fit.
                     if (name !== 'a pill') expect(await sideways(page)).toBe(0);
                     // The box sizing the base sheet sets, which the reference tells a page without
                     // it to set, holds the piece's padding inside its place as well.

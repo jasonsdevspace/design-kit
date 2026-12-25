@@ -14,7 +14,8 @@ import { doubled, textSize } from './text-size.js';
  * spacing WCAG asks a page to allow, a figure breaks only at a space, and the signs line up down
  * the list, on a row with no figure too. In a table there, words out of sight between a row's parts
  * take no room, a dialog written in a row stays inside the screen, and a copy button waiting for
- * its script keeps its room.
+ * its script keeps its room. The dk-figures class sets figures in one width, so they line up down a
+ * list.
  */
 
 /*

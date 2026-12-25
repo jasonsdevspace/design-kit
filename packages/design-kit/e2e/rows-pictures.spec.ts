@@ -35,12 +35,12 @@ import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
- * A picture in a row or a tile: beside the words or above them, in the shape or at the height a page
- * sets, with every title on one line. A picture runs to its tile's top and sides where the list asks
- * for it, at the tile's inner corners, with the words still in the tile's padding and the ring
- * whole. A small square picture, such as a logo or a player's initial, stands at a tile's start.
- * The words beside a picture keep their least room, or the picture moves above them, with no word
- * broken that fits whole.
+ * A picture in a row or a tile: beside the words or above them, in the shape or at the height a
+ * page sets, with every title on one line. A picture runs to its tile's top and sides where the
+ * list asks for it, at the tile's inner corners, with the words still in the tile's padding and the
+ * ring whole. A small square picture, such as a logo or a player's initial, stands at a tile's
+ * start. The words beside a picture keep their least room, or the picture moves above them, with no
+ * word broken that fits whole.
  */
 
 /** A part of a row drawn inside the row's own box, adding what fails or is missing to problems. */

@@ -109,7 +109,7 @@ describe('the published package', () => {
         }
     });
 
-    it('packs its README and its license, and nothing else outside its build, the changelog included', () => {
+    it('packs nothing outside its build but its README, its license and its manifest, so no changelog', () => {
         // The changelog is a page on GitHub, which the README links, and each release carries its
         // entry as its notes, so a page that installs the package never reads it. The dry run lists
         // the files from disk without the scripts a pack would run, so nothing is built here, and a

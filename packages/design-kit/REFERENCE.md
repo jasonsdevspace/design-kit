@@ -4812,12 +4812,12 @@ too, or the eyebrows in that part keep the root's accent:
 
 A breadcrumb, the trail of pages above the one a visitor is on, is a `nav class="dk-breadcrumb"`
 around an ordered list of links, the WAI-ARIA breadcrumb pattern. The page names the nav, such as
-Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, as on design-kit's
-other lists. Safari can drop the role of a list drawn with no markers, but keeps it for one in a
-`nav`, as this one is. The current page is marked `aria-current="page"`, on its link or on a `span`
-of plain words, and a trail may stop at the current page's parent instead, such as one link back to
-a list of projects. An item out of sight, such as one hidden until focused, is passed over, so a
-separator stands only between two items in sight.
+Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, as the pills do.
+Safari can drop the role of a list drawn with no markers, but keeps it for one in a `nav`, as this
+one is. The current page is marked `aria-current="page"`, on its link or on a `span` of plain words,
+and a trail may stop at the current page's parent instead, such as one link back to a list of
+projects. An item out of sight, such as one hidden until focused, is passed over, so a separator
+stands only between two items in sight.
 
 The trail is muted at the small size and wraps onto as many lines as it needs, never scrolling
 sideways, a long name breaking inside its item. Between two items the sheet draws a slash, an edge
@@ -6329,14 +6329,14 @@ a section's step in by `--dk-space-3`. `dk-contents-list` holds the eyebrow that
 the list itself, and is the part that stays in sight, `--dk-space-4` under `--dk-sticky-top`, the
 room a [pinned site header](#site-header) keeps, and scrolls within itself on a window too short for
 it, with room for a focused link's ring. The `nav` is named by its eyebrow, and its lists carry
-`role="list"`, as every list design-kit draws with no markers does. The `id` and `tabindex="-1"` are
-for a link back, whose focus lands on the `nav`, so the keyboard goes on from there. A page with a
-`dk-contents` as a child of its `dk-page` takes the gutter on its own, so no page class is needed,
-and a page without one is unchanged. In a picture, in an app's frame, in a tab bar page, in a band
-or anywhere outside a `dk-page` the list stays in the flow at every width, and on paper it prints in
-the flow as an outline however wide the paper is. The lengths are in rem, so the line and the gutter
-follow the text size a visitor and the page set, and at twice the text size a laptop keeps the list
-in the flow as a phone does.
+`role="list"`, as the pills do. The `id` and `tabindex="-1"` are for a link back, whose focus lands
+on the `nav`, so the keyboard goes on from there. A page with a `dk-contents` as a child of its
+`dk-page` takes the gutter on its own, so no page class is needed, and a page without one is
+unchanged. In a picture, in an app's frame, in a tab bar page, in a band or anywhere outside a
+`dk-page` the list stays in the flow at every width, and on paper it prints in the flow as an
+outline however wide the paper is. The lengths are in rem, so the line and the gutter follow the
+text size a visitor and the page set, and at twice the text size a laptop keeps the list in the flow
+as a phone does.
 
 `attachContents(element)` takes the `nav` or anything in it, once the markup is on the page, and
 marks the link to the section in view with `aria-current="location"`, drawn in the page's text at

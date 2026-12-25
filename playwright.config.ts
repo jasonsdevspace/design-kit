@@ -153,8 +153,8 @@ export default defineConfig({
                 // draws or reaches its own way, and a piece hidden until found, which not every
                 // engine draws, among the steps a piece out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
-                // How a phone's rows, each kind in a spec of its own, are pressed and reached by the
-                // keyboard, the rings that shows, and words measured in the Mac's system font.
+                // How a phone's rows, each kind in a spec of its own, are pressed and reached by
+                // the keyboard, the rings that shows, and words measured in the Mac's system font.
                 'design-kit/e2e/rows.spec.ts',
                 'design-kit/e2e/rows-actions.spec.ts',
                 'design-kit/e2e/rows-covered.spec.ts',

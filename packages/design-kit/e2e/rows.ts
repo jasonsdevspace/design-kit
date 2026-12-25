@@ -1,8 +1,8 @@
 import { expect, type Locator } from '@playwright/test';
 
 /*
- * What the specs of rows share: the lists more than one of them draws, and where a row and its parts
- * are drawn.
+ * What the specs of rows share: the lists more than one of them draws, and where a row and its
+ * parts are drawn.
  */
 
 export const items = (list: Locator): Locator => list.getByRole('listitem');
