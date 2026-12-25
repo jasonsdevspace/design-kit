@@ -1780,11 +1780,11 @@ one more move.
       and that it is selected. SHOULD: it says `Game`, and that the tab is the first of three.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Players` as a tab, and
       does not say it is selected.
-    - **Press Players.** Logged: the reader's words. MUST: the reader is still on Players, and says
-      it is selected, at once or as it is moved off and back on.
-    - **Move on twice.** In NVDA, press Escape first where the press turned focus mode on. Logged:
-      the reader's words. MUST: the reader says `Rules` as a tab, and then
-      `Ana and Ben are at the table.`, with nothing of the other panels between them.
+    - **Press Players.** Logged: the reader's words. In NVDA, press Escape next where the press
+      turned focus mode on, before moving off the tab. MUST: the reader is still on Players, and
+      says it is selected, at once or as it is moved off and back on.
+    - **Move on twice.** Logged: the reader's words. MUST: the reader says `Rules` as a tab, and
+      then `Ana and Ben are at the table.`, with nothing of the other panels between them.
     - **After.** The reader in the panel of Players, where Scores was chosen before.
 - **The arrow keys heard.** It answers whether a tab chosen by an arrow key is said with its state.
   It is walked with VoiceOver in Safari on macOS and with NVDA in Chrome.
@@ -1887,7 +1887,8 @@ It is walked with no reader, in Chrome on Windows. These are faults, each a fail
 - Pressed, Chosen tab or Current page drawn the same as the one beside it
 - Off drawn the same as Resting
 - the wrong field drawn the same as the right one but for its words
-- no edge around a button, a field, the callout or the panel
+- no edge around a button, a field, the callout or the panel, except the panel's ×, a quiet button,
+  which has none in any colors
 
 Two themes stand for the four, one dark and one light. A theme is chosen in Windows' Settings, under
 Accessibility and then Contrast themes, where Apply turns it on.
