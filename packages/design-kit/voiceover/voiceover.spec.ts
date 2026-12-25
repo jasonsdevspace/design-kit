@@ -1,23 +1,16 @@
+import { macOSActivateId, voiceOverKeyCodeCommands } from '@guidepup/guidepup';
 import { type VoiceOverPlaywright as Reader, voiceOverTest as test } from '@guidepup/playwright';
 import { expect, type Page } from '@playwright/test';
 
-import {
-    type Followed,
-    followedIn,
-    following,
-    mark,
-    movedOnce,
-    pastLanding,
-    servePage,
-} from '../e2e/page.js';
+import { followedIn, following, mark, pastLanding, servePage } from '../e2e/page.js';
 
 /*
  * The kit's focus and status pages, the pages its hand walks build, heard in VoiceOver in WebKit.
  * A late answer is held in a promise the test releases inside a reader command's capture window, so
  * it lands while VoiceOver is listening, as a real late answer does, where an answer on a timer
  * between commands would be heard only by chance. Guidepup keeps each phrase it polls from
- * VoiceOver in a command's window, and the focus recorder ties a heading heard to a move the page
- * made.
+ * VoiceOver in a command's window. The heading said as focus lands on it is walked by hand, since on
+ * a runner VoiceOver at times took focus off the heading or never said it.
  */
 
 test.skip(
@@ -33,12 +26,10 @@ type FocusPage = { held: () => number; release: () => void };
  * a results heading named by the count. A press on a filter holds an answer until the test releases
  * it, and the answer takes that filter away, names the heading by the new count and says it on the
  * status line, all in one change, as a search answer does. The release is marked in the recorder's
- * record, which keeps where focus left as well. The page without its status words is the same
- * change with nothing said. Each call a script makes to `focus()` or `blur()` goes in a record of
- * its own, so focus that moves with no call is seen to move from outside the page.
+ * record of where focus went, which a failure prints.
  */
 const FOCUS_BODY = `<main>
-<h1>Mugs</h1>
+<h1 tabindex="-1">Mugs</h1>
 <section class="filters" aria-labelledby="filters-heading">
 <h2 id="filters-heading">Filters</h2>
 <button type="button" class="dk-button" id="blue">Blue</button>
@@ -49,20 +40,8 @@ const FOCUS_BODY = `<main>
 <div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
 </main>`;
 
-const focusScript = ({
-    says,
-}: {
-    says: boolean;
-}) => `import { attachStatus, keepFocus } from './controls.js';
-${following({ leaves: true })}const mark = ${mark.toString()};
-window.calls = [];
-for (const name of ['focus', 'blur']) {
-    const own = HTMLElement.prototype[name];
-    HTMLElement.prototype[name] = function (...given) {
-        mark({ name: \`\${name}() on \${this.id || this.localName}\`, into: 'calls' });
-        return own.apply(this, given);
-    };
-}
+const FOCUS_SCRIPT = `import { attachStatus, keepFocus } from './controls.js';
+${following()}const mark = ${mark.toString()};
 const say = attachStatus(document.querySelector('.screen-status'));
 const heading = document.querySelector('#results-heading');
 const filters = document.querySelector('.filters');
@@ -81,13 +60,10 @@ filters.addEventListener('click', (event) => {
         found -= 1;
         filter.remove();
         heading.textContent = \`Results, \${String(found)} found\`;
-        ${says ? 'say(`${String(found)} results.`);' : ''}
+        say(\`\${String(found)} results.\`);
     });
 });
 window.ready = true;`;
-
-const FOCUS_SCRIPT = focusScript({ says: true });
-const FOCUS_ONLY_SCRIPT = focusScript({ says: false });
 
 /*
  * The page of the walks of two parts on one status line: a screen's status line, a copy button that
@@ -96,7 +72,7 @@ const FOCUS_ONLY_SCRIPT = focusScript({ says: false });
  * stands in for the browser's, which may refuse a write a reader's press starts.
  */
 const STATUS_BODY = `<main>
-<h1>Results</h1>
+<h1 tabindex="-1">Results</h1>
 <pre id="code">npm install @jasonsdevspace/design-kit</pre>
 <button type="button" class="dk-button dk-copy" hidden>
 <span class="dk-copy-words"><span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span></span>
@@ -131,11 +107,25 @@ const spoken = async (voiceOver: Reader): Promise<string> =>
     (await voiceOver.spokenPhraseLog()).join('\n');
 
 /**
- * Moves VoiceOver's cursor on from the start of the page's content until it reaches the item named,
- * failing with everything said where it never does.
+ * Puts VoiceOver's cursor on the page's title by way of keyboard focus. Guidepup's own way in opens
+ * VoiceOver's item chooser and waits for its name to be the last phrase said, which never comes
+ * where VoiceOver reads the chooser's first item right after it.
  */
-const reach = async (voiceOver: Reader, name: string): Promise<string> => {
-    await voiceOver.navigateToWebContent();
+const enterPage = async (page: Page, voiceOver: Reader) => {
+    await macOSActivateId('org.webkit.Playwright');
+    await page.bringToFront();
+    await page.locator('h1').focus();
+    await voiceOver.perform(voiceOverKeyCodeCommands.moveCursorToKeyboardFocus, {
+        capture: 'initial',
+    });
+};
+
+/**
+ * Moves VoiceOver's cursor on from the page's title until it reaches the item named, failing with
+ * everything said where it never does.
+ */
+const reach = async (page: Page, voiceOver: Reader, name: string): Promise<string> => {
+    await enterPage(page, voiceOver);
     for (let moves = 0; moves < 12; moves += 1) {
         const item = await voiceOver.itemText();
         if (item.includes(name)) return item;
@@ -146,7 +136,7 @@ const reach = async (voiceOver: Reader, name: string): Promise<string> => {
 
 /** Presses Blue with VO-Space and sees the press reach the page, its answer held. */
 const pressBlue = async (page: Page, voiceOver: Reader) => {
-    await reach(voiceOver, 'Blue');
+    await reach(page, voiceOver, 'Blue');
     await voiceOver.act();
     await expect.poll(() => page.evaluate(() => (window as unknown as FocusPage).held())).toBe(1);
 };
@@ -159,74 +149,6 @@ const answer = (page: Page, voiceOver: Reader) =>
     voiceOver.capture(() => page.evaluate(() => (window as unknown as FocusPage).release()), {
         capture: true,
     });
-
-/*
- * Logs where focus went and which calls moved it as each test ends, passing or failing, so the two
- * can be compared and a move late in the test is in the log. Each time counts from the page's
- * start, whose own time puts it beside the driver's log.
- */
-test.afterEach(async ({ page }) => {
-    const start = await page.evaluate(() => performance.timeOrigin);
-    console.log(
-        `Page started ${new Date(start).toISOString()}\nFocus: ${JSON.stringify(await followedIn(page))}\nCalls: ${JSON.stringify(await followedIn(page, 'calls'))}`
-    );
-});
-
-/** Sees, before the answer, that Blue held focus, so the part had a control to keep. */
-const keptBlue = (record: readonly Followed[]) => {
-    const marked = record.findIndex((entry) => 'mark' in entry);
-    const before = record.slice(0, marked === -1 ? record.length : marked);
-    expect(before.filter((entry) => 'focus' in entry).at(-1), JSON.stringify(record)).toEqual(
-        expect.objectContaining({ focus: 'blue' })
-    );
-};
-
-test('says the results heading as a late answer with no status words lands focus on it', async ({
-    page,
-    voiceOver,
-}) => {
-    await open(page, 'Filters', FOCUS_BODY, FOCUS_ONLY_SCRIPT);
-    await pressBlue(page, voiceOver);
-    const { spokenPhrase } = await answer(page, voiceOver);
-    keptBlue(await followedIn(page));
-    expect
-        .soft(spokenPhrase, `The answer's window held:\n${spokenPhrase}`)
-        .toContain('Results, 14 found');
-    await movedOnce(page, { to: 'results-heading', after: 'answer' });
-});
-
-/*
- * With the status words in the same change, the kit lands focus on the heading about 67 ms before
- * the words are put on the line, and Guidepup reads only VoiceOver's single last phrase, so the two
- * phrases cannot both be logged and either may be the one read. This page therefore asserts no
- * speech, only that focus moved once to the heading and VoiceOver's cursor ends on it. The heading
- * heard is asserted on the page with no status words and the count heard once on the status page,
- * and hearing both together stays a hand walk.
- */
-test('moves focus once to the heading under the cursor as a late answer with status words lands', async ({
-    page,
-    voiceOver,
-}) => {
-    await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
-    await pressBlue(page, voiceOver);
-    await answer(page, voiceOver);
-    const record = await followedIn(page);
-    keptBlue(record);
-    // `movedOnce` also requires focus to rest on the heading after the landing, so a run where
-    // VoiceOver's cursor pushes focus off it fails here. Where focus left for nothing after the
-    // answer, the cursor's place is logged beside the failure so the cause shows.
-    const marked = record.findIndex((entry) => 'mark' in entry);
-    for (const left of record.slice(marked + 1))
-        if ('focusout' in left && left.toNothing) {
-            const description = `${left.focusout} at ${left.at.toFixed(1)}, VoiceOver's cursor on ${await voiceOver.itemText()}`;
-            test.info().annotations.push({ type: 'focus left for nothing', description });
-            console.log(`Focus left for nothing: ${description}`);
-        }
-    await pastLanding(page);
-    const item = await voiceOver.itemText();
-    expect.soft(item, `VoiceOver's cursor ended on:\n${item}`).toContain('Results, 14 found');
-    await movedOnce(page, { to: 'results-heading', after: 'answer' });
-});
 
 test('leaves the reader on the item two moves reached as the late answer lands', async ({
     page,
@@ -251,7 +173,7 @@ test("says a count put on the status line once, beside the copy button's word", 
     voiceOver,
 }) => {
     await open(page, 'Two parts', STATUS_BODY, STATUS_SCRIPT);
-    await reach(voiceOver, 'Sort');
+    await reach(page, voiceOver, 'Sort');
     // VO-Space, in a window that polls the last phrase until speech rests, past the settled count.
     // A repeat said back to back is logged once, since Guidepup keeps a phrase only when it differs
     // from the last, so the browser tests that record what the page says are what catch it.

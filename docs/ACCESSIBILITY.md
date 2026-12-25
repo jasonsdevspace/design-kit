@@ -126,15 +126,15 @@ and the versions of the browsers were not recorded.
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
-runner through Guidepup, on each push to main, and reports without blocking. It asserts the results
-heading said on the focus page with no status words and the count said once on the status page. On
-the focus page with its status words it asserts no speech, as the project's owner decided, only that
-focus moved once to the heading and VoiceOver's cursor ends on it, or stays where the reader moved
-it before the answer. Guidepup reads only VoiceOver's last phrase, and there the heading's phrase
-and the status words come about 67 ms apart, so the two cannot both be logged. A count said twice
-back to back is logged once, since Guidepup keeps a phrase only when it differs from the last, so a
-repeat is caught by the browser tests that record what the page says. Hearing both together stays a
-hand walk.
+runner through Guidepup, on each push to main, and reports without blocking. On the focus page it
+asserts that VoiceOver's cursor stays where the reader moved it before a late answer landed, and on
+the status page that the count is said once. A count said twice back to back is logged once, since
+Guidepup keeps a phrase only when it differs from the last, so a repeat is caught by the browser
+tests that record what the page says. The results heading said as focus lands on it is walked by
+hand before each release, on the owner's call of December 25, 2026, since on the runner VoiceOver at
+times took focus off the heading or never said it, as [record
+48](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#heard-in-screen-readers)
+has it. Where focus lands is held by the browser tests in Chromium, Firefox and WebKit.
 
 ## Where it works
 
