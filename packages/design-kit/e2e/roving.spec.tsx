@@ -1,16 +1,16 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
-import { frames, servePage } from './page.js';
+import { frames, servePage, tabKey } from './page.js';
 
 /*
  * A group of cells moved among by the arrow keys with one stop for the Tab key, by `attachRoving`
  * and React's `useRoving`: a grid of buttons, with the toolbar's role, moved up and down to the
  * nearest cell as drawn and left and right in reading order, a right to left page's arrows turned
- * round, Home and End, an arrow held with a modifier left to the browser, a row of tabs with its
- * stop on the chosen tab and up and down ignored, the page choosing as focus moves, a cell marked
- * off reached, a cell taken out with focus handing it to the cell in its place, and the group let
- * go.
+ * round, Home and End, an arrow held with a modifier left to the browser, Tab leaving the grid and
+ * Shift+Tab coming back to the cell pressed last, a row of tabs with its stop on the chosen tab and
+ * up and down ignored, the page choosing as focus moves, a cell marked off reached, a cell taken out
+ * with focus handing it to the cell in its place, and the group let go.
  */
 
 const GRID =
@@ -216,13 +216,27 @@ test('leaves focus where the visitor moved it when a cell they left is taken out
     await expect(page.locator('#grid button:focus')).toHaveCount(0);
 });
 
-test('places the stop on a cell a press lands on, where Safari gives the press no focus', async ({
-    page,
-}) => {
-    await open(page);
-    await page.locator('#n5').click();
-    await expect(page.locator('#n5')).toHaveAttribute('tabindex', '0');
-});
+for (const focused of [true, false])
+    test(`leaves the grid by Tab and comes back by Shift+Tab to the cell pressed last, ${focused ? 'which the press focuses' : 'where the press gives it no focus'}`, async ({
+        page,
+        browserName,
+    }) => {
+        const tab = tabKey(browserName);
+        await open(page);
+        if (!focused)
+            await page.evaluate(() => {
+                // A page cancels a press's default, as a keypad does to keep focus in its field.
+                document.addEventListener('mousedown', (event) => event.preventDefault());
+            });
+        await page.locator('#n5').click();
+        await expect(page.locator('#n5')).toHaveAttribute('tabindex', '0');
+        await expect(page.locator('#n5:focus')).toHaveCount(focused ? 1 : 0);
+        // To the chosen tab after the grid, then back in at the grid's one stop.
+        await page.keyboard.press(tab);
+        await expect(page.locator('#t2')).toBeFocused();
+        await page.keyboard.press(`Shift+${tab}`);
+        await expect(page.locator('#n5')).toBeFocused();
+    });
 
 test.describe('attached while out of sight', () => {
     const HIDDEN =

@@ -7,8 +7,8 @@ import { CHROME, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js'
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BASE } from '../src/routes.js';
 import { WIDTHS } from './drawn.js';
-import { PAGES } from './pages.js';
-import { STATUS } from './parts.js';
+import { FOLDED } from './pages.js';
+import { openEvery, STATUS } from './parts.js';
 
 /*
  * The code beside each state: the markup its copy draws, React where a component draws it, its tabs
@@ -319,18 +319,17 @@ test.describe('the code of each state', () => {
     });
 
     // Each page, width and text size is a test of its own, so each has its own time.
-    for (const path of PAGES) {
+    for (const { path, codes } of FOLDED) {
         for (const width of WIDTHS) {
             for (const scale of [1, 2]) {
-                test(`never widens ${path} with every block open, at ${String(width)} wide and ${scale === 2 ? 'twice the' : 'the usual'} text size`, async ({
+                test(`never widens ${path} with every disclosure open, at ${String(width)} wide and ${scale === 2 ? 'twice the' : 'the usual'} text size`, async ({
                     page,
                 }) => {
                     await page.setViewportSize({ width, height: 900 });
                     await textSize(page, scale);
                     await page.goto(path);
-                    await page.evaluate(() => {
-                        for (const code of document.querySelectorAll('details')) code.open = true;
-                    });
+                    await expect(page.locator('details.site-code')).toHaveCount(codes);
+                    await openEvery(page);
                     expect(
                         await sideways(page),
                         `${path} ${String(width)} at ${String(scale)}`

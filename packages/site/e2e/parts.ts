@@ -1,8 +1,8 @@
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /*
- * How the site's specs find what more than one of them reads on a page: its own theme switch, its
- * status line, the landing page's tiles, and words matched as they are written.
+ * What more than one of the site's specs does on a page: finds its own theme switch, its status
+ * line and the landing page's tiles, matches words as they are written, and opens every disclosure.
  */
 
 /** The page's own theme switch, not one in a picture: the first in its site header's tools section. */
@@ -41,3 +41,42 @@ export const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\
 /** The landing page's tiles, one for each page, in the list under what is in the kit. */
 export const landingTiles = (page: Page) =>
     page.locator('#in-the-kit ~ .dk-rows-tiles.dk-rows-columns > li');
+
+/**
+ * Opens every disclosure on the page and waits for each to say so, which shows what axe skips while
+ * it is hidden and has the page's script attach the arrow keys to each tab list inside. Then waits
+ * for each of those lists to give one tab the tab stop, which design-kit settles on a later frame,
+ * so the check after it sees what a reader reaches. Fails on a page with no disclosure, so that
+ * check never passes on a page it opened nothing on.
+ */
+export const openEvery = async (page: Page) => {
+    const opened = await page.evaluate(() =>
+        Promise.all(
+            [...document.querySelectorAll('details:not([open])')].map(
+                (details) =>
+                    new Promise<void>((resolve) => {
+                        details.addEventListener('toggle', () => resolve(), { once: true });
+                        (details as HTMLDetailsElement).open = true;
+                    })
+            )
+        ).then((all) => all.length)
+    );
+    expect(opened, 'the disclosures opened').toBeGreaterThan(0);
+    await expect(page.locator('details:not([open])')).toHaveCount(0);
+    await expect
+        .poll(
+            () =>
+                page
+                    .locator('details [role="tablist"]')
+                    .evaluateAll((lists) =>
+                        lists
+                            .filter(
+                                (list) =>
+                                    list.querySelectorAll('[role="tab"][tabindex="0"]').length !== 1
+                            )
+                            .map((list) => list.getAttribute('aria-label'))
+                    ),
+            { message: 'the opened tab lists with no single tab stop' }
+        )
+        .toEqual([]);
+};

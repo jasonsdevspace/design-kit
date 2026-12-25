@@ -167,8 +167,7 @@ export default defineConfig({
                 'design-kit/e2e/pieces.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
                 'design-kit/e2e/buttongrid-columns.spec.ts',
-                // The stop placed on a cell a press lands on, where Safari gives the press no
-                // focus.
+                // Where Tab goes after a press on a cell, by each engine's own order of Tab.
                 'design-kit/e2e/roving.spec.tsx',
                 // Two actions sharing a phone's row, by each engine's widths of the words.
                 'design-kit/e2e/dock.spec.ts',
