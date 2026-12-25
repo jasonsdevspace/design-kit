@@ -124,14 +124,13 @@ iPad in a narrow window. The walks ask for no reader, for Chrome's zoom up to 30
 Page Zoom up to its largest. Nothing was found wrong. The zoom shown at each step, the screenshots
 and the versions of the browsers were not recorded.
 
-On 0.9.20, the walks of [a dialog and a sheet](hand-checks/README.md#a-dialog-and-a-sheet), [a toast
-with Undo](hand-checks/README.md#a-toast-with-undo) and [a row of
+On 0.9.20, the guide's walks of [a dialog and a sheet](hand-checks/README.md#a-dialog-and-a-sheet),
+[a toast with Undo](hand-checks/README.md#a-toast-with-undo) and [a row of
 tabs](hand-checks/README.md#a-row-of-tabs) were made for the first time, reported on December 25,
 2026, with VoiceOver in Safari on an iPad and on a Mac, TalkBack in Chrome on a Pixel and NVDA in
 Chrome on Windows. The sheet was walked with motion on alone. The look at [a Windows contrast
 theme](hand-checks/README.md#a-windows-contrast-theme) was made in Chrome on Windows, in Night sky
-and in Desert, with no reader. Nothing was found wrong. What each reader said, the screenshots and
-the versions of the readers and browsers were not recorded.
+and in Desert, with no reader. Nothing was found wrong, and no log was kept.
 
 A trial job, the VoiceOver workflow, hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
