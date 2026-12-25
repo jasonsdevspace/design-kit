@@ -59,8 +59,8 @@ jobs:
     # are read from main's runs. The job reports and never blocks: a failure marks its check, but
     # the run passes, and nothing waits on it. Every other test still fails its CI shard where it
     # passes only on a retry. An engine with no test tagged for it starts no job.
-    # GitHub adds the engine to the name, which holds no expression, since a skipped job would show
-    # it.
+    # The name holds no expression, since GitHub shows a skipped matrix job's name as it is written,
+    # and adds the engine to one that runs.
     quarantine:
         name: Quarantined tests
         needs: listed

@@ -208,8 +208,10 @@ re-run uses the same commit, and GitHub allows one for 30 days.
 
 - **The tag or the commit is wrong.** The tag may name a commit from before the version bump, or a
   check may have found a real fault. A re-run fails the same way. If npm holds the version as
-  staged, reject it there. Merge any fix, then delete the tag and push it again on the right commit,
-  which starts a new run. Never move the tag of a version that is already promoted.
+  staged, reject it there. If the run made the release on GitHub, delete that too, since the next
+  run leaves a release it finds as it is. Merge any fix, then delete the tag and push it again on
+  the right commit, which starts a new run. Never move the tag of a version that is already
+  promoted.
 - **A check failed by chance.** Use "Re-run failed jobs". It runs that check again, then the staging
   and the GitHub release.
 - **Stage on npm failed.** If npm holds the version as staged, reject it there first, since the job
