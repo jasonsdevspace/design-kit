@@ -9,11 +9,11 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * that engine. A test tagged `@no-chromium` measures what only a Mac's system font shows, figures
  * of different widths, which CI's Linux Chromium draws alike, so it is left out of Chromium and
  * runs in each engine that lists its spec. Of the site's tests, its install spec and those tagged
- * `@webkit` run in WebKit as well. The site's tests open the built site, which the config builds and serves under
- * the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's name, such as
- * `@quarantine-webkit`, is left out of that engine's project and runs in that engine's quarantine
- * project, the same specs in the same engine, which the quarantine workflow runs on each push to
- * main in a job that reports and does not block.
+ * `@webkit` run in WebKit as well. The site's tests open the built site, which the config builds
+ * and serves under the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's
+ * name, such as `@quarantine-webkit`, is left out of that engine's project and runs in that
+ * engine's quarantine project, the same specs in the same engine, which the quarantine workflow
+ * runs on each push to main in a job that reports and does not block.
  */
 /**
  * The port a run names in `E2E_PORT`, or 4180 where it names none. Any other value stops the run
