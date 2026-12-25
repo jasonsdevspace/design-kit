@@ -1,4 +1,4 @@
-name: Dependencies
+name: Dependency cache
 
 # The only workflow that writes the cache of installed dependencies CI's jobs restore, on a push to
 # main alone, so a pull request never writes it. Its jobs run nothing but the install, without its

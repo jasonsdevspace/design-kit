@@ -79,7 +79,7 @@ const passing = {
 
 /** The jobs of a run that passed, the gate naming the commit it checked. */
 const jobsWith = (gateName = stepName, gateStep = 'success') =>
-    [...required, 'Browser tests in WebKit, shard 1 of 5'].map((name) => ({
+    [...required, 'Browser tests in WebKit (1)'].map((name) => ({
         name,
         conclusion: 'success',
         steps: [
@@ -187,7 +187,7 @@ describe('looking for a pass over the files a merge puts on main', () => {
         ],
         [
             'a shard that failed beside a gate that passed',
-            { jobs: { '7-2': page(ending('Browser tests in WebKit, shard 1 of 5', 'failure')) } },
+            { jobs: { '7-2': page(ending('Browser tests in WebKit (1)', 'failure')) } },
         ],
         ['a page that leaves a job out', { jobs: { '7-2': page(passed, passed.length + 1) } }],
         ['files its base changed', { checked: OTHER }],

@@ -26,8 +26,9 @@ permissions:
     contents: read
 
 # Every job reads the cache of installed dependencies and none writes it, so no job that runs a
-# test, a lint or a build holds a token that can write what main's runs restore. The dependencies
-# workflow alone writes it. A release calls this workflow reading the cache, which asks no more.
+# test, a lint or a build holds a token that can write what main's runs restore. The Dependency
+# cache workflow alone writes it. A release calls this workflow reading the cache, which asks no
+# more.
 cache-mode: read
 
 # A newer push to a pull request supersedes the run in progress. Runs called from main or a tag wait
@@ -133,9 +134,10 @@ jobs:
     # The design-kit tests in Chromium, in shards on runners of their own, since the whole run came
     # close to the time limit. The matrix's list alone sets how many, which each shard reads as the
     # strategy's total. The required check is the gate below, so the shards can be named for what
-    # they run.
+    # they run. A name here holds no expression, since GitHub shows a skipped matrix job's name as
+    # it is written, and adds the shard itself to one that runs.
     chromium:
-        name: Browser tests in Chromium, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        name: Browser tests in Chromium
         # Not on a merge of files that have passed. The input is empty on a pull request and false
         # for a caller that does not name it, and either runs the job, here and in each job below
         # with this condition.
@@ -184,7 +186,7 @@ jobs:
     # limit. In shards, as many as the matrix lists, since whole they were often the last job a pull
     # request waited for.
     site:
-        name: Site tests over the pinned design-kit release, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        name: Site tests over the pinned design-kit release
         if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
@@ -225,7 +227,7 @@ jobs:
     # Jobs of their own, beside the Chromium shards, so they add nothing to their time, in as many
     # shards as the job above. Each shard packs and installs design-kit for itself.
     site-kit:
-        name: Site tests over this commit's design-kit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        name: Site tests over this commit's design-kit
         if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10
@@ -352,7 +354,7 @@ jobs:
     # their own, the job that keeps the Mac jobs' dependencies, the VoiceOver pages and, while a
     # test is quarantined in WebKit, that test, so some wait where it runs these jobs too.
     webkit:
-        name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        name: Browser tests in WebKit
         if: inputs.browser-checks-passed != true
         runs-on: macos-26
         timeout-minutes: 10
@@ -404,7 +406,7 @@ jobs:
     # times those runs give, a job takes 5.5 to 5.8 minutes at the median and just under 7 on the
     # slowest run.
     firefox:
-        name: Browser tests in Firefox, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        name: Browser tests in Firefox
         if: inputs.browser-checks-passed != true
         runs-on: ubuntu-26.04
         timeout-minutes: 10

@@ -69,10 +69,11 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
 ## Checked by hand
 
 The browser tests run no screen reader, real phone or Windows contrast theme, and the VoiceOver
-workflow below hears two pages on each push to main and never blocks, so these are walked by hand to
-[the checklist](hand-checks/README.md#the-checklist). A walk is kept as a block in its piece's file,
-with the versions, the reader's settings and what the reader said, so it is compared with the one
-before it, and one that could not be set up is kept as untestable rather than read as a pass.
+tests workflow below hears two pages on each push to main and never blocks, so these are walked by
+hand to [the checklist](hand-checks/README.md#the-checklist). A walk is kept as a block in its
+piece's file, with the versions, the reader's settings and what the reader said, so it is compared
+with the one before it, and one that could not be set up is kept as untestable rather than read as a
+pass.
 
 How a hand walk is written, and the steps each piece is walked by, are in [the hand-check
 guide](hand-checks/README.md). A change to colors or edges is looked at in [a Windows contrast
@@ -132,7 +133,7 @@ Chrome on Windows. The sheet was walked with motion on alone. The look at [a Win
 theme](hand-checks/README.md#a-windows-contrast-theme) was made in Chrome on Windows, in Night sky
 and in Desert, with no reader. Nothing was found wrong, and no log was kept.
 
-The VoiceOver workflow hears the focus page of [A part that keeps
+The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
 runner through Guidepup, on each push to main. A failure turns its run red and blocks nothing. On
@@ -286,8 +287,8 @@ README shows.
   its documented support rather than from a test here.
 - No blocking test runs a screen reader. What one would announce is checked through the names, roles
   and states the browser gives it, and a status line through each message added to it, the same
-  words said twice put in twice. A VoiceOver workflow of its own hears two pages on a Mac on each
-  push to main, where a failure turns its run red and blocks nothing, and the screen readers
+  words said twice put in twice. The VoiceOver tests workflow hears two pages on a Mac on each push
+  to main, where a failure turns its run red and blocks nothing, and the screen readers
   themselves are walked by hand, as [Checked by hand](#checked-by-hand) records.
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.

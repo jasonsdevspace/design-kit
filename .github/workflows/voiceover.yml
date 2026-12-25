@@ -1,4 +1,4 @@
-name: VoiceOver
+name: VoiceOver tests
 
 # design-kit's focus and status pages heard in VoiceOver through Guidepup, on each push to main as
 # the quarantined tests run, since a pull request's runs already queue for the account's Mac
@@ -12,8 +12,8 @@ on:
 permissions:
     contents: read
 
-# The job reads the cache of installed dependencies as the CI jobs do, and the dependencies workflow
-# alone writes it.
+# The job reads the cache of installed dependencies as the CI jobs do, and the Dependency cache
+# workflow alone writes it.
 cache-mode: read
 
 # One run at a time in a group of its own, since each takes over VoiceOver on its runner. One that

@@ -1,8 +1,8 @@
 name: Set up
 description: Node from .nvmrc and the installed dependencies, from the cache or installed.
 
-# The key the restore read and whether it found it, so the dependencies workflow saves under the
-# very key this action restores.
+# The key the restore read and whether it found it, so the Dependency cache workflow saves
+# under the very key this action restores.
 outputs:
     cache-primary-key:
         description: The key of the installed dependencies in the cache.
@@ -21,8 +21,8 @@ runs:
               node-version-file: .nvmrc
               package-manager-cache: false
 
-        # The installed dependencies the dependencies workflow kept from main, for this system, its
-        # architecture, Node and the lockfile, so only a miss installs here. This step reads the
+        # The installed dependencies the Dependency cache workflow kept from main, for this system,
+        # its architecture, Node and the lockfile, so only a miss installs here. This step reads the
         # cache and never writes it, and that workflow alone saves under its key.
         - name: Restore installed dependencies
           id: deps

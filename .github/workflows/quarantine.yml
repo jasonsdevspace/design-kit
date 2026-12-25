@@ -1,4 +1,4 @@
-name: Quarantine
+name: Quarantined tests
 
 # The quarantined tests, on each push to main alone. They run in a workflow of their own rather than
 # in CI, which runs on every pull request, so a pull request's run keeps its Mac jobs to the tests
@@ -10,8 +10,8 @@ on:
 permissions:
     contents: read
 
-# The jobs read the cache of installed dependencies as CI's do, and the dependencies workflow alone
-# writes it.
+# The jobs read the cache of installed dependencies as CI's do, and the Dependency cache workflow
+# alone writes it.
 cache-mode: read
 
 # One run at a time in a group of its own, apart from the deploy's, so it never holds up a deploy.
@@ -59,8 +59,10 @@ jobs:
     # are read from main's runs. The job reports and never blocks: a failure marks its check, but
     # the run passes, and nothing waits on it. Every other test still fails its CI shard where it
     # passes only on a retry. An engine with no test tagged for it starts no job.
+    # The name holds no expression, since GitHub shows a skipped matrix job's name as it is written,
+    # and adds the engine to one that runs.
     quarantine:
-        name: Quarantined tests in ${{ matrix.engine }}
+        name: Quarantined tests
         needs: listed
         if: needs.listed.outputs.engines != '[]'
         runs-on: ${{ matrix.engine == 'webkit' && 'macos-26' || 'ubuntu-26.04' }}

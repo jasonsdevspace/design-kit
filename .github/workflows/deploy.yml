@@ -33,7 +33,7 @@ jobs:
     # else, an error or a list cut short included, answers false, which runs every check. A job of
     # its own, which checks out and installs nothing, so no dependency shares its token.
     passed:
-        name: Look for a pass over the same files
+        name: Reuse the pull request's checks
         runs-on: ubuntu-26.04
         timeout-minutes: 5
         permissions:
@@ -42,7 +42,7 @@ jobs:
         outputs:
             passed: ${{ steps.passed.outputs.passed }}
         steps:
-            - name: Look for a pass over the same files
+            - name: Reuse the pull request's checks
               id: passed
               env:
                   GH_TOKEN: ${{ github.token }}
