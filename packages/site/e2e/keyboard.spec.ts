@@ -7,8 +7,9 @@ import { ROUTES } from '../src/routes.js';
  * every picture is a dk-picture the page makes inert, which the browser keeps out of the order of
  * Tab. The walk presses Tab until focus comes back to where it began or leaves the page, and fails
  * on focus inside a copy as the page loads or after a press, on a press that leaves focus where it
- * was, on a walk that never ends, or on a control in sight that the walk did not stop at once. A
- * file of its own, since a trace setting holds for a whole file or the whole config.
+ * was, on a walk that never ends, on a control in sight that the walk never reached, or on a group
+ * it stopped in twice. A file of its own, since a trace setting holds for a whole file or the whole
+ * config.
  */
 
 // A failure names the press and the stop, so snapshots at each press add nothing.
@@ -21,8 +22,9 @@ type Walk = typeof window & { walkFrom?: Element; walkAt?: Element; walked?: Set
 const CAP = 300;
 
 /**
- * Notes the element with focus, and says where the walk is: whether it is inside a copy, whether the
- * press left focus where it was, and whether the walk is back where it began or has left the page.
+ * Notes the element with focus, and says where the walk is: whether it is inside a copy, whether
+ * the press left focus where it was, and whether the walk is back where it began or has left the
+ * page.
  */
 const look = (page: Page, begin: boolean) =>
     page.evaluate((first) => {
@@ -41,13 +43,13 @@ const look = (page: Page, begin: boolean) =>
     }, begin);
 
 /**
- * Each stop a visitor can see on the page, and how many times the walk stopped at it, which is once.
- * A stop is found by what the element is and that it is drawn, never by its tabindex, so a control
- * taken out of the order of Tab is still one. A set of radios is one stop, and so is a group the
- * arrow keys move in. Left out are a disabled control, what is inside a picture, which the test
- * finds inert, and what a closed disclosure or list hides. A part made inert that is no picture is
- * not left out, since a visitor sees its controls and cannot reach them. A box that scrolls with no
- * control in it is a stop of its own.
+ * Each stop a visitor can see on the page, and how many of its controls the walk stopped at, which
+ * is one. A stop is found by what the element is and that it is drawn, never by its tabindex, so a
+ * control taken out of the order of Tab is still one. A set of radios is one stop, and so is a
+ * group the arrow keys move in. Left out are a disabled control, what is inside a picture, which
+ * the test finds inert, and what a closed disclosure or list hides. A part made inert that is no
+ * picture is not left out, since a visitor sees its controls and cannot reach them. A box that
+ * scrolls with no control in it is a stop of its own.
  */
 const stops = (page: Page) =>
     page.evaluate(() => {

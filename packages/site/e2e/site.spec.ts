@@ -301,8 +301,8 @@ for (const { path, cards, copies } of WITH_CARDS) {
     });
 }
 
-// The checks above and of the open disclosures run on the pages these lists name, so a page that
-// gains a card or a disclosure is named in them or fails here.
+// The checks above, the audit below and the width check in `state-code.spec.ts` run on the pages
+// these lists name, so a page that gains a card or a disclosure is named in them or fails here.
 test('draws no card on a page not listed with its cards, and no disclosure on one not listed with its own', async ({
     page,
 }) => {
@@ -316,8 +316,8 @@ test('draws no card on a page not listed with its cards, and no disclosure on on
 });
 
 // Each theme and width is a test of its own, so each audit of a long page has its own time.
-test.describe('each page of states, with every disclosure open', () => {
-    for (const { path } of ROUTES.filter(({ nav }) => nav !== null)) {
+test.describe('each page with a disclosure, with every one open', () => {
+    for (const { path } of FOLDED) {
         for (const colorScheme of ['light', 'dark'] as const) {
             for (const width of [390, 1280]) {
                 test(`${path} has no audit findings in the ${colorScheme} theme at ${String(width)} wide`, async ({

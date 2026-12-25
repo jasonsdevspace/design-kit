@@ -9,8 +9,8 @@ import { frames, servePage, tabKey } from './page.js';
  * nearest cell as drawn and left and right in reading order, a right to left page's arrows turned
  * round, Home and End, an arrow held with a modifier left to the browser, Tab leaving the grid and
  * Shift+Tab coming back to the cell pressed last, a row of tabs with its stop on the chosen tab and
- * up and down ignored, the page choosing as focus moves, a cell marked off reached, a cell taken out
- * with focus handing it to the cell in its place, and the group let go.
+ * up and down ignored, the page choosing as focus moves, a cell marked off reached, a cell taken
+ * out with focus handing it to the cell in its place, and the group let go.
  */
 
 const GRID =

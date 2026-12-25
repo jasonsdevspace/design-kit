@@ -12,7 +12,8 @@ import { BASE, RELEASES, ROUTES } from '../src/routes.js';
 /*
  * The pages of the built site by the paths its specs open, and the release and the commit the site
  * is built from, each read as the build reads it. The pages that draw states or hold a disclosure
- * are listed here with how many of each they hold, counted from the modules they are drawn from.
+ * are listed here with how many cards, copies and blocks of code they hold, counted from the
+ * modules they are drawn from.
  */
 
 /** The version of the kit the site pins, as the release it installs gives it. */
