@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import { STOPS } from '../src/panel.js';
+import { expectNoFindings } from './audit.js';
 import { box, filling, lengthOf, ORIGIN, servePage, tabKey, writePage } from './page.js';
 import { doubled } from './text-size.js';
 
@@ -203,10 +203,10 @@ test(
 
 test('passes an accessibility audit with the panel open and closed', async ({ page }) => {
     await open(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectNoFindings(page);
     await button(page).click();
     await expect(panel(page)).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectNoFindings(page);
 });
 
 test.describe('the Close', () => {

@@ -2,11 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Response, test } from '@playwright/test';
 import { pageWindow } from 'design-kit-release/controls';
 import { parse } from 'yaml';
 
+import { expectNoFindings } from '../../design-kit/e2e/audit.js';
 import { hear } from '../../design-kit/e2e/hear.js';
 import { forceColors, sideways } from '../../design-kit/e2e/reflow.js';
 import { footRoom, SPACED } from '../../design-kit/e2e/spacing.js';
@@ -182,11 +182,7 @@ for (const path of PAGES) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
                 await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-                const results = await new AxeBuilder({ page }).analyze();
-                expect(
-                    results.violations.map((violation) => violation.id),
-                    `${colorScheme} at ${String(width)}`
-                ).toEqual([]);
+                await expectNoFindings(page, { at: `${colorScheme} at ${String(width)}` });
             });
         }
     }
@@ -489,13 +485,7 @@ test.describe('each page of states, with every disclosure open', () => {
                     await page.goto(path);
                     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
                     await openEvery(page);
-                    const results = await new AxeBuilder({ page }).analyze();
-                    expect(
-                        results.violations.map(({ id, nodes }) => ({
-                            id,
-                            at: nodes.map(({ target }) => target.join(' ')),
-                        }))
-                    ).toEqual([]);
+                    await expectNoFindings(page);
                 });
             }
         }
@@ -3404,13 +3394,10 @@ test.describe('the controls page, with the pieces the script attaches', () => {
             expect(corner.size, String(width)).toBeGreaterThanOrEqual(44);
             await closeBesideTitle(panel, String(width));
             expect(corner.inside, String(width)).toBe(true);
-            const results = await new AxeBuilder({ page })
-                .include('.site-copy:not([inert]) [id$="round-tips"]')
-                .analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                String(width)
-            ).toEqual([]);
+            await expectNoFindings(page, {
+                include: '.site-copy:not([inert]) [id$="round-tips"]',
+                at: String(width),
+            });
             // Pressed, it closes the panel as the button would, and focus goes back to the button.
             await close.click();
             await expect(panel).toBeHidden();
@@ -4806,8 +4793,7 @@ test.describe('the pages of releases', () => {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(RELEASE_PAGES.at(-1)?.path ?? '');
                 await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-                const results = await new AxeBuilder({ page }).analyze();
-                expect(results.violations.map((violation) => violation.id)).toEqual([]);
+                await expectNoFindings(page);
             });
         }
     }
@@ -6503,11 +6489,7 @@ test.describe('the state cards', () => {
         }
         for (const colorScheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(
-                results.violations.map((violation) => violation.id),
-                colorScheme
-            ).toEqual([]);
+            await expectNoFindings(page, { at: colorScheme });
         }
     });
 
@@ -8125,11 +8107,7 @@ test.describe('the pieces together', () => {
             expect(corner.width, String(width)).toBeGreaterThanOrEqual(44);
             expect(corner.height, String(width)).toBeGreaterThanOrEqual(44);
             await closeBesideTitle(dialog, String(width));
-            const results = await new AxeBuilder({ page }).include('dialog').analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                String(width)
-            ).toEqual([]);
+            await expectNoFindings(page, { include: 'dialog', at: String(width) });
             if (width === 1280) await close.click();
             else await page.keyboard.press('Escape');
             await expect(dialog).toBeHidden();

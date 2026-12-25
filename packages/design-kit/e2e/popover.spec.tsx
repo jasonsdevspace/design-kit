@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import { bundle } from './bundle.js';
 import {
     forceColors,
@@ -739,8 +739,7 @@ test('tells a screen reader the button is open and names the panel as a group, w
         name: 'Done',
         expanded: undefined,
     });
-    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
-    expect(violations).toEqual([]);
+    await expectNoFindings(page, { include: '#main' });
 });
 
 /** The edge and the ground a piece draws. */

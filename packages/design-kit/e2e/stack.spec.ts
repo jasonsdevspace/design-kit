@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { stacks } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { box, forceColors, KIT, lengthOf, sideways, style, withoutHas, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -202,8 +202,7 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         async ({ page }) => {
             if (colors === 'forced') await forceColors(page);
             await draw(page, EXAMPLE, { theme: colors === 'dark' ? 'dark' : 'light' });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 }

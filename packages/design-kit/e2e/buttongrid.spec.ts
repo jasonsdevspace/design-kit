@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import { box, colorOf, contrast, forceColors, sideways, style, writePage } from './page.js';
 
 /*
@@ -320,7 +320,7 @@ test('draws a tall button at the larger target in a grid that is not tall', asyn
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
         await open(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

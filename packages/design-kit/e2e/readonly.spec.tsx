@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { readOnlyFields } from '../examples/examples.js';
 import { InputField, SelectField, TextareaField, ValueField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import { forceColors, sideways, style, writePage } from './page.js';
 import { cutOff, SPACED, tooShort } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -113,8 +113,7 @@ for (const theme of ['light', 'dark'] as const) {
             expect.soft(read['color'], id).toBe(open['color']);
             expect.soft(read['color'], id).not.toBe(off['color']);
         }
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

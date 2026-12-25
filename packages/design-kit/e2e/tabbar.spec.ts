@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { APP, asWritten } from '../examples/pieces.js';
 import * as kit from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     backplateUnderWords,
     box,
@@ -554,8 +554,7 @@ for (const theme of ['light', 'dark'] as const) {
         { tag: ['@no-webkit', '@no-firefox'] },
         async ({ page }) => {
             await open(page, { theme, places: PLACES });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 }

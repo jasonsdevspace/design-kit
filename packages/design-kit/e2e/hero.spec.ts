@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { bands, command, heroDrawing, heroThird } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { box, forceColors, lengthOf, sideways, style, tabKey, writePage } from './page.js';
 import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
@@ -692,8 +692,7 @@ for (const [name, example] of [
             const picture = await box(page.locator('.dk-band-hero > :is(img, svg)'));
             expect(picture.height).toBeGreaterThan(0);
         }
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 
 test('fills its cell beside taller words by cropping the picture, never stretching it', async ({
@@ -751,8 +750,7 @@ test('pushes nothing sideways written on a content page at 320px and twice the t
     await doubled(page, browserName);
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '#words, #words > *')).toEqual([]);
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.map(({ id }) => id)).toEqual([]);
+    await expectNoFindings(page);
 });
 
 test('pushes nothing sideways under wider text spacing at 48rem', async ({ page }) => {
@@ -771,8 +769,7 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         for (const body of [hero(), heroOfThree({ figure: true })]) {
             await draw(page, 1280, { body, theme: colors === 'dark' ? 'dark' : 'light' });
             await showCopy(page);
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     });
 }

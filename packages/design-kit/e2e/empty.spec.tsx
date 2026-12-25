@@ -1,10 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { empty, rows } from '../examples/examples.js';
 import { SEARCH_SETTLE } from '../examples/games.js';
 import { PUT_IN_AFTER } from '../src/put-in.js';
+import { expectNoFindings } from './audit.js';
 import { bundle } from './bundle.js';
 import {
     box,
@@ -151,8 +151,7 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         async ({ page }) => {
             if (colors === 'forced') await forceColors(page);
             await draw(page, EMPTY, { theme: colors === 'dark' ? 'dark' : 'light' });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 }
@@ -263,8 +262,7 @@ test.describe('the saved games', () => {
             await open(page);
             await page.getByLabel('Search the games').fill('Chess');
             await expect(page.locator('.dk-empty')).toBeVisible();
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 });

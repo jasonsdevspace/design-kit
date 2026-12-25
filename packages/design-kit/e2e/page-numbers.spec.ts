@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { pageNumbers } from '../examples/examples.js';
 import { pageWindow } from '../src/controls.js';
+import { expectNoFindings } from './audit.js';
 import { sideways, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
@@ -192,6 +192,5 @@ for (const theme of ['light', 'dark'] as const)
             theme,
             body: `<main class="dk-page"><h1>Articles</h1>${row(7, 20, 'Article pages, above the list')}<p>The articles.</p>${row(7, 20, 'Article pages, below the list')}</main>`,
         });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });

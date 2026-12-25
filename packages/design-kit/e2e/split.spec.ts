@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { splitRow } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { box, colorOf, forceColors, lengthOf, sideways, style, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -211,8 +211,7 @@ for (const theme of ['light', 'dark'] as const) {
         expect(label['font-weight']).toBe(await weight(page, '--dk-weight-medium'));
         expect(note['font-weight']).toBe(await weight(page, '--dk-weight-normal'));
         expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
@@ -378,16 +377,11 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         if (colors === 'forced') await forceColors(page);
         const theme = colors === 'dark' ? 'dark' : 'light';
         await draw(page, EXAMPLE, { theme });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
         // Muted words, a muted lead and a link inside, wherever a page writes them.
         for (const [where, body] of MUTED_PAGES) {
             await writePage(page, { title: 'Muted', body, theme });
-            const muted = await new AxeBuilder({ page }).analyze();
-            expect(
-                muted.violations.map(({ id }) => id),
-                where
-            ).toEqual([]);
+            await expectNoFindings(page, { at: where });
         }
     });
 }

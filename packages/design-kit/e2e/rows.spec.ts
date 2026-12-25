@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -9,6 +8,7 @@ import {
     tileCards,
     tilePicturesFlush,
 } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -510,7 +510,7 @@ for (const theme of ['light', 'dark'] as const)
                 panel?.append(copy);
             }
         });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
         for (const name of ['Options', 'Options in a panel']) {
             const list = page.getByRole('list', { name, exact: true });
             for (const part of await list
@@ -972,14 +972,14 @@ for (const theme of ['light', 'dark'] as const)
         { tag: '@no-webkit' },
         async ({ page }) => {
             await openSeats(page, { theme });
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
@@ -1515,8 +1515,7 @@ for (const theme of ['light', 'dark'] as const)
                 title: 'Play',
                 body: tiles(),
             });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
@@ -2193,8 +2192,7 @@ for (const theme of ['light', 'dark'] as const)
             });
             for (const name of [/^Harbor ?, Photograph$/, /^Dunes ?, Screen print$/])
                 await expect(page.getByRole('link', { name })).toBeVisible();
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
@@ -2838,8 +2836,7 @@ for (const theme of ['light', 'dark'] as const)
                 title: 'Scorekeeper',
                 body: `<main><h1>Scorekeeper</h1>${renderToStaticMarkup(tileCards)}</main>`,
             });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
@@ -3346,8 +3343,7 @@ for (const theme of ['light', 'dark'] as const)
         { tag: '@no-webkit' },
         async ({ page }) => {
             await openCovered(page, { width: 1280, theme });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
@@ -3963,8 +3959,7 @@ for (const theme of ['light', 'dark'] as const)
                     `${theme}, ${label}`,
                     browserName
                 );
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 
