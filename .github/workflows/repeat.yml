@@ -87,15 +87,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Only the browser is downloaded, not the system libraries, and started once, so a
-            # browser that cannot start fails this step rather than a test.
             - name: Install the browser
               timeout-minutes: 3
-              env:
-                  ENGINE: ${{ inputs.engine }}
-              run: |
-                  npx --no-install playwright install "$ENGINE"
-                  node -e "require('@playwright/test')[process.env.ENGINE].launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: ${{ inputs.engine }}
 
             # Playwright reads the spec and the title as patterns, so each is escaped to match only
             # as written, and the spec is held to the end of the path. The engine's quarantine

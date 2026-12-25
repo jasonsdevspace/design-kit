@@ -149,14 +149,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Only the browser is downloaded, not the system libraries, within a time of its own,
-            # and started once so a library the runner image lacks fails this step rather than a
-            # test.
             - name: Install Chromium
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install chromium
-                  node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: chromium
 
             # Chromium alone here: the specs that run in WebKit or Firefox as well run there in jobs
             # of their own.
@@ -192,14 +189,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Only the browser is downloaded, not the system libraries, within a time of its own,
-            # and started once so a library the runner image lacks fails this step rather than a
-            # test.
             - name: Install Chromium
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install chromium
-                  node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: chromium
 
             - name: Site tests over the pinned design-kit release
               run: npx --no-install playwright test packages/site --project chromium
@@ -227,14 +221,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Only the browser is downloaded, not the system libraries, within a time of its own,
-            # and started once so a library the runner image lacks fails this step rather than a
-            # test.
             - name: Install Chromium
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install chromium
-                  node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: chromium
 
             # The site draws the version of design-kit it pins, so a change to design-kit is not on
             # the site until it is released. The site's tests run again over this commit's
@@ -335,12 +326,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Started once, so a browser that cannot start fails this step rather than a test.
             - name: Install WebKit
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install webkit
-                  node -e "require('@playwright/test').webkit.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: webkit
 
             # Two workers, since Playwright's default of half the cores gives the Mac runner's three
             # cores one, where the Ubuntu runners' four give two, and one left the WebKit shards the
@@ -390,13 +380,11 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # Only the browser is downloaded, not the system libraries, and started once, so a
-            # library the runner image lacks fails this step rather than a test.
             - name: Install Firefox
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install firefox
-                  node -e "require('@playwright/test').firefox.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: firefox
 
             # Left alone, Playwright gives each shard the same number of tests in file order, and a
             # test's cost differs from file to file, so the first shard would pass 7 minutes on a
@@ -438,12 +426,12 @@ jobs:
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
 
-            # The audit drives Playwright's Chromium, installed as the browser tests install it.
+            # The audit drives Playwright's Chromium.
             - name: Install Chromium
               timeout-minutes: 3
-              run: |
-                  npx --no-install playwright install chromium
-                  node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
+              uses: $/.github/actions/browser
+              with:
+                  engine: chromium
 
             - name: Lighthouse audits
               run: npm run lighthouse
