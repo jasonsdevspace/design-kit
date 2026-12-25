@@ -24,6 +24,7 @@ interface Step {
     readonly uses?: string;
     readonly run?: string;
     readonly env?: Record<string, string>;
+    readonly with?: Record<string, unknown>;
 }
 
 interface Job {
@@ -322,6 +323,7 @@ describe('the run that repeats a test', () => {
 
     it('hands every input to a script through its environment, under its own name', () => {
         // The browser's install is a local action, whose own step hands the engine on the same way.
+        expect(step('Install the browser').with).toEqual({ engine: '${{ inputs.engine }}' });
         for (const { env } of [...steps, ...actionSteps('browser')]) {
             for (const [name, value] of Object.entries(env ?? {})) {
                 const input = /^\$\{\{ inputs\.(\w+) \}\}$/.exec(value)?.[1];
@@ -334,11 +336,7 @@ describe('the run that repeats a test', () => {
     });
 
     it('keeps the report of a failed run as a CI shard does', () => {
-        const kept = ({
-            uses,
-            if: when,
-            with: given,
-        }: Step & { with?: Record<string, unknown> }) => ({
+        const kept = ({ uses, if: when, with: given }: Step) => ({
             uses,
             when,
             path: given?.['path'],
