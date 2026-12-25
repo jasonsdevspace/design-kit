@@ -223,6 +223,7 @@ test('dismisses by its named close button, and by Escape, with focus back where 
     await expect(closeButton(page)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(toast(page)).not.toHaveClass(/dk-toast-shown/);
+    await expect(toast(page)).toBeHidden();
     await expect(page.locator('#save')).toBeFocused();
 
     await page.keyboard.press('Enter');
@@ -520,6 +521,7 @@ test('hands focus back where it was when its close button is pressed by pointer,
     // A pointer's press, which Safari focuses only on a button with a tabindex of its own.
     await closeButton(page).click();
     await expect(toast(page)).not.toHaveClass(/dk-toast-shown/);
+    await expect(toast(page)).toBeHidden();
     await expect(page.locator('#save')).toBeFocused();
 });
 
@@ -1258,6 +1260,7 @@ test.describe('on a touch screen', () => {
         await page.keyboard.press('Enter');
         await closeButton(page).tap();
         await expect(toast(page)).not.toHaveClass(/dk-toast-shown/);
+        await expect(toast(page)).toBeHidden();
         await expect(page.locator('#save')).toBeFocused();
     });
 });

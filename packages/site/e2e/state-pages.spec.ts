@@ -3,11 +3,9 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { sideways } from '../../design-kit/e2e/reflow.js';
 import { textSize } from '../../design-kit/e2e/text-size.js';
 import { HELD } from '../../design-kit/examples/held.js';
-import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
-import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { outOfSight } from './drawn.js';
-import { BUILT_AT } from './pages.js';
+import { BUILT_AT, STATE_PAGES } from './pages.js';
 import { escaped } from './parts.js';
 
 /*
@@ -451,17 +449,8 @@ test.describe('the links back to the contents', () => {
 });
 
 test.describe('the pages of states, each opened and each section led the same way', () => {
-    /** Each page of states, by its address, and the sections it shows, in its order. */
-    const PAGES = [
-        { path: '/controls/', sections: CONTROLS },
-        { path: '/app-pieces/', sections: APP },
-        { path: '/layouts/', sections: LAYOUTS },
-        { path: '/page-chrome/', sections: [SKIP_LINK, ...CHROME] },
-        { path: '/explainer-pieces/', sections: EXPLAINER },
-    ];
-
     test('opens every section with its lead, right under its heading', async ({ page }) => {
-        for (const { path, sections } of PAGES) {
+        for (const { path, sections } of STATE_PAGES) {
             await page.goto(path);
             // Every section on the page is one its list names, so one added outside the list,
             // and so with no lead of its own, fails too.
@@ -487,7 +476,7 @@ test.describe('the pages of states, each opened and each section led the same wa
     test('folds how to read a state, see it in the other theme and copy it into one closed disclosure after the lead and the contents', async ({
         page,
     }) => {
-        for (const { path } of PAGES) {
+        for (const { path } of STATE_PAGES) {
             await page.goto(path);
             const disclosure = reading(page);
             await expect(disclosure, path).toHaveCount(1);
@@ -542,7 +531,7 @@ test.describe('the pages of states, each opened and each section led the same wa
     test('reaches the disclosure by the keyboard after the list of contents, named by its summary', async ({
         page,
     }) => {
-        for (const { path } of PAGES) {
+        for (const { path } of STATE_PAGES) {
             await page.goto(path);
             const links = await page
                 .getByRole('main')
@@ -565,7 +554,7 @@ test.describe('the pages of states, each opened and each section led the same wa
 
     test('starts the list of contents within the first screen of a phone', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        for (const { path } of PAGES) {
+        for (const { path } of STATE_PAGES) {
             await page.goto(path);
             const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
             // Its name and its first row of links whole above the foot of the screen.
@@ -584,7 +573,7 @@ test.describe('the pages of states, each opened and each section led the same wa
          * whole in it and what the card shows under them starting in it.
          */
         const CARDED = ['/app-pieces/', '/layouts/', '/explainer-pieces/'];
-        for (const { path } of PAGES) {
+        for (const { path } of STATE_PAGES) {
             await page.goto(path);
             const first = page.locator('main > section').first();
             const card = first.locator('.site-state').first();

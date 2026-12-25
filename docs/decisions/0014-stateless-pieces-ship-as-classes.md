@@ -67,7 +67,9 @@ The paths are in `packages/design-kit`.
   `e2e/page-numbers.spec.ts` draws the reference's row and rows written from it, within three lines
   on a phone at twice the text size up to 9,999 pages, with each gap read by its own words.
 - `e2e/roving.spec.tsx` moves along a row of tabs and a grid by the arrow keys, Home and End, as
-  one stop for Tab, and finds the chosen tab the page's to set.
+  one stop for Tab, and finds the chosen tab the page's to set. It also presses a cell of the grid,
+  leaves by Tab and finds Shift+Tab coming back to that cell, where the press focuses it and where
+  the page cancels the press's default, so it does not.
 
 ## Amendments
 

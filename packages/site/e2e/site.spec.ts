@@ -1,4 +1,4 @@
-import { expect, type Page, type Response, test } from '@playwright/test';
+import { expect, type Response, test } from '@playwright/test';
 
 import { expectNoFindings } from '../../design-kit/e2e/audit.js';
 import { sideways } from '../../design-kit/e2e/reflow.js';
@@ -11,8 +11,8 @@ import { LIVE_PARTS } from '../src/live-parts.js';
 import { ABOUT, BASE, NOT_FOUND, PRIVACY, ROUTES, SOURCE } from '../src/routes.js';
 import { RELEASED } from './contrast.js';
 import { clipped, outOfSight, WIDTHS } from './drawn.js';
-import { BUILT_AT, LATER_RELEASES, PAGES, PINNED, TOGETHER } from './pages.js';
-import { landingTiles, ownChoice, ownSwitch } from './parts.js';
+import { BUILT_AT, FOLDED, LATER_RELEASES, PAGES, PINNED, TOGETHER, WITH_CARDS } from './pages.js';
+import { landingTiles, openEvery, ownChoice, ownSwitch } from './parts.js';
 
 /*
  * The built site as a visitor gets it, from the preview the Playwright config serves under the path
@@ -20,7 +20,9 @@ import { landingTiles, ownChoice, ownSwitch } from './parts.js';
  * screen, no sideways scroll at any width or at twice the text size, no text cut off under the
  * wider spacing a reader may set, one banner and one footer outside the inert copies, no portfolio
  * strip, no id twice, and nothing the page's policy refuses, the theme script included.
- * Every page in the site's routes is checked, so a page added to them is held to all of it.
+ * Every page in the site's routes is checked, so a page added to them is held to all of that. The
+ * copies in the other theme, each state's attribute and the open disclosures are checked on the
+ * pages `pages.ts` lists as holding them, and a page not listed is held to have none.
  * The words each page opens with, its icon, its links and the color it gives the browser's bar are
  * checked here too, with the built sheet and the files a crawler reads. What one page or one part
  * alone shows is in the spec named for it.
@@ -77,65 +79,6 @@ for (const path of PAGES) {
                 expect(await sideways(page), String(width)).toBe(0);
             }
         });
-    });
-
-    test(`${path} draws each copy in the other theme in the scheme the page is not in`, async ({
-        page,
-    }) => {
-        for (const colorScheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme });
-            await page.goto(path);
-            // What is drawn, not only the scheme asked for: each copy's ground and text are the
-            // other theme's, which differ from the page's own.
-            const drawn = await page.evaluate(() => {
-                const ground = getComputedStyle(document.body);
-                return [...document.querySelectorAll('.site-other')].map((copy) => {
-                    const style = getComputedStyle(copy);
-                    return (
-                        style.backgroundColor !== ground.backgroundColor &&
-                        style.color !== ground.color
-                    );
-                });
-            });
-            expect(drawn.every(Boolean), colorScheme).toBe(true);
-            const inert = await page
-                .locator('.site-other')
-                .evaluateAll((copies) => copies.every((copy) => copy.hasAttribute('inert')));
-            expect(inert).toBe(true);
-        }
-    });
-
-    test.describe(() => {
-        // With no script, the theme script never sets a theme, and the page follows the system.
-        test.use({ javaScriptEnabled: false });
-
-        test(`${path} draws each copy in the other theme with no script too`, async ({ page }) => {
-            for (const colorScheme of ['light', 'dark'] as const) {
-                await page.emulateMedia({ colorScheme });
-                await page.goto(path);
-                await expect(page.locator('html')).not.toHaveAttribute('data-theme');
-                const drawn = await page.evaluate(() => {
-                    const ground = getComputedStyle(document.body).backgroundColor;
-                    return [...document.querySelectorAll('.site-other')].every(
-                        (copy) => getComputedStyle(copy).backgroundColor !== ground
-                    );
-                });
-                expect(drawn, colorScheme).toBe(true);
-            }
-        });
-    });
-
-    test(`${path} draws each state with the attribute printed under it`, async ({ page }) => {
-        await page.goto(path);
-        const missing = await page.evaluate(() =>
-            [...document.querySelectorAll('.site-state')].flatMap((state) => {
-                const attribute =
-                    state.querySelector('.site-state-attribute code')?.textContent ?? '';
-                const live = state.querySelector('.site-copy:not(.site-other)');
-                return live?.querySelector(`[${attribute}]`) ? [] : [attribute];
-            })
-        );
-        expect(missing).toEqual([]);
     });
 
     test(`${path} has its banner and footer, and no id twice`, async ({ page }) => {
@@ -294,48 +237,87 @@ for (const path of PAGES) {
     });
 }
 
-/**
- * Opens every disclosure on the page and waits for each to say so, which shows what axe skips while
- * it is hidden and has the page's script attach the arrow keys to each tab list inside. Then waits
- * for each of those lists to give one tab the tab stop, which the kit settles on a later frame, so
- * the audit sees what a reader reaches. Fails on a page with no disclosure, so the audit after it
- * never passes on a page it opened nothing on.
- */
-const openEvery = async (page: Page) => {
-    const opened = await page.evaluate(() =>
-        Promise.all(
-            [...document.querySelectorAll('details:not([open])')].map(
-                (details) =>
-                    new Promise<void>((resolve) => {
-                        details.addEventListener('toggle', () => resolve(), { once: true });
-                        (details as HTMLDetailsElement).open = true;
-                    })
-            )
-        ).then((all) => all.length)
-    );
-    expect(opened, 'the disclosures opened').toBeGreaterThan(0);
-    await expect(page.locator('details:not([open])')).toHaveCount(0);
-    await expect
-        .poll(
-            () =>
-                page
-                    .locator('details [role="tablist"]')
-                    .evaluateAll((lists) =>
-                        lists
-                            .filter(
-                                (list) =>
-                                    list.querySelectorAll('[role="tab"][tabindex="0"]').length !== 1
-                            )
-                            .map((list) => list.getAttribute('aria-label'))
-                    ),
-            { message: 'the opened tab lists with no single tab stop' }
-        )
-        .toEqual([]);
-};
+for (const { path, cards, copies } of WITH_CARDS) {
+    test(`${path} draws each copy in the other theme in the scheme the page is not in`, async ({
+        page,
+    }) => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await page.goto(path);
+            await expect(page.locator('.site-other'), colorScheme).toHaveCount(copies);
+            // What is drawn, not only the scheme asked for: each copy's ground and text are the
+            // other theme's, which differ from the page's own.
+            const drawn = await page.evaluate(() => {
+                const ground = getComputedStyle(document.body);
+                return [...document.querySelectorAll('.site-other')].map((copy) => {
+                    const style = getComputedStyle(copy);
+                    return (
+                        style.backgroundColor !== ground.backgroundColor &&
+                        style.color !== ground.color
+                    );
+                });
+            });
+            expect(drawn.every(Boolean), colorScheme).toBe(true);
+            const inert = await page
+                .locator('.site-other')
+                .evaluateAll((all) => all.every((copy) => copy.hasAttribute('inert')));
+            expect(inert).toBe(true);
+        }
+    });
+
+    test.describe(() => {
+        // With no script, the theme script never sets a theme, and the page follows the system.
+        test.use({ javaScriptEnabled: false });
+
+        test(`${path} draws each copy in the other theme with no script too`, async ({ page }) => {
+            for (const colorScheme of ['light', 'dark'] as const) {
+                await page.emulateMedia({ colorScheme });
+                await page.goto(path);
+                await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+                await expect(page.locator('.site-other'), colorScheme).toHaveCount(copies);
+                const drawn = await page.evaluate(() => {
+                    const ground = getComputedStyle(document.body).backgroundColor;
+                    return [...document.querySelectorAll('.site-other')].every(
+                        (copy) => getComputedStyle(copy).backgroundColor !== ground
+                    );
+                });
+                expect(drawn, colorScheme).toBe(true);
+            }
+        });
+    });
+
+    test(`${path} draws each state with the attribute printed under it`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator('.site-state')).toHaveCount(cards);
+        const missing = await page.evaluate(() =>
+            [...document.querySelectorAll('.site-state')].flatMap((state) => {
+                const attribute =
+                    state.querySelector('.site-state-attribute code')?.textContent ?? '';
+                const live = state.querySelector('.site-copy:not(.site-other)');
+                return live?.querySelector(`[${attribute}]`) ? [] : [attribute];
+            })
+        );
+        expect(missing).toEqual([]);
+    });
+}
+
+// The checks above, the audit below and the width check in `state-code.spec.ts` run on the pages
+// these lists name, so a page that gains a card or a disclosure is named in them or fails here.
+test('draws no card on a page not listed with its cards, and no disclosure on one not listed with its own', async ({
+    page,
+}) => {
+    for (const path of PAGES) {
+        await page.goto(path);
+        if (!WITH_CARDS.some((each) => each.path === path))
+            await expect(page.locator('.site-state, .site-other'), path).toHaveCount(0);
+        if (!FOLDED.some((each) => each.path === path))
+            await expect(page.locator('details'), path).toHaveCount(0);
+    }
+});
 
 // Each theme and width is a test of its own, so each audit of a long page has its own time.
-test.describe('each page of states, with every disclosure open', () => {
-    for (const { path } of ROUTES.filter(({ nav }) => nav !== null)) {
+test.describe('each page with a disclosure, with every one open', () => {
+    for (const { path } of FOLDED) {
         for (const colorScheme of ['light', 'dark'] as const) {
             for (const width of [390, 1280]) {
                 test(`${path} has no audit findings in the ${colorScheme} theme at ${String(width)} wide`, async ({

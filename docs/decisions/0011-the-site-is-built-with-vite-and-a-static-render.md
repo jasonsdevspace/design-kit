@@ -129,7 +129,13 @@ The paths are in `packages/site`.
   block of code open, at any width or at twice the text size.
 - `e2e/keyboard.spec.ts` finds every copy in the other theme inert, and walks every page by Tab in
   either theme until focus comes back round or leaves the page, finding focus moving on each press
-  and never landing inside a copy.
+  and never landing inside a copy. It also finds the walk stopping once at every control in sight,
+  found by what the element is and never by its `tabindex`, with a set of radios or a group the
+  arrow keys move in counted as one stop.
+- `e2e/site.spec.ts` also finds as many cards and copies in the other theme on each page of states
+  as the modules it is drawn from give, and `e2e/state-code.spec.ts` as many blocks of code before
+  it opens them, so a page that loses one fails. `e2e/site.spec.ts` finds no card and no disclosure
+  on a page not listed as holding them.
 - `e2e/state-copies.spec.ts` finds each state's two copies filling the column on a wide screen, both
   named, a picture named as a picture, the live copy a group named by its state's name, a copy
   button one width whatever it says, and each disclosure, theme choice and site link with a pointer
