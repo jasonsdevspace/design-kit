@@ -6235,12 +6235,12 @@ size, `--dk-space-5` under a piece in sight before it, with no room of its own a
 first piece in sight, and `--dk-space-1` over its text, as an explainer's is. It starts its text at
 the strip's inset, by the same band insets, so the page reads as one column from the strip to the
 footer and keeps clear of a phone's sides. Only its prose holds to the measure, its paragraphs, its
-plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of tiles or a figure
-takes the column. The spacing is set on the page, between what it holds, never on a paragraph's own
-margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for and
-breaks nothing, and nothing is reordered, so focus and reading follow the markup. `dk-lead` is the
-lead, in the page's text color at the lead size and held to the measure, the explainer's lead under
-a name of its own, and `dk-lead dk-muted` is a muted lead. [Decision
+plain lists and a quote, with its [steps](#steps) and its [fields](#a-fields-width), so a table, a
+grid of tiles or a figure takes the column. The spacing is set on the page, between what it holds,
+never on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the
+room it asks for and breaks nothing, and nothing is reordered, so focus and reading follow the
+markup. `dk-lead` is the lead, in the page's text color at the lead size and held to the measure,
+the explainer's lead under a name of its own, and `dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -6949,6 +6949,14 @@ supported, since an explainer holds to the measure.
         <strong class="dk-steps-title">It waits its turn.</strong>
         <span class="dk-steps-note">Behind any order for the same product.</span>
     </li>
+    <li>
+        <span class="dk-steps-arrow" aria-hidden="true">↓</span>
+        <strong class="dk-steps-title">
+            Someone approves it.
+            <span class="dk-badge">By hand</span>
+        </strong>
+        <span class="dk-steps-note">Nothing ships until they do.</span>
+    </li>
 </ol>
 ```
 
@@ -6958,7 +6966,14 @@ muted text on a line below. Every step after the first opens with an arrow, hidd
 reader. The list keeps `role="list"`, since WebKit with VoiceOver drops a list's meaning when its
 markers are gone. The list carries no margin of its own, so it takes room only from what holds it.
 A word too long for a step breaks inside it, and a web address may break anywhere, so put `<wbr>`
-after its dots and slashes to choose where it does.
+after its dots and slashes to choose where it does. A `dk-badge` in a step's title marks what sets
+that step apart, such as one a person approves.
+
+Straight in a page, a band, a stack or a section of theirs, the list holds to `--dk-measure`, as the
+prose beside it does. A page whose steps hold more than words, such as a picture beside them, sets
+`--dk-measure` on the list, to a length or to `none` for the column's width. What the steps hold
+takes that value too, so prefer a length, and set `--dk-measure` back on the `li` of a step that
+holds prose or fields.
 
 ### Panels
 

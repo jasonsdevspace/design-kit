@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { bands } from '../examples/examples.js';
+import { bands, steps } from '../examples/examples.js';
 import { asWritten, LAYOUTS } from '../examples/pieces.js';
 import * as kit from '../src/react.js';
 import {
@@ -23,7 +23,7 @@ import { doubled, textSize } from './text-size.js';
  * A landing page's bands and a group of sections: every title and a band's heading in the face,
  * the weight and the size a page names, a band lining its content up with the column and
  * spacing it by the flow, its room above and below its own unless a page sets --dk-band-room, its
- * prose at the measure, a row and a switch in it reaching past its column by their ring, its sides
+ * prose and a list of steps at the measure, a row and a switch in it reaching past its column by their ring, its sides
  * held on an app's page, nothing cut off on a narrow phone at twice the text size, a grid in a band
  * spacing its items by its gap alone, a stack in a grid's cell spacing what it holds by the flow, a
  * group of sections side by side on a wide page and one to a row on a phone, each section with a
@@ -409,6 +409,56 @@ test("holds a band's and a stack's own prose to the measure, as a content page's
     expect(measure).not.toBe('none');
     for (const id of ['#games-text', '#more-text', '#cards-text', '#stack-text'])
         expect((await style(page.locator(id), 'max-width'))['max-width'], id).toBe(measure);
+});
+
+/** The steps the reference shows, after a paragraph long enough to fill the measure. */
+const PROSE_AND_STEPS = `<p id="prose">${'Each step waits for the one before it. '.repeat(6)}</p>${renderToStaticMarkup(steps).replace('<ol ', '<ol id="steps" ')}`;
+
+for (const [where, write, widths] of [
+    ['a page', (inner: string) => `<main class="dk-page">${inner}</main>`, [768, 1280]],
+    [
+        "a page's section",
+        (inner: string) => `<main class="dk-page"><section>${inner}</section></main>`,
+        [768, 1280, 320],
+    ],
+    ['a stack', (inner: string) => `<main class="dk-stack">${inner}</main>`, [768, 1280]],
+    ['a band', (inner: string) => `<main><div class="dk-band">${inner}</div></main>`, [768, 1280]],
+    [
+        'a section of a group',
+        (inner: string) => `<main class="dk-sections"><section>${inner}</section></main>`,
+        [1280],
+    ],
+    [
+        'an explainer',
+        (inner: string) => `<main class="dk-explainer"><section>${inner}</section></main>`,
+        [1280],
+    ],
+] as const)
+    test(`holds a list of steps in ${where} to the width of the prose beside it`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const width of widths) {
+            await writePage(page, { width, title: 'Steps', body: write(PROSE_AND_STEPS) });
+            const same = async (what: string) => {
+                const prose = await box(page.locator('#prose'));
+                const list = await box(page.locator('#steps'));
+                expect(list.width, what).toBeCloseTo(prose.width, 0);
+                expect(await sideways(page), what).toBe(0);
+            };
+            await same(`${String(width)} wide`);
+            if (width !== 320) continue;
+            await doubled(page, browserName);
+            await same('320 wide at twice the text size');
+        }
+    });
+
+test('gives a list of steps the column where a page sets --dk-measure on it', async ({ page }) => {
+    const body = `<main class="dk-page"><section id="column">${PROSE_AND_STEPS.replace('<ol ', '<ol style="--dk-measure: none" ')}</section></main>`;
+    await writePage(page, { width: 1280, title: 'Steps', body });
+    const column = await box(page.locator('#column'));
+    expect((await box(page.locator('#steps'))).width).toBeCloseTo(column.width, 0);
+    expect((await box(page.locator('#prose'))).width).toBeLessThan(column.width);
 });
 
 /**

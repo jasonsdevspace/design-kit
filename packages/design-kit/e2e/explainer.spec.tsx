@@ -410,15 +410,18 @@ test('makes a landmark of no section, and of each frame, and keeps the steps a l
     await expect(page.getByRole('banner')).toHaveCount(1);
     const steps = page.locator('.dk-steps');
     await expect(steps).toHaveAttribute('role', 'list');
-    await expect(steps.getByRole('listitem')).toHaveCount(2);
+    await expect(steps.getByRole('listitem')).toHaveCount(3);
     // A step's title and note stay apart in its text, so copied text reads them as two sentences.
     expect(await steps.getByRole('listitem').first().textContent()).toBe(
         'The order names a product. It says how many it wants.'
     );
     // The arrow between steps is read by no one, and drawn in the muted text.
-    const arrow = page.locator('.dk-steps-arrow');
-    await expect(arrow).toHaveAttribute('aria-hidden', 'true');
-    expect((await style(arrow, 'color'))['color']).toBe('rgb(92, 92, 92)');
+    const arrows = page.locator('.dk-steps-arrow');
+    await expect(arrows).toHaveCount(2);
+    for (const arrow of await arrows.all()) {
+        await expect(arrow).toHaveAttribute('aria-hidden', 'true');
+        expect((await style(arrow, 'color'))['color']).toBe('rgb(92, 92, 92)');
+    }
 });
 
 test('sets a panel on the card ground, with an edge that stays in forced colors', async ({
