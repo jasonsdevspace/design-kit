@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { type ExampleName, EXAMPLES } from '../examples/examples.js';
-import { SHEETS } from '../scripts/sheets.mjs';
-import { forceColors, KIT, sourceSheet } from './page.js';
+import { SHEETS, sourceSheet } from '../scripts/source-sheets.mjs';
+import { forceColors, KIT } from './page.js';
 
 /*
  * The build ships design-kit's sheets with their selectors opened, so a browser can pass over more

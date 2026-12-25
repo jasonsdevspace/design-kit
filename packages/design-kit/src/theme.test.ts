@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 import { describe, expect, it } from 'vitest';
 
+import { sourceSheet } from '../scripts/source-sheets.mjs';
 import { THEME_KEY, THEMES, themeScript } from './theme.js';
 
 /*
@@ -27,7 +27,7 @@ describe('the theme contract', () => {
     });
 
     it('sets a value the tokens have a rule for', () => {
-        const tokens = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+        const tokens = sourceSheet('tokens.css');
         for (const theme of THEMES) {
             expect(tokens).toContain(`:where(:root[data-theme='${theme}'])`);
         }

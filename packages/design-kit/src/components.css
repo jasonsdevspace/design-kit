@@ -18,6 +18,11 @@
  * pieces in a container follows them all, then the print rules for every piece at once, and last
  * the rule that hides a kit element a page marks hidden.
  *
+ * `:--out-of-sight` in a selector stands for the list of pieces out of sight, which a step between
+ * neighbors passes over. `out-of-sight.ts`, beside this sheet, holds the list, and the build puts it
+ * in place of the name. No browser reads the name, so a rule copied from here into a page needs the
+ * list put in, or it loses each selector that holds the name, with no error.
+ *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
 
@@ -343,26 +348,7 @@
      * Anything else a page writes after the footer's text stacks under it, as before the row. Its
      * text holds to the measure, and a margin fills the rest of the row, so it never fits beside.
      */
-    :where(
-        .dk-footer
-            > :not(
-                :nth-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
-                .dk-footer-aside
-            )
-    ) {
+    :where(.dk-footer > :not(:nth-child(1 of :not(:--out-of-sight)), .dk-footer-aside)) {
         flex-basis: 100%;
         margin-inline-end: max(0px, 100% - var(--dk-measure));
     }
@@ -1761,21 +1747,7 @@
         isolation: isolate;
     }
 
-    :where(
-        .dk-choice:has(
-            > .dk-choice-words
-                + :not(
-                    .dk-visually-hidden,
-                    .dk-hidden-until-focus:not(:focus-within),
-                    [hidden]:not([hidden='until-found' i]),
-                    .dk-callout[data-empty],
-                    :root[data-theme='dark'] .dk-only-light,
-                    :root[data-theme='light'] .dk-only-dark,
-                    dialog:not(.dk-picture[inert] *),
-                    [popover]
-                ):not([type='hidden'])
-        )
-    ) {
+    :where(.dk-choice:has(> .dk-choice-words + :not(:--out-of-sight):not([type='hidden']))) {
         grid-template-columns: none;
     }
 
@@ -1807,19 +1779,7 @@
     }
 
     :where(
-        .dk-choice:has(
-                > .dk-choice-words
-                    + :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    ):not([type='hidden'])
-            )
+        .dk-choice:has(> .dk-choice-words + :not(:--out-of-sight):not([type='hidden']))
             > .dk-choice-words
     ) {
         min-width: 0;
@@ -2016,24 +1976,10 @@
     :where(
         form:not([class])
             > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
+                :--out-of-sight
             )
             ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
+                :--out-of-sight
             )
     ) {
         margin-block-start: var(--dk-space-4);
@@ -2148,17 +2094,7 @@
      * of sight takes no row, so the part after it has no gap to take back.
      */
     :where(
-        .dk-callout-body:empty:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(.dk-callout-detail, .dk-callout-actions)
+        .dk-callout-body:empty:not(:--out-of-sight) + :is(.dk-callout-detail, .dk-callout-actions)
     ) {
         margin-block-start: calc(-1 * var(--dk-space-2));
     }
@@ -2277,36 +2213,9 @@
         :is(
                 .dk-page,
                 main.dk-explainer,
-                main
-                    > .dk-explainer:nth-last-child(
-                        1
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
+                main > .dk-explainer:nth-last-child(1 of :not(:--out-of-sight))
             ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            > :nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
     }
@@ -2316,36 +2225,9 @@
             :is(
                 .dk-page,
                 main.dk-explainer,
-                main
-                    > .dk-explainer:nth-last-child(
-                        1
-                            of
-                            :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover]
-                            )
-                    )
+                main > .dk-explainer:nth-last-child(1 of :not(:--out-of-sight))
             ):not(.dk-picture, .dk-picture *)
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            > :nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: var(--dk-band-room, var(--dk-space-7));
     }
@@ -2550,41 +2432,8 @@
         :where(
             .dk-band-hero
                 > :nth-child(
-                    2
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            script,
-                            style,
-                            template,
-                            link
-                        )
-                ):nth-last-child(
-                    n
-                        + 2
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            script,
-                            style,
-                            template,
-                            link
-                        )
-                )
+                    2 of :not(:--out-of-sight, script, style, template, link)
+                ):nth-last-child(n + 2 of :not(:--out-of-sight, script, style, template, link))
         ) {
             grid-row: span 2;
         }
@@ -2592,65 +2441,14 @@
         :where(
             .dk-band-hero
                 > :nth-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            script,
-                            style,
-                            template,
-                            link
-                        )
-                ):nth-last-child(
-                    n
-                        + 3
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            script,
-                            style,
-                            template,
-                            link
-                        )
-                )
+                    1 of :not(:--out-of-sight, script, style, template, link)
+                ):nth-last-child(n + 3 of :not(:--out-of-sight, script, style, template, link))
         ) {
             align-self: end;
         }
 
         :where(
-            .dk-band-hero
-                > :nth-child(
-                    3
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            script,
-                            style,
-                            template,
-                            link
-                        )
-                )
+            .dk-band-hero > :nth-child(3 of :not(:--out-of-sight, script, style, template, link))
         ) {
             align-self: start;
         }
@@ -2834,29 +2632,7 @@
      * A description list, each term over its description, the pairs ruled apart in the line's
      * color, which forced colors keep.
      */
-    :where(
-        .dk-terms
-            > div:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ div:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-    ) {
+    :where(.dk-terms > div:not(:--out-of-sight) ~ div:not(:--out-of-sight)) {
         margin-top: var(--dk-space-4);
         padding-top: var(--dk-space-4);
         border-top: 1px solid var(--dk-line);
@@ -3133,71 +2909,15 @@
     }
 
     :where(
-        .dk-table:dir(ltr)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            ),
-        .dk-table:dir(rtl)
-            :is(th, td):nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+        .dk-table:dir(ltr) :is(th, td):nth-child(1 of :not(:--out-of-sight)),
+        .dk-table:dir(rtl) :is(th, td):nth-last-child(1 of :not(:--out-of-sight))
     ) {
         padding-left: 0;
     }
 
     :where(
-        .dk-table:dir(ltr)
-            :is(th, td):nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            ),
-        .dk-table:dir(rtl)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+        .dk-table:dir(ltr) :is(th, td):nth-last-child(1 of :not(:--out-of-sight)),
+        .dk-table:dir(rtl) :is(th, td):nth-child(1 of :not(:--out-of-sight))
     ) {
         padding-right: 0;
     }
@@ -3240,66 +2960,18 @@
         border-spacing: 0;
     }
 
-    :where(
-        .dk-table-pinned
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-    ) {
+    :where(.dk-table-pinned :is(th, td):nth-child(1 of :not(:--out-of-sight))) {
         position: sticky;
         z-index: var(--dk-stack-pinned);
         background: var(--dk-table-ground, var(--dk-ground, var(--dk-bg)));
     }
 
-    :where(
-        .dk-table-pinned:dir(ltr)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-    ) {
+    :where(.dk-table-pinned:dir(ltr) :is(th, td):nth-child(1 of :not(:--out-of-sight))) {
         left: 0;
         border-right: 1px solid var(--dk-line);
     }
 
-    :where(
-        .dk-table-pinned:dir(rtl)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-    ) {
+    :where(.dk-table-pinned:dir(rtl) :is(th, td):nth-child(1 of :not(:--out-of-sight))) {
         right: 0;
         border-left: 1px solid var(--dk-line);
     }
@@ -3312,23 +2984,7 @@
      * room for the column has to go too, which a query of the frame cannot reach.
      */
     @media (width < 17.5rem) {
-        :where(
-            .dk-table-pinned
-                :is(th, td):nth-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
-        ) {
+        :where(.dk-table-pinned :is(th, td):nth-child(1 of :not(:--out-of-sight))) {
             position: static;
         }
     }
@@ -3790,56 +3446,12 @@
         overflow-wrap: anywhere;
     }
 
-    :where(
-        .dk-breadcrumb
-            li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-    ) {
+    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight)) {
         position: relative;
         padding-inline-start: calc(var(--dk-space-2) + 0.5em);
     }
 
-    :where(
-        .dk-breadcrumb
-            li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-    )::before {
+    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight))::before {
         content: '';
         position: absolute;
         inset-inline-start: 0.25em;
@@ -4205,73 +3817,15 @@
      * inside it, above the chosen line, so a container that scrolls keeps every side.
      */
     :where(
-        .dk-tabs-flush
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            ),
-        .dk-tabs-flush
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-            > .dk-tab
+        .dk-tabs-flush > :nth-last-child(1 of :not(:--out-of-sight)),
+        .dk-tabs-flush > :nth-last-child(1 of :not(:--out-of-sight)) > .dk-tab
     ) {
         justify-content: end;
     }
 
     :where(
-        .dk-tabs-flush
-            > :nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            ),
-        .dk-tabs-flush
-            > :nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-            > .dk-tab
+        .dk-tabs-flush > :nth-child(1 of :not(:--out-of-sight)),
+        .dk-tabs-flush > :nth-child(1 of :not(:--out-of-sight)) > .dk-tab
     ) {
         justify-content: start;
     }
@@ -4700,38 +4254,10 @@
          * shown toast and the rows that carries, on the pictured frame alone.
          */
         :where(
-            .dk-app[data-toast-rows]
-                > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
+            .dk-app[data-toast-rows] > .dk-app-body > :nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(.dk-toast[data-shown]:not([data-row]))
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
+                > :nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 2 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4747,38 +4273,12 @@
         :where(
             .dk-app[data-toast-rows='1']
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
+                > :nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='1']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
+                > :nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 1 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4788,38 +4288,12 @@
         :where(
             .dk-app[data-toast-rows='3']
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
+                > :nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='3']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
+                > :nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 3 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4841,38 +4315,12 @@
         :where(
             .dk-app[data-toast-rows='4']
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
+                > :nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='4']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
+                > :nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 4 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4888,38 +4336,12 @@
         :where(
             .dk-app[data-toast-rows='5']
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                ),
+                > :nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='5']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover]
-                        )
-                )
+                > :nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 5 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4983,66 +4405,20 @@
         padding-inline: var(--dk-space-2);
     }
 
-    :where(
-        .dk-app-dock-inline
-            > :nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-    ) {
+    :where(.dk-app-dock-inline > :nth-child(1 of :not(:--out-of-sight))) {
         flex: none;
     }
 
     /* At least the target and its own longest word, so the pair takes two rows before a word is
      * cut. */
-    :where(
-        .dk-app-dock-inline
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
-    ) {
+    :where(.dk-app-dock-inline > :nth-last-child(1 of :not(:--out-of-sight))) {
         flex: 1 0 var(--dk-target);
         min-width: min-content;
     }
 
     /* A main action with a label is held to the dock, so a word wider than the dock breaks in it. */
     :where(
-        .dk-app-dock-inline
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            ):has(> .dk-button-label)
+        .dk-app-dock-inline > :nth-last-child(1 of :not(:--out-of-sight)):has(> .dk-button-label)
     ) {
         min-width: auto;
     }
@@ -5190,20 +4566,7 @@
     :where(
         .dk-footer-page
             > main:not(.dk-page, .dk-explainer)
-            > :nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            > :nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: 0;
     }
@@ -5716,20 +5079,7 @@
         display: none;
     }
 
-    :where(
-        .dk-rows
-            > li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ li
-    ) {
+    :where(.dk-rows > li:not(:--out-of-sight) ~ li) {
         border-top: 1px solid var(--dk-line);
     }
 
@@ -5782,37 +5132,11 @@
     :where(
         .dk-table-scroll
             .dk-table:dir(ltr)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            :is(th, td):nth-child(1 of :not(:--out-of-sight))
             :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles),
         .dk-table-scroll
             .dk-table:dir(rtl)
-            :is(th, td):nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            :is(th, td):nth-last-child(1 of :not(:--out-of-sight))
             :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles)
     ) {
         margin-left: 0;
@@ -5822,37 +5146,11 @@
     :where(
         .dk-table-scroll
             .dk-table:dir(ltr)
-            :is(th, td):nth-last-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            :is(th, td):nth-last-child(1 of :not(:--out-of-sight))
             :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles),
         .dk-table-scroll
             .dk-table:dir(rtl)
-            :is(th, td):nth-child(
-                1
-                    of
-                    :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    )
-            )
+            :is(th, td):nth-child(1 of :not(:--out-of-sight))
             :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles)
     ) {
         margin-right: 0;
@@ -6243,20 +5541,7 @@
         gap: var(--dk-tile-gap, var(--dk-space-3));
     }
 
-    :where(
-        .dk-rows-tiles
-            > li:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ li
-    ) {
+    :where(.dk-rows-tiles > li:not(:--out-of-sight) ~ li) {
         border-top: 0;
     }
 
@@ -6718,29 +6003,8 @@
     }
 
     :where(
-        .dk-picture[inert]
-            :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ .dk-dialog,
-        :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ .dk-dialog.dk-picture[inert]
+        .dk-picture[inert] :not(:--out-of-sight) ~ .dk-dialog,
+        :not(:--out-of-sight) ~ .dk-dialog.dk-picture[inert]
     ) {
         margin-block-start: var(--dk-flow-step);
     }
@@ -6795,16 +6059,7 @@
                 .dk-app-body,
                 .dk-dialog
             )
-            > :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > :not(:--out-of-sight)
             ~ :not(dialog, [popover])
     ) {
         margin-block-start: var(--dk-flow-step);
@@ -6816,42 +6071,15 @@
                 .dk-table-title,
                 :not(.dk-code-head) > .dk-code-title,
                 .dk-code-head
-            ):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            ):not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + :not(dialog, [popover]),
         :is(
                 :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1,
                 .dk-table-title,
                 :not(.dk-code-head) > .dk-code-title,
                 .dk-code-head
-            ):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            ):not(:--out-of-sight)
             + :not(dialog, [popover])
     ) {
         margin-block-start: var(--dk-space-2);
@@ -6866,36 +6094,14 @@
      * and keep that step under them for the next piece in sight, which its own step folds into,
      * passing over pieces out of sight and a script, style, template or link. A band keeps its room.
      */
-    :where(
-        :is(.dk-page, .dk-band)
-            > :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ :is(section, .dk-sections)
-    ) {
+    :where(:is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections)) {
         margin-block-start: var(--dk-space-7);
     }
 
     :where(
         :is(.dk-page, .dk-band)
             > :is(section:not(.dk-band), .dk-sections):has(
-                ~ :not(
-                        .dk-visually-hidden,
-                        .dk-hidden-until-focus:not(:focus-within),
-                        [hidden]:not([hidden='until-found' i]),
-                        .dk-callout[data-empty],
-                        :root[data-theme='dark'] .dk-only-light,
-                        :root[data-theme='light'] .dk-only-dark,
-                        dialog:not(.dk-picture[inert] *),
-                        [popover]
-                    ):not(script, style, template, link)
+                ~ :not(:--out-of-sight):not(script, style, template, link)
             )
     ) {
         margin-block-end: var(--dk-space-7);
@@ -6908,73 +6114,12 @@
      */
     :where(
         :is(.dk-page, .dk-band)
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > :is(h2, h3):not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + .dk-sections,
-        :is(.dk-page, .dk-band)
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + .dk-sections,
-        .dk-band
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + section,
-        .dk-band
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + section
+        :is(.dk-page, .dk-band) > :is(h2, h3):not(:--out-of-sight) + .dk-sections,
+        .dk-band > :is(h2, h3):not(:--out-of-sight) + :is(:--out-of-sight) + section,
+        .dk-band > :is(h2, h3):not(:--out-of-sight) + section
     ) {
         margin-block-start: var(--dk-flow-step);
     }
@@ -6982,76 +6127,19 @@
     :where(
         :is(.dk-explainer, .dk-page, .dk-band)
             > section
-            > h2:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > h2:not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + :not(dialog, [popover]),
         :is(.dk-explainer, .dk-page, .dk-band)
             > section
-            > h2:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > h2:not(:--out-of-sight)
             + :not(dialog, [popover]),
         .dk-sections
             > section
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > :is(h2, h3):not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + :not(dialog, [popover]),
-        .dk-sections
-            > section
-            > :is(h2, h3):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :not(dialog, [popover])
+        .dk-sections > section > :is(h2, h3):not(:--out-of-sight) + :not(dialog, [popover])
     ) {
         margin-block-start: var(--dk-space-3);
     }
@@ -7061,19 +6149,7 @@
      * section's first piece in sight it sits where any first piece sits.
      */
     :where(
-        :is(.dk-explainer, .dk-page, .dk-band)
-            > section:not(.dk-band)
-            > :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            ~ h3
+        :is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > :not(:--out-of-sight) ~ h3
     ) {
         margin-block-start: var(--dk-space-5);
     }
@@ -7085,16 +6161,7 @@
      */
     :where(
         :is(.dk-stack.dk-stack-pair, .dk-stack.dk-stack-heading)
-            > :not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > :not(:--out-of-sight)
             ~ :not(dialog, [popover])
     ) {
         margin-block-start: var(--dk-flow-step);
@@ -7119,38 +6186,8 @@
      * steps so it wins over them.
      */
     :where(
-        .dk-field-intro:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + .dk-field,
-        .dk-field-intro:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + .dk-field
+        .dk-field-intro:not(:--out-of-sight) + :is(:--out-of-sight) + .dk-field,
+        .dk-field-intro:not(:--out-of-sight) + .dk-field
     ) {
         margin-block-start: var(--dk-space-2);
     }
@@ -7342,94 +6379,19 @@
     }
 
     :where(
-        .dk-explainer-number:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + h2,
-        .dk-explainer-number:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + h2,
+        .dk-explainer-number:not(:--out-of-sight) + :is(:--out-of-sight) + h2,
+        .dk-explainer-number:not(:--out-of-sight) + h2,
         :is(.dk-explainer, .dk-page, .dk-band)
             > section:not(.dk-band)
-            > h3:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > h3:not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + :not(dialog, [popover]),
         :is(.dk-explainer, .dk-page, .dk-band)
             > section:not(.dk-band)
-            > h3:not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+            > h3:not(:--out-of-sight)
             + :not(dialog, [popover]),
-        :is(.dk-eyebrow, .dk-breadcrumb):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+        :is(.dk-eyebrow, .dk-breadcrumb):not(:--out-of-sight)
+            + :is(:--out-of-sight)
             + :is(
                 h1,
                 h2,
@@ -7438,32 +6400,10 @@
                 h5,
                 h6,
                 :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
-                        > :is(h1, h2, h3, h4, h5, h6):nth-child(
-                                1
-                                    of
-                                    :not(
-                                        .dk-visually-hidden,
-                                        .dk-hidden-until-focus:not(:focus-within),
-                                        [hidden]:not([hidden='until-found' i]),
-                                        .dk-callout[data-empty],
-                                        :root[data-theme='dark'] .dk-only-light,
-                                        :root[data-theme='light'] .dk-only-dark,
-                                        dialog:not(.dk-picture[inert] *),
-                                        [popover]
-                                    )
-                            )
+                        > :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(:--out-of-sight))
                     )
             ),
-        :is(.dk-eyebrow, .dk-breadcrumb):not(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                :root[data-theme='dark'] .dk-only-light,
-                :root[data-theme='light'] .dk-only-dark,
-                dialog:not(.dk-picture[inert] *),
-                [popover]
-            )
+        :is(.dk-eyebrow, .dk-breadcrumb):not(:--out-of-sight)
             + :is(
                 h1,
                 h2,
@@ -7472,20 +6412,7 @@
                 h5,
                 h6,
                 :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
-                        > :is(h1, h2, h3, h4, h5, h6):nth-child(
-                                1
-                                    of
-                                    :not(
-                                        .dk-visually-hidden,
-                                        .dk-hidden-until-focus:not(:focus-within),
-                                        [hidden]:not([hidden='until-found' i]),
-                                        .dk-callout[data-empty],
-                                        :root[data-theme='dark'] .dk-only-light,
-                                        :root[data-theme='light'] .dk-only-dark,
-                                        dialog:not(.dk-picture[inert] *),
-                                        [popover]
-                                    )
-                            )
+                        > :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(:--out-of-sight))
                     )
             )
     ) {
@@ -7690,17 +6617,12 @@
             :is(.dk-page, .dk-band)
                 > :is(section:not(.dk-band), .dk-sections):not(
                     :has(
-                        ~ :not(
-                                .dk-visually-hidden,
-                                .dk-hidden-until-focus:not(:focus-within),
-                                [hidden]:not([hidden='until-found' i]),
-                                .dk-callout[data-empty],
-                                :root[data-theme='dark'] .dk-only-light,
-                                :root[data-theme='light'] .dk-only-dark,
-                                dialog:not(.dk-picture[inert] *),
-                                [popover],
-                                .dk-hidden-in-print
-                            ):not(script, style, template, link)
+                        ~ :not(:--out-of-sight, .dk-hidden-in-print):not(
+                                script,
+                                style,
+                                template,
+                                link
+                            )
                     )
                 )
         ) {
@@ -7713,36 +6635,12 @@
                     main.dk-explainer,
                     main
                         > .dk-explainer:nth-last-child(
-                            1
-                                of
-                                :not(
-                                    .dk-visually-hidden,
-                                    .dk-hidden-until-focus:not(:focus-within),
-                                    [hidden]:not([hidden='until-found' i]),
-                                    .dk-callout[data-empty],
-                                    :root[data-theme='dark'] .dk-only-light,
-                                    :root[data-theme='light'] .dk-only-dark,
-                                    dialog:not(.dk-picture[inert] *),
-                                    [popover],
-                                    .dk-hidden-in-print
-                                )
+                            1 of :not(:--out-of-sight, .dk-hidden-in-print)
                         )
                 ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            .dk-hidden-in-print
-                        )
-                ):not(.dk-page > .dk-band)
+                > :nth-last-child(1 of :not(:--out-of-sight, .dk-hidden-in-print)):not(
+                    .dk-page > .dk-band
+                )
         ) {
             margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
         }
@@ -7754,36 +6652,12 @@
                     main.dk-explainer,
                     main
                         > .dk-explainer:nth-last-child(
-                            1
-                                of
-                                :not(
-                                    .dk-visually-hidden,
-                                    .dk-hidden-until-focus:not(:focus-within),
-                                    [hidden]:not([hidden='until-found' i]),
-                                    .dk-callout[data-empty],
-                                    :root[data-theme='dark'] .dk-only-light,
-                                    :root[data-theme='light'] .dk-only-dark,
-                                    dialog:not(.dk-picture[inert] *),
-                                    [popover],
-                                    .dk-hidden-in-print
-                                )
+                            1 of :not(:--out-of-sight, .dk-hidden-in-print)
                         )
                 ):not(.dk-picture, .dk-picture *)
-                > :nth-last-child(
-                    1
-                        of
-                        :not(
-                            .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
-                            [hidden]:not([hidden='until-found' i]),
-                            .dk-callout[data-empty],
-                            :root[data-theme='dark'] .dk-only-light,
-                            :root[data-theme='light'] .dk-only-dark,
-                            dialog:not(.dk-picture[inert] *),
-                            [popover],
-                            .dk-hidden-in-print
-                        )
-                ):not(.dk-page > .dk-band)
+                > :nth-last-child(1 of :not(:--out-of-sight, .dk-hidden-in-print)):not(
+                    .dk-page > .dk-band
+                )
         ) {
             margin-block-end: var(--dk-band-room, var(--dk-space-7));
         }

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { sourceSheet } from '../scripts/source-sheets.mjs';
 import { expectNoFindings } from './audit.js';
 import {
     box,
@@ -11,7 +12,6 @@ import {
     settle,
     shadowOf,
     sideways,
-    sourceSheet,
     style,
     tabKey,
     writePage,

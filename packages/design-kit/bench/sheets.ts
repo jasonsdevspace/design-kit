@@ -9,7 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { runnerImport } from 'vite';
 
 import { recorded, requireCommitted, writeRecord } from '../../../scripts/record.mjs';
-import { SHEETS, writeSheets } from '../scripts/sheets.mjs';
+import { writeSheets } from '../scripts/sheets.mjs';
+import { SHEETS, sourceSheet } from '../scripts/source-sheets.mjs';
 import { median } from './kept-focus-record.ts';
 import { pullRequestOf } from './pull-request.ts';
 import {
@@ -108,7 +109,7 @@ const main = async (): Promise<void> => {
     const at = recorded();
     const pullRequest = pullRequestOf('npm run bench:sheets');
     const body = await examples();
-    const source = joined(here('../src'));
+    const source = SHEETS.map(sourceSheet).join('\n');
     const css = { source, control: source, shipped: await shipped() };
     const browser = await chromium.launch();
     try {

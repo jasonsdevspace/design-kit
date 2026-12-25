@@ -244,6 +244,10 @@ the comments that explain it, open its source:
 [`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/base.css)
 or
 [`components.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/components.css).
+There, `:--out-of-sight` stands for the list of hidden pieces in
+[`out-of-sight.ts`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/src/out-of-sight.ts),
+which the build puts in its place. If you copy a rule that holds the name, put the list in too, or
+the rule loses each selector that holds it, with no error.
 
 ## The theme and a strict policy
 

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { sourceSheet } from '../scripts/source-sheets.mjs';
+
 /*
  * `tokens.resolver.json` holds the tokens in the Design Tokens Community Group's format, 2025.10,
  * for a tool that reads that format rather than CSS. Its base set holds every token the two
@@ -10,7 +12,7 @@ import { describe, expect, it } from 'vitest';
  * declares on the root, so a value changed in one file and not the other fails.
  */
 
-const sheet = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+const sheet = sourceSheet('tokens.css');
 const resolver = JSON.parse(
     readFileSync(new URL('./tokens.resolver.json', import.meta.url), 'utf8')
 ) as Resolver;

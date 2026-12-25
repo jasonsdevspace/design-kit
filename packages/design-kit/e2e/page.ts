@@ -19,7 +19,7 @@ import {
 import ts from 'typescript';
 
 import { contrast as ratio } from '../examples/palette.js';
-import { SHEETS } from '../scripts/sheets.mjs';
+import { SHEETS } from '../scripts/source-sheets.mjs';
 import type { Followed } from './follow.js';
 import type { Unheard } from './hear.js';
 
@@ -272,10 +272,6 @@ const MODULES: Readonly<Record<string, readonly [string, string]>> = Object.from
         .filter((file) => /^[^.]+\.ts$/.test(file))
         .map((file) => [`/${file.replace(/\.ts$/, '.js')}`, [js(file), 'text/javascript'] as const])
 );
-
-/** A sheet of the kit's as its source has it, for a test of what the source writes. */
-export const sourceSheet = (name: string): string =>
-    readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
 
 /**
  * The sheets as the build ships them, written once for each worker from the source as it stands, and

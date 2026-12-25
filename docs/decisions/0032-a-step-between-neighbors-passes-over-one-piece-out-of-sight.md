@@ -1,6 +1,6 @@
 # 32. A step between neighbors passes over one piece out of sight
 
-**Status:** accepted, amended in 0.9.16
+**Status:** accepted, amended in 0.9.21
 
 ## Context
 
@@ -194,3 +194,7 @@ The paths are in `packages/design-kit`.
   and a dialog drawn there, which it counts in sight.
 - 0.9.16: for a popover, which the browser draws out of the flow as it does a dialog, and for a list
   on paper that adds a piece the page marks hidden in print.
+- 0.9.21: for how a rule names the eight. The source sheets write `:--out-of-sight` for the list,
+  and the build puts the eight in its place, so every shipped rule still names them all, as [record
+  60](0060-the-source-names-the-list-of-pieces-out-of-sight.md) has it. The two lists of a hero of
+  words alone stay written out.

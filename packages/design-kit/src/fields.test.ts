@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import { withoutComments } from '../examples/palette.js';
+import { sourceSheet } from '../scripts/source-sheets.mjs';
 
 /*
  * A row of fields sizes each field by a length, never by its content, as record 25 has it, and no
@@ -273,9 +272,7 @@ const spareIn = (rules: readonly string[], tokens: string): number => {
     );
 };
 
-const SHEETS = ['tokens.css', 'base.css', 'components.css']
-    .map((name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))
-    .join('\n');
+const SHEETS = ['tokens.css', 'base.css', 'components.css'].map(sourceSheet).join('\n');
 
 /** A rule a sheet might gain, in each form a review found the earlier check to miss. */
 const WAYS_AROUND = {

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
+import { NAME, sourceSheet } from '../scripts/source-sheets.mjs';
 import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
 
 /*
@@ -120,8 +121,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
-    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover] ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover] ) )::before":
-        [],
+    [`:where(.dk-breadcrumb li:not(${HIDDEN}) ~ li:not(${HIDDEN}))::before`]: [],
 };
 
 /**
@@ -225,12 +225,12 @@ describe('what the sheets style', () => {
     });
 
     it("declares the order of the kit's layers before any rule, in the tokens alone", () => {
-        const tokens = readFileSync(new URL('tokens.css', folder), 'utf8');
+        const tokens = sourceSheet('tokens.css');
         expect(topLevel(tokens)[0]).toBe(ORDER);
         // Any other statement at a sheet's top level, a layer order or an import, would bring in
         // rules or an order the kit does not mean.
         const statements = sheets.flatMap((name) =>
-            topLevel(readFileSync(new URL(name, folder), 'utf8'))
+            topLevel(sourceSheet(name))
                 .filter((part) => part.endsWith(';'))
                 .map((part) => `${name}: ${part}`)
         );
@@ -254,14 +254,14 @@ describe('what the sheets style', () => {
     for (const name of sheets) {
         it(`puts every rule in ${name} in its own layer of the kit's`, () => {
             expect(LAYERS).toContain(layerOf(name));
-            const css = readFileSync(new URL(name, folder), 'utf8');
+            const css = sourceSheet(name);
             const blocks = topLevel(css).filter((part) => !part.endsWith(';'));
             expect(blocks.length).toBeGreaterThan(0);
             expect(blocks.filter((header) => header !== `@layer ${layerOf(name)}`)).toEqual([]);
         });
 
         it(`styles in ${name} only its own classes and what it wraps in :where()`, () => {
-            const css = readFileSync(new URL(name, folder), 'utf8');
+            const css = sourceSheet(name);
             expect(
                 selectorsOf(css)
                     .flatMap(split)
@@ -281,7 +281,7 @@ describe('what the sheets style', () => {
     }
 
     it('draws each mark it names in DRAWN, and nothing else there', () => {
-        const rules = rulesOf(readFileSync(new URL('components.css', folder), 'utf8'));
+        const rules = rulesOf(sourceSheet('components.css'));
         // The rules read a quoted string as empty, so the name is read the same way.
         const on = (drawn: string) =>
             rules.filter(({ selector }) =>
@@ -304,7 +304,7 @@ describe('what the sheets style', () => {
     });
 
     it("keeps a covered card's link ring where a browser has no :has()", () => {
-        const rules = rulesOf(readFileSync(new URL('components.css', folder), 'utf8'));
+        const rules = rulesOf(sourceSheet('components.css'));
         const supports = '@supports selector(:has(*))';
         // A rule that takes the outline off the covering link, which only a browser that draws the
         // card's ring in its place may read.
@@ -326,7 +326,7 @@ describe('what the sheets style', () => {
     });
 
     it('places each part it names in PLACED, drawing no words, the strut alone holding a space of no width', () => {
-        const css = readFileSync(new URL('components.css', folder), 'utf8');
+        const css = sourceSheet('components.css');
         const rules = rulesOf(css);
         // The rules read a quoted string as empty, so the name is read the same way.
         const on = (placed: string) =>
@@ -352,7 +352,7 @@ describe('what the sheets style', () => {
     });
 
     it("draws a page gap's ellipsis with an empty alternative in one rule, and nothing else there", () => {
-        const css = readFileSync(new URL('components.css', folder), 'utf8');
+        const css = sourceSheet('components.css');
         expect(rulesOf(css).filter(({ selector }) => split(selector).includes(GAP))).toHaveLength(
             1
         );
@@ -446,7 +446,7 @@ describe('what the sheets style', () => {
             '.dk-footer',
             '.dk-footer-aside',
         ];
-        const css = readFileSync(new URL('components.css', folder), 'utf8');
+        const css = sourceSheet('components.css');
         expect(
             selectorsOf(css)
                 .flatMap(split)
@@ -460,7 +460,7 @@ describe('what the sheets style', () => {
         // holds it.
         const fallbacks = new Map<string, string[]>();
         for (const name of sheets) {
-            const css = withoutComments(readFileSync(new URL(name, folder), 'utf8'));
+            const css = withoutComments(sourceSheet(name));
             for (const [, property = '', fallback = ''] of css.matchAll(
                 /var\(\s*(--dk-[\w-]+)\s*,\s*([^)]*)\)/g
             )) {
@@ -491,7 +491,7 @@ describe('what the sheets style', () => {
 
     /** Every sheet without its comments, its runs of space as one, read once for the tests below. */
     const flat = sheets
-        .map((name) => withoutComments(readFileSync(new URL(name, folder), 'utf8')))
+        .map((name) => withoutComments(sourceSheet(name)))
         .join('\n')
         .replace(/\s+/g, ' ')
         .replace(/ ?, ?/g, ', ')
@@ -693,16 +693,14 @@ describe('what the sheets style', () => {
 
     it('writes a :has() on the root, the body, a frame or a page that ends in a tab bar only where the rule draws that element', () => {
         const astray = sheets.flatMap((name) =>
-            hasOnHolder(readFileSync(new URL(name, folder), 'utf8')).map(
-                (selector) => `${name}: ${selector}`
-            )
+            hasOnHolder(sourceSheet(name)).map((selector) => `${name}: ${selector}`)
         );
         expect(astray).toEqual([]);
     });
 
     it('writes no :has() in the rule for hidden, which an inert picture leaves its waiting controls out of', () => {
         const hiding = sheets
-            .flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')))
+            .flatMap((name) => rulesOf(sourceSheet(name)))
             .filter(
                 ({ selector, body, within }) =>
                     selector.includes("[class*=''])[hidden]") &&
@@ -783,7 +781,7 @@ describe('what the sheets style', () => {
         // tokens. A rule for a piece declares a property the reference
         // names, a token it sets again or one a page sets, or a working value of the kit's own,
         // whose name starts with --_dk- so a page and the tokens page can tell it from a token.
-        const tokens = withoutComments(readFileSync(new URL('tokens.css', folder), 'utf8'));
+        const tokens = withoutComments(sourceSheet('tokens.css'));
         const reference = readFileSync(new URL('../REFERENCE.md', folder), 'utf8');
         /** The names a part of the reference gives in code, from its heading to the end given. */
         const namedIn = (from: string, to: string): string[] => {
@@ -880,7 +878,7 @@ describe('what the sheets style', () => {
         return found;
     };
 
-    const texts = sheets.map((name) => readFileSync(new URL(name, folder), 'utf8'));
+    const texts = sheets.map(sourceSheet);
     const rootTokens = declaredOnRoot(texts);
 
     /** Whether a value holds a length in rem, itself or through a property the root declares. */
@@ -1013,7 +1011,7 @@ describe('what the sheets style', () => {
         ]);
         // A property a later sheet declares on the root is followed in the kit's own sheets too.
         expect(rootTokens.size).toBeGreaterThanOrEqual(
-            declaredOnRoot([readFileSync(new URL('tokens.css', folder), 'utf8')]).size
+            declaredOnRoot([sourceSheet('tokens.css')]).size
         );
     });
 
@@ -1132,7 +1130,7 @@ describe('what the sheets style', () => {
     it('declares custom properties only in the tokens', () => {
         const elsewhere = sheets
             .filter((name) => name !== 'tokens.css')
-            .filter((name) => /--[\w-]+\s*:/.test(readFileSync(new URL(name, folder), 'utf8')));
+            .filter((name) => /--[\w-]+\s*:/.test(sourceSheet(name)));
         expect(elsewhere).toEqual([]);
     });
 });
@@ -1235,7 +1233,7 @@ const clipsAway = (declaration: string): boolean => {
 };
 
 describe('out of sight', () => {
-    const rules = sheets.flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')));
+    const rules = sheets.flatMap((name) => rulesOf(sourceSheet(name)));
     const clipped = rules.filter(({ body }) => declarationsOf(body).some(clipsAway));
 
     it('reads a clip that takes the whole box away, however it is written', () => {
@@ -1553,6 +1551,12 @@ const hiddenListsOf = (selector: string): string[] => {
     return found;
 };
 
+/** Each rule of a source sheet, read unfilled, that writes out the list it should name. */
+const writtenOut = (sheet: string, css: string): string[] =>
+    selectorsOf(css)
+        .filter((selector) => selector.includes(HIDDEN))
+        .map((selector) => `${sheet}: ${selector}`);
+
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
  * each list of pieces out of sight spelled other than HIDDEN, DRAWN_APART where a step lands on no
@@ -1595,13 +1599,29 @@ const pastContents = (css: string): string[] =>
     );
 
 describe('neighbors', () => {
-    const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
-    const kit = sheets.map(read).join('\n');
+    const kit = sheets.map(sourceSheet).join('\n');
 
     it('reaches a neighbor or a first or last piece only at the places it lists', () => {
         expect(neighborProblems(kit)).toEqual([]);
         const places = new Set(selectorsOf(kit).flatMap(neighborsOf));
         expect(Object.keys(NEIGHBORS).filter((place) => !places.has(place))).toEqual([]);
+    });
+
+    it('names the list of pieces out of sight in the source, and writes it out by hand nowhere', () => {
+        const written = sheets.map((name): [string, string] => [
+            name,
+            readFileSync(new URL(name, folder), 'utf8'),
+        ]);
+        // The headers spell the name too, and selectorsOf reads no comment.
+        const naming = written.filter(([, css]) =>
+            selectorsOf(css).some((selector) => selector.includes(NAME))
+        );
+        expect(naming.map(([name]) => name).sort()).toEqual(['components.css', 'tokens.css']);
+        expect(written.flatMap(([name, css]) => writtenOut(name, css))).toEqual([]);
+        const rule = `:where(.dk-stack > :not(${HIDDEN}, script) + p)`;
+        expect(writtenOut('components.css', `${rule.replaceAll(', ', ',\n')} {}`)).toEqual([
+            `components.css: ${rule}`,
+        ]);
     });
 
     it("reaches past a page's list only to a link back", () => {
@@ -1656,7 +1676,7 @@ describe('neighbors', () => {
     });
 
     it("copies the section step and a page's end onto paper with dk-hidden-in-print in the list, and hides the class on paper alone", () => {
-        const rules = sheets.flatMap((name) => rulesOf(read(name)));
+        const rules = sheets.flatMap((name) => rulesOf(sourceSheet(name)));
         // Spaced and quoted as rulesOf reads a selector, so a list compares whole.
         const flat = (selector: string) =>
             selector
@@ -1699,7 +1719,7 @@ describe('neighbors', () => {
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
         const count =
             /(:nth-child\(\s*4\s+of\s+:not\(\s*\.dk-visually-hidden,\s*)\.dk-hidden-until-focus:not\(:focus-within\),\s*/g;
-        const tokens = read('tokens.css');
+        const tokens = sourceSheet('tokens.css');
         expect(tokens.match(count)).toHaveLength(1);
         const short = split(HIDDEN)
             .filter((entry) => entry !== '.dk-hidden-until-focus:not(:focus-within)')

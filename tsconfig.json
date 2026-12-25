@@ -2,6 +2,7 @@
     "extends": "@jasonsdevspace/config/tsconfig.json",
     "compilerOptions": {
         "lib": ["ES2023", "DOM"],
+        "allowJs": true,
         "jsx": "react-jsx",
         "types": ["node"],
         "noEmit": true
