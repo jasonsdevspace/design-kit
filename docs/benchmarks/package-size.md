@@ -6,16 +6,16 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-24 | `38592aaa` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-24 | `d9812a43` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.19`, 128.4 KB packed. The sheets a page loads come to 18.9 KB gzipped together. Since the record of version 0.9.18 on 2026-12-22 at `93bc2a9f`, it packs 128.4 KB where it packed 202.0 KB, and the sheets together came to 22.3 KB.
+`@jasonsdevspace/design-kit@0.9.20`, 128.4 KB packed. The sheets a page loads come to 19.0 KB gzipped together. Since the record of version 0.9.19 on 2026-12-24 at `38592aaa`, it packs 128.4 KB where it packed 128.4 KB, and the sheets together came to 18.9 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
-| dist/base.css       | 4.5 KB   | 1.4 KB  |
-| dist/components.css | 125.9 KB | 15.8 KB |
+| dist/base.css       | 4.7 KB   | 1.5 KB  |
+| dist/components.css | 126.2 KB | 15.9 KB |
 | dist/tokens.css     | 14.7 KB  | 2.7 KB  |
 
 The modules a page's build imports:

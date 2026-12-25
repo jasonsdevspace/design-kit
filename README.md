@@ -159,7 +159,7 @@ gzipped.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
-content within a second with nothing jumping as it loads, and downloads 38.4 to 72.7 KB in four to
+content within a second with nothing jumping as it loads, and downloads 37.8 to 72.7 KB in four to
 seven requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
 takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
 script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The

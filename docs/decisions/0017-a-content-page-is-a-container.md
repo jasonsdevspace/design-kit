@@ -1,6 +1,6 @@
 # 17. A content page is a container of its own
 
-**Status:** accepted, amended in 0.9.19
+**Status:** accepted, amended in 0.9.20
 
 ## Context
 
@@ -59,13 +59,15 @@ title, and its sections by `--dk-space-7`, with `--dk-space-6` above its first c
 explainer has, so its title clears the header's rule, sets its `h1` at the display size and a
 section's `h2` at the title size, starts its text at the strip's inset by the band insets, and holds
 its prose to the measure, and its fields as below, while a table or a grid of tiles keeps the
-column's width. The first piece in sight after a section or a group of sections, in a page or a
-band, takes the sections' `--dk-space-7` above it, so it reads as the page's own and not as the end
-of that section. A band in a page keeps its own room. The spacing is set between its children, never
-on their own margins, so a reader's own sheet that adds room under a paragraph adds the room it asks
-for and breaks nothing. Nothing it sets reorders what it holds, so focus and reading follow the
-markup. `dk-lead` is the explainer's lead under a name of its own, held to the measure wherever it
-sits.
+column's width. On a narrow phone at a large text size its headings give way to the screen's width,
+and its side steps stop at 16 pixels, as [record
+59](0059-a-heading-gives-way-to-the-screen-each-level-a-little-sooner.md) has it. The first piece in
+sight after a section or a group of sections, in a page or a band, takes the sections'
+`--dk-space-7` above it, so it reads as the page's own and not as the end of that section. A band in
+a page keeps its own room. The spacing is set between its children, never on their own margins, so a
+reader's own sheet that adds room under a paragraph adds the room it asks for and breaks nothing.
+Nothing it sets reorders what it holds, so focus and reading follow the markup. `dk-lead` is the
+explainer's lead under a name of its own, held to the measure wherever it sits.
 
 For a landing page in bands, option E. A band's own prose, a stack's and a section's are held to the
 measure as a content page's are. A group, or a section in a band, right under the heading that names
@@ -142,3 +144,5 @@ The paths are in `packages/design-kit`.
   measure while the field grows to `--dk-measure`, so the button stays beside the control.
 - 0.9.19: for that field in a row of fields, whose control holds to the short measure beside its
   button.
+- 0.9.20: for its headings, which give way to a narrow phone's width at a large text size, and its
+  side steps, held at 16 pixels, as record 59 has it.
