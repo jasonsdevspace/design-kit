@@ -24,7 +24,7 @@ than the one the plugin writes.
 The package depends on nothing at run time, and takes React and Vite as optional peers, which a page
 that uses neither never installs. Everything the repository installs is a tool for checking the
 code, and none of it ships. Among them, axe-core, the accessibility test engine, and Lightning CSS,
-which Vite depends on, are under the Mozilla Public License, a video encoder the VoiceOver trial's
+which Vite depends on, are under the Mozilla Public License, a video encoder the VoiceOver tests'
 recorder depends on is under the GNU General Public License, and a package the Lighthouse audit
 depends on is under the Functional Source License. All are accepted for tools that run only in
 development.

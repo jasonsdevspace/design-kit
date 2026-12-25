@@ -352,7 +352,7 @@ npm run bench:pages
       fails the lint.
     - `bench/` measures what kept focus costs a page per key and what the form the sheets ship in
       saves as a page is styled.
-    - `voiceover/` holds the trial that hears two pages in VoiceOver.
+    - `voiceover/` holds the tests that hear two pages in VoiceOver.
 - `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
 - `scripts/` holds the writer of each GitHub release, the run summaries, the benchmark writer, the
   build of the controls in parts their tests read, and the tests that read the whole repository.
