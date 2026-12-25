@@ -48,14 +48,15 @@ jobs:
                   persist-credentials: false
 
             # zizmor audits the workflows for unpinned actions, broad permissions, event text pasted
-            # into a script, cache poisoning, kept credentials and the rest of its rules. It prints
-            # its findings and fails on any, with this job's read access alone, before anything is
-            # installed.
+            # into a script, cache poisoning, kept credentials and the rest of its rules. It shows
+            # its findings on the run's page and fails on any, with this job's read access alone,
+            # before anything is installed.
             - name: Audit the workflows
               uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
               with:
                   version: 1.32.0
                   advanced-security: false
+                  annotations: true
 
             - name: Set up Node and the dependencies
               uses: $/.github/actions/setup
@@ -268,7 +269,7 @@ jobs:
                   mkdir "$RUNNER_TEMP/kit"
                   tar -xzf "$kit" -C "$RUNNER_TEMP/kit"
                   if [ -z "$(ls -A "$RUNNER_TEMP/kit/package/dist" 2>/dev/null)" ]; then
-                      echo "the packed design-kit tarball holds no dist"
+                      echo "::error::the packed design-kit tarball holds no dist"
                       exit 1
                   fi
                   resolved="$(cd packages/site && node -p "path.dirname(require.resolve('design-kit-release/package.json'))")"
@@ -314,6 +315,26 @@ jobs:
                   for result in $RESULTS; do
                       [ "$result" = "$expected" ] || exit 1
                   done
+
+            # Names each group of needed jobs that did not end as the run expects, and how it ended,
+            # on the run's page. A group goes by its id here, and the site's two by the release or
+            # the commit they run over. An id is this file's own and a result is one of GitHub's
+            # four words, so the marked line stays one line.
+            - name: Name each group of browser jobs that did not pass
+              if: failure()
+              env:
+                  NEEDS: ${{ toJSON(needs) }}
+                  LEFT_OUT: ${{ inputs.browser-checks-passed == true }}
+              run: |
+                  jq -r '
+                      to_entries[]
+                      | select(.value.result != (if env.LEFT_OUT == "true" then "skipped" else "success" end))
+                      | ({
+                          site: "The site jobs over the pinned release",
+                          "site-kit": "The site jobs over this commit"
+                      }[.key] // "The \(.key) jobs") as $jobs
+                      | "::error::\($jobs) ended as \(.value.result)."
+                  ' <<< "$NEEDS"
 
     # The pieces Safari draws its own way, such as a bar that stays put, a height that follows the
     # browser's own bars, a number field's inner room and what a table's frame scrolls to, drawn in
@@ -498,7 +519,7 @@ jobs:
                   npm pack --workspace @jasonsdevspace/design-kit --pack-destination "$RUNNER_TEMP"
                   tarballs=("$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz)
                   if [ "${#tarballs[@]}" -ne 1 ] || [ ! -f "${tarballs[0]}" ]; then
-                      echo "packing made ${#tarballs[@]} tarballs, not one"
+                      echo "::error::packing did not make exactly one tarball"
                       exit 1
                   fi
                   # The listing is read whole before it is searched. A search that stopped at its
@@ -506,7 +527,7 @@ jobs:
                   # pipefail on that error would read as a tarball with no dist.
                   tar -tzf "${tarballs[0]}" > "$RUNNER_TEMP/packed-files.txt"
                   if ! grep -q '^package/dist/' "$RUNNER_TEMP/packed-files.txt"; then
-                      echo "the packed tarball holds no dist"
+                      echo "::error::the packed tarball holds no dist"
                       exit 1
                   fi
                   sum=$(sha256sum "${tarballs[0]}" | cut -d' ' -f1)
@@ -530,7 +551,10 @@ jobs:
               run: |
                   node -e "import('./packages/design-kit/smoke/floor.mjs').then(({ floorOf }) => {
                       const floor = floorOf(require('./packages/design-kit/package.json').engines.node);
-                      if (floor === undefined) throw new Error('engines.node is not a range the oldest Node check can read');
+                      if (floor === undefined) {
+                          console.error('::error::engines.node is not a range the oldest Node check can read');
+                          process.exit(1);
+                      }
                       console.log(floor);
                   })" > package-floor
                   echo "FLOOR=$(cat package-floor)" >> "$GITHUB_ENV"

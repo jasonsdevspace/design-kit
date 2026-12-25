@@ -16,7 +16,12 @@ import {
     requireCommitted,
     writeRecord,
 } from '../../../scripts/record.mjs';
-import { lighthouseSummary, writeSummary } from '../../../scripts/summary.mjs';
+import {
+    accessibilityMissed,
+    lighthouseSummary,
+    sayError,
+    writeSummary,
+} from '../../../scripts/summary.mjs';
 import { type Budget, budgetOf, downloadsOf, kb, weighed } from '../src/budgets.ts';
 import { readChangelog, releasePages } from '../src/releases.ts';
 import { BASE, RELEASES, ROUTES } from '../src/routes.ts';
@@ -194,7 +199,7 @@ const finish = (
     tools: Tools | undefined
 ) => {
     if (failures.length > 0) {
-        console.error(`Missed the gates: ${failures.join('; ')}`);
+        sayError(`Missed the gates: ${failures.join('; ')}`);
         process.exitCode = 1;
     } else if (RECORD && tools !== undefined) {
         const at = recorded();
@@ -242,8 +247,9 @@ const main = async () => {
             console.log(
                 `${path}: accessibility ${String(score)}${findings.length > 0 ? `, ${findings.join(', ')}` : ''}`
             );
-            const short = [...heavy, ...(score < 100 ? [`accessibility ${String(score)}`] : [])];
-            if (score < 100) failures.push(`${path} (accessibility ${String(score)})`);
+            const barred = accessibilityMissed(score, findings);
+            const short = [...heavy, ...barred];
+            failures.push(...barred.map((each) => `${path} (${each})`));
             // Kept now, so a page whose performance run fails is still reported, and replaced at
             // its own place once performance is measured.
             const at = pages.length;

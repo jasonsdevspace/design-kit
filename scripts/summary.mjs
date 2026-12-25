@@ -1,6 +1,7 @@
 /**
  * What a check writes to its run's page on GitHub, so a reviewer sees what it found without
- * opening the log: a table or a line, never the log itself, and nothing at all outside a run.
+ * opening the log: a table or a line, never the log itself. Outside a run no summary is written,
+ * and an error is only printed.
  *
  * Run as `node scripts/summary.mjs package <tarball>` after packing. The Lighthouse audit calls
  * `lighthouseSummary` itself. A summary reports a check and never decides it, so the workflow
@@ -31,6 +32,29 @@ export const writeSummary = (markdown, env = process.env) => {
         console.warn(`The run's summary could not be written: ${String(error)}`);
     }
 };
+
+/**
+ * Says why a check failed, on the run's page too when it runs in one. A control character becomes a
+ * space, so the marked line stays one line, whatever text a page or a tool gives.
+ *
+ * @param {string} reason
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const sayError = (reason, env = process.env) => {
+    const line = reason.replace(/\p{Cc}+/gu, ' ');
+    console.error(env['GITHUB_ACTIONS'] === 'true' ? `::error::${line}` : line);
+};
+
+/**
+ * What a page misses of a full accessibility score, with the audits that failed, or nothing.
+ *
+ * @param {number} score
+ * @param {readonly string[]} audits
+ */
+export const accessibilityMissed = (score, audits) =>
+    score < 100
+        ? [`accessibility ${String(score)}${audits.map((id) => `, failed ${id}`).join('')}`]
+        : [];
 
 /**
  * A Markdown table, with a bar in a cell escaped so it stays in its cell.

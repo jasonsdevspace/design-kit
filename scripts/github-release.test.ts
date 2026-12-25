@@ -111,7 +111,7 @@ describe('the release on GitHub', () => {
         expect(() => release(undefined, false, undefined, empty)).toThrow(
             expect.objectContaining({
                 status: 1,
-                stdout: 'the changelog entry for 0.6.0 in CHANGELOG.md is empty\n',
+                stdout: '::error::the changelog entry for 0.6.0 in CHANGELOG.md is empty\n',
             })
         );
     });
