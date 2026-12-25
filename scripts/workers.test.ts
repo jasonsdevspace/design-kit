@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /*
  * How many workers a run takes with no flag. Each runner's own default follows the machine's cores,
- * which on a developer's machine is enough to bring it down, and CI's jobs are set for that default.
+ * which can be more than a developer's machine has to spare. CI keeps those defaults, and a job
+ * that needs another number passes a flag.
  */
 const configsIn = async (ci: string | undefined) => {
     vi.resetModules();
