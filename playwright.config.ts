@@ -69,6 +69,9 @@ export default defineConfig({
     testMatch: '*/e2e/*.spec.{ts,tsx}',
     fullyParallel: true,
     forbidOnly: Boolean(process.env['CI']),
+    // Left alone, a run takes half the machine's cores, and heavy browser runs have brought a
+    // developer's machine down. A `--workers` flag still wins, and CI keeps Playwright's default.
+    ...(process.env['CI'] ? {} : { workers: 2 }),
     retries: process.env['CI'] ? 1 : 0,
     // A test that passes only on its retry fails the run, so a flake is named rather than hidden.
     failOnFlakyTests: Boolean(process.env['CI']),
