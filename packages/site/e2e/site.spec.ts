@@ -1173,7 +1173,7 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
                         const siblings = [...(block.parentElement?.children ?? [])];
                         return (
                             shown(block) &&
-                            !block.matches('.dk-contents') &&
+                            !block.matches('.dk-page > .dk-contents') &&
                             siblings.slice(0, siblings.indexOf(block)).some(shown)
                         );
                     })
@@ -1305,7 +1305,7 @@ test.describe('the links to each state of a section', () => {
                             }));
                         const listed = [
                             ...section.querySelectorAll(
-                                ':scope > .site-lead + .dk-contents > ul.site-state-links > li > a'
+                                ':scope > .site-lead + div.dk-contents > ul.site-state-links > li > a'
                             ),
                         ].map((link) => ({
                             name: link.textContent,
