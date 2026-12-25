@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { InputField, StatusLine, StepperField, ValueField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     channels,
@@ -982,7 +982,7 @@ for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
         await open(page, { theme });
         await raise(page).click();
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

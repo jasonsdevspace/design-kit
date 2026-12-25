@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { loading, loadingByLine } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { forceColors, sideways, style, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
@@ -71,8 +71,7 @@ for (const theme of ['light', 'dark'] as const) {
         await page.locator('[aria-busy]').evaluate((region) => {
             region.removeAttribute('aria-busy');
         });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
@@ -186,8 +185,7 @@ test.describe('a part named by its loading line, in the tree Chromium builds', (
             await page.locator('[aria-busy]').evaluate((region) => {
                 region.removeAttribute('aria-busy');
             });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
+            await expectNoFindings(page);
         });
     }
 

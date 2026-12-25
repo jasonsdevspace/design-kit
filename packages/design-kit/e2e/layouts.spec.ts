@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,6 +12,7 @@ import {
     themeSwitch,
 } from '../examples/examples.js';
 import { Button, InputField, SelectField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     forceColors,
@@ -368,10 +368,7 @@ test("sets a code head's tabs beside its title and copy button, the button under
             });
             await textSize(page, 1);
             await showCopies(page);
-            expect(
-                (await new AxeBuilder({ page }).analyze()).violations,
-                `${titled}, ${theme}`
-            ).toEqual([]);
+            await expectNoFindings(page, { at: `${titled}, ${theme}` });
         }
 });
 

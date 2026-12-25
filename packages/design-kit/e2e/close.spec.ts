@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import {
     capture,
     channels,
@@ -257,15 +257,9 @@ for (const theme of ['light', 'dark'] as const)
         { tag: '@no-webkit' },
         async ({ page }) => {
             await writePage(page, { width: 390, theme, title: 'Round 3', body: BODY });
-            expect(
-                (await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)
-            ).toEqual([]);
+            await expectNoFindings(page);
             await openDialog(page);
-            expect(
-                (await new AxeBuilder({ page }).include('dialog').analyze()).violations.map(
-                    ({ id }) => id
-                )
-            ).toEqual([]);
+            await expectNoFindings(page, { include: 'dialog' });
         }
     );
 

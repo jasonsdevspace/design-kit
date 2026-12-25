@@ -1,10 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { controlStates } from '../examples/examples.js';
 import { Button, Callout, ChoiceField, InputField, SelectField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -635,11 +635,7 @@ test('draws a quiet button muted with no edge or underline, in the text color un
             }, state);
         }
         // Its muted words hold their ratio on each ground.
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(
-            results.violations.map((violation) => violation.id),
-            theme
-        ).toEqual([]);
+        await expectNoFindings(page, { at: theme });
     }
 });
 
@@ -1399,8 +1395,7 @@ for (const theme of ['light', 'dark'] as const) {
     }) => {
         for (const width of [1280, 360]) {
             await open(page, { width, theme });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map((violation) => violation.id)).toEqual([]);
+            await expectNoFindings(page);
         }
     });
 }

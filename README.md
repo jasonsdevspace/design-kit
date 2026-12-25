@@ -129,7 +129,7 @@ what no test here covers, is under [known limitations](docs/ACCESSIBILITY.md#kno
 ## The gotchas, and the test behind each
 
 Each promise design-kit makes is held by a test. These are the ones a page leans on most, each
-linked to its file, and [what each test holds](docs/tests.md) lists the rest by area. A path that
+linked to its file, and [what each test holds](docs/tests.md) lists more by area. A path that
 does not start with `packages/site/` is under `packages/design-kit/`.
 
 | Gotcha                                                                                                           | Where it is tested                                                       |
@@ -342,6 +342,9 @@ npm run bench:pages
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
     - `changes/` holds each pull request's changelog text until a release folds it in.
+    - `scripts/` holds the writer of the compact sheets the package ships.
+    - `lint/` holds reads the lint must refuse and reads it must pass, so a rule that stops firing
+      fails the lint.
     - `bench/` measures what kept focus costs a page per key and what the form the sheets ship in
       saves as a page is styled.
     - `voiceover/` holds the trial that hears two pages in VoiceOver.

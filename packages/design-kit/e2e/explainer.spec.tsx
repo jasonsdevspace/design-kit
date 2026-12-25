@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SOURCE, steps } from '../examples/examples.js';
 import { Callout, DemoFooter, PortfolioStrip, SkipLink } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -453,8 +453,7 @@ for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme, wide and on a phone`, async ({ page }) => {
         for (const width of [1280, 320]) {
             await open(page, { width, theme });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map((violation) => violation.id)).toEqual([]);
+            await expectNoFindings(page);
         }
     });
 }

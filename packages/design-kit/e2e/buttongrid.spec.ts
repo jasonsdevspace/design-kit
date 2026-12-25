@@ -1,6 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
+import { columnsOf } from './columns.js';
 import { box, colorOf, contrast, forceColors, sideways, style, writePage } from './page.js';
 
 /*
@@ -52,14 +53,6 @@ const open = async (
 const hand = (page: Page): Locator => page.getByRole('group', { name: 'Cards in hand' });
 const card = (page: Page, name: string): Locator =>
     hand(page).getByRole('button', { name, exact: true });
-
-/** How many columns a grid draws, from where its first row's cells start. */
-const columnsOf = async (grid: Locator): Promise<number> => {
-    const starts = await grid
-        .getByRole('button')
-        .evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().y)));
-    return starts.filter((y) => y === starts[0]).length;
-};
 
 test('draws the columns asked for where they fit, and fewer where a cell would be under the target', async ({
     page,
@@ -320,7 +313,7 @@ test('draws a tall button at the larger target in a grid that is not tall', asyn
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
         await open(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

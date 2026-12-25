@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { tableDetails } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { box, colorOf, forceColors, style, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
@@ -314,7 +314,7 @@ for (const theme of ['light', 'dark'] as const) {
         page,
     }) => {
         await details(page, theme);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
@@ -352,6 +352,6 @@ test('leaves a table without the class as it was', async ({ page }) => {
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
         await open(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }

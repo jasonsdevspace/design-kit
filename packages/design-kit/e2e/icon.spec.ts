@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { icon } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import { capture, channels, colorOf, forceColors, pixels, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
@@ -141,11 +141,7 @@ for (const theme of ['light', 'dark'] as const)
         expect(await star.evaluate((path) => getComputedStyle(path).stroke), theme).toBe('none');
         // A control whose face is an icon alone is named by its words out of sight.
         await expect(page.locator('button[aria-pressed]')).toHaveAccessibleName('Favorite game');
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(
-            results.violations.map(({ id }) => id),
-            theme
-        ).toEqual([]);
+        await expectNoFindings(page, { at: theme });
     });
 
 test("grows an icon-only button's icon with the text, to twice its size at twice the text size", async ({

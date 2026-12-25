@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { dropZone, fileField } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import {
     colorOf,
     contrast,
@@ -303,11 +303,11 @@ test('passes the audit with the zone at rest and with a file over it', async ({
 }) => {
     for (const theme of ['light', 'dark'] as const) {
         await draw(page, browserName, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+        await expectNoFindings(page, { at: theme });
         await page.locator('.dk-drop').evaluate((element) => {
             element.setAttribute('data-over', '');
         });
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+        await expectNoFindings(page, { at: theme });
     }
 });
 

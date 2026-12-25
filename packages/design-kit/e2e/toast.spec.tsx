@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Toast } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -2687,10 +2687,10 @@ for (const theme of ['light', 'dark'] as const) {
         { tag: ['@no-webkit', '@no-firefox'] },
         async ({ page }) => {
             await open(page, { theme });
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await expectNoFindings(page);
             await show(page, 'Round 3 saved.', 'Undo');
             await settled(page);
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 }

@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,6 +12,7 @@ import {
     themeSwitch,
 } from '../examples/examples.js';
 import { THEME_KEY } from '../src/theme.js';
+import { expectNoFindings } from './audit.js';
 import {
     backplateUnderWords,
     box,
@@ -1199,8 +1199,7 @@ test('rings in the accent a part of the page sets, where the page sets no focus 
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
@@ -2324,8 +2323,7 @@ for (const theme of ['light', 'dark'] as const)
         }
         // The audit reads the same markup and colors in every engine.
         if (browserName !== 'chromium') return;
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 
 /** The same lines with and without a badge, and lines too short to hold the badge after their words. */

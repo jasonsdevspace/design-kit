@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -611,8 +611,7 @@ test(
 for (const theme of ['light', 'dark'] as const) {
     test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme, toast: true, tabs: true, dock: 2 });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

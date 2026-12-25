@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { fieldMarks } from '../examples/examples.js';
 import { ChoiceField, InputField, SelectField, StepperField, TextareaField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import { forceColors, sideways, style, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
@@ -99,8 +99,7 @@ for (const theme of ['light', 'dark'] as const) {
         expect(Number(drawn['font-weight'])).toBeLessThan(
             Number((await style(label, 'font-weight'))['font-weight'])
         );
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 

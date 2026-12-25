@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import { box, forceColors, frames, ORIGIN, servePage, style, tabKey } from './page.js';
 import { SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -587,7 +587,6 @@ for (const theme of ['light', 'dark'] as const) {
         await page.evaluate(() => {
             window.scrollTo(0, 1500);
         });
-        const results = await new AxeBuilder({ page }).include('.dk-site-header').analyze();
-        expect(results.violations).toEqual([]);
+        await expectNoFindings(page, { include: '.dk-site-header' });
     });
 }

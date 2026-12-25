@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,6 +10,7 @@ import {
 } from '../examples/examples.js';
 import { Button, DemoFooter, PortfolioStrip, SkipLink, ThemeSwitch } from '../src/react.js';
 import { THEME_KEY } from '../src/theme.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     capture,
@@ -1540,8 +1540,7 @@ for (const theme of ['light', 'dark'] as const) {
                 ['plain', 'about'],
             ] as const) {
                 await open(page, { width, theme, tools, where });
-                const results = await new AxeBuilder({ page }).analyze();
-                expect(results.violations.map((violation) => violation.id)).toEqual([]);
+                await expectNoFindings(page);
             }
         }
     });
@@ -1693,11 +1692,7 @@ for (const theme of ['light', 'dark'] as const)
                 .getByRole('link')
                 .evaluateAll((links) => links.map((link) => getComputedStyle(link).fontWeight));
             expect(new Set(weights).size, at).toBe(2);
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                at
-            ).toEqual([]);
+            await expectNoFindings(page, { at });
         }
     });
 
@@ -1909,11 +1904,7 @@ for (const theme of ['light', 'dark'] as const)
             await serveTools(page, { theme });
             await attachTools(page);
             await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                `${String(width)}px`
-            ).toEqual([]);
+            await expectNoFindings(page, { at: `${String(width)}px` });
         }
     });
 

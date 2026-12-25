@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -6,6 +5,7 @@ import { codeTabs, siteHeaderTools } from '../examples/examples.js';
 import { CopyButton, CopyStatus, StatusLine, ThemeSwitch, Toast } from '../src/react.js';
 import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
+import { expectNoFindings } from './audit.js';
 import {
     colorOf,
     folding,
@@ -645,10 +645,7 @@ test("hears a site header's collapsed switch as its button alone, the name hidde
     await expect(choices).toHaveAccessibleName('Theme');
     await expect(choices).toHaveAccessibleDescription(note);
     await expect(choices.getByRole('radio')).toHaveCount(3);
-    const results = await new AxeBuilder({ page: opened })
-        .include('.dk-site-header-tools > .dk-theme-switch')
-        .analyze();
-    expect(results.violations.map(({ id }) => id)).toEqual([]);
+    await expectNoFindings(opened, { include: '.dk-site-header-tools > .dk-theme-switch' });
     // Outside a collapsed form, as in a footer, the group still takes the name over its radios.
     const plain = await tab(context);
     await expect(first(plain)).toHaveAccessibleDescription(note);

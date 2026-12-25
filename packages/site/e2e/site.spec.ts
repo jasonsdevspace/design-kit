@@ -2,12 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Response, test } from '@playwright/test';
 import { pageWindow } from 'design-kit-release/controls';
 import { parse } from 'yaml';
 
+import { expectNoFindings } from '../../design-kit/e2e/audit.js';
 import { hear } from '../../design-kit/e2e/hear.js';
+import { forceColors, sideways } from '../../design-kit/e2e/reflow.js';
+import { footRoom, SPACED } from '../../design-kit/e2e/spacing.js';
+import { textSize } from '../../design-kit/e2e/text-size.js';
 import { HELD } from '../../design-kit/examples/held.js';
 import {
     colorOf,
@@ -26,29 +29,6 @@ import { LIVE_PARTS } from '../src/live-parts.js';
 import { readChangelog, releasePages } from '../src/releases.js';
 import { ABOUT, BASE, NOT_FOUND, PRIVACY, RELEASES, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
-
-/**
- * A copy of the kit's `footRoom` in `e2e/spacing.ts`, since the site reaches the kit only through
- * its pinned release and the shared examples. The room left between the last drawn child of the
- * element the locator finds and its padding edge at its foot, which is none where what it holds
- * ends at its padding. The child's own margin counts as room rather than being taken off, since the
- * kit sets a last child's margin to nothing, so a margin left under it shows. The one the kit keeps
- * there on purpose, for a toast floating over an app's body, is room a test names.
- */
-const footRoom = (locator: Locator): Promise<number> =>
-    locator.evaluate((container) => {
-        const last = container.querySelector(
-            ':scope > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden]))'
-        );
-        if (!last) throw new Error('expected a drawn child to measure the foot from');
-        const style = getComputedStyle(container);
-        return (
-            container.getBoundingClientRect().bottom -
-            Number.parseFloat(style.borderBottomWidth) -
-            Number.parseFloat(style.paddingBottom) -
-            last.getBoundingClientRect().bottom
-        );
-    });
 
 /*
  * The built site as a visitor gets it, from the preview the Playwright config serves under the path
@@ -129,32 +109,6 @@ const LINE = ':is([role="log"], [role="status"])';
  */
 const STATUS = `main > ${LINE}`;
 
-/**
- * The visitor's own text size, as the browser's setting sets it, which every rem is drawn from.
- * The session stays open for the page's life, since closing it undoes the setting, and the size is
- * read back, so a setting the browser drops fails the test rather than leaving it at one size.
- */
-const textSize = async (page: Page, scale: number) => {
-    const session = await page.context().newCDPSession(page);
-    await session.send('Page.setFontSizes', {
-        fontSizes: { standard: Math.round(16 * scale), fixed: Math.round(13 * scale) },
-    });
-    const size = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
-    expect(size, 'the text size the browser draws').toBe(`${String(Math.round(16 * scale))}px`);
-};
-
-/**
- * Turns forced colors on for the page, and fails where the page does not then match them, so a
- * test of forced colors never passes on a page drawn in the author's colors.
- */
-const forceColors = async (page: Page) => {
-    await page.emulateMedia({ forcedColors: 'active' });
-    expect(
-        await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-        'whether the page draws in forced colors'
-    ).toBe(true);
-};
-
 /** A system color as the page resolves it, from an element asked to take it. */
 const systemColor = (page: Page, name: string) =>
     page.evaluate((color) => {
@@ -165,12 +119,6 @@ const systemColor = (page: Page, name: string) =>
         probe.remove();
         return resolved;
     }, name);
-
-/** How far the page itself scrolls sideways, which is nothing when it reflows. */
-const sideways = (page: Page) =>
-    page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
 
 /**
  * Fails where the Close in the corner of what the locator finds runs under its title or into it,
@@ -234,11 +182,7 @@ for (const path of PAGES) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
                 await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-                const results = await new AxeBuilder({ page }).analyze();
-                expect(
-                    results.violations.map((violation) => violation.id),
-                    `${colorScheme} at ${String(width)}`
-                ).toEqual([]);
+                await expectNoFindings(page, { at: `${colorScheme} at ${String(width)}` });
             });
         }
     }
@@ -267,12 +211,7 @@ for (const path of PAGES) {
             for (const width of WIDTHS) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
-                await page.addStyleTag({
-                    content:
-                        '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
-                        ' word-spacing: 0.16em !important; }' +
-                        ' p { margin-bottom: 2em !important; }',
-                });
+                await page.addStyleTag({ content: SPACED });
                 expect(await clipped(page), String(width)).toEqual([]);
                 expect(await sideways(page), String(width)).toBe(0);
             }
@@ -546,13 +485,7 @@ test.describe('each page of states, with every disclosure open', () => {
                     await page.goto(path);
                     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
                     await openEvery(page);
-                    const results = await new AxeBuilder({ page }).analyze();
-                    expect(
-                        results.violations.map(({ id, nodes }) => ({
-                            id,
-                            at: nodes.map(({ target }) => target.join(' ')),
-                        }))
-                    ).toEqual([]);
+                    await expectNoFindings(page);
                 });
             }
         }
@@ -2001,12 +1934,7 @@ test.describe('the tokens page', () => {
                 for (const { path, spaced, width } of cases) {
                     await page.setViewportSize({ width, height: 900 });
                     await page.goto(path);
-                    if (spaced)
-                        await page.addStyleTag({
-                            content:
-                                '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
-                                ' word-spacing: 0.16em !important; }',
-                        });
+                    if (spaced) await page.addStyleTag({ content: SPACED });
                     await page.evaluate(() => document.fonts.ready);
                     const rooms = await page
                         .locator('.dk-table-scroll:has(> .site-contrast-table)')
@@ -3491,13 +3419,10 @@ test.describe('the controls page, with the pieces the script attaches', () => {
             expect(corner.size, String(width)).toBeGreaterThanOrEqual(44);
             await closeBesideTitle(panel, String(width));
             expect(corner.inside, String(width)).toBe(true);
-            const results = await new AxeBuilder({ page })
-                .include('.site-copy:not([inert]) [id$="round-tips"]')
-                .analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                String(width)
-            ).toEqual([]);
+            await expectNoFindings(page, {
+                include: '.site-copy:not([inert]) [id$="round-tips"]',
+                at: String(width),
+            });
             // Pressed, it closes the panel as the button would, and focus goes back to the button.
             await close.click();
             await expect(panel).toBeHidden();
@@ -4893,8 +4818,7 @@ test.describe('the pages of releases', () => {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(RELEASE_PAGES.at(-1)?.path ?? '');
                 await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-                const results = await new AxeBuilder({ page }).analyze();
-                expect(results.violations.map((violation) => violation.id)).toEqual([]);
+                await expectNoFindings(page);
             });
         }
     }
@@ -6590,11 +6514,7 @@ test.describe('the state cards', () => {
         }
         for (const colorScheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(
-                results.violations.map((violation) => violation.id),
-                colorScheme
-            ).toEqual([]);
+            await expectNoFindings(page, { at: colorScheme });
         }
     });
 
@@ -8212,11 +8132,7 @@ test.describe('the pieces together', () => {
             expect(corner.width, String(width)).toBeGreaterThanOrEqual(44);
             expect(corner.height, String(width)).toBeGreaterThanOrEqual(44);
             await closeBesideTitle(dialog, String(width));
-            const results = await new AxeBuilder({ page }).include('dialog').analyze();
-            expect(
-                results.violations.map(({ id }) => id),
-                String(width)
-            ).toEqual([]);
+            await expectNoFindings(page, { include: 'dialog', at: String(width) });
             if (width === 1280) await close.click();
             else await page.keyboard.press('Escape');
             await expect(dialog).toBeHidden();

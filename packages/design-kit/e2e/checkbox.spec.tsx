@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import { bundle } from './bundle.js';
 import {
     box,
@@ -260,11 +260,11 @@ test('passes the audit unchecked, checked, refused, off and read only, in both t
     for (const theme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: theme });
         await open(page);
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+        await expectNoFindings(page, { at: theme });
         await page.locator('#double').check();
         await page.getByRole('button', { name: 'Start' }).click();
         await expect(page.locator('#agree-error')).toBeVisible();
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+        await expectNoFindings(page, { at: theme });
     }
 });
 

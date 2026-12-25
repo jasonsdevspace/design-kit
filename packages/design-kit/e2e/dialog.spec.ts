@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import {
     box,
     filling,
@@ -844,11 +844,11 @@ for (const theme of ['light', 'dark'] as const) {
         async ({ page }) => {
             await open(page, { theme });
             await page.locator('#end').click();
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await expectNoFindings(page);
             await page.keyboard.press('Escape');
             await page.locator('#options').click();
             await settle(sheet(page));
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await expectNoFindings(page);
         }
     );
 }
@@ -2023,7 +2023,7 @@ test.describe('a side panel', () => {
                 await openSides(page, { theme });
                 await page.locator('#filters-button').click();
                 await atItsSide(page, filters(page), 'left');
-                expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+                await expectNoFindings(page);
             }
         );
     }

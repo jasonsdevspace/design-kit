@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { siteHeaderTools } from '../examples/examples.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     contrast,
@@ -246,11 +246,7 @@ for (const theme of ['light', 'dark'] as const)
             }, theme);
             await button.click();
             await expect(list).toBeVisible();
-            const { violations } = await new AxeBuilder({ page }).analyze();
-            expect(
-                violations.map(({ id }) => id),
-                `${String(width)}px`
-            ).toEqual([]);
+            await expectNoFindings(page, { at: `${String(width)}px` });
         }
     });
 

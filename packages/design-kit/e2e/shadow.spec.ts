@@ -355,6 +355,20 @@ type Widget = {
     attachPanel: (button: HTMLButtonElement) => { detach: () => void };
 };
 
+/** Opens the widget's panel, marks its button off and closes it by its Close. */
+const closeWithButtonOff = async (page: Page) => {
+    const widget = page.locator('#widget');
+    await widget.getByRole('button', { name: 'Tips' }).click();
+    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeVisible();
+    await page.evaluate(() => {
+        (window as unknown as Widget).root
+            .querySelector('#opener')
+            ?.setAttribute('aria-disabled', 'true');
+    });
+    await widget.getByRole('button', { name: 'Close the tips' }).click();
+    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeHidden();
+};
+
 test("hands focus on past a widget to the page's next control as its panel closes with its button off", async ({
     page,
 }) => {
@@ -366,16 +380,7 @@ test("hands focus on past a widget to the page's next control as its panel close
 attachPanel(root.querySelector('#opener'));`,
         '<button type="button" id="after">After the widget</button>'
     );
-    const widget = page.locator('#widget');
-    await widget.getByRole('button', { name: 'Tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeVisible();
-    await page.evaluate(() => {
-        (window as unknown as Widget).root
-            .querySelector('#opener')
-            ?.setAttribute('aria-disabled', 'true');
-    });
-    await widget.getByRole('button', { name: 'Close the tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeHidden();
+    await closeWithButtonOff(page);
     await expect(page.locator('#after')).toBeFocused();
 });
 
@@ -399,16 +404,7 @@ window.root = root;
 window.ready = true;`,
     });
     await page.waitForFunction(() => 'ready' in window);
-    const widget = page.locator('#widget');
-    await widget.getByRole('button', { name: 'Tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeVisible();
-    await page.evaluate(() => {
-        (window as unknown as Widget).root
-            .querySelector('#opener')
-            ?.setAttribute('aria-disabled', 'true');
-    });
-    await widget.getByRole('button', { name: 'Close the tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeHidden();
+    await closeWithButtonOff(page);
     await expect(page.locator('#app-body')).toBeFocused();
 });
 
@@ -431,20 +427,6 @@ window.ready = true;`,
     await page.waitForFunction(() => 'ready' in window);
 };
 
-/** Opens the widget's panel, marks its button off and closes it by its Close, with nothing after it. */
-const closeWithNothingNearer = async (page: Page) => {
-    const widget = page.locator('#widget');
-    await widget.getByRole('button', { name: 'Tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeVisible();
-    await page.evaluate(() => {
-        (window as unknown as Widget).root
-            .querySelector('#opener')
-            ?.setAttribute('aria-disabled', 'true');
-    });
-    await widget.getByRole('button', { name: 'Close the tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeHidden();
-};
-
 const APP =
     '<link rel="stylesheet" href="/kit.css"><div class="dk-app"><main class="dk-app-body" id="app-body" tabindex="0">';
 
@@ -452,7 +434,7 @@ test("hands focus to the app frame's body around a widget slotted into an app a 
     page,
 }) => {
     await openApp(page, `${APP}<slot></slot></main></div>`, '<div id="widget"></div>');
-    await closeWithNothingNearer(page);
+    await closeWithButtonOff(page);
     await expect(page.locator('#app-body')).toBeFocused();
 });
 
@@ -463,7 +445,7 @@ test("passes over a widget's own main content that takes no focus to the app fra
         (window as unknown as { own: string }).own = '<main id="own">The widget</main>';
     });
     await openApp(page, `${APP}<div id="widget"></div></main></div>`);
-    await closeWithNothingNearer(page);
+    await closeWithButtonOff(page);
     await expect(page.locator('#app-body')).toBeFocused();
 });
 
@@ -472,20 +454,6 @@ const SLOTTED = `root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
 <button type="button" class="dk-button" id="opener" aria-expanded="false" aria-controls="tips">Tips</button>
 <div class="dk-panel" id="tips" hidden><h2 class="dk-panel-title">Tips</h2><div class="dk-close"><button type="button" class="dk-button dk-button-text dk-button-quiet">Close the tips</button></div></div><slot></slot>\`;
 attachPanel(root.querySelector('#opener'));`;
-
-/** Opens the widget's panel, marks its button off and closes it by its Close. */
-const closeWithButtonOff = async (page: Page) => {
-    const widget = page.locator('#widget');
-    await widget.getByRole('button', { name: 'Tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeVisible();
-    await page.evaluate(() => {
-        (window as unknown as Widget).root
-            .querySelector('#opener')
-            ?.setAttribute('aria-disabled', 'true');
-    });
-    await widget.getByRole('button', { name: 'Close the tips' }).click();
-    await expect(widget.getByRole('heading', { name: 'Tips' })).toBeHidden();
-};
 
 test("hands focus on to the page's button slotted into the widget after its panel, as its panel closes with its button off", async ({
     page,

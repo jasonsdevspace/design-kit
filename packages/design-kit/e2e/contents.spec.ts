@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import { box, frames, lengthOf, ringByKeyboard, servePage, style, tabKey } from './page.js';
 import { textSize } from './text-size.js';
 
@@ -383,8 +383,7 @@ for (const width of [375, 1280]) {
     test(`has no audit findings at ${String(width)} wide`, async ({ page }) => {
         await open(page, { width });
         await sectionAt(page, 'Two', -20);
-        const results = await new AxeBuilder({ page }).include('.dk-page').analyze();
-        expect(results.violations).toEqual([]);
+        await expectNoFindings(page, { include: '.dk-page' });
     });
 }
 

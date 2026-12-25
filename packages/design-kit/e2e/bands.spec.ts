@@ -1,10 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { bands, steps } from '../examples/examples.js';
 import { asWritten, LAYOUTS } from '../examples/pieces.js';
 import * as kit from '../src/react.js';
+import { expectNoFindings } from './audit.js';
 import {
     box,
     colorOf,
@@ -397,8 +397,7 @@ for (const [width, columns] of [
 
 test('has no audit findings', async ({ page }) => {
     await open(page, 390);
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.map(({ id }) => id)).toEqual([]);
+    await expectNoFindings(page);
 });
 
 test("holds a band's and a stack's own prose to the measure, as a content page's", async ({
@@ -1109,8 +1108,7 @@ for (const theme of ['light', 'dark'] as const) {
             const color = (await style(words, 'color'))['color'] ?? '';
             expect(contrast(color, await groundOf(words)), id).toBeGreaterThanOrEqual(4.5);
         }
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        await expectNoFindings(page);
     });
 }
 
