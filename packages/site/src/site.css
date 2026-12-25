@@ -1112,9 +1112,8 @@ section:has(> .site-roles) {
 
     .site-copy > :is(.dk-app, .dk-tabbar-page):last-child {
         margin-block-end: calc(-1 * var(--site-copy-pad));
-        border-block-end: 0;
-        border-end-start-radius: calc(var(--site-copy-radius) - 1px);
-        border-end-end-radius: calc(var(--site-copy-radius) - 1px);
+        border-bottom: 0;
+        border-radius: 0 0 calc(var(--site-copy-radius) - 1px) calc(var(--site-copy-radius) - 1px);
     }
 }
 
@@ -1168,28 +1167,18 @@ section:has(> .site-roles) {
 
     /*
      * Each spacing and type step sets its name, its value and its drawing in the columns the
-     * tables set their names and values in, so every value of the section starts at one place.
+     * tables set their names and values in, so every value of the section starts at one place. The
+     * drawing comes first in the markup and is placed last, and the other two fill what is left.
      */
     .site-spaces > li,
     .site-type > li {
         display: grid;
         grid-template-columns: 13rem 5rem minmax(0, 1fr);
-        grid-template-areas: 'name value drawn';
-    }
-
-    .site-spaces > li > code,
-    .site-type > li > code {
-        grid-area: name;
-    }
-
-    .site-space-value,
-    .site-type-value {
-        grid-area: value;
     }
 
     .site-space-room,
     .site-type-room {
-        grid-area: drawn;
+        grid-area: 1 / 3;
     }
 
     .site-type {
@@ -1242,8 +1231,7 @@ section:has(> .site-roles) {
 .site-copy > div:has(> .dk-band) {
     margin-inline: calc(-1 * var(--site-copy-inline));
     margin-block-end: calc(-1 * var(--site-copy-pad));
-    border-end-start-radius: calc(var(--site-copy-radius) - 1px);
-    border-end-end-radius: calc(var(--site-copy-radius) - 1px);
+    border-radius: 0 0 calc(var(--site-copy-radius) - 1px) calc(var(--site-copy-radius) - 1px);
     overflow: clip;
 }
 
@@ -1262,7 +1250,7 @@ section:has(> .site-roles) {
  * it, and keeps no padding at its foot. Its heading and button wrap above the row, never under it.
  */
 .site-masthead {
-    border-block-end: 1px solid var(--dk-line);
+    border-bottom: 1px solid var(--dk-line);
 }
 
 .site-masthead-head {
