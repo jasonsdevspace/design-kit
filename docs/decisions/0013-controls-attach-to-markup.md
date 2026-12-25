@@ -1017,6 +1017,12 @@ by size-limit over 0.9.19's build and over this change, `base.css` goes from 1,4
 with 31 to spare, `components.css` from 16,069 to 16,100, with 284, and `tokens.css` from 2,713 to
 2,716, with 356. No limit moves.
 
+As released in 0.9.20-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.19` tag, `base.css` is 1,505 bytes, `components.css` 16,100 and `tokens.css` 2,716,
+as measured for the change above, and nothing else in the release moves a sheet ([#1571]). Every
+other entry keeps the figure 0.9.19 released, every function of the controls at 22,931 bytes with
+109 to spare. The package packs to 131,540 bytes, where 0.9.19 packs to 131,451 by the same command.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1306,4 +1312,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   groups, so the whole has room under its limit ([#1523]), and for the selectors the build opens
   ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
 - 0.9.20: for a page's headings, which give way to a narrow phone's width, each level a little
-  sooner ([#1571]), with no limit moved.
+  sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 released them.
