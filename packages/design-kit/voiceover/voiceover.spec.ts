@@ -5,12 +5,13 @@ import { expect, type Page } from '@playwright/test';
 import { followedIn, following, mark, pastLanding, servePage } from '../e2e/page.js';
 
 /*
- * The kit's focus and status pages, the pages its hand walks build, heard in VoiceOver in WebKit.
- * A late answer is held in a promise the test releases inside a reader command's capture window, so
- * it lands while VoiceOver is listening, as a real late answer does, where an answer on a timer
- * between commands would be heard only by chance. Guidepup keeps each phrase it polls from
- * VoiceOver in a command's window. The heading said as focus lands on it is walked by hand, since on
- * a runner VoiceOver at times took focus off the heading or never said it.
+ * design-kit's focus and status pages, the pages its hand walks build, heard in VoiceOver in
+ * WebKit. A late answer is held in a promise the test releases inside a reader command's capture
+ * window, so it lands while VoiceOver is listening, as a real late answer does, where an answer on
+ * a timer between commands would be heard only by chance. Guidepup keeps each phrase it polls from
+ * VoiceOver in a command's window. The heading said as focus lands on it is walked by hand, since
+ * on a runner focus at times left the heading with no call from the page, or VoiceOver said
+ * something else in its place.
  */
 
 test.skip(
@@ -26,7 +27,7 @@ type FocusPage = { held: () => number; release: () => void };
  * a results heading named by the count. A press on a filter holds an answer until the test releases
  * it, and the answer takes that filter away, names the heading by the new count and says it on the
  * status line, all in one change, as a search answer does. The release is marked in the recorder's
- * record of where focus went, which a failure prints.
+ * record of where focus went.
  */
 const FOCUS_BODY = `<main>
 <h1 tabindex="-1">Mugs</h1>
@@ -162,9 +163,16 @@ test('leaves the reader on the item two moves reached as the late answer lands',
     expect(reached, await spoken(voiceOver)).toContain('Under $20');
     await answer(page, voiceOver);
     await pastLanding(page);
+    // Focus follows VoiceOver's cursor off the filter pressed, so nothing is lost as that filter
+    // goes and design-kit moves focus nowhere.
+    const record = await followedIn(page);
+    expect(
+        record.map((entry) => ('mark' in entry ? entry.mark : entry.focus)).slice(-4),
+        JSON.stringify(record)
+    ).toEqual(['blue', 'ceramic', 'under-20', 'answer']);
     expect(
         await voiceOver.itemText(),
-        `VoiceOver said:\n${await spoken(voiceOver)}\nFocus moved:\n${JSON.stringify(await followedIn(page))}`
+        `VoiceOver said:\n${await spoken(voiceOver)}\nFocus moved:\n${JSON.stringify(record)}`
     ).toBe(reached);
 });
 

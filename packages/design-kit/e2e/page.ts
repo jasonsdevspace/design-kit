@@ -108,18 +108,14 @@ export const followedIn = (page: Page, into = 'followed'): Promise<Followed[]> =
     page.evaluate((name) => (window as unknown as Record<string, Followed[]>)[name] ?? [], into);
 
 /**
- * The record as lines, one an entry, its time, then where focus moved, the mark's name or where
- * focus left.
+ * The record as lines, one an entry, its time, then where focus moved or the mark's name.
  */
 const printed = (record: readonly Followed[]): string =>
     record
         .map((entry) =>
             'mark' in entry
                 ? `${entry.at.toFixed(1)} mark ${entry.mark}`
-                : 'focus' in entry
-                  ? `${entry.at.toFixed(1)} focus ${entry.focus}`
-                  : `${entry.at.toFixed(1)} focusout ${entry.focusout}` +
-                    (entry.toNothing ? ' to nothing' : '')
+                : `${entry.at.toFixed(1)} focus ${entry.focus}`
         )
         .join('\n');
 

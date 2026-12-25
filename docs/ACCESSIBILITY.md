@@ -130,11 +130,13 @@ runner through Guidepup, on each push to main, and reports without blocking. On 
 asserts that VoiceOver's cursor stays where the reader moved it before a late answer landed, and on
 the status page that the count is said once. A count said twice back to back is logged once, since
 Guidepup keeps a phrase only when it differs from the last, so a repeat is caught by the browser
-tests that record what the page says. The results heading said as focus lands on it is walked by
-hand before each release, on the owner's call of December 25, 2026, since on the runner VoiceOver at
-times took focus off the heading or never said it, as [record
+tests that record what the page says. No test here hears the results heading said as focus lands on
+it, since on the runner focus at times left the heading with no call from the page, or VoiceOver
+said something else in its place, as [record
 48](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#heard-in-screen-readers)
-has it. Where focus lands is held by the browser tests in Chromium, Firefox and WebKit.
+has it. That is walked by hand on each release that changes the piece, as [the hand-check
+guide](hand-checks/README.md#which-readers-walk) says. Where focus lands is held by the browser
+tests in Chromium, Firefox and WebKit.
 
 ## Where it works
 
