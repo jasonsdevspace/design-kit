@@ -13,7 +13,8 @@ import { escaped } from './parts.js';
 /*
  * What every page of states has around its cards: the links to each state, the files of the tests
  * that hold each section, the link back to the contents, and the opening each page and each section
- * has in common.
+ * has in common. The list of contents beside the cards, and the mark on the section in view, are in
+ * `state-cards.spec.ts`.
  */
 
 test.describe('the links to each state of a section', () => {

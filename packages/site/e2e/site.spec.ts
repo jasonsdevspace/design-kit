@@ -18,8 +18,8 @@ import { landingTiles, ownChoice, ownSwitch } from './parts.js';
  * The built site as a visitor gets it, from the preview the Playwright config serves under the path
  * GitHub Pages gives it: every page with no audit findings in either theme on a phone and a wide
  * screen, no sideways scroll at any width or at twice the text size, no text cut off under the
- * wider spacing a reader may set, one banner, one footer and one portfolio navigation outside the
- * inert copies, no id twice, and nothing the page's policy refuses, the theme script included.
+ * wider spacing a reader may set, one banner and one footer outside the inert copies, no portfolio
+ * strip, no id twice, and nothing the page's policy refuses, the theme script included.
  * Every page in the site's routes is checked, so a page added to them is held to all of it.
  * The words each page opens with, its icon, its links and the color it gives the browser's bar are
  * checked here too, with the built sheet and the files a crawler reads. What one page or one part

@@ -5,7 +5,9 @@ import { LINE, ownChoice, ownSwitch, STATUS } from './parts.js';
 
 /*
  * The two copies of each state: each named by its theme, live or a picture, the note a tap on a
- * preview brings, the live toggle and panel, and the targets and pointer of what is pressed.
+ * preview brings, the live toggle and panel, and the targets and pointer of what is pressed. The
+ * copy button's width, the page's status line and the words a phone gets for copying are held here
+ * too. What a copy button copies is in `state-code.spec.ts`.
  */
 
 test.describe('how each state is shown', () => {

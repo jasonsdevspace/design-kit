@@ -6,7 +6,7 @@ import { ownSwitch } from './parts.js';
 
 /*
  * The site's explainer, How it works: marked as the current page, led to by every other page's
- * footer, and leading back to the site.
+ * footer, and leading back to the site, with how to set design-kit up and who made it.
  */
 
 test.describe('the explainer', () => {
