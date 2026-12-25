@@ -1,9 +1,9 @@
 name: VoiceOver
 
-# The kit's focus and status pages heard in VoiceOver through Guidepup, on each push to main as the
-# quarantined tests run, since a pull request's runs already queue for the account's Mac runners. A
-# branch that moves Guidepup's version is checked with a run by hand, since no pull request starts
-# this job.
+# design-kit's focus and status pages heard in VoiceOver through Guidepup, on each push to main as
+# the quarantined tests run, since a pull request's runs already queue for the account's Mac
+# runners. A branch that moves Guidepup's version is checked with a run by hand, since no pull
+# request starts this job.
 on:
     push:
         branches: [main]
@@ -24,13 +24,12 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # A trial that reports and never blocks: a failure marks its check, but the run passes, nothing
-    # waits on it, and no ruleset requires it.
+    # A failure turns the run and its commit red and holds nothing up, since no other workflow waits
+    # on this one and no ruleset requires it.
     voiceover:
         name: The focus and status pages heard in VoiceOver
         runs-on: macos-26
         timeout-minutes: 20
-        continue-on-error: true
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
