@@ -22,6 +22,18 @@ describe("the site's policy", () => {
         expect(SITE_ORIGIN).toBe('https://design-kit.dev');
     });
 
+    it('is these directives and no other', () => {
+        expect(policyFor(SITE_ORIGIN).split('; ')).toEqual([
+            "default-src 'none'",
+            `script-src https://design-kit.dev/assets/ ${themeScriptHash}`,
+            "style-src 'self'",
+            "img-src 'self'",
+            'connect-src https://plausible.io/api/event',
+            "base-uri 'none'",
+            "form-action 'none'",
+        ]);
+    });
+
     it("runs the theme script by its hash, and only the files under the site's assets path, never the whole origin", () => {
         expect(directive(policyFor(SITE_ORIGIN), 'script-src')).toEqual([
             'https://design-kit.dev/assets/',

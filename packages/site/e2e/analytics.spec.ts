@@ -9,8 +9,9 @@ import { PRIVACY, ROUTES, SOURCE } from '../src/routes.js';
 /*
  * The count of page views, as built. A build opened anywhere but the live address, as every test
  * and the audit open it, never downloads the tracker and never sends Plausible a thing. Served at
- * the live address, with the policy the site ships, each page sends one page view by its path, and
- * a blocked or failed request leaves the page as it was.
+ * the live address, with the policy the site ships, each page sends one page view by its path, a
+ * counted visit leaves nothing in the browser, and a page whose request is blocked or fails stays as
+ * it was.
  */
 
 /**
@@ -265,6 +266,47 @@ test.describe('on the live address', () => {
             u: `${LIVE}${controls}?utm_source=readme&ref=npm`,
         });
         expect(JSON.stringify(reached)).not.toContain('stepper');
+    });
+
+    test("a counted visit leaves nothing in the browser, and sends the privacy page's details and nothing more of the visitor", async ({
+        page,
+        baseURL,
+    }) => {
+        const kept = async () => ({
+            cookies: await page.context().cookies(),
+            ...(await page.evaluate(() => ({
+                local: { ...localStorage },
+                session: { ...sessionStorage },
+            }))),
+        });
+        await asAVisitor(page.context());
+        await onTheLiveAddress(page.context(), baseURL);
+        const reached = await answeringPlausible(page.context());
+        const sent = (name: string) => reached.filter(({ n }) => n === name);
+
+        await page.goto(`${LIVE}/?q=stepper`);
+        await expect.poll(() => sent('pageview').length).toBe(1);
+        expect(await kept()).toEqual({ cookies: [], local: {}, session: {} });
+
+        // The theme a visitor chooses is the site's own to keep, and the one thing it does.
+        const header = page.locator('body > .dk-site-header');
+        await header.getByRole('button', { name: 'Theme System' }).click();
+        await header.getByRole('radio', { name: 'Dark' }).check();
+        // The tab put behind another, which is when the tracker sends how the page was read.
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await expect.poll(() => sent('engagement').length).toBe(1);
+        expect(await kept()).toEqual({ cookies: [], local: { theme: 'dark' }, session: {} });
+
+        // The event's name, the site's and the tracker's version, then the page read and the page
+        // before it, or how far the page was scrolled and how long it was read.
+        const [view] = sent('pageview');
+        expect(Object.keys(view ?? {}).sort()).toEqual(['d', 'n', 'r', 'u', 'v']);
+        const [read] = sent('engagement');
+        expect(Object.keys(read ?? {}).sort()).toEqual(['d', 'e', 'n', 'sd', 'u', 'v']);
+        expect(read?.u).toBe(`${LIVE}/`);
     });
 
     test('a click on a link out is not counted', async ({ page, baseURL }) => {
