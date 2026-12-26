@@ -1,14 +1,46 @@
 import { readFileSync } from 'node:fs';
 
 /*
- * The code the reference shows beside a marked example, read from its own text, so a test runs or
- * compiles what a reader copies rather than a copy of it.
+ * The code the documents show, read from their own text, so a test runs or compiles what a reader
+ * copies rather than a copy of it.
  */
 
-const REFERENCE = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+const textOf = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+const REFERENCE = textOf('../REFERENCE.md');
+
+/** A fenced block of a document. */
+export interface Fence {
+    /** The document, from the root of the repository. */
+    readonly document: string;
+    /** The document's line the code starts on. */
+    readonly line: number;
+    readonly language: string;
+    readonly code: string;
+}
+
+/** Each fenced block of a document's text, in order. */
+export const fencesIn = (document: string, text: string): Fence[] =>
+    [...text.matchAll(/^```(.*)\n([\s\S]*?)^```/gm)].map(
+        ({ index, 1: language = '', 2: code = '' }) => ({
+            document,
+            line: text.slice(0, index).split('\n').length + 1,
+            language,
+            code,
+        })
+    );
+
+/** Each fenced block of the reference and of the two READMEs. */
+export const FENCES: readonly Fence[] = [
+    ...fencesIn('packages/design-kit/REFERENCE.md', REFERENCE),
+    ...fencesIn('packages/design-kit/README.md', textOf('../README.md')),
+    ...fencesIn('README.md', textOf('../../../README.md')),
+];
 
 /** Each block of TSX in the reference. */
-const REACT = [...REFERENCE.matchAll(/^```tsx\n([\s\S]*?)^```/gm)].map(([, code = '']) => code);
+const REACT = fencesIn('', REFERENCE).flatMap(({ language, code }) =>
+    language === 'tsx' ? [code] : []
+);
 
 /** The one block of React in the reference that exports a component of this name. */
 export const reactExporting = (component: string): string => {

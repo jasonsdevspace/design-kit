@@ -1,0 +1,21 @@
+/*
+ * The values of a page's own that the plain JavaScript the documents show leans on, where declaring
+ * one in the example would only add noise. A block sees a value only where its opening comment
+ * names it in backticks, so none hides a declaration another block is missing.
+ */
+
+/** The element a widget is drawn in, and the text of the sheets it loads. */
+export declare const host: HTMLElement;
+export declare const tokens: string;
+export declare const base: string;
+export declare const components: string;
+
+/** What a round's other players bid, and the tricks it holds. */
+export declare const othersBid: number;
+export declare const tricks: number;
+
+/** Ends the game. */
+export declare const endGame: () => void;
+
+/** Asks the store for a product, and gives its answer. */
+export declare const ask: () => Promise<{ readonly taken: boolean; readonly words: string }>;

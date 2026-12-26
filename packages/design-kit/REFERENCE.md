@@ -518,6 +518,8 @@ layers, so the tokens' first statement comes first there too. The `dk-` classes 
 the root, open or closed, and the tokens are set on the root's host as well as on a page's root.
 
 ```js
+// `host` is the element the widget is drawn in, and `tokens`, `base` and `components` hold the
+// text of the three sheets.
 const root = host.attachShadow({ mode: 'open' });
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(tokens + base + components);
@@ -699,7 +701,7 @@ as a route. A page with one answers the link itself, so its address and history 
 
 ```js
 document.addEventListener('click', (event) => {
-    const link = event.target.closest('.dk-skip');
+    const link = event.target instanceof Element && event.target.closest('.dk-skip');
     const target = link && document.getElementById(link.getAttribute('href').slice(1));
     if (!target) return;
     event.preventDefault();
@@ -1279,8 +1281,19 @@ calls it. The function returns the function that takes it down, after which desi
 applies again. A React page attaches it once the header is drawn, as it attaches the theme switch.
 
 ```tsx
-const header = useRef<HTMLElement>(null);
-useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
+import { type ReactNode, useEffect, useRef } from 'react';
+
+import { attachSiteHeader } from '@jasonsdevspace/design-kit/controls';
+
+export const SiteHeader = ({ children }: { readonly children: ReactNode }) => {
+    const header = useRef<HTMLElement>(null);
+    useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
+    return (
+        <header className="dk-site-header dk-site-header-pinned" ref={header}>
+            {children}
+        </header>
+    );
+};
 ```
 
 Without the function, the header scrolls with the page on a phone at a large text size, under 20rem,
@@ -1820,7 +1833,9 @@ page's own `--dk-field-measure` on a frame wins over the class. One set on what 
 gives way to the class, since the class sets the property on the field itself.
 
 ```tsx
-<InputField label="Quantity" inputMode="numeric" measure="short" />
+import { InputField } from '@jasonsdevspace/design-kit/react';
+
+export const Quantity = () => <InputField label="Quantity" inputMode="numeric" measure="short" />;
 ```
 
 #### A field's height
@@ -1997,11 +2012,15 @@ tall, and a long value scrolls inside it, and on a desktop browser it can be dra
 handle.
 
 ```tsx
-<ValueField
-    label="Dealer"
-    hint="Chosen for this round"
-    defaultValue="Ana deals, and Ben keeps the score"
-/>
+import { ValueField } from '@jasonsdevspace/design-kit/react';
+
+export const Dealer = () => (
+    <ValueField
+        label="Dealer"
+        hint="Chosen for this round"
+        defaultValue="Ana deals, and Ben keeps the score"
+    />
+);
 ```
 
 A `ValueField` takes an `action` as `InputField` does, and the value keeps the room the button
@@ -2036,14 +2055,18 @@ action in a `dk-field-action` row. The action comes after the control in the tab
 screen, and is named by its own words, not the field's label.
 
 ```tsx
-<form role="search">
-    <InputField
-        label="Search the products"
-        type="search"
-        name="q"
-        action={<Button type="submit">Search</Button>}
-    />
-</form>
+import { Button, InputField } from '@jasonsdevspace/design-kit/react';
+
+export const ProductSearch = () => (
+    <form role="search">
+        <InputField
+            label="Search the products"
+            type="search"
+            name="q"
+            action={<Button type="submit">Search</Button>}
+        />
+    </form>
+);
 ```
 
 ##### A field with a button in a row
@@ -2116,7 +2139,9 @@ attributes. A page's own `autoCapitalize`, `autoCorrect`, `autoComplete` or `spe
 the field's, so a field for code in a language with words in it can keep its spelling marks.
 
 ```tsx
-<TextareaField label="Query" hint="One SQL statement" rows={4} code />
+import { TextareaField } from '@jasonsdevspace/design-kit/react';
+
+export const Query = () => <TextareaField label="Query" hint="One SQL statement" rows={4} code />;
 ```
 
 #### A file field
@@ -2295,10 +2320,14 @@ design-kit's blocks, as [a plain form](#a-plain-form) spaces them. A page with R
 `div` around the fields' components.
 
 ```tsx
-<div className="dk-fields">
-    <StepperField label="Bid" min={0} max={10} />
-    <InputField label="Player" />
-</div>
+import { InputField, StepperField } from '@jasonsdevspace/design-kit/react';
+
+export const BidAndPlayer = () => (
+    <div className="dk-fields">
+        <StepperField label="Bid" min={0} max={10} />
+        <InputField label="Player" />
+    </div>
+);
 ```
 
 #### A refused form
@@ -2403,36 +2432,55 @@ form.addEventListener('submit', (event) => {
 ```
 
 ```tsx
-const summary = useRef<HTMLDivElement>(null);
-const [listed, setListed] = useState<readonly { key: string; href: string; words: string }[]>([]);
-const [form] = useFormRefusal<HTMLFormElement>({
-    errorWords: { valueMissing: 'Enter your name.' },
-    // No summary while nothing is listed, so a refusal of the page's own goes to the field.
-    summary: () => (listed.length > 0 ? summary.current : null),
-    // Errors drawn in the fields, and a summary of every failure with the words its field shows.
-    onInvalid: (failures, shown) => {
-        setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
-        setListed(
-            shown.map(({ field, control, words }) => ({
-                key: field.id,
-                href: `#${control.id || field.id}`,
-                words,
-            }))
-        );
-    },
-});
-const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrors({});
-    setListed([]);
+import { type FormEvent, useRef, useState } from 'react';
+
+import { Button, InputField, useFormRefusal } from '@jasonsdevspace/design-kit/react';
+
+type Listed = { readonly key: string; readonly href: string; readonly words: string };
+
+/** A form that names its player, drawn under a `StatusProvider`. */
+export const PlayerForm = () => {
+    const summary = useRef<HTMLDivElement>(null);
+    const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+    const [listed, setListed] = useState<readonly Listed[]>([]);
+    const [form] = useFormRefusal<HTMLFormElement>({
+        errorWords: { valueMissing: 'Enter your name.' },
+        // No summary while nothing is listed, so a refusal of the page's own goes to the field.
+        summary: () => (listed.length > 0 ? summary.current : null),
+        // Errors drawn in the fields, and a summary of every failure with the words its field shows.
+        onInvalid: (failures, shown) => {
+            setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
+            setListed(
+                shown.map(({ field, control, words }) => ({
+                    key: field.id,
+                    href: `#${control.id || field.id}`,
+                    words,
+                }))
+            );
+        },
+    });
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setErrors({});
+        setListed([]);
+    };
+    return (
+        <form ref={form} onSubmit={submit}>
+            <div ref={summary} tabIndex={-1} hidden={listed.length === 0}>
+                <h2>There is a problem</h2>
+                <ul>
+                    {listed.map(({ key, href, words }) => (
+                        <li key={key}>
+                            <a href={href}>{words}</a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            <InputField id="player" label="Name" name="player" required error={errors['player']} />
+            <Button type="submit">Add the player</Button>
+        </form>
+    );
 };
-// <form ref={form} onSubmit={submit}>
-//     <div ref={summary} tabIndex={-1} hidden={listed.length === 0}>
-//         <h2>There is a problem</h2>
-//         <ul>
-//             {listed.map(({ key, href, words }) => <li key={key}><a href={href}>{words}</a></li>)}
-//         </ul>
-//     </div>
 ```
 
 Each failure's field always has an id, made with `useId` where the page gives none, so a summary
@@ -2944,6 +2992,8 @@ and attached again as focus leaves it, as a page that checks a field on leaving 
 does, keeps its buttons.
 
 ```js
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
+
 attachStepper(document.querySelector('.dk-stepper'), {
     status: document.querySelector('#page-status'),
     words: (players) => `${players} seats at the table.`,
@@ -2951,13 +3001,24 @@ attachStepper(document.querySelector('.dk-stepper'), {
 ```
 
 ```tsx
-const say = useStatus();
-const box = useRef<HTMLDivElement>(null);
-useEffect(() => {
-    const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
-    return stepper ? attachStepper(stepper, { say }) : undefined;
-}, [say]);
-// <div ref={box}><StepperField id="seats" label="Seats" min={2} max={8} /></div>
+import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
+import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
+
+export const Seats = () => {
+    const say = useStatus();
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
+        return stepper ? attachStepper(stepper, { say }) : undefined;
+    }, [say]);
+    return (
+        <div ref={box}>
+            <StepperField id="seats" label="Seats" min={2} max={8} />
+        </div>
+    );
+};
 ```
 
 `StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
@@ -3004,6 +3065,9 @@ listener on the field needs no cast. [Decision record
 gives why the event has design-kit's own name.
 
 ```js
+// `othersBid` is what the other players bid, and `tricks` is how many the round holds.
+import { attachStatus } from '@jasonsdevspace/design-kit/controls';
+
 const say = attachStatus(document.querySelector('#page-status'));
 document.querySelector('#bid').addEventListener('dk-step', (event) => {
     if (Number(event.detail.value) + othersBid === tricks) {
@@ -3014,26 +3078,33 @@ document.querySelector('#bid').addEventListener('dk-step', (event) => {
 ```
 
 ```tsx
-const say = useStatus();
-const field = useRef<HTMLInputElement>(null);
-const saving = useRef(false);
-useEffect(() => {
-    const stop = new AbortController();
-    field.current?.addEventListener(
-        'dk-step',
-        (event) => {
-            if (saving.current) {
-                event.preventDefault();
-                say('Wait for the save to finish.');
-            }
-        },
-        { signal: stop.signal }
-    );
-    return () => {
-        stop.abort();
-    };
-}, [say]);
-// <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />
+import { useEffect, useRef } from 'react';
+
+import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
+
+export const Bid = () => {
+    const say = useStatus();
+    const field = useRef<HTMLInputElement>(null);
+    // The page sets this to true while a save is under way.
+    const saving = useRef(false);
+    useEffect(() => {
+        const stop = new AbortController();
+        field.current?.addEventListener(
+            'dk-step',
+            (event) => {
+                if (saving.current) {
+                    event.preventDefault();
+                    say('Wait for the save to finish.');
+                }
+            },
+            { signal: stop.signal }
+        );
+        return () => {
+            stop.abort();
+        };
+    }, [say]);
+    return <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />;
+};
 ```
 
 A page that refuses presses for a while, as while a save is under way, cancels `dk-step` and says
@@ -3225,6 +3296,7 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 ```
 
 ```js
+// `endGame` is the page's own function, which ends the game.
 import { attachDialog } from '@jasonsdevspace/design-kit/controls';
 
 const dialog = document.querySelector('#end-game');
@@ -3235,7 +3307,6 @@ document.querySelector('#finish').addEventListener('click', (event) => {
     open(event);
 });
 dialog.addEventListener('close', () => {
-    // The page's own function, which ends the game.
     if (dialog.returnValue === 'end') endGame();
 });
 
@@ -4002,27 +4073,31 @@ again keeps `live`, as [A failure with Try again](#a-failure-with-try-again) has
 In React, the same callout passes the disclosure as its `detail`.
 
 ```tsx
-<Callout
-    tone="danger"
-    live="status"
-    actions={<Button>Try again</Button>}
-    detail={
-        <details>
-            <summary id="returned-title">What the store returned</summary>
-            <pre
-                className="dk-code"
-                role="region"
-                aria-labelledby="returned-title"
-                tabIndex={0}
-                translate="no"
-            >
-                <code>ERROR: quantity below one (SQLSTATE 23514)</code>
-            </pre>
-        </details>
-    }
->
-    The store refused a quantity below one.
-</Callout>
+import { Button, Callout } from '@jasonsdevspace/design-kit/react';
+
+export const Refused = () => (
+    <Callout
+        tone="danger"
+        live="status"
+        actions={<Button>Try again</Button>}
+        detail={
+            <details>
+                <summary id="returned-title">What the store returned</summary>
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="returned-title"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>ERROR: quantity below one (SQLSTATE 23514)</code>
+                </pre>
+            </details>
+        }
+    >
+        The store refused a quantity below one.
+    </Callout>
+);
 ```
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
@@ -4178,6 +4253,7 @@ hidden word as it fills it, so the callout and the line never tell two tones:
 ```
 
 ```js
+// `ask` is the page's own function, which asks the store and gives an answer for a failure too.
 import { attachStatus } from '@jasonsdevspace/design-kit/controls';
 
 const say = attachStatus(document.querySelector('.screen-status'));
@@ -4654,7 +4730,8 @@ import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
 const chips = () => document.querySelectorAll('#filters-on button.dk-pill');
 document.addEventListener('click', (event) => {
-    const chip = event.target.closest('#filters-on button.dk-pill');
+    const chip =
+        event.target instanceof Element && event.target.closest('#filters-on button.dk-pill');
     if (!chip) return;
     // Read as the chip is pressed, its place among the chips, before the page takes it away.
     const at = [...chips()].indexOf(chip);
@@ -5394,7 +5471,9 @@ Attaching it clears the mark, so a button taken down, or hidden again on purpose
 React, `CopyButton` writes the mark when given `waits`:
 
 ```tsx
-<CopyButton name="email address" waits />
+import { CopyButton } from '@jasonsdevspace/design-kit/react';
+
+export const CopyEmail = () => <CopyButton name="email address" waits />;
 ```
 
 `CopyButton` draws the button `hidden`, and it stays hidden until `attachCopyButton` attaches it.
@@ -6176,6 +6255,9 @@ before a later change leaves that change to the watched part around it, which la
 places.
 
 ```js
+import { moveFocus } from '@jasonsdevspace/design-kit/controls';
+
+const filters = document.querySelector('.filters');
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
 filters.remove();
 ```
@@ -6322,13 +6404,25 @@ result. Said as a function with a settle of the same wait, the words are dropped
 finished first, as a busy button's are, and the result said after them takes their place:
 
 ```tsx
-const say = useStatus();
-const loading = useRef(false);
+import { useRef } from 'react';
 
-// On the press that starts the load, settled for --dk-wait, 400ms.
-const load = () => {
-    loading.current = true;
-    say(() => (loading.current ? 'Loading the products.' : null), { settle: 400 });
+import { Button, useStatus } from '@jasonsdevspace/design-kit/react';
+
+/** `load` gives the words that say how the load ended, a failure's too, so it never rejects. */
+export const ShowProducts = ({ load }: { readonly load: () => Promise<string> }) => {
+    const say = useStatus();
+    const loading = useRef(false);
+
+    // On the press that starts the load, settled for --dk-wait, 400ms.
+    const press = () => {
+        loading.current = true;
+        say(() => (loading.current ? 'Loading the products.' : null), { settle: 400 });
+        void load().then((words) => {
+            loading.current = false;
+            say(words);
+        });
+    };
+    return <Button onClick={press}>Show the products</Button>;
 };
 ```
 
@@ -6695,12 +6789,29 @@ marked. The function returns what takes it down, and so does its `signal`, as [T
 down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
 
 ```tsx
-const contents = useCallback((nav: HTMLElement | null) => {
-    if (!nav) return;
-    const held = new AbortController();
-    attachContents(nav, { signal: held.signal });
-    return () => held.abort();
-}, []);
+import { type ReactNode, useCallback } from 'react';
+
+import { attachContents } from '@jasonsdevspace/design-kit/controls';
+
+export const Contents = ({ children }: { readonly children: ReactNode }) => {
+    const contents = useCallback((nav: HTMLElement | null) => {
+        if (!nav) return;
+        const held = new AbortController();
+        attachContents(nav, { signal: held.signal });
+        return () => held.abort();
+    }, []);
+    return (
+        <nav
+            className="dk-contents"
+            id="contents"
+            tabIndex={-1}
+            aria-labelledby="contents-name"
+            ref={contents}
+        >
+            {children}
+        </nav>
+    );
+};
 ```
 
 `dk-contents-back` goes on the paragraph of a link back to the list at a section's end. A link back
