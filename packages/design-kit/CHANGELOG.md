@@ -7,6 +7,109 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.21-rc.0
+
+A long page answers sooner in Safari as a tab is chosen, a dialog opens or closes, or focus moves.
+`base.css` and `components.css` are smaller, and a copy button can speak on the status line a page
+shares, through the function React's `useStatus` returns. Three properties and one callback have
+names that match their neighbors, and each older name still works. A page that follows the 0.9.20
+reference changes no markup, and Upgrading names five things to check. The API adds the new names,
+the copy button's `say` and the type `CopySayOptions`. No class, token or export is removed since
+0.9.20, and no token's value changes. The theme script is unchanged, so
+`themeScriptHash` is the same.
+
+- **Upgrading.** Five things may ask for a change:
+    - A `dk-steps` list straight in a page, a band or a stack, or in a section of a page, a band or
+      a `dk-sections` group, is narrower where its column is wider than `--dk-measure`, 34rem until
+      a page sets it. A page that sets its steps side by side, or holds a picture, a table or a code
+      block in a step, may want the width it had, and sets `--dk-measure` on the list, to a length
+      or to `none` for the column's width. A field, a `dk-lead` and the prose of a `dk-stack` in a
+      step take that value too, so prefer a length, and set `--dk-measure` back to `34rem`, or the
+      page's own, on the `li` of a step that holds one. An explainer's steps draw as they did.
+    - A page that has `dk-hidden-until-focus` on a wrapper moves it to the link itself. On a wrapper
+      the link inside still shows on focus, but the wrapper now counts as out of sight while it
+      does, so a piece after it can stand a step nearer. A breadcrumb's item that carries the class
+      draws as it did.
+    - A test, a script or a build that looks in the text of `base.css` or `components.css` for a
+      whole selector, or for a value with a comma or parentheses, looks for it without the spaces
+      the two no longer hold, or reads the sheet with a CSS parser.
+    - A page that takes one of the new property names renames every use of it together, since the new
+      name set on the root wins over the older one set nearer a piece. A page that keeps the older
+      names changes nothing.
+    - A page in TypeScript that writes a `signal` in what it hands `useRoving` no longer compiles,
+      and leaves it out, since it did nothing there. A type a page builds from the options
+      `useFormRefusal` takes finds `invalid` optional there, beside `onInvalid`, and one built from
+      the options `attachCopyButton` takes finds `status` optional, beside `say`. `CopyOptions` is
+      as it was.
+- **Tokens.** `dk-widget` resets `--dk-badge-color`, `--dk-hero-picture-size` and
+  `--dk-subject-picture-size` beside the older names, so no name of either kind reaches a widget
+  from its host page.
+- **Sheets.** After a change, a browser no longer tries every element of the page against the rules
+  that find a container's first or last piece or space a corner Close. A move of focus no longer
+  sets off most of the rules that pass over a piece out of sight. On a page of about 2,000 elements
+  in WebKit, on a desktop, an arrow key in the tabs takes 23 ms, down from 204, and a move of focus
+  5 ms, down from 84. In `base.css` and `components.css` a selector ships with no space beside a
+  comma or a combinator, a value with none beside a comma, and neither with one just inside its
+  parentheses. `tokens.css` keeps its spaces. `--dk-badge-color` sets the color of a badge's text in
+  place of `--dk-badge-text`, `--dk-hero-picture-size` the size of a hero's picture in place of
+  `--dk-band-hero-picture`, and `--dk-subject-picture-size` the width of a subject's picture in
+  place of `--dk-subject-picture`. Each older name is read where the new one is unset. `dk-steps`
+  holds to `--dk-measure` wherever the prose beside it does.
+- **Controls.** `attachCopyButton` takes `say` in place of `status`, as `attachBusy` and
+  `attachProgress` do, and says the same words through it. The new type `CopySayOptions` names those
+  options. `attachForm` takes `onInvalid` in place of `invalid`, and calls `onInvalid` alone where a
+  page gives both.
+- **React.** A screen under `StatusProvider` needs no second status line for its copy buttons, since
+  each can speak through a `useStatus` call of its own. `useFormRefusal` takes `onInvalid` in place
+  of `invalid`, as `attachForm` does. It asks for one of the two in its types, and a submit that
+  fails with neither says `onInvalid` is missing. `useRoving` takes no `signal` in its types, since
+  it makes one of its own.
+- **Package.** `tokens.css`, `base.css`, `components.css` and `controls.js` stay side by side in
+  `dist`, so a page with no build tool can link them by path. Before 1.0.0, a change to that is
+  listed under Upgrading. Import no other file by its path. size-limit, run over a build at the
+  `design-kit-v0.9.20` tag and over this release, gives `components.css` at 15,904 bytes, down from
+  16,100, and `base.css` at 1,482, down from 1,505, with `tokens.css` as it was at 2,716. Every
+  function of the controls together comes to 22,968, up from 22,931, and the package packs to
+  120,773 bytes, down from 131,517. No limit is raised.
+- **Docs.** The README and the reference take a developer to code that works as it is copied:
+    - **The README** takes a page with no build tool, a new Vite page and a new React app each to a
+      first page that works. It shows a whole page with a theme switch and no build tool, and says
+      what to do about that page's inline scripts under a strict policy, to clear the sheet a new
+      Vite project comes with, which can hold the page on the system's theme, how sheets loaded in
+      the wrong order look, and which pieces have a hook in React.
+    - **The examples** in the reference have the imports they need, and each block of React is a
+      whole component. A dialog, a toast, a row of tabs, a copy button and a table are shown
+      attached, in React and in plain JavaScript. The dialog's clear its `returnValue` as they open
+      it, since one closed by a tap on its scrim, or by Escape in Safari and Firefox, keeps the
+      answer before it. The side panel's Clear clears its choices, the toast's Undo puts back what
+      was saved, and the tabs choose on a click as well as by the keys. The refused form draws its
+      errors, the stepper that waits for a save is attached, and a load says the newest choice's
+      result.
+    - **Attaching and taking down.** The reference says to attach a piece once its markup is on the
+      page and what the error looks like otherwise, that `CopyButton` and `ThemeSwitch` stay hidden
+      until each is attached, and how a React effect takes a piece down. A table gives what each
+      attach function takes and returns. A copy button is shown on a provider's line, with why each
+      takes a `useStatus` call of its own.
+    - **Props and options.** The props tables gain what they left out on `Button`, `Callout` and
+      `CheckboxField`, and `StatusLine`, `CopyStatus` and `StatusProvider` have tables of their own.
+      `attachRoving`'s `orientation` and `current` are written up, and so is `say` on a busy button,
+      a form and progress. The new property names and `onInvalid` are shown, with each older name
+      given as still working.
+    - **What was wrong or unsaid.** A page reads the theme saved at its own origin, where the reference said only
+      a page on the portfolio's origin reads one. Safari keeps the role of a list in a `nav`, so a
+      breadcrumb's is not lost. The label of a button, a pill and a tab breaks a long word on a page
+      without `base.css`, and such a page sets `box-sizing: border-box` itself, or a plain pill or a
+      link drawn as a button or a pill runs past its place by its padding and its edge.
+    - **Steps and the sheets' source.** The reference shows a step whose title holds a `dk-badge`,
+      for one a person approves, and says how to give a list of steps more width. It shows a
+      selector as it now ships. The README and the reference say what `:--out-of-sight` stands for
+      in the source of `tokens.css` and `components.css`, and that a rule copied from there needs
+      the list put in.
+    - **In an editor,** the comment on each name the scripts export is a few sentences and a link to
+      its section of the reference, where the long ones ran to hundreds of words and some names had
+      none.
+    - The links pinned to a tag point at `design-kit-v0.9.21-rc.0`.
+
 ## 0.9.20
 
 The code, styles and types of `0.9.20-rc.0`, so a page on that prerelease changes nothing. No public
