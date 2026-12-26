@@ -6,8 +6,8 @@ and are tested to that level. EN 301 549, the European standard the European Acc
 relies on for services such as e-commerce, holds web content to the WCAG success criteria in its
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
-its own conformance. This statement was last checked on December 24, 2026, against design-kit at
-0.9.20.
+its own conformance. This statement was last checked on December 26, 2026, against design-kit at
+0.9.21.
 
 ## How it is checked
 

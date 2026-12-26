@@ -6,24 +6,24 @@ Each page of design-kit.dev, built and served locally, on a first visit as Light
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-24 | `d8ab52fa` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-26 | `45e9e906` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.20 of the kit. Since the record on 2026-12-24 at `e07adac9`, when the site drew from version 0.9.19 of the kit, the pages download 671.5 KB together where they downloaded 671.4 KB.
+Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.21 of the kit. Since the record on 2026-12-24 at `d8ab52fa`, when the site drew from version 0.9.20 of the kit, the pages download 673.2 KB together where they downloaded 671.5 KB.
 
 | Page               | Accessibility | Performance | Largest paint | Layout shift | Downloads | Requests |
 | ------------------ | ------------- | ----------- | ------------- | ------------ | --------- | -------- |
 | /                  | 100           | 100         | 903 ms        | 0.000        | 39.8 KB   | 4        |
 | /tokens/           | 100           | 100         | 903 ms        | 0.000        | 42.8 KB   | 4        |
-| /controls/         | 100           | 100         | 903 ms        | 0.000        | 72.7 KB   | 7        |
-| /app-pieces/       | 100           | 100         | 904 ms        | 0.000        | 46.5 KB   | 4        |
-| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 51.6 KB   | 6        |
+| /controls/         | 100           | 100         | 902 ms        | 0.000        | 73.7 KB   | 7        |
+| /app-pieces/       | 100           | 100         | 903 ms        | 0.000        | 46.5 KB   | 4        |
+| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 51.7 KB   | 6        |
 | /page-chrome/      | 100           | 100         | 903 ms        | 0.000        | 43.0 KB   | 4        |
-| /explainer-pieces/ | 100           | 100         | 903 ms        | 0.000        | 40.8 KB   | 4        |
+| /explainer-pieces/ | 100           | 100         | 903 ms        | 0.000        | 40.9 KB   | 4        |
 | /behavior/         | 100           | 100         | 903 ms        | 0.000        | 49.6 KB   | 5        |
-| /together/         | 100           | 100         | 903 ms        | 0.000        | 47.0 KB   | 5        |
+| /together/         | 100           | 100         | 902 ms        | 0.000        | 47.1 KB   | 5        |
 | /own-palette/      | 100           | 100         | 903 ms        | 0.000        | 42.9 KB   | 5        |
-| /how-it-works/     | 100           | 100         | 925 ms        | 0.000        | 40.6 KB   | 4        |
+| /how-it-works/     | 100           | 100         | 903 ms        | 0.000        | 40.6 KB   | 4        |
 | /privacy/          | 100           | 100         | 903 ms        | 0.000        | 38.8 KB   | 4        |
-| /releases/         | 100           | 100         | 922 ms        | 0.000        | 38.5 KB   | 4        |
-| /404.html          | 100           | 100         | 902 ms        | 0.000        | 39.1 KB   | 4        |
-| /releases/7/       | 100           | 100         | 902 ms        | 0.000        | 37.8 KB   | 4        |
+| /releases/         | 100           | 100         | 902 ms        | 0.000        | 38.5 KB   | 4        |
+| /404.html          | 100           | 100         | 903 ms        | 0.000        | 39.1 KB   | 4        |
+| /releases/7/       | 100           | 100         | 903 ms        | 0.000        | 38.0 KB   | 4        |
