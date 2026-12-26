@@ -20,8 +20,8 @@ VoiceOver with Safari is the pairing that walks WebKit. JAWS in Chrome, NVDA in 
 Firefox and a walk of every piece on both phones are walked from time to time, as the project's
 owner decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a
 release. A dialog and a sheet, a side panel with its Clear, a toast with Undo, a copy button on a
-provider's line and a row of tabs are each walked once with NVDA in Chrome, so a later walk has a
-first block to be compared with, and from time to time after it.
+provider's line, a row of tabs and a theme switch in a footer are each walked once with NVDA in
+Chrome, so a later walk has a first block to be compared with, and from time to time after it.
 
 ### The checklist
 
@@ -2018,6 +2018,111 @@ one more move.
     - **Press Right Arrow once.** Logged: the reader's words. MUST: the reader says `Players` as a
       tab, and that it is selected.
     - **After.** The panel of Players on the screen, where the panel of Scores was.
+
+### A theme switch in a footer
+
+The page is short, so its footer stands at the foot of the screen, and the footer holds the
+reference's theme switch, marked `data-waits` to keep its room. The switch waits hidden until Show
+the switch is pressed, and is attached 10 seconds after it, which leaves time to put the reader on
+the footer's last link first. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Rounds</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body class="dk-footer-page">
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Rounds</h1>
+            <button type="button" class="dk-button" id="show">Show the switch</button>
+        </main>
+        <footer class="dk-footer">
+            <p class="dk-footer-links">
+                <a href="#how">How it works</a><span aria-hidden="true">&nbsp;· </span
+                ><a href="#license">MIT license</a>
+            </p>
+            <div class="dk-theme-switch" hidden data-waits>
+                <span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>
+                <button
+                    type="button"
+                    class="dk-theme-switch-button"
+                    id="theme-button"
+                    aria-labelledby="theme-name theme-button"
+                    aria-expanded="false"
+                    aria-controls="theme-choices"
+                >
+                    System
+                </button>
+                <div
+                    class="dk-theme-switch-choices"
+                    id="theme-choices"
+                    role="radiogroup"
+                    aria-labelledby="theme-name"
+                    aria-describedby="theme-note"
+                >
+                    <label class="dk-theme-switch-choice"
+                        ><input type="radio" name="theme" value="system" checked /><span
+                            >System</span
+                        ></label
+                    >
+                    <label class="dk-theme-switch-choice"
+                        ><input type="radio" name="theme" value="light" /><span>Light</span></label
+                    >
+                    <label class="dk-theme-switch-choice"
+                        ><input type="radio" name="theme" value="dark" /><span>Dark</span></label
+                    >
+                    <span class="dk-visually-hidden" id="theme-note"
+                        >Your choice is saved for every page of this site.</span
+                    >
+                </div>
+            </div>
+        </footer>
+        <script type="module">
+            import { attachThemeSwitch } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            document.querySelector('#show').addEventListener('click', () => {
+                setTimeout(() => attachThemeSwitch(document.querySelector('.dk-footer')), 10000);
+            });
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold that nothing moves as the switch shows, in each engine, so these walks ask only
+what the reader says and where its cursor stands. The reader's words are written down as they are
+heard, and the walks need no focus logger and no inspector. The device is set to its light theme. A
+reader may stop at the group, by the name Theme, before its first choice, and may say the line about
+the saved choice with the group, after Dark or both. None of these is a fault, and each is noted
+under side effects.
+
+- **The switch as it shows.** It answers whether a reader passes over the switch while it waits,
+  keeps its place as it shows, and finds it after the footer's last link.
+    - **Before.** The page loaded, no switch in sight and an empty row under the links, NVDA's
+      screen layout off, by NVDA+V, and the reader on MIT license, heard as a link.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says none of Theme, System,
+      Light and Dark. It may say the page ends, or go on to the browser's own controls.
+    - **Press Show the switch,** then move to MIT license before the 10 seconds are up. MUST: the
+      reader says `MIT license` as a link.
+    - **Wait until the switch shows.** MUST: the footer's line and links stay where they were on the
+      screen.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `System` as a radio button
+      and as chosen, in its own words, so its cursor stayed on MIT license. SHOULD: it says `Theme`.
+    - **After.** The reader is on System, where it was on MIT license.
+- **A theme chosen.** It answers whether a choice is heard as chosen, and draws the page.
+    - **Before.** After the walk above, the reader on System, heard as chosen, and the page light.
+    - **Move on to Dark,** with the reader's next item command. MUST: the reader says `Light`, then
+      `Dark`, each as a radio button that is not chosen.
+    - **Press Dark.** Logged: the reader's words. MUST: the page turns dark, and nothing in the
+      footer moves.
+    - **Move back once, then on once.** MUST: the reader says `Dark` as chosen.
+    - **After.** The page dark with Dark chosen, where it was light with System chosen. System is
+      chosen again before the page is left, since the choice is saved.
 
 ### A Windows contrast theme
 

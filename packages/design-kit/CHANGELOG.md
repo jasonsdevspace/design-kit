@@ -7,6 +7,31 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.22-rc.0
+
+A demo's footer can hold the theme switch, and a switch marked `data-waits` keeps its room until it
+is attached, so nothing on the page moves as it shows. The switch draws its focus ring whole at any
+ring a page sets. A page that follows the 0.9.21 reference changes nothing. The API adds two React
+props, `tools` on `DemoFooter` and `waits` on `ThemeSwitch`. No class, token or export is added or
+removed, and no token's value changes. The theme script is unchanged too, so
+`themeScriptHash` is the same.
+
+- **Sheets.** A theme switch marked `data-waits` keeps its room out of sight while it waits hidden,
+  on a screen where script runs, as a copy button does. One without the mark takes no room until it
+  shows, as before. Each choice of the switch keeps the ring's room above and below its word, so the
+  ring is whole where a page sets a wider `--dk-ring-offset` or `--dk-ring-width`, and where a
+  visitor widens the text spacing. The row grows only where the ring needs more than it had, on a
+  wide screen by about a pixel at an offset of 3 pixels, and by about 4 under WCAG's text spacing.
+- **Controls.** `attachThemeSwitch` clears `data-waits`, so a switch taken down leaves no gap.
+- **React.** `DemoFooter` takes `tools` and draws it last, on a row of its own, for a demo's theme
+  switch. `ThemeSwitch` takes `waits`, which writes the mark.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.21` tag and over this release,
+  gives `base.css` at 1,495 bytes, up from 1,482, `components.css` at 15,909, up from 15,904, and
+  every function of the controls together at 22,971, up from 22,968. Every other entry keeps its
+  figure, and no limit is raised.
+- **Docs.** The reference shows a demo's footer that holds the switch, in HTML and in React, and
+  says where a page marks a switch and where it does not.
+
 ## 0.9.21
 
 The code, styles and types of `0.9.21-rc.0`, so a page on that prerelease changes nothing.
