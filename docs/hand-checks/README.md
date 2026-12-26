@@ -2022,10 +2022,10 @@ one more move.
 ### A theme switch in a footer
 
 The page is short, so its footer stands at the foot of the screen, and the footer holds the
-reference's theme switch, marked `data-waits` to keep its room. The switch waits hidden until Show
-the switch is pressed, and is attached 10 seconds after it, which leaves time to put the reader on
-the footer's last link first. It is served from a folder with design-kit installed, such as with
-`npx vite --host`, so the phones reach it too:
+reference's theme switch, marked `data-waits` to keep its room. The switch stays hidden until 10
+seconds after Show the switch is pressed, which leaves time to put the reader on the footer's last
+link first. It is served from a folder with design-kit installed, such as with `npx vite --host`, so
+the phones reach it too:
 
 ```html
 <!doctype html>
@@ -2094,33 +2094,52 @@ the footer's last link first. It is served from a folder with design-kit install
 </html>
 ```
 
-Browser tests hold that nothing moves as the switch shows, in each engine, so these walks ask only
-what the reader says and where its cursor stands. The reader's words are written down as they are
-heard, and the walks need no focus logger and no inspector. The device is set to its light theme. A
-reader may stop at the group, by the name Theme, before its first choice, and may say the line about
-the saved choice with the group, after Dark or both. None of these is a fault, and each is noted
-under side effects.
+Browser tests hold that nothing moves as the switch shows, in each engine, so these walks ask what
+the reader says and where its cursor stands, with a look at the footer as the switch shows. The
+reader's words are written down as they are heard, and the walks need no focus logger and no
+inspector. The device is set to its light theme. A reader may stop at the group, by the name Theme,
+before its first choice, and that stop is passed with one more move. It may say a choice's word and
+its radio button in one stop or in two, one after the other, and the two are then judged together,
+with one more move. It may say the line about the saved choice with the group, after Dark or both.
+None of these is a fault, and each is noted under side effects.
 
 - **The switch as it shows.** It answers whether a reader passes over the switch while it waits,
   keeps its place as it shows, and finds it after the footer's last link.
     - **Before.** The page loaded, no switch in sight and an empty row under the links, NVDA's
-      screen layout off, by NVDA+V, and the reader on MIT license, heard as a link.
+      screen layout off, by NVDA+V, and the reader on MIT license, heard as a link. No theme is
+      saved from an earlier walk. A saved one shows only with the switch, as a page that turns dark
+      or a choice other than System. System is then chosen, the page loaded again and the walk
+      started over.
     - **Move on once.** Logged: the reader's words. MUST: the reader says none of Theme, System,
-      Light and Dark. It may say the page ends, or go on to the browser's own controls.
-    - **Press Show the switch,** then move to MIT license before the 10 seconds are up. MUST: the
-      reader says `MIT license` as a link.
-    - **Wait until the switch shows.** MUST: the footer's line and links stay where they were on the
-      screen.
-    - **Move on once.** Logged: the reader's words. MUST: the reader says `System` as a radio button
-      and as chosen, in its own words, so its cursor stayed on MIT license. SHOULD: it says `Theme`.
+      Light and Dark. It may say the page ends, say nothing, say MIT license again or go on to the
+      browser's own controls.
+    - **Move back to Show the switch.** MUST: the reader says it as a button.
+    - **Press Show the switch.** Logged: the reader's words, if any. The switch shows 10 seconds
+      later.
+    - **Move on to MIT license** before it does, with the reader's next item command or, on a phone
+      or an iPad, a touch on the link. MUST: the reader says `MIT license` as a link. Where the
+      switch shows first, the page is loaded again and the walk taken again.
+    - **Wait until the switch shows,** with no scroll and no touch. MUST: the switch fills the row
+      that was empty, and the links over it do not jump up as it shows. Where the browser's own bar
+      grows or shrinks meanwhile, the footer can move with it. That is no fault, and the page is
+      loaded again and the walk taken again.
+    - **Move on once,** and once more where the reader stops at the group or says the choice in two
+      stops. Logged: the reader's words. MUST: the reader says `System` as a radio button and as
+      chosen, in its own words, with nothing before it but `Theme`, so its cursor stayed on MIT
+      license. SHOULD: it says `Theme`.
     - **After.** The reader is on System, where it was on MIT license.
-- **A theme chosen.** It answers whether a choice is heard as chosen, and draws the page.
+- **A theme chosen.** It answers whether a choice is heard as chosen once the page is drawn in it.
     - **Before.** After the walk above, the reader on System, heard as chosen, and the page light.
-    - **Move on to Dark,** with the reader's next item command. MUST: the reader says `Light`, then
-      `Dark`, each as a radio button that is not chosen.
-    - **Press Dark.** Logged: the reader's words. MUST: the page turns dark, and nothing in the
-      footer moves.
-    - **Move back once, then on once.** MUST: the reader says `Dark` as chosen.
+    - **Move on to Dark,** with the reader's next item command. Logged: the reader's words. MUST:
+      the reader says `Light`, then `Dark`, each as a radio button, and says neither is chosen. It
+      may say that each is not chosen, or give no state.
+    - **Press Dark.** Logged: the reader's words. In NVDA, press Escape next where the press turned
+      focus mode on, before moving off Dark, since the arrow keys choose a theme in focus mode.
+      MUST: the page turns dark.
+    - **Move back to Light.** MUST: the reader says `Light` as a radio button and does not say it is
+      chosen, and the page stays dark.
+    - **Move on to Dark.** Logged: the reader's words. MUST: the reader says `Dark` as a radio
+      button and as chosen.
     - **After.** The page dark with Dark chosen, where it was light with System chosen. System is
       chosen again before the page is left, since the choice is saved.
 

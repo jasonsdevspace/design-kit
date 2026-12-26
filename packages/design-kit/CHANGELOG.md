@@ -20,17 +20,19 @@ removed, and no token's value changes. The theme script is unchanged too, so
   on a screen where script runs, as a copy button does. One without the mark takes no room until it
   shows, as before. Each choice of the switch keeps the ring's room above and below its word, so the
   ring is whole where a page sets a wider `--dk-ring-offset` or `--dk-ring-width`, and where a
-  visitor widens the text spacing. The row grows only where the ring needs more than it had, on a
-  wide screen by about a pixel at an offset of 3 pixels, and by about 4 under WCAG's text spacing.
+  visitor widens the text spacing. The row grows only where the ring needs more than it had. On a
+  wide screen that is about a pixel at an offset of 3 pixels, and about 4 pixels at design-kit's own
+  ring under WCAG's text spacing.
 - **Controls.** `attachThemeSwitch` clears `data-waits`, so a switch taken down leaves no gap.
 - **React.** `DemoFooter` takes `tools` and draws it last, on a row of its own, for a demo's theme
   switch. `ThemeSwitch` takes `waits`, which writes the mark.
 - **Package.** size-limit, run over a build at the `design-kit-v0.9.21` tag and over this release,
   gives `base.css` at 1,495 bytes, up from 1,482, `components.css` at 15,909, up from 15,904, and
   every function of the controls together at 22,971, up from 22,968. Every other entry keeps its
-  figure, and no limit is raised.
+  figure, and the package packs to 120,960 bytes, up from 120,762. No limit is raised.
 - **Docs.** The reference shows a demo's footer that holds the switch, in HTML and in React, and
-  says where a page marks a switch and where it does not.
+  says where a page marks a switch and where it does not. The links pinned to a tag point at
+  `design-kit-v0.9.22-rc.0`.
 
 ## 0.9.21
 
