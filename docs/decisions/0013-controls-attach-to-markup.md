@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.21
+**Status:** accepted, amended in 0.9.22
 
 ## Context
 
@@ -126,6 +126,16 @@ commands would take the wrong one. So was `display: revert-layer !important`, wh
 through the important layers is hard to read and to test. Record 39 says why a choice drawn by the
 sheet was turned down. A live control is untouched, and a picture a page attaches by mistake draws
 the same, since its takedown hides what the picture shows again.
+
+In 0.9.22 a theme switch can be marked `data-waits` as a copy button is ([#1656]). A demo's footer
+may hold the switch, and on a page shorter than the screen the row it takes as it shows would move
+the footer up. Marked, it keeps its room out of sight until it is attached, on a screen where script
+runs, and in a picture it shows as a marked copy button does. `attachThemeSwitch` clears the mark as
+it shows the switch, so one taken down leaves no gap. A room copy beside the switch, as a site's
+header writes, was turned down, since in a footer the switch's own markup is already its final size
+and the copy would be a second switch in the page. So was keeping the room of every hidden switch in
+a footer, since one taken down or hidden on purpose would leave a gap. In a site's header the room
+copy stays, and the switch there goes unmarked.
 
 ## Consequences
 
@@ -1062,6 +1072,11 @@ As released in 0.9.21, which holds the code of 0.9.21-rc.0, every figure size-li
 0.9.21-rc.0 released it. `base.css` is 1,482 bytes with 54 to spare, `components.css` 15,904 with
 480, `tokens.css` 2,716 with 356 and every function of the controls 22,968 with 72.
 
+In 0.9.22 the room a theme switch marked `data-waits` keeps ([#1656]) takes `base.css` from 1,482
+bytes to 1,495, with 41 to spare, and clearing the mark takes every function of the controls from
+22,968 to 22,971, with 69, measured by size-limit over 0.9.21's build and over this change. No limit
+moves.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1170,6 +1185,7 @@ As released in 0.9.21, which holds the code of 0.9.21-rc.0, every figure size-li
 [#1639]: https://github.com/jasonsdevspace/design-kit/issues/1639
 [#1640]: https://github.com/jasonsdevspace/design-kit/issues/1640
 [#1641]: https://github.com/jasonsdevspace/design-kit/issues/1641
+[#1656]: https://github.com/jasonsdevspace/design-kit/issues/1656
 
 ## The sheets beside other systems
 
@@ -1269,7 +1285,10 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   switch collapsed to one button naming the choice shown, the choices opened under it one to a row
   at the target with nothing below the strip moved, a pick by pointer closing them with focus on
   the button, the arrow keys moving the choice without closing them, Escape and a tap outside
-  closing them, a swipe beside them leaving them open, and the row of choices back at 20rem.
+  closing them, a swipe beside them leaving them open, and the row of choices back at 20rem. It
+  finds the mark of a switch that keeps its room cleared as it is attached, with no gap once it is
+  taken down, and kept under a signal already aborted. `e2e/chrome.spec.tsx` finds nothing moved as
+  such a switch shows in a demo's footer, and no room kept without script or on paper.
 - `e2e/arrival-presses.spec.tsx` serves a page whose first chunk imports `./arrival-presses` alone
   from the kit and loads a view by `import()` on a press, and finds the view's heading focused by
   `focusOnArrival` and by `useArrivalFocus`, with the ring after Enter and without it after a click,
@@ -1362,3 +1381,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.21: for a limit of its own on each of the five largest functions of the controls that had
   none, and a lower one on `attachTable` alone ([#1641]), with no limit raised and the figures as
   0.9.21-rc.0 and 0.9.21 released them.
+- 0.9.22: for a theme switch marked `data-waits`, which keeps its room until it is attached
+  ([#1656]), with no limit moved.

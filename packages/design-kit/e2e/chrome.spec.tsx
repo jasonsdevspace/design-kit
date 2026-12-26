@@ -47,13 +47,15 @@ import { textSize } from './text-size.js';
  * focus and then at the top of its box, the footer's rule the width of the page with its text in
  * the column, the link to the current page on an explainer drawn apart from the others by its
  * weight in each theme and in forced colors with the strip laid out as on the demo, and no audit
- * findings in either theme, the room and the explainer's chrome included. A site's header holding
- * its tools keeps its brand, its pages and the text below still as the switch arrives, whatever the
- * choice, at 320 wide and twice the text size too, with the tools on a row of their own on a phone,
- * nothing cut off, no audit findings, and without script the room copy gone and the line for that
- * visitor in its place. The same markup is drawn again from an origin of its own under `style-src
- * 'self'`, where any inline style would be refused. What a site's header does with its pages behind
- * their button under 20rem it does under 40rem with `dk-site-header-fold`, as cases of one test.
+ * findings in either theme, the room and the explainer's chrome included. A demo's footer holding a
+ * switch marked to keep its room holds every part still as the switch arrives, on a short page and
+ * a long one, and keeps no room without script or on paper. A site's header holding its tools keeps
+ * its brand, its pages and the text below still as the switch arrives, whatever the choice, at 320
+ * wide and twice the text size too, with the tools on a row of their own on a phone, nothing cut
+ * off, no audit findings, and without script the room copy gone and the line for that visitor in
+ * its place. The same markup is drawn again from an origin of its own under `style-src 'self'`,
+ * where any inline style would be refused. What a site's header does with its pages behind their
+ * button under 20rem it does under 40rem with `dk-site-header-fold`, as cases of one test.
  */
 
 /**
@@ -1983,6 +1985,117 @@ test("keeps the content still as the switch of the reference's strip shows, with
             expect(await place(), `${String(width)}px at text ${String(scale)}`).toBe(before);
         }
 });
+
+/** A page with a demo's footer holding the switch, marked to keep its room or not. */
+const switchFooterPage = (waits: boolean, main: ReactNode = <p>A demo.</p>) =>
+    renderToStaticMarkup(
+        <div className="dk-footer-page">
+            <main className="dk-page">
+                <h1>Example</h1>
+                {main}
+            </main>
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                privacy="./privacy/"
+                notice="The demo counts visits without a cookie."
+                aside="Built at commit abc1234."
+                tools={<ThemeSwitch waits={waits} />}
+            />
+        </div>
+    );
+
+/** The page's script, which attaches the footer's switch only once the test asks it to. */
+const ATTACH_FOOTER = `import { attachThemeSwitch } from './controls.js';
+window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-footer'));`;
+
+for (const { scale, spaced } of [
+    { scale: 1, spaced: false },
+    { scale: 1, spaced: true },
+    { scale: 2, spaced: false },
+    { scale: 2, spaced: true },
+])
+    test(`moves nothing as the marked switch of a demo's footer shows, at ${String(scale)} times the text size${spaced ? ' and the wider spacing' : ''}`, async ({
+        page,
+    }) => {
+        const group = page.locator('.dk-footer > .dk-theme-switch');
+        const links = page.locator('.dk-footer-links');
+        const places = async () => ({
+            footer: await box(page.locator('.dk-footer'), 'the footer'),
+            links: await box(links, 'the links'),
+            aside: await box(page.locator('.dk-footer-aside'), "the demo's line"),
+            page: await page.evaluate(() => document.documentElement.scrollHeight),
+        });
+        for (const [length, main] of [
+            ['a page shorter than the screen', <p key="short">A demo.</p>],
+            [
+                'a longer page',
+                Array.from({ length: 60 }, (_, index) => <p key={index}>A line of the demo.</p>),
+            ],
+        ] as const)
+            for (const width of [320, 390, 768, 1280]) {
+                const where = `${length} at ${String(width)}px`;
+                // Tall enough that the short page leaves room over its footer at every size here.
+                await page.setViewportSize({ width, height: 1400 });
+                await servePage(page, {
+                    title: 'Example',
+                    body: switchFooterPage(true, main),
+                    css: spaced ? SPACED : '',
+                    script: ATTACH_FOOTER,
+                });
+                await textSize(page, scale);
+                await expect(group, where).toBeHidden();
+                const before = await places();
+                if (length === 'a longer page') expect(before.page, where).toBeGreaterThan(1400);
+                else expect(before.page, where).toBe(1400);
+                await attachTools(page);
+                await expect(group, where).toBeVisible();
+                expect(await places(), where).toEqual(before);
+                // The switch takes a row of its own under the footer's text, its name on the line
+                // the links start on.
+                const [name, shown] = [
+                    await box(group.locator('.dk-theme-switch-name'), "the switch's name"),
+                    await box(group, 'the switch'),
+                ];
+                expect(Math.abs(name.x - before.links.x), where).toBeLessThan(0.5);
+                expect(shown.y, where).toBeGreaterThanOrEqual(before.aside.y + before.aside.height);
+                expect(await sideways(page), where).toBe(0);
+                expect(await cutOff(page, '.dk-footer > .dk-theme-switch'), where).toEqual([]);
+            }
+    });
+
+for (const [where, script] of [
+    ['for a visitor without script, who reads its line there', false],
+    ['on paper', true],
+] as const)
+    test(`keeps no room for the marked switch of a demo's footer ${where}`, async ({ browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: script });
+        const page = await context.newPage();
+        if (script) await page.emulateMedia({ media: 'print' });
+        const drawn = async (waits: boolean) => {
+            await writePage(page, {
+                width: 320,
+                title: 'Example',
+                body: switchFooterPage(waits),
+            });
+            return (await box(page.locator('.dk-footer'), 'the footer')).height;
+        };
+        const unmarked = await drawn(false);
+        expect(await drawn(true)).toBe(unmarked);
+        const group = page.locator('.dk-footer > .dk-theme-switch');
+        await expect(group).toHaveAttribute('data-waits', '');
+        expect(await group.boundingBox()).toBeNull();
+        if (!script) {
+            const line = page.locator('.dk-footer .dk-theme-switch-noscript');
+            await expect(line).toHaveText('With scripts on, a Theme switch sits here.');
+            const [said, links] = [
+                await box(line, "the visitor's line"),
+                await box(page.locator('.dk-footer-links'), 'the links'),
+            ];
+            expect(said.x).toBe(links.x);
+        }
+        await context.close();
+    });
 
 // At 320 the name and its button share a row, and at 288 the button takes a row of its own.
 for (const [width, rows] of [

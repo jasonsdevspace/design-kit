@@ -6,19 +6,25 @@ import { box, lengthOf, servePage, writePage } from './page.js';
 
 /*
  * What an inert picture draws with no script: the pieces that wait hidden for a script, a theme
- * switch, a copy button with or without its room kept and a stepper's buttons, drawn as attached at
- * their own displays with nothing in them to reach, a read-only stepper with its value alone and the
- * switch's line for a visitor without script left out. The same pieces in a picture that is not
- * inert, and outside a picture, stay hidden. A dialog, a sheet and a side dialog in a picture are
- * drawn open in their place under the piece before them by the step, the dialog and the sheet in
- * the middle of what holds them and the side dialog at its start, in either direction.
+ * switch and a copy button, each with or without its room kept, and a stepper's buttons, drawn as
+ * attached at their own displays with nothing in them to reach, a read-only stepper with its value
+ * alone and the switch's line for a visitor without script left out. The same pieces in a picture
+ * that is not inert, and outside a picture, stay hidden. A dialog, a sheet and a side dialog in a
+ * picture are drawn open in their place under the piece before them by the step, the dialog and the
+ * sheet in the middle of what holds them and the side dialog at its start, in either direction.
  */
 
 /** The pieces that wait for a script, each with ids of its own under the prefix given. */
 const waiting = (prefix: string) =>
     renderToStaticMarkup(
         <>
-            <ThemeSwitch id={`${prefix}-theme`} />
+            <ThemeSwitch id={`${prefix}-theme`} className={`${prefix}-switch`} />
+            <ThemeSwitch
+                id={`${prefix}-kept`}
+                className={`${prefix}-switch-waits`}
+                noscript=""
+                waits
+            />
             <p>
                 <code id={`${prefix}-code`}>npm install</code>
             </p>
@@ -46,7 +52,8 @@ const WAITING =
 
 /** The pieces an attach shows, in the holder given. */
 const shownIn = (page: Page, holder: string): Record<string, Locator> => ({
-    switch: page.locator(`#${holder} .dk-theme-switch`),
+    switch: page.locator(`#${holder} .${holder}-switch`),
+    'waiting switch': page.locator(`#${holder} .${holder}-switch-waits`),
     copy: page.locator(`#${holder} .${holder}-copy`),
     'waiting copy': page.locator(`#${holder} .${holder}-waits`),
     'lower button': page
@@ -99,7 +106,8 @@ test('draws the pieces that wait for a script as attached in an inert picture, a
         ).toBe('passed by');
     }
     // The switch shows the choice its markup checks, as a first visit's switch does.
-    await expect(page.locator('#inert input[value="system"]')).toBeChecked();
+    for (const system of await page.locator('#inert input[value="system"]').all())
+        await expect(system).toBeChecked();
     // A read-only stepper shows its value alone, as an attached one does.
     await expect(readOnlyButtons(page, 'inert')).toHaveCount(2);
     for (const button of await readOnlyButtons(page, 'inert').all())
@@ -120,11 +128,11 @@ test("leaves the switch's line for a visitor without script out of an inert pict
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await servePage(page, { title: 'Pictures', body: WAITING });
-    await expect(page.locator('#inert .dk-theme-switch')).toBeVisible();
+    await expect(page.locator('#inert .inert-switch')).toBeVisible();
     await expect(page.locator('#inert .dk-theme-switch-noscript')).toHaveCount(1);
     await expect(page.locator('#inert .dk-theme-switch-noscript')).toBeHidden();
     for (const holder of ['bare', 'outside']) {
-        await expect(page.locator(`#${holder} .dk-theme-switch`), holder).toBeHidden();
+        await expect(page.locator(`#${holder} .${holder}-switch`), holder).toBeHidden();
         await expect(page.locator(`#${holder} .dk-theme-switch-noscript`), holder).toBeVisible();
     }
     await context.close();

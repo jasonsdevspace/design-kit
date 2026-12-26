@@ -261,8 +261,20 @@ test("draws a button's edge again from the components sheet in a layer after the
 /** A framework's rule for hidden, as Tailwind's base layer holds it. */
 const HIDDEN = `@layer reset { [hidden]:where(:not([hidden='until-found'])) { display: none !important } }`;
 
-/** A copy button waiting for its script, one shown and one put away, then a stepper at each state. */
-const WAITING = `<button type="button" class="dk-button dk-copy" id="waits" hidden data-waits>Copy</button>
+/** A theme switch as a page writes it, with the attributes given. */
+const themeSwitch = (id: string, attributes = '') =>
+    `<div class="dk-theme-switch" id="${id}"${attributes}><span class="dk-theme-switch-name">Theme</span>` +
+    '<div class="dk-theme-switch-choices"><label class="dk-theme-switch-choice">' +
+    `<input type="radio" name="${id}" value="system" checked><span>System</span></label></div></div>`;
+
+/**
+ * A copy button waiting for its script, one shown and one put away, a theme switch at each of the
+ * same states, then a stepper at each of its own.
+ */
+const WAITING = `${themeSwitch('switch-waits', ' hidden data-waits')}
+${themeSwitch('switch-shown')}
+${themeSwitch('switch-away', ' hidden')}
+<button type="button" class="dk-button dk-copy" id="waits" hidden data-waits>Copy</button>
 <button type="button" class="dk-button dk-copy" id="shown">Copy</button>
 <button type="button" class="dk-button dk-copy" id="away" hidden>Copy</button>
 <div class="dk-stepper"><button type="button" class="dk-button" id="lower" hidden>−</button>
@@ -276,7 +288,7 @@ for (const [where, reset] of [
     ["beside a reset's important rule for hidden", HIDDEN],
     ['with no reset', ''],
 ] as const)
-    test(`keeps the room of a waiting copy button and a stepper's hidden one ${where}, in the order the reference gives`, async ({
+    test(`keeps the room of a waiting copy button, a waiting theme switch and a stepper's hidden button ${where}, in the order the reference gives`, async ({
         page,
     }) => {
         await openUnder(
@@ -285,23 +297,26 @@ for (const [where, reset] of [
                 `@import url('/components.css') layer(design-kit); ${reset}`,
             WAITING
         );
-        const widths = await page.locator('button[id]').evaluateAll((buttons) =>
+        const rooms = await page.locator('button[id], .dk-theme-switch').evaluateAll((pieces) =>
             Object.fromEntries(
-                buttons.map((button) => [
-                    button.id,
-                    {
-                        width: button.getBoundingClientRect().width,
-                        seen: getComputedStyle(button).visibility === 'visible',
-                    },
-                ])
+                pieces.map((piece) => {
+                    const { width, height } = piece.getBoundingClientRect();
+                    const seen = getComputedStyle(piece).visibility === 'visible';
+                    return [piece.id, { width, height, seen }];
+                })
             )
         );
-        expect(widths['shown']?.width).toBeGreaterThan(0);
-        expect(widths['waits']).toEqual({ width: widths['shown']?.width, seen: false });
-        expect(widths['lower']).toEqual({ width: widths['raise']?.width, seen: false });
-        // A button put away on purpose, and a stepper with both put away, keep none.
-        expect(widths['away']?.width).toBe(0);
-        expect(widths['off']?.width).toBe(0);
+        for (const [kept, shown] of [
+            ['waits', 'shown'],
+            ['switch-waits', 'switch-shown'],
+            ['lower', 'raise'],
+        ] as const) {
+            expect(rooms[shown]?.width, shown).toBeGreaterThan(0);
+            expect(rooms[kept], kept).toEqual({ ...rooms[shown], seen: false });
+        }
+        // A piece put away on purpose, and a stepper with both buttons put away, keep none.
+        for (const away of ['away', 'switch-away', 'off'])
+            expect(rooms[away], away).toMatchObject({ width: 0, height: 0 });
     });
 
 test("lets a page's own rule outside a layer win, however little it weighs", async ({ page }) => {

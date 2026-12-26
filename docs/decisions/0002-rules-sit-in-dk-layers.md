@@ -1,6 +1,6 @@
 # 2. The kit's rules sit in dk layers, with a prefix and no weight
 
-**Status:** accepted, amended in 0.9.19
+**Status:** accepted, amended in 0.9.22
 
 ## Context
 
@@ -88,7 +88,8 @@ nothing against a page's own rule outside a layer.
   for its script, and a stepper's while the other is shown. Their rules are held with `!important`
   in the base layer. Of two important rules the one in the earlier layer wins, so they win over the
   rule for `hidden` in the components layer, and over a reset's in a layer the page orders after
-  `dk`.
+  `dk`. In 0.9.22 a theme switch marked `data-waits` keeps its room the same way, by a rule beside
+  the copy button's.
 - On paper two classes hide their piece with `!important`, `dk-only-dark`, since paper is light,
   and `dk-hidden-in-print`, which a page sets to leave a piece off paper. Each has one job, to hide,
   and a page often gives the same piece a display of its own for its layout, such as a grid or a
@@ -142,11 +143,11 @@ The paths are in `packages/design-kit`.
   rule and from an important one in either place, and a view transition's group cut short too. It
   serves the sheets to a page whose reset sits in a layer after the kit's and finds a button's edge
   cleared, then drawn again once the components sheet is imported into a layer after the reset's. In
-  that order it finds both buttons' room kept beside a reset's important rule for `hidden`. It hides
-  a button, a callout, a field, a row, a theme switch, a copy button, a stepper's and a toast's
-  buttons, a tab's item and a tab bar's link marked `hidden`, under the page's own display rules
-  outside a layer, and leaves one marked `hidden="until-found"` drawn, and a page's own class that
-  only holds `dk-` to the page.
+  that order it finds both buttons' room kept beside a reset's important rule for `hidden`, and a
+  marked theme switch's. It hides a button, a callout, a field, a row, a theme switch, a copy
+  button, a stepper's and a toast's buttons, a tab's item and a tab bar's link marked `hidden`,
+  under the page's own display rules outside a layer, and leaves one marked `hidden="until-found"`
+  drawn, and a page's own class that only holds `dk-` to the page.
 - `e2e/bands.spec.ts` prints a piece marked `dk-hidden-in-print` that a page's own rule outside a
   layer sets to `display: grid`, and finds it gone on paper and shown on screen.
 
@@ -162,3 +163,5 @@ The paths are in `packages/design-kit`.
 - 0.9.17: to hold the room two hidden buttons keep in the base layer, with `!important`.
 - 0.9.19: to hold the form of a selector in the source, since the build ships it opened, as record
   58 has it.
+- 0.9.22: to hold the room a theme switch marked `data-waits` keeps in the base layer too, with
+  `!important`.

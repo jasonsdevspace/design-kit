@@ -819,7 +819,7 @@ second line holds the demo's notice of what it counts of a visit, then a link to
 "Privacy". The notice is a whole sentence ending in its stop, so a screen reader does not run it
 into the link. Any of the footer's links can be marked as the current page with
 `aria-current="page"`, as the strip marks "How it works" on the explainer. A line of the demo's own
-that is neither, such as the version and commit the page was built from, is a last paragraph,
+that is neither, such as the version and commit the page was built from, is a paragraph after them,
 `.dk-footer-aside`. It sits beside the links on a wide screen when no second line follows them, and
 under the second line otherwise, and under the links on a phone or wherever the row has no room.
 
@@ -837,6 +837,83 @@ under the second line otherwise, and under the links on a phone or wherever the 
     <p>The demo counts visits without a cookie. <a href="./privacy/">Privacy</a></p>
     <p class="dk-footer-aside">Built at commit abc1234.</p>
 </footer>
+```
+
+A demo's theme switch can go in its footer, since a visitor seldom changes it once it is set.
+Written after the footer's text, with no element around it, it takes a row of its own under that
+text, its name on the line the links start on. The footer is a landmark already, so the switch needs
+no section and no label there. The switch waits hidden for its script, and its row would move a
+short page's footer as it shows, so it is marked `data-waits` and keeps its room, as [Theme
+switch](#theme-switch) says:
+
+<!-- example: footerTools -->
+
+```html
+<footer class="dk-footer">
+    <p class="dk-footer-links">
+        <a href="./about/">How it works</a><span aria-hidden="true">&nbsp;· </span
+        ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a
+        ><span aria-hidden="true">&nbsp;· </span
+        ><a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>
+    </p>
+    <div class="dk-theme-switch" hidden="" data-waits="">
+        <span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span
+        ><button
+            type="button"
+            class="dk-theme-switch-button"
+            id="theme-button"
+            aria-labelledby="theme-name theme-button"
+            aria-expanded="false"
+            aria-controls="theme-choices"
+        >
+            System
+        </button>
+        <div
+            class="dk-theme-switch-choices"
+            id="theme-choices"
+            role="radiogroup"
+            aria-labelledby="theme-name"
+            aria-describedby="theme-note"
+        >
+            <label class="dk-theme-switch-choice"
+                ><input type="radio" name="theme" checked="" value="system" /><span
+                    >System</span
+                ></label
+            ><label class="dk-theme-switch-choice"
+                ><input type="radio" name="theme" value="light" /><span>Light</span></label
+            ><label class="dk-theme-switch-choice"
+                ><input type="radio" name="theme" value="dark" /><span>Dark</span></label
+            ><span class="dk-visually-hidden" id="theme-note"
+                >Your choice is saved for every page of this site.</span
+            >
+        </div>
+    </div>
+    <noscript
+        ><p class="dk-theme-switch-noscript">
+            With scripts on, a Theme switch sits here.
+        </p></noscript
+    >
+</footer>
+```
+
+With React the switch goes in `tools`, and `waits` writes the mark:
+
+```tsx
+import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+import { DemoFooter, ThemeSwitch } from '@jasonsdevspace/design-kit/react';
+import { useEffect, useRef } from 'react';
+
+export const Footer = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <DemoFooter
+            about="./about/"
+            source="https://github.com/jasonsdevspace/example"
+            tools={<ThemeSwitch ref={theme} waits />}
+        />
+    );
+};
 ```
 
 <details>
@@ -961,6 +1038,7 @@ which is why the room has one.
 | `privacy`     | none                  | The demo's privacy notice, which the second line links to                     |
 | `notice`      | none                  | What the demo counts of a visit, before the Privacy link                      |
 | `aside`       | none                  | A line of the demo's own after the footer's lines                             |
+| `tools`       | none                  | The demo's theme switch, drawn last on a row of its own                       |
 
 **`DemoFooterLink` fields**
 
@@ -974,10 +1052,12 @@ The default `license` is `LICENSE` on the main branch of `source`, with any trai
 `source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
 TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
 alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
-second line. A `notice` or an `aside` that draws nothing, as for `tools`, adds nothing, and a link
-of the demo's own whose `children` draw nothing is left out with its dot. The links from design-kit
-are marked through `current`, and a demo's own through its link's `current`, and the footer marks
-every link it is told to, so a page names one at most.
+second line. The footer's `tools` holds the switch, or another part that takes a row of its own, and
+several controls go in one element of the page's. It takes no label, unlike the strip's. A `notice`,
+an `aside` or a footer's `tools` that draws nothing, as for the strip's `tools`, adds nothing, and a
+link of the demo's own whose `children` draw nothing is left out with its dot. The links from
+design-kit are marked through `current`, and a demo's own through its link's `current`, and the
+footer marks every link it is told to, so a page names one at most.
 
 The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
 their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
@@ -5396,14 +5476,28 @@ export const Settings = () => {
 ```
 
 In a demo's strip it goes in `tools`, with `toolsLabel="Settings"`, so its landmark is not named
-Theme as its group is. A page that writes the switch by hand writes the button and the group around
-the radios as the markup above has them, since the attach function wires the button it finds.
+Theme as its group is. In a demo's footer it goes in `tools` alone, as [Page chrome](#page-chrome)
+shows. A page that writes the switch by hand writes the button and the group around the radios as
+the markup above has them, since the attach function wires the button it finds.
 `chooseTheme(choice)` saves and draws a choice from anywhere else on the page, and every switch on
 the page shows it. It listens as a switch does, so on a page with no switch a choice saved in
-another tab is followed, and one the browser will not save is held on the page. A value that is
-not `light`, `dark` or `system` is ignored.
+another tab is followed, and one the browser will not save is held on the page. A value that is not
+`light`, `dark` or `system` is ignored.
 
 `ThemeSwitch` draws the switch `hidden`, and it stays hidden until `attachThemeSwitch` attaches it.
+A switch takes no room until then, so what holds it can grow as it shows. Marked `data-waits`, which
+`ThemeSwitch` writes when given `waits`, it keeps its room out of sight on a screen where script
+runs, and nothing moves as it shows. Attaching it clears the mark, so a switch taken down leaves no
+gap. Without script, and on paper, it takes no room.
+
+- Mark a switch only where the page's script attaches it. Where the script fails to load, or
+  `attachThemeSwitch` is given a signal already aborted, the room stays empty, as a marked copy
+  button's does.
+- The mark keeps the switch's own room, not the space a page's flow puts before a piece, so a marked
+  switch goes in a footer, a row or a box, as a [room copy](#keeping-a-parts-room) does.
+- In a [site's header](#site-header) the room copy stays, and the switch goes unmarked.
+- `toolsWaiting` on the strip is for switches not drawn yet, and `waits` for one drawn and not yet
+  attached.
 
 **`ThemeSwitch` props**
 
@@ -5415,6 +5509,7 @@ not `light`, `dark` or `system` is ignored.
 | `noscript`    | a sentence about the switch | The line a visitor without script reads after the group. Empty draws none |
 | `className`   | none                        | A page's class, after design-kit's                                        |
 | `ref`         | none                        | The switch drawn                                                          |
+| `waits`       | `false`                     | Keeps the switch's room, out of sight, until it is attached               |
 
 #### A picture for each theme
 
@@ -8039,15 +8134,15 @@ markup already, and where the pair stands outside a container that spaces what i
 `dk-stack` around them stands the panel the step under its button. A content page in a picture
 starts its words at its own inset, measured on its own width, and a picture of a page, a band or a
 sheet gets no room from what holds it on the sides it runs to, so the page sets its own frame's
-padding to nothing there. In an inert picture, the theme switch, a copy button, with or without
-`data-waits`, and a stepper's buttons are drawn as attached, each at its own display, a read-only
-stepper shows its value alone, and the switch's line for a visitor without script is left out. The
-switch shows System, the choice its markup checks. A picture without `inert` keeps them hidden and
-its dialogs closed, so it never draws controls that look live and do nothing, and a page can still
-open a dialog in it. Nothing in an inert picture is reached or heard, its live regions included, and
-its name goes with the rest, so a picture that is the only copy on a page is named outside the inert
-element, by a `figure` whose `figcaption` sits outside it or by a wrapper with `role="img"` and an
-`aria-label` around it, never on it:
+padding to nothing there. In an inert picture, the theme switch and a copy button, each with or
+without `data-waits`, and a stepper's buttons are drawn as attached, each at its own display, a
+read-only stepper shows its value alone, and the switch's line for a visitor without script is left
+out. The switch shows System, the choice its markup checks. A picture without `inert` keeps them
+hidden and its dialogs closed, so it never draws controls that look live and do nothing, and a page
+can still open a dialog in it. Nothing in an inert picture is reached or heard, its live regions
+included, and its name goes with the rest, so a picture that is the only copy on a page is named
+outside the inert element, by a `figure` whose `figcaption` sits outside it or by a wrapper with
+`role="img"` and an `aria-label` around it, never on it:
 
 ```html
 <figure>

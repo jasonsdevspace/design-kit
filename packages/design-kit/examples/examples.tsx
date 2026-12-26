@@ -63,6 +63,15 @@ export const footer: ReactElement = (
     />
 );
 
+/** The footer holding the theme switch, marked to keep its room until a page attaches it. */
+export const footerTools: ReactElement = (
+    <kit.DemoFooter
+        about="./about/"
+        source={pieces.SOURCE}
+        tools={<ThemeSwitch id="theme" name="theme" waits />}
+    />
+);
+
 /** A short page whose footer stands at the foot of the screen, a column of its parts. */
 export const footerPage: ReactElement = pieces.footerPage.draw(kit, pieces.asWritten);
 
@@ -2012,6 +2021,7 @@ export const EXAMPLES = {
     strip,
     stripWaiting,
     footer,
+    footerTools,
     footerPage,
     siteHeader,
     siteHeaderTools,
