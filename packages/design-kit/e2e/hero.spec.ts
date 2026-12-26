@@ -23,8 +23,9 @@ import { doubled, textSize } from './text-size.js';
  * and at the hero's own size from 48rem, or at a size a page names at every width, a display
  * heading at 48rem broken between words only, a picture filling its cell in its own proportions, a
  * drawing as wide as a picture in its place and whole, within the window where the hero is one
- * column and in the contrast theme's own scheme, an icon at its own size, a third part after the picture under the words beside it from 48rem and after the picture on a
- * phone, in the order written, the same spacing written on a band or a content page as inside one,
+ * column and in the contrast theme's own scheme, an icon at its own size, a third part after the
+ * picture under the words beside it from 48rem and after the picture on a phone, in the order
+ * written, the same spacing written on a band or a content page as inside one,
  * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, a hero of
  * words alone taking the whole row with its lead held to the measure, and no audit findings in
  * either theme or in forced colors.
@@ -675,11 +676,13 @@ for (const [place, placed] of [
             for (const [name, svg, named] of [
                 ['by its viewBox', drawing(400, 318), false],
                 ['with a width and height', drawing(400, 318, 'width="200" height="159"'), true],
+                ['no wider than the page asks', drawing(400, 318, 'class="own"'), false],
             ] as const) {
                 const at = `${name} at ${String(width)} by ${String(height)}, ${String(scale)} times the text size`;
                 await textSize(page, 1);
                 await draw(page, width, {
                     body: hero().replace(/<img id="picture"[^>]*>/, () => placed(svg)),
+                    css: '.own { max-width: 36rem; }',
                 });
                 await page.setViewportSize({ width, height });
                 await textSize(page, scale);
@@ -694,7 +697,8 @@ for (const [place, placed] of [
                 );
                 expect(whole.width / whole.height, `its shape, ${at}`).toBeCloseTo(400 / 318, 1);
                 expect(drawn.x, `where it starts, ${at}`).toBeCloseTo(words.x, 0);
-                // One that names a size keeps the cell's width, and the other narrows with its height.
+                // One that names a size keeps the cell's width, and the others narrow with their
+                // height.
                 expect(drawn.width, `the width, ${at}`).toBeCloseTo(
                     named ? words.width : whole.width,
                     0
