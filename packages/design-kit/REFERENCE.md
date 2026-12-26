@@ -6408,29 +6408,36 @@ result. Said as a function with a settle of the same wait, the words are dropped
 finished first, as a busy button's are, and the result said after them takes their place:
 
 ```tsx
-import { useRef } from 'react';
+import { type ChangeEvent, useRef } from 'react';
 
-import { Button, useStatus } from '@jasonsdevspace/design-kit/react';
+import { SelectField, useStatus } from '@jasonsdevspace/design-kit/react';
 
 /**
  * Drawn under a `StatusProvider`. `load` gives the words that say how the load ended, a failure's
  * too, so it never rejects.
  */
-export const ShowProducts = ({ load }: { readonly load: () => Promise<string> }) => {
+export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<string> }) => {
     const say = useStatus();
-    const loading = useRef(false);
+    const newest = useRef(0);
 
-    // On the press that starts the load, settled for --dk-wait, 400ms.
-    const press = () => {
-        if (loading.current) return;
-        loading.current = true;
-        say(() => (loading.current ? 'Loading the products.' : null), { settle: 400 });
-        void load().then((words) => {
-            loading.current = false;
-            say(words);
+    const sort = (event: ChangeEvent<HTMLSelectElement>) => {
+        newest.current += 1;
+        const mine = newest.current;
+        let loading = true;
+        // Settled for --dk-wait, 400ms.
+        say(() => (loading ? 'Loading the products.' : null), { settle: 400 });
+        void load(event.target.value).then((words) => {
+            loading = false;
+            // A choice made since then says its own result.
+            if (mine === newest.current) say(words);
         });
     };
-    return <Button onClick={press}>Show the products</Button>;
+    return (
+        <SelectField label="Sort by" onChange={sort}>
+            <option value="relevance">Relevance</option>
+            <option value="price">Price</option>
+        </SelectField>
+    );
 };
 ```
 
