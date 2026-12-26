@@ -29,6 +29,13 @@ const textOf = (sheet: string): string =>
         .replace(/\s+/g, '')
         .replace(/;(?=\})/g, '');
 
+/**
+ * A minified sheet with no space after a comma outside a string. Lightning CSS keeps one as written
+ * in a value that reads a property, so its own output shows a space the build may take.
+ */
+const withoutCommaSpace = (sheet: string): string =>
+    sheet.replace(/("(?:\\.|[^"\\])*")|, /g, (_, quoted?: string) => quoted ?? ',');
+
 /** Every token the sheets declare and its value, each run of white space in it read as one space. */
 const tokensIn = (sheets: string): readonly (readonly [string, string])[] =>
     [...declaredIn(sheets)].map(([name, value]) => [name, value.replace(/\s+/g, ' ')]);
@@ -109,7 +116,9 @@ describe('the sheets the package ships', () => {
     it.each(SHEETS.flatMap((name) => [true, false].map((floor) => ({ name, floor }))))(
         'gives the same rules from $name as from its source, its selectors put back, with the browser floor $floor',
         ({ name, floor }) => {
-            expect(minified(spliced(name), floor)).toBe(minified(source(name), floor));
+            expect(withoutCommaSpace(minified(spliced(name), floor))).toBe(
+                withoutCommaSpace(minified(source(name), floor))
+            );
         }
     );
 
@@ -164,6 +173,34 @@ describe('the sheets the package ships', () => {
         [':where(.a) > :where(*:has(> .b))', false],
     ])('reads whether the last part of %s counts with nothing named: %s', (selector, unnamed) => {
         expect(countsUnnamed(selector)).toBe(unnamed);
+    });
+
+    // So do they on one it left with the spaces a selector or a value reads the same without.
+    it.each(OPENED)(
+        'ships %s with no space beside a comma, a combinator or a parenthesis',
+        (name) => {
+            const root = parse(shipped(name));
+            const spaced: string[] = [];
+            root.walkRules(({ selector }) => {
+                if (/\s[,>+~)]|[,>+~(]\s/.test(selector)) spaced.push(selector);
+            });
+            root.walkDecls((declaration) => {
+                if (/\s[,)]|[,(]\s/.test(declaration.value)) spaced.push(String(declaration));
+            });
+            expect(spaced).toEqual([]);
+        }
+    );
+
+    // The sheets hold no string or escape a space could be lost from, so these stand for them.
+    it.each([
+        ['a string in a selector', `[title='a , b > ( c )'] .d {}`],
+        ['an escaped parenthesis before a descendant', String.raw`.a\( .b {}`],
+        ['a string in a value', `.a {content: 'a , ( b )' attr(title);}`],
+        ['an address in quotes', `.a {background: url('a , b.png') 0 0;}`],
+    ])('keeps every space of %s', (_, css) => {
+        const root = parse(css, { from: 'base.css' });
+        compact(root);
+        expect(root.toString().replace(/\s*\{/, ' {').trim()).toBe(css);
     });
 
     // In this form Chromium works out the style of nearly every element twice.
@@ -223,7 +260,7 @@ describe('the sheets the package ships', () => {
         }
     );
 
-    // A page's own test may look for a declaration as its source writes it.
+    // A page's own test may look for a property and its colon as the source writes them.
     it.each(SHEETS)('ships %s with a space after the colon of each declaration', (name) => {
         expect(shipped(name).match(/[;{][\w-]+:(?! )/g) ?? []).toEqual([]);
     });

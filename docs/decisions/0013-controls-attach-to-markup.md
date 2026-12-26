@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.20
+**Status:** accepted, amended in 0.9.21
 
 ## Context
 
@@ -1027,6 +1027,22 @@ As released in 0.9.20, which holds the code of 0.9.20-rc.0, every figure size-li
 0.9.20-rc.0 released it. `base.css` is 1,505 bytes with 31 to spare, `components.css` 16,100 with
 284, `tokens.css` 2,716 with 356 and every function of the controls 22,931 with 109.
 
+In 0.9.21 the five largest functions of the controls that had no limit of their own take one, and
+`attachTable` alone takes a lower one ([#1641]). `attachTable` had kept the 2.25 KiB set in 0.9.6
+after 0.9.9 cut it by almost half, so it could grow by three quarters with nothing failing. Only
+the limit on every function together held the others, and it cannot say which of them grew. Each
+limit is set by the rule of 0.9.6, the size and a tenth more, rounded up to the next quarter of a
+kilobyte. The limits that nearly repeat another stay, and so does the one on every function.
+
+| Entry           | Sent        | Limit    | To spare |
+| --------------- | ----------- | -------- | -------- |
+| `attachTable`   | 1,319 bytes | 1.5 KiB  | 217      |
+| `attachDialog`  | 2,888 bytes | 3.25 KiB | 440      |
+| `attachRoving`  | 3,004 bytes | 3.25 KiB | 324      |
+| `attachPanel`   | 4,034 bytes | 4.5 KiB  | 574      |
+| `attachToast`   | 4,357 bytes | 4.75 KiB | 507      |
+| `attachStepper` | 4,957 bytes | 5.5 KiB  | 675      |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1129,6 +1145,7 @@ As released in 0.9.20, which holds the code of 0.9.20-rc.0, every figure size-li
 [#1380]: https://github.com/jasonsdevspace/design-kit/issues/1380
 [#1381]: https://github.com/jasonsdevspace/design-kit/issues/1381
 [#1571]: https://github.com/jasonsdevspace/design-kit/issues/1571
+[#1641]: https://github.com/jasonsdevspace/design-kit/issues/1641
 
 ## The sheets beside other systems
 
@@ -1196,6 +1213,7 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in
   one that keeps `useArrivalFocus` or `focusOnArrival`.
 - `.size-limit.json` at the repository's root holds every function, `attachTable` alone,
+  `attachStepper`, `attachPanel`, `attachToast`, `attachRoving` and `attachDialog` each alone,
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
@@ -1317,3 +1335,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
 - 0.9.20: for a page's headings, which give way to a narrow phone's width, each level a little
   sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 and 0.9.20 released them.
+- 0.9.21: for a limit of its own on each of the five largest functions of the controls that had
+  none, and a lower one on `attachTable` alone ([#1641]).

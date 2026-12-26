@@ -6,9 +6,11 @@
  * In `base.css` and `components.css` it also opens each selector. A browser passes over a rule by the
  * last part of its selector and by the classes around an element, and it can read neither through a
  * list or a chain inside one `:where()`, the form record 2 asks of the source. So
- * `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`, where each part still weighs
- * nothing and matches what it did. `tokens.css` keeps its selectors, since apps read it as text and
- * it has almost nothing to gain. Record 58 holds the figures and what takes this out again.
+ * `:where(.a, .b > .c)` ships as `:where(.a),:where(.b)>:where(.c)`, where each part still weighs
+ * nothing and matches what it did. In the same two it takes out each space a selector or a value
+ * reads the same without, beside a comma or a combinator and just inside parentheses. `tokens.css`
+ * keeps its selectors and its spaces, since apps read it as text and it has almost nothing to gain.
+ * Record 58 holds the figures and what takes the opened selectors out again.
  *
  * Vite's own PostCSS reads each sheet, with the list of pieces out of sight already in place of its
  * name, as `source-sheets.mjs` puts it. No value or order changes, and no rule's weight, where a
@@ -35,8 +37,40 @@ const sources = join(import.meta.dirname, '../src');
  */
 const joined = (text) => text.replace(/\s*\n\s*/g, ' ');
 
+const ESCAPE_OR_STRING = String.raw`\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'`;
+
+/**
+ * A function that takes the white space out of a text from around each mark given and from just
+ * inside each parenthesis, but for any in an escape or a string. A mark is one that means the same
+ * with no space beside it.
+ *
+ * @param {string} [marks]
+ */
+const without = (marks = '') => {
+    const spaced = new RegExp(
+        String.raw`(${ESCAPE_OR_STRING})|\s*([${marks}])\s*|(\()\s+|\s+(?=\))`,
+        'gs'
+    );
+    return (/** @type {string} */ text) => text.replace(spaced, '$1$2$3');
+};
+
+/** A selector with no space just inside its parentheses, and every other left. */
+const closedUp = without();
+
+/**
+ * A selector with no space beside a comma or a combinator. The one between an element and what is
+ * inside it is a combinator itself, so it stays.
+ */
+const tightSelector = without(',>+~');
+
+/**
+ * A value with no space beside a comma. Those around a plus or a minus stay, since a browser drops
+ * a declaration whose sum has none there.
+ */
+const tightValue = without(',');
+
 /** An escape, a quoted string, a comma or a combinator with the space round it, or one character. */
-const TOKEN = /\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\s*[,>+~]\s*|\s+|./gs;
+const TOKEN = new RegExp(String.raw`${ESCAPE_OR_STRING}|\s*[,>+~]\s*|\s+|.`, 'gs');
 
 /**
  * A selector's tokens, each with how many brackets it stands inside. A bracket counts itself as
@@ -129,12 +163,7 @@ const weightless = (part, first) => {
  */
 const opened = (selector) => {
     const { parts, joins } = partsOf(selector.trim(), COMBINATORS);
-    return parts
-        .map((part, at) => {
-            const join = joins[at - 1] ?? '';
-            return `${join.trim() ? ` ${join} ` : join}${weightless(part, at === 0)}`;
-        })
-        .join('');
+    return parts.map((part, at) => `${joins[at - 1] ?? ''}${weightless(part, at === 0)}`).join('');
 };
 
 /**
@@ -151,7 +180,7 @@ export const openSelectors = (selectors) =>
             if (!list || partsOf(list.rest, COMBINATORS).joins.length > 0) return [selector];
             return partsOf(list.inside, COMMA).parts.map((one) => `${opened(one)}${list.rest}`);
         })
-        .join(', ');
+        .join(',');
 
 /**
  * Stops the build on a rule inside another rule or an `&`, whose parent selector a browser reads as
@@ -181,13 +210,15 @@ const isStep = ({ parent }) =>
     /** @type {import('postcss').AtRule} */ (parent).name.endsWith('keyframes');
 
 /**
- * Takes the comments out of a sheet and sets the space between its parts, and opens its selectors
- * unless it holds the tokens.
+ * Takes the comments out of a sheet and sets the space between its parts. Unless it holds the
+ * tokens, it also opens its selectors and takes out the spaces they and its values read the
+ * same without.
  *
  * @param {import('postcss').Root} root
  */
 export const compact = (root) => {
     const opens = basename(root.source?.input.file ?? '') !== 'tokens.css';
+    const [inSelector, inValue] = opens ? [tightSelector, tightValue] : [closedUp, joined];
     root.walkComments((comment) => {
         comment.remove();
     });
@@ -198,12 +229,12 @@ export const compact = (root) => {
             node.raws.between = ': ';
             // An empty value is one space, which a custom property needs to count as set.
             if (node.value.trim() === '') node.raws.between = ':';
-            else node.value = joined(node.value);
+            else node.value = inValue(joined(node.value));
         }
         if (node.type === 'rule') {
             refuseNested(node);
             // Prettier breaks a long list inside parentheses, which leaves a space at either end.
-            node.selector = joined(node.selector).replace(/\( /g, '(').replace(/ \)/g, ')');
+            node.selector = inSelector(joined(node.selector));
             if (opens && !isStep(node)) node.selector = openSelectors(node.selector);
         }
         if (node.type === 'atrule') {

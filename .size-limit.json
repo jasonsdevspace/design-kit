@@ -11,7 +11,42 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ attachTable }",
         "gzip": true,
-        "limit": "2.25 KiB"
+        "limit": "1.5 KiB"
+    },
+    {
+        "name": "attachStepper alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachStepper }",
+        "gzip": true,
+        "limit": "5.5 KiB"
+    },
+    {
+        "name": "attachPanel alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachPanel }",
+        "gzip": true,
+        "limit": "4.5 KiB"
+    },
+    {
+        "name": "attachToast alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachToast }",
+        "gzip": true,
+        "limit": "4.75 KiB"
+    },
+    {
+        "name": "attachRoving alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachRoving }",
+        "gzip": true,
+        "limit": "3.25 KiB"
+    },
+    {
+        "name": "attachDialog alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachDialog }",
+        "gzip": true,
+        "limit": "3.25 KiB"
     },
     {
         "name": "attachForm alone",

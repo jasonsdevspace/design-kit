@@ -47,6 +47,10 @@ and `components.css` as it writes them into the package:
 - A `*` stays bare, so `:where(*)::selection` ships as `*::selection`. In the first form Chromium
   styled nearly every element twice.
 
+The build also takes out the spaces beside a comma and a combinator in a selector, beside a comma in
+a value, and just inside the parentheses of both, which the forms above keep to be read. A space
+between an element and what is inside it stays, and so do those around a plus or a minus in a sum.
+
 Each part still weighs nothing, and one a browser does not know still matches nothing and takes no
 other selector with it. A list that is one part of a chain stays in one `:where()`, with any chain
 inside it. In the last part it is still tried on every element, and splitting those lists as well
@@ -64,7 +68,8 @@ a count in it, a shorter one that holds every such parent does, as in
 needs nothing more. Repeating the parent in these few rules takes on a small part of what option D
 was turned down for.
 
-`tokens.css` keeps its selectors. Apps and tests read it as text, and it has almost nothing to gain.
+`tokens.css` keeps its selectors and its spaces. Apps and tests read it as text, and it has almost
+nothing to gain.
 
 A browser reads the parent of a nested rule as one `:is()`, so opening a chain there would change
 what it matches. The sheets hold no rule inside another and no `&`, and the build stops on either.
@@ -83,7 +88,7 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
   32](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md), takes an arrow key in a
   row of tabs from 204 ms to 23 in WebKit on a page of about 2,000 elements, and from 9 to 4 on one
   of about 260. In Chromium it takes 8.5 ms against 9.9 on the longer page and the same on the
-  shorter. `components.css` grows by 58 bytes for it.
+  shorter. `components.css` grows by 66 bytes for it.
 - Measured by size-limit, `components.css` grows by 344 bytes, to 16,038 with 346 to spare, and
   `base.css` by 52, to 1,438 with 98. No limit moves.
 - A site whose build minifies its CSS sends the growth too. design-kit.dev's sheets grew by 407
@@ -102,14 +107,15 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
 The paths are in `packages/design-kit`.
 
 - `smoke/sheets.test.ts` puts the source's selectors back into each shipped sheet by their place and
-  finds every other character as the source has it, and the same output from Lightning CSS, with the
-  browser floor and without. It then holds each shipped selector to its source's, as shipped and
-  minified both ways: each reduced to the plain chains it stands for beside what gives it weight, by
-  Lightning CSS's parser and not the build's own. It finds the build stopped by a nested rule and by
-  an `&`. It also reads the last part of each shipped selector, and fails one that counts neighbors,
-  or looks ahead to one, and names no class or element outside its `:nth-child()`, `:has()` and
-  `:not()`. The source once named the container of a corner Close in such a part and the build took
-  the name out, which no test saw.
+  finds every other character as the source has it, and the same output from Lightning CSS, but for
+  a space after a comma, with the browser floor and without. It then holds each shipped selector to
+  its source's, as shipped and minified both ways: each reduced to the plain chains it stands for
+  beside what gives it weight, by Lightning CSS's parser and not the build's own. It finds the build
+  stopped by a nested rule and by an `&`, no spare space left in either opened sheet, and every
+  space in a string kept. It also reads the last part of each shipped selector, and fails one that
+  counts neighbors, or looks ahead to one, and names no class or element outside its `:nth-child()`,
+  `:has()` and `:not()`. The source once named the container of a corner Close in such a part and
+  the build took the name out, which no test saw.
 - `smoke/open-selectors.test.ts` makes selectors and small trees at random from one seed, and finds
   each selector matching the same elements once opened, at the same weight.
 - `e2e/shipped.spec.ts` draws every example of the reference with the source's sheets and then the
@@ -121,8 +127,10 @@ The paths are in `packages/design-kit`.
 
 ## Amendments
 
-- 0.9.21: for a last part that counts neighbors or looks ahead to one, which names its parent again
-  in the source, for [#1639].
+- 0.9.19: accepted.
+- 0.9.21: for the spaces the build takes out of the selectors and values of `base.css` and
+  `components.css`, and for a last part that counts neighbors or looks ahead to one, which names its
+  parent again in the source, for [#1639].
 
 [#1639]: https://github.com/jasonsdevspace/design-kit/issues/1639
 [#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463
