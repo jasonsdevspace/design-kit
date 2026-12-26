@@ -60,7 +60,7 @@ the parent. So the source names the parent again in such a part, as in
 written. It has to be the source that writes it, since a form the build keeps closed would be an
 exception of its own, which is a reason below to take all this out. Where the parent is a list with
 a count in it, a shorter one that holds every such parent does, as in
-`:where(:is(.dk-page, .dk-explainer) > *)`. A count on a class or an element, such as a table's cell,
+`:where(:is(.dk-page, .dk-explainer) > *)`. A count on a class or element, such as a table's cell,
 needs nothing more. Repeating the parent in these few rules takes on a small part of what option D
 was turned down for.
 
@@ -83,7 +83,7 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
   32](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md), takes an arrow key in a
   row of tabs from 204 ms to 23 in WebKit on a page of about 2,000 elements, and from 9 to 4 on one
   of about 260. In Chromium it takes 8.5 ms against 9.9 on the longer page and the same on the
-  shorter. `components.css` grows by 43 bytes for it.
+  shorter. `components.css` grows by 58 bytes for it.
 - Measured by size-limit, `components.css` grows by 344 bytes, to 16,038 with 346 to spare, and
   `base.css` by 52, to 1,438 with 98. No limit moves.
 - A site whose build minifies its CSS sends the growth too. design-kit.dev's sheets grew by 407

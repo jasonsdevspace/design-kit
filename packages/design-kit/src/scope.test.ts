@@ -102,6 +102,9 @@ const CONTROL_PARTS = [
     '::-moz-progress-bar',
 ];
 
+/** A breadcrumb's item in sight, one hidden until focused among them while its link has focus. */
+const ITEM_IN_SIGHT = `li:is(:not(${HIDDEN}), .dk-hidden-until-focus:focus-within)`;
+
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
  * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
@@ -121,7 +124,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
-    [`:where(.dk-breadcrumb li:not(${HIDDEN}) ~ li:not(${HIDDEN}))::before`]: [],
+    [`:where( .dk-breadcrumb ${ITEM_IN_SIGHT} ~ ${ITEM_IN_SIGHT} )::before`]: [],
 };
 
 /**
@@ -1476,7 +1479,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // The rule between a description list's pairs, from any pair in sight before.
     'div:not(HIDDEN) ~ div:not(HIDDEN)': PASSES,
     // The slash and the room before a breadcrumb's item in sight, from any item in sight before.
-    'li:not(HIDDEN) ~ li:not(HIDDEN)': PASSES,
+    'li:is(:not(HIDDEN), .dk-hidden-until-focus:focus-within) ~ li:is(:not(HIDDEN), .dk-hidden-until-focus:focus-within)':
+        PASSES,
     // The button grid's counts of its keys, each matched by a key in sight at that place and none
     // past it, so a key out of sight leaves the columns as they were.
     ':nth-child(4 of :not(HIDDEN))': PASSES,

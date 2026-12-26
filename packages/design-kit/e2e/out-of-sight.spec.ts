@@ -437,7 +437,7 @@ for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.ent
         }
     );
 
-/** How a frame keeps room for a shown toast, by a mark on a live one and by the toast in a picture. */
+/** How a frame keeps room for a shown toast, by a mark on a live one and the toast in a picture. */
 const TOASTED: Readonly<Record<string, (rows: string, inside: string) => string>> = {
     'a frame': (rows, inside) =>
         `<div class="dk-app" data-toast-rows="${rows}"><main class="dk-app-body">${inside}</main></div>`,

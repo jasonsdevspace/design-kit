@@ -164,7 +164,7 @@ const counts = (component: Component): boolean =>
         )) ||
     someInside(component, (selector) => selector.some(counts));
 
-/** Whether each element a part matches has a class or an element's name the part gives, or stands in one. */
+/** Whether each element a part matches has a class or element the part names, or stands in one. */
 const names = (part: Selector): boolean =>
     part.some(
         (component) =>

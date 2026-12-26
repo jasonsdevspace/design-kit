@@ -24,9 +24,9 @@
  * the list put in, or it loses each selector that holds the name, with no error.
  *
  * A last part that counts its neighbors, or looks ahead to one, names its parent again there, as in
- * `.dk-app-body > :where(.dk-app-body > *):nth-last-child(1 of ...)`. After a change a browser finds
- * the elements to style again by the last part alone, and with nothing named there it tries every
- * element of the page, and WebKit counts the neighbors of each.
+ * `.dk-app-body > :where(.dk-app-body > *):nth-last-child(1 of ...)`. After a change a browser
+ * finds the elements to style again by the last part alone, and with nothing named there it tries
+ * every element of the page, and WebKit counts the neighbors of each.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -3436,11 +3436,11 @@
      * in the face around it or --dk-breadcrumb-font where a page sets one, wrapping rather than
      * scrolling. A slash drawn before each item that has one in sight before it, an item out of
      * sight passed over, is an edge with no words, so a screen reader never hears it and forced
-     * colors draw it as they draw an edge. It leans the same way in either direction, as a typed
-     * slash does, and centers on a link's first line. The current page, marked aria-current other
-     * than false, takes the page's text and no underline, and each link or item is at least 24
-     * pixels square. A heading right after the trail stands the eyebrow's step under it, near the
-     * end of the sheet.
+     * colors draw it as they draw an edge. An item hidden until focused counts as in sight while
+     * the link in it has focus. It leans the same way in either direction, as a typed slash does,
+     * and centers on a link's first line. The current page, marked aria-current other than false,
+     * takes the page's text and no underline, and each link or item is at least 24 pixels square. A
+     * heading right after the trail stands the eyebrow's step under it, near the end of the sheet.
      */
     :where(.dk-breadcrumb > ol) {
         display: flex;
@@ -3459,12 +3459,20 @@
         overflow-wrap: anywhere;
     }
 
-    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight)) {
+    :where(
+        .dk-breadcrumb
+            li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+            ~ li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+    ) {
         position: relative;
         padding-inline-start: calc(var(--dk-space-2) + 0.5em);
     }
 
-    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight))::before {
+    :where(
+        .dk-breadcrumb
+            li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+            ~ li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+    )::before {
         content: '';
         position: absolute;
         inset-inline-start: 0.25em;
@@ -6227,8 +6235,8 @@
      * padding, and never comes nearer the edge than its own ring, which a dialog clips. What comes
      * before it keeps free at its end the room the Close takes past the padding, and the title is
      * never shorter than keeps the Close's ring clear of what follows. The Close is the target at
-     * every width. Each rule that looks ahead for the Close names the container again in its
-     * last part, so a browser does not look ahead from every element of a long list on the page.
+     * every width. Each rule that looks ahead for the Close names the container again in its last
+     * part, so a browser does not look ahead from every element of a long list on the page.
      */
     :where(.dk-panel:has(> .dk-close)) {
         position: relative;
