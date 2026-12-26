@@ -433,8 +433,9 @@ reference shows it. It is served from a folder that also has React installed, wi
 Browser tests hold the words put on the line and what each takes the place of, so these walks ask
 only what the reader says and where its cursor stands. The reader's words are written down as they
 are heard, and the walks need no focus logger and no inspector. The button's own name reads Copied
-in place of Copy for a moment after a press, so a reader that says the button's new name beside the
-line's `Copied.` is no fault, and that is noted under side effects.
+in place of Copy for 2 seconds after a press. A reader that says `Copied install command`, or the
+name again as it goes back to Copy, is no fault, and that is noted under side effects. Only the
+line's own `Copied.` is counted.
 
 - **A copy heard once.** It answers whether a copy is heard once on the provider's line, and leaves
   the reader where it was.
@@ -1778,15 +1779,17 @@ sheet](#a-dialog-and-a-sheet) is none here.
 - **The panel opened, and Show results.** It answers whether a reader says the panel's name as it
   opens, goes into it, and is back on its button once Show results closes it.
     - **Before.** The page loaded, no panel in sight, NVDA's screen layout off, by NVDA+V, and the
-      reader on Filters, heard as `Filters, button`.
+      reader on Filters, heard as a button by that name. It opens a dialog, so a reader may call it
+      a pop-up button or say `opens dialog`, here and as the panel closes.
     - **Press Filters.** Logged: the reader's words. MUST: the panel opens at the left edge, as tall
-      as the window. MUST: the reader says `Filters` again, and SHOULD: it says a dialog opened.
+      as the window. MUST: the reader says `Filters`, and not as the button. SHOULD: it says it as a
+      heading, and says a dialog opened.
     - **Move on once.** MUST: the reader says `Close` as a button, the × in the corner, so its
       cursor came into the panel with focus.
     - **Move on to Show results,** with the reader's next item command. MUST: the reader says it as
       a button.
     - **Press Show results.** Logged: the reader's words. MUST: the panel is gone, and the reader
-      says `Filters, button`.
+      says `Filters` as a button, in the words it used before.
     - **Move on once.** MUST: the reader says `The shop has twelve mugs.`, so its cursor stood on
       Filters and not at the top of the page.
     - **After.** The reader is on `The shop has twelve mugs.`, where it was on Filters.
@@ -1799,7 +1802,8 @@ sheet](#a-dialog-and-a-sheet) is none here.
       MUST: the panel is still open, Sort by shows Relevance and In stock only is not ticked.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Show results` as a
       button, and does not say `Filters cleared.` again, so its cursor stayed on Clear.
-    - **Move back to In stock only.** MUST: the reader says it is a checkbox, and not checked.
+    - **Move back to the In stock only checkbox.** MUST: the reader says it is a checkbox and not
+      checked, in its own words and order, such as `unchecked`.
     - **After.** The two choices as the page drew them, where both had been changed.
 
 ### A toast with Undo

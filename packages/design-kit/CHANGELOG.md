@@ -32,14 +32,16 @@ the copy button's `say` and the type `CopySayOptions`. No class, token or export
       draws as it did.
     - A test, a script or a build that looks in the text of `base.css` or `components.css` for a
       whole selector, or for a value with a comma or parentheses, looks for it without the spaces
-      the two no longer hold, or reads the sheet with a CSS parser.
+      the two no longer hold, or reads the sheet with a CSS parser. A selector for a first or last
+      piece, or one that passes over a piece out of sight, has also changed, in `tokens.css` too.
     - A page that takes one of the new property names renames every use of it together, since the
       new name set on the root wins over the older one set nearer a piece. A page that keeps the
       older names changes nothing.
     - A page in TypeScript that writes a `signal` in what it hands `useRoving` no longer compiles,
       and leaves it out, since it did nothing there. A type a page builds from the options
       `useFormRefusal` takes finds `invalid` optional there, beside `onInvalid`, and one built from
-      the options `attachCopyButton` takes finds `status` optional, beside `say`. `CopyOptions` is
+      the options `attachCopyButton` takes finds `status` optional, beside `say`. Each is now a
+      union, so an `interface` can no longer extend it, and a `type` with `&` can. `CopyOptions` is
       as it was.
 - **Tokens.** `dk-widget` resets `--dk-badge-color`, `--dk-hero-picture-size` and
   `--dk-subject-picture-size` beside the older names, so no name of either kind reaches a widget
@@ -70,7 +72,8 @@ the copy button's `say` and the type `CopySayOptions`. No class, token or export
   `design-kit-v0.9.20` tag and over this release, gives `components.css` at 15,904 bytes, down from
   16,100, and `base.css` at 1,482, down from 1,505, with `tokens.css` as it was at 2,716. Every
   function of the controls together comes to 22,968, up from 22,931, and the package packs to
-  120,773 bytes, down from 131,517. No limit is raised.
+  120,773 bytes, down from 131,517. No limit is raised. The description on npm now says that some of
+  the behavior, not all of it, has a React hook.
 - **Docs.** The README and the reference take a developer to code that works as it is copied:
     - **The README** takes a page with no build tool, a new Vite page and a new React app each to a
       first page that works. It shows a whole page with a theme switch and no build tool, and says
