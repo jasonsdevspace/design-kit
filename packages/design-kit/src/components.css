@@ -3210,12 +3210,17 @@
         color: var(--dk-muted);
     }
 
+    /*
+     * Each choice keeps the ring's room above and below its word, inside its height, since the
+     * switch scrolls sideways where a word is wider than its column and so clips above and below.
+     */
     :where(.dk-theme-switch-choice) {
         position: relative;
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         min-height: var(--dk-field-height);
+        padding-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
         cursor: pointer;
     }
 

@@ -153,6 +153,31 @@ test(
     }
 );
 
+for (const { where, css } of [
+    { where: 'at a wider offset a page sets', css: ':root { --dk-ring-offset: 3px; }' },
+    { where: 'at a wider ring a page sets', css: ':root { --dk-ring-width: 4px; }' },
+    { where: 'under wider text spacing', css: SPACED },
+])
+    test(
+        `keeps the whole ring inside the switch, which clips what passes its box, ${where}`,
+        { tag: '@no-webkit' },
+        async ({ page, browserName }) => {
+            await open(page, { css });
+            await page.keyboard.press(tabKey(browserName));
+            await expect(page.getByRole('radio', { name: 'Light' })).toBeFocused();
+            const light = word(page, 'Light');
+            const ring = await style(light, 'outline-width', 'outline-offset');
+            const reach = pixels(ring['outline-width']) + pixels(ring['outline-offset']);
+            expect(reach).toBeGreaterThan(0);
+            const chosen = await box(light);
+            const held = await box(page.locator('.dk-theme-switch'));
+            // The browser rounds a box to a fraction of a pixel.
+            const least = reach - 0.1;
+            expect(chosen.y - held.y).toBeGreaterThanOrEqual(least);
+            expect(held.y + held.height - chosen.y - chosen.height).toBeGreaterThanOrEqual(least);
+        }
+    );
+
 /**
  * Where the switch's name and each of its choices sit against the switch's own box, how many rows
  * they take, and whether the switch or the page scrolls sideways.
