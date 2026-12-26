@@ -19,8 +19,9 @@ iPad, TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. T
 VoiceOver with Safari is the pairing that walks WebKit. JAWS in Chrome, NVDA in Chrome, NVDA in
 Firefox and a walk of every piece on both phones are walked from time to time, as the project's
 owner decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a
-release. A dialog and a sheet, a toast with Undo and a row of tabs are each walked once with NVDA in
-Chrome, so a later walk has a first block to be compared with, and from time to time after it.
+release. A dialog and a sheet, a side panel with its Clear, a toast with Undo, a copy button on a
+provider's line and a row of tabs are each walked once with NVDA in Chrome, so a later walk has a
+first block to be compared with, and from time to time after it.
 
 ### The checklist
 
@@ -351,6 +352,110 @@ such as with `npx vite --host`, so the phones reach it too.
   the walk varies, so its logged lines read `status` where they read `log`, with the same Before and
   After. MUST: each message is said once, and `Copied.` is not followed by the first message said
   again.
+
+### A copy button on a provider's line
+
+The page is a React screen under `StatusProvider`, which draws the page's one status line. It holds
+two commands, each with a copy button that speaks through a `useStatus` call of its own, as the
+reference shows it. It is served from a folder that also has React installed, with
+`npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Commands</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page"></main>
+        <script type="module">
+            import { attachCopyButton } from '@jasonsdevspace/design-kit/controls';
+            import {
+                CopyButton,
+                StatusProvider,
+                useStatus,
+            } from '@jasonsdevspace/design-kit/react';
+            import { createElement as h, Fragment, useEffect, useRef } from 'react';
+            import { createRoot } from 'react-dom/client';
+
+            // A page served over plain http, as the phones reach it, has no clipboard, so one that
+            // takes the words stands in and the button says Copied there too.
+            if (!navigator.clipboard) {
+                Object.defineProperty(navigator, 'clipboard', {
+                    value: { writeText: () => Promise.resolve() },
+                });
+            }
+
+            const Command = ({ name, words, after }) => {
+                const block = useRef(null);
+                const button = useRef(null);
+                const say = useStatus();
+                useEffect(
+                    () => attachCopyButton(button.current, { source: () => block.current, say }),
+                    [say]
+                );
+                return h(
+                    Fragment,
+                    null,
+                    h('p', null, h('code', { ref: block }, words)),
+                    h(CopyButton, { name, ref: button }),
+                    h('p', null, after)
+                );
+            };
+
+            createRoot(document.querySelector('main')).render(
+                h(
+                    StatusProvider,
+                    null,
+                    h('h1', null, 'Commands'),
+                    h(Command, {
+                        name: 'install command',
+                        words: 'npm install',
+                        after: 'Run it once.',
+                    }),
+                    h(Command, {
+                        name: 'build command',
+                        words: 'npm run build',
+                        after: 'Run it after each change.',
+                    })
+                )
+            );
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold the words put on the line and what each takes the place of, so these walks ask
+only what the reader says and where its cursor stands. The reader's words are written down as they
+are heard, and the walks need no focus logger and no inspector. The button's own name reads Copied
+in place of Copy for 2 seconds after a press. A reader that says `Copied install command`, or the
+name again as it goes back to Copy, is no fault, and that is noted under side effects. Only the
+line's own `Copied.` is counted.
+
+- **A copy heard once.** It answers whether a copy is heard once on the provider's line, and leaves
+  the reader where it was.
+    - **Before.** The page loaded, NVDA's screen layout off, by NVDA+V, and the reader on the first
+      copy button, heard as `Copy install command, button`.
+    - **Press Copy install command.** Logged: the reader's words. MUST: the button shows Copied.
+      MUST: the reader says `Copied.` once.
+    - **Wait 5 seconds.** Logged: the reader's words. MUST: `Copied.` is not said again, and the
+      button shows Copy.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Run it once.`, so its
+      cursor stayed on the button.
+    - **After.** The words written down hold `Copied.`, where they held none, and the reader is on
+      `Run it once.`, where it was on the button.
+- **Another button heard on the same line.** It answers whether a second copy button on the line is
+  heard with the same words as the first.
+    - **Before.** After the walk above, the reader on the second copy button, heard as
+      `Copy build command, button`.
+    - **Press Copy build command.** Logged: the reader's words. MUST: that button shows Copied, and
+      the first still shows Copy. MUST: the reader says `Copied.` once.
+    - **After.** The words written down hold `Copied.` twice, where they held it once.
 
 ### An answer to a press
 
@@ -1581,6 +1686,125 @@ left and right, a swipe down then left in TalkBack, and Escape on a keyboard.
       is gone, the page is still this one, and the reader says `Options, button`.
     - **After.** The words written down hold `Round options`, where they held none, and the sheet is
       gone again. The motion setting is put back where it was changed.
+
+### A side panel with its Clear
+
+The page has a button that opens the reference's side panel of filters, whose Clear puts its choices
+back, says so on a status line inside the panel and leaves the panel open. It is served from a
+folder with design-kit installed, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Mugs</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Mugs</h1>
+            <button
+                type="button"
+                class="dk-button"
+                id="show-filters"
+                aria-haspopup="dialog"
+                aria-controls="filters"
+            >
+                Filters
+            </button>
+            <p>The shop has twelve mugs.</p>
+        </main>
+        <dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+            <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus>Filters</h2>
+            <form class="dk-close" method="dialog">
+                <button
+                    type="submit"
+                    class="dk-button dk-button-text dk-button-quiet"
+                    value="close"
+                >
+                    <span aria-hidden="true">×</span>
+                    <span class="dk-visually-hidden">Close</span>
+                </button>
+            </form>
+            <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+            <div class="dk-field">
+                <label class="dk-field-label" for="filter-sort">Sort by</label>
+                <select class="dk-select" id="filter-sort">
+                    <option value="relevance">Relevance</option>
+                    <option value="price">Price, low to high</option>
+                </select>
+            </div>
+            <div class="dk-field">
+                <div class="dk-choices">
+                    <label class="dk-choice" for="filter-in-stock">
+                        <input type="checkbox" id="filter-in-stock" name="in-stock" />
+                        <span class="dk-choice-words">In stock only</span>
+                    </label>
+                </div>
+            </div>
+            <form class="dk-dialog-actions" method="dialog">
+                <button type="button" class="dk-button">Clear</button>
+                <button type="submit" class="dk-button dk-button-accent" value="show">
+                    Show results
+                </button>
+            </form>
+        </dialog>
+        <script type="module">
+            import {
+                attachDialog,
+                attachStatus,
+            } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            $('#show-filters').addEventListener('click', attachDialog($('#filters')));
+            const say = attachStatus($('#filters [role="log"]'));
+            $('#filters .dk-dialog-actions [type="button"]').addEventListener('click', () => {
+                $('#filter-sort').selectedIndex = 0;
+                $('#filter-in-stock').checked = false;
+                say('Filters cleared.');
+            });
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold where DOM focus goes in each engine, so these walks ask only what the reader says
+and where its cursor stands. The reader's words are written down as they are heard, and the walks
+need no focus logger and no inspector. What is no fault in [a dialog and a
+sheet](#a-dialog-and-a-sheet) is none here.
+
+- **The panel opened, and Show results.** It answers whether a reader says the panel's name as it
+  opens, goes into it, and is back on its button once Show results closes it.
+    - **Before.** The page loaded, no panel in sight, NVDA's screen layout off, by NVDA+V, and the
+      reader on Filters, heard as a button by that name. It opens a dialog, so a reader may call it
+      a pop-up button or say `opens dialog`, here and as the panel closes.
+    - **Press Filters.** Logged: the reader's words. MUST: the panel opens at the left edge, as tall
+      as the window. MUST: the reader says `Filters`, and not as the button. SHOULD: it says it as a
+      heading, and says a dialog opened.
+    - **Move on once.** MUST: the reader says `Close` as a button, the × in the corner, so its
+      cursor came into the panel with focus.
+    - **Move on to Show results,** with the reader's next item command. MUST: the reader says it as
+      a button.
+    - **Press Show results.** Logged: the reader's words. MUST: the panel is gone, and the reader
+      says `Filters` as a button, in the words it used before.
+    - **Move on once.** MUST: the reader says `The shop has twelve mugs.`, so its cursor stood on
+      Filters and not at the top of the page.
+    - **After.** The reader is on `The shop has twelve mugs.`, where it was on Filters.
+- **The choices cleared.** It answers whether Clear is heard from inside the open panel, and leaves
+  the reader on it with the choices put back.
+    - **Before.** The panel opened again, Sort by set to its second option and In stock only ticked,
+      both seen on the screen, and the reader on Clear, in browse mode in NVDA, heard as
+      `Clear, button`.
+    - **Press Clear.** Logged: the reader's words. MUST: the reader says `Filters cleared.` once.
+      MUST: the panel is still open, Sort by shows Relevance and In stock only is not ticked.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Show results` as a
+      button, and does not say `Filters cleared.` again, so its cursor stayed on Clear.
+    - **Move back to the In stock only checkbox.** MUST: the reader says it is a checkbox and not
+      checked, in its own words and order, such as `unchecked`.
+    - **After.** The two choices as the page drew them, where both had been changed.
 
 ### A toast with Undo
 
