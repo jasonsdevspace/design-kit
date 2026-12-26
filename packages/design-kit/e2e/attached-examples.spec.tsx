@@ -10,11 +10,12 @@ import { box, ORIGIN, servePage, tabKey } from './page.js';
 
 /*
  * The code a reader copies for a piece that needs script, run as it is written: each of the site's
- * dialog states, and the reference's dialogs, toast, tabs, copy button and table. The React is
- * bundled from its own text in React's development build and drawn under `StrictMode`, which
- * attaches it twice, and the plain JavaScript runs over the markup shown beside it. The dialogs run
- * in WebKit as well, since Safari gives a pressed button no focus to hand back to, so the press
- * itself has to reach what opens the dialog.
+ * dialog states, and the reference's dialogs, toast, tabs, copy button, table, the stepper that
+ * waits for a save and the load said on the status line. The React is bundled from its own text in
+ * React's development build and drawn under `StrictMode`, which attaches it twice, and the plain
+ * JavaScript runs over the markup shown beside it. The dialogs run in WebKit as well, since Safari
+ * gives a pressed button no focus to hand back to, so the press itself has to reach what opens the
+ * dialog.
  */
 
 /** An example as a reader copies it, in React and as markup with its plain JavaScript. */
@@ -316,4 +317,85 @@ test.describe("the reference's table", () => {
                 }
             }
         );
+});
+
+/** Builds a component of the reference's that says its words on the page's status line. */
+const drawnUnderStatus = (component: string, props: string) =>
+    bundle('./copied.tsx', {
+        development: true,
+        source: `import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { StatusProvider } from '@jasonsdevspace/design-kit/react';
+${reactExporting(component)}
+createRoot(document.getElementById('root')).render(
+    <StrictMode><StatusProvider><${component} ${props} /></StatusProvider></StrictMode>
+);`,
+    });
+
+test.describe("the reference's stepper that waits for a save", () => {
+    let drawn = '';
+    test.beforeAll(async () => {
+        test.setTimeout(120_000);
+        drawn = await drawnUnderStatus('Bid', 'saving={window.saving}');
+    });
+    test(
+        'refuses a press and says why while the save is under way, and steps once it ends',
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await servePage(page, {
+                title: 'Round 3',
+                head: '<script>window.saving = { current: true };</script>',
+                body: '<div id="root"></div>',
+                script: drawn,
+            });
+            const bid = page.getByRole('spinbutton', { name: 'Bid' });
+            const raise = page.getByRole('button', { name: 'Raise Bid' });
+            await bid.fill('2');
+            await raise.click();
+            await expect(page.getByText('Wait for the save to finish.')).toBeAttached();
+            await expect(bid).toHaveValue('2');
+            await page.evaluate(() => {
+                (window as unknown as { saving: { current: boolean } }).saving.current = false;
+            });
+            await raise.click();
+            await expect(bid).toHaveValue('3');
+        }
+    );
+});
+
+test.describe("the reference's load said on the status line", () => {
+    let drawn = '';
+    test.beforeAll(async () => {
+        test.setTimeout(120_000);
+        drawn = await drawnUnderStatus('SortProducts', 'load={window.load}');
+    });
+    test(
+        "says a wait that lasts, then the newest choice's result alone",
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await servePage(page, {
+                title: 'Products',
+                // Each load ends when the test says so.
+                head: `<script>
+window.ends = {};
+window.load = (by) => new Promise((end) => { window.ends[by] = () => end('Sorted by ' + by + '.'); });
+</script>`,
+                body: '<div id="root"></div>',
+                script: drawn,
+            });
+            const end = (by: string) =>
+                page.evaluate((name) => {
+                    (window as unknown as { ends: Record<string, () => void> }).ends[name]?.();
+                }, by);
+            const sort = page.getByRole('combobox', { name: 'Sort by' });
+            await sort.selectOption('price');
+            await sort.selectOption('relevance');
+            await end('price');
+            // The older load has ended, and the newer one is still waited for.
+            await expect(page.getByText('Loading the products.')).toBeAttached();
+            await expect(page.getByText('Sorted by price.')).not.toBeAttached();
+            await end('relevance');
+            await expect(page.getByText('Sorted by relevance.')).toBeAttached();
+        }
+    );
 });

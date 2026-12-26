@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { format, resolveConfig } from 'prettier';
 import type { ReactElement } from 'react';
@@ -9,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as controls from '../src/controls.js';
 import * as kit from '../src/react.js';
+import { complaintsOf } from './compile.js';
 import {
     elementOf,
     HIDDEN_UNTIL_ATTACHED,
@@ -17,7 +17,6 @@ import {
     unattached,
 } from './elements.js';
 import { bands, contentPage, EXAMPLES } from './examples.js';
-import { reactExporting } from './fences.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
 
@@ -106,59 +105,12 @@ describe('the states a page shows', () => {
         }
     });
 
-    it("and the reference's attached pieces show React that type-checks against the sources", () => {
-        const modules = [
-            ...states.flatMap(({ name, react = '' }) => (isModule(react) ? [{ name, react }] : [])),
-            ...['EndGame', 'Rounds', 'Code', 'Install', 'Strategies'].map((name) => ({
-                name: `the reference's ${name}`,
-                react: reactExporting(name),
-            })),
-        ];
-        const shown = new Map(
-            modules.map((each, index) => [
-                fileURLToPath(new URL(`state-${String(index)}.shown.tsx`, import.meta.url)),
-                each,
-            ])
+    it('show React that type-checks against the sources, where it is a module', () => {
+        const modules = states.flatMap(({ name, react = '' }) =>
+            isModule(react) ? [{ name, language: 'tsx' as const, code: react }] : []
         );
-        const source = (name: string) => fileURLToPath(new URL(`../src/${name}`, import.meta.url));
-        const options: ts.CompilerOptions = {
-            strict: true,
-            exactOptionalPropertyTypes: true,
-            noEmit: true,
-            noUncheckedIndexedAccess: true,
-            skipLibCheck: true,
-            jsx: ts.JsxEmit.ReactJSX,
-            module: ts.ModuleKind.ESNext,
-            moduleResolution: ts.ModuleResolutionKind.Bundler,
-            allowImportingTsExtensions: true,
-            target: ts.ScriptTarget.ES2022,
-            lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'],
-            types: [],
-            // The entries a page imports, as the React names them, are the sources.
-            paths: {
-                '@jasonsdevspace/design-kit/react': [source('react.tsx')],
-                '@jasonsdevspace/design-kit/controls': [source('controls.ts')],
-            },
-        };
-        const host = ts.createCompilerHost(options);
-        const read = host.readFile.bind(host);
-        const exists = host.fileExists.bind(host);
-        const sourceOf = host.getSourceFile.bind(host);
-        host.readFile = (file) => shown.get(file)?.react ?? read(file);
-        host.fileExists = (file) => shown.has(file) || exists(file);
-        host.getSourceFile = (file, language) => {
-            const state = shown.get(file);
-            return state === undefined
-                ? sourceOf(file, language)
-                : ts.createSourceFile(file, state.react, language, true, ts.ScriptKind.TSX);
-        };
-        const program = ts.createProgram([...shown.keys()], options, host);
-        const errors = ts.getPreEmitDiagnostics(program).map((diagnostic) => {
-            const state = diagnostic.file && shown.get(diagnostic.file.fileName);
-            const words = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
-            return `${state?.name ?? diagnostic.file?.fileName ?? ''}: ${words}`;
-        });
-        expect(errors).toEqual([]);
+        expect(modules.length).toBeGreaterThan(0);
+        expect(complaintsOf(modules)).toEqual([]);
     });
 
     it('drawn alone are one live state each', () => {
