@@ -102,6 +102,12 @@ assert.deepEqual(
     LINKED,
     'the README names the three sheets and the controls in dist, and no other file there'
 );
+// Each path the example writes, read from the folder the package is installed in, as the page is.
+const written = [...text('README.md').matchAll(/"(\.\/node_modules\/[^"]+)"/g)].map(
+    ([, path]) => path
+);
+assert.equal(new Set(written).size, LINKED.length, 'the example links each of the four files');
+for (const path of written) assert.ok(existsSync(path), `the README's ${path} is a file`);
 const reached = new Set(['controls.js']);
 for (const module of reached) {
     const imports = text(`dist/${module}`).matchAll(/\b(?:from|import)\s*\(?\s*(['"])(.+?)\1/g);

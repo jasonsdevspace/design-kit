@@ -98,7 +98,8 @@ export const HowItWorks = ({
                 </li>
                 <li>
                     Attach what a piece does, such as a dialog that opens or a stepper that counts,
-                    with the package&rsquo;s plain JavaScript functions or its React hooks.
+                    with the package&rsquo;s plain JavaScript functions, or its React hook where
+                    there is one.
                 </li>
             </ol>
             <p>
