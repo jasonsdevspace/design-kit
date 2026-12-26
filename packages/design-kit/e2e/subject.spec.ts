@@ -294,6 +294,30 @@ test('holds the picture over its facts to 28rem, or to the width a page sets, an
     }
 });
 
+test('reads the width of the picture by its new name first, then its older one, and keeps both out of a widget', async ({
+    page,
+}) => {
+    const NEW = '--dk-subject-picture-size: 16rem;';
+    const OLD = '--dk-subject-picture: 12rem;';
+    const body = `${IMAGE}<div class="dk-widget">${IMAGE}</div>`;
+    const widths = async (css: string) => {
+        await draw(page, 768, { css, body });
+        const pictures = page.locator('.dk-subject > img');
+        return [await box(pictures.nth(0)), await box(pictures.nth(1))].map(({ width }) =>
+            Math.round(width)
+        );
+    };
+    const [own, widget] = await widths('');
+    const [sixteen, twelve] = [await lengthOf(page, '16rem'), await lengthOf(page, '12rem')];
+    expect(own, 'neither').toBeGreaterThan(sixteen);
+    expect(await widths(`:root { ${OLD} }`), 'the older name').toEqual([twelve, widget]);
+    expect(await widths(`:root { ${NEW} }`), 'the new name').toEqual([sixteen, widget]);
+    expect(
+        await widths(`:root { ${NEW} } .dk-page { ${OLD} }`),
+        'both, the older one nearer'
+    ).toEqual([sixteen, widget]);
+});
+
 test('keeps one column in an app’s frame on a wide screen', async ({ page }) => {
     await draw(page, 1280, { frame: true });
     const { subject: whole, picture, facts } = await boxes(page);

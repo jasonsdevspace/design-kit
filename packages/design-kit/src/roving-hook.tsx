@@ -15,11 +15,11 @@ import { attachRoving, type RovingOptions } from './roving.js';
  * gives one stop for the Tab key and the arrow keys, Home and End. The page's `current` and
  * `onMove` are read as the keys land, so functions written inline on every render are never set
  * again, and the group is attached again only when its orientation, or whether it names a current
- * cell, changes. A group swapped for another is taken down and the new one attached, and the group
- * is taken down when the component unmounts.
+ * cell, changes. It takes no `signal`, since it makes one of its own. A group swapped for another
+ * is taken down and the new one attached, and the group is taken down when the component unmounts.
  */
 export const useRoving = <Group extends HTMLElement>(
-    options: RovingOptions = {}
+    options: Omit<RovingOptions, 'signal'> = {}
 ): RefCallback<Group> => {
     const latest = useRef(options);
     useEffect(() => {

@@ -2494,6 +2494,39 @@ test('draws a badge in the ground and the text a page sets, and in its own in a 
     });
 });
 
+test("reads the color of a badge's text by its new name first, then its older one, and keeps both out of a widget", async ({
+    page,
+}) => {
+    const NEW = '--dk-badge-color: rgb(255, 240, 240);';
+    const OLD = '--dk-badge-text: rgb(240, 255, 240);';
+    const colors = async (css: string) => {
+        await writePage(page, {
+            title: 'Mugs',
+            css,
+            body: '<main><h1>Mugs</h1><p><span class="dk-badge">Sale</span></p><div class="dk-widget"><span class="dk-badge">New</span></div></main>',
+        });
+        const marks = page.locator('.dk-badge');
+        return [
+            (await style(marks.nth(0), 'color'))['color'],
+            (await style(marks.nth(1), 'color'))['color'],
+        ];
+    };
+    const [own, widget] = await colors('');
+    expect(own, 'neither').toBe(await colorOf(page, 'var(--dk-bg)'));
+    expect(await colors(`:root { ${OLD} }`), 'the older name').toEqual([
+        'rgb(240, 255, 240)',
+        widget,
+    ]);
+    expect(await colors(`:root { ${NEW} }`), 'the new name').toEqual([
+        'rgb(255, 240, 240)',
+        widget,
+    ]);
+    expect(await colors(`:root { ${NEW} } main { ${OLD} }`), 'both, the older one nearer').toEqual([
+        'rgb(255, 240, 240)',
+        widget,
+    ]);
+});
+
 test("joins a badge's words to a link tile's name with a pause on each side, and leaves them out of a covered card's link", async ({
     page,
 }) => {
