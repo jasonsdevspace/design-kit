@@ -10,11 +10,11 @@ import { box, ORIGIN, servePage, tabKey } from './page.js';
 
 /*
  * The code a reader copies for a piece that needs script, run as it is written: each of the site's
- * dialog states, and the reference's dialogs, toast, tabs, copy button and table. The React is
- * bundled from its own text in React's development build and drawn under `StrictMode`, which
- * attaches it twice, and the plain JavaScript runs over the markup shown beside it. The dialogs run
- * in WebKit as well, since Safari gives a pressed button no focus to hand back to, so the press
- * itself has to reach what opens the dialog.
+ * dialog states, and the reference's dialogs, toast, tabs, copy button, table and the stepper that
+ * waits for a save. The React is bundled from its own text in React's development build and drawn
+ * under `StrictMode`, which attaches it twice, and the plain JavaScript runs over the markup shown
+ * beside it. The dialogs run in WebKit as well, since Safari gives a pressed button no focus to
+ * hand back to, so the press itself has to reach what opens the dialog.
  */
 
 /** An example as a reader copies it, in React and as markup with its plain JavaScript. */
@@ -316,4 +316,44 @@ test.describe("the reference's table", () => {
                 }
             }
         );
+});
+
+test.describe("the reference's stepper that waits for a save", () => {
+    let drawn = '';
+    test.beforeAll(async () => {
+        test.setTimeout(120_000);
+        drawn = await bundle('./copied.tsx', {
+            development: true,
+            source: `import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { StatusProvider } from '@jasonsdevspace/design-kit/react';
+${reactExporting('Bid')}
+window.saving = { current: true };
+createRoot(document.getElementById('root')).render(
+    <StrictMode><StatusProvider><Bid saving={window.saving} /></StatusProvider></StrictMode>
+);`,
+        });
+    });
+    test(
+        'refuses a press and says why while the save is under way, and steps once it ends',
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await servePage(page, {
+                title: 'Round 3',
+                body: '<div id="root"></div>',
+                script: drawn,
+            });
+            const bid = page.getByRole('spinbutton', { name: 'Bid' });
+            const raise = page.getByRole('button', { name: 'Raise Bid' });
+            await bid.fill('2');
+            await raise.click();
+            await expect(page.getByText('Wait for the save to finish.')).toBeAttached();
+            await expect(bid).toHaveValue('2');
+            await page.evaluate(() => {
+                (window as unknown as { saving: { current: boolean } }).saving.current = false;
+            });
+            await raise.click();
+            await expect(bid).toHaveValue('3');
+        }
+    );
 });

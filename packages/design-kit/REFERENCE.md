@@ -2322,6 +2322,7 @@ design-kit's blocks, as [a plain form](#a-plain-form) spaces them. A page with R
 ```tsx
 import { InputField, StepperField } from '@jasonsdevspace/design-kit/react';
 
+/** The page attaches the stepper, whose buttons are hidden until then. */
 export const BidAndPlayer = () => (
     <div className="dk-fields">
         <StepperField label="Bid" min={0} max={10} />
@@ -3082,6 +3083,7 @@ document.querySelector('#bid').addEventListener('dk-step', (event) => {
 ```tsx
 import { type RefObject, useEffect, useRef } from 'react';
 
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
 import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
 
 /** Drawn under a `StatusProvider`. The page sets `saving` to true while a save is under way. */
@@ -3104,6 +3106,7 @@ export const Bid = ({ saving }: { readonly saving: RefObject<boolean> }) => {
             stop.abort();
         };
     }, [say, saving]);
+    useEffect(() => (field.current ? attachStepper(field.current, { say }) : undefined), [say]);
     return <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />;
 };
 ```
