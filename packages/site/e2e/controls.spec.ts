@@ -631,6 +631,25 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         await expect(options).toBeFocused();
     });
 
+    test("clears the side panel's choices by the keyboard, and says so on the panel's own line", async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const live = page.locator('section:has(> #dialog) .site-copy:not([inert])');
+        await live.getByRole('button', { name: 'Filters' }).click();
+        const panel = live.getByRole('dialog', { name: 'Filters' });
+        const sort = panel.getByRole('combobox', { name: 'Sort by' });
+        const inStock = panel.getByRole('checkbox', { name: 'In stock only' });
+        await sort.selectOption('price');
+        await inStock.check();
+        const clear = panel.getByRole('button', { name: 'Clear' });
+        await clear.press('Enter');
+        await expect(sort).toHaveValue('relevance');
+        await expect(inStock).not.toBeChecked();
+        await expect(clear).toBeFocused();
+        await expect(panel.getByRole('log')).toHaveText('Filters cleared.');
+    });
+
     test('opens, works and closes the panel under its button by the keyboard, and closes it as focus leaves', async ({
         page,
     }) => {

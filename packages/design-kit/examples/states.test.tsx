@@ -17,6 +17,7 @@ import {
     unattached,
 } from './elements.js';
 import { bands, contentPage, EXAMPLES } from './examples.js';
+import { reactExporting } from './fences.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
 
@@ -78,6 +79,16 @@ describe('the states a page shows', () => {
         }
     });
 
+    it('show their plain JavaScript laid out as the repository lays out code', async () => {
+        const config = (await resolveConfig(import.meta.filename)) ?? {};
+        const shown = states.flatMap(({ name, js }) => (js === undefined ? [] : [{ name, js }]));
+        expect(shown.length).toBeGreaterThan(0);
+        for (const { name, js } of shown) {
+            const laid = await format(js, { ...config, parser: 'babel' });
+            expect(js, name).toBe(laid.trimEnd());
+        }
+    });
+
     it('attach each piece their React draws that the kit keeps hidden until it is attached', () => {
         // Such a piece draws nothing until it is attached, so React copied without the attach
         // shows an empty place where the live copy shows the piece.
@@ -95,19 +106,24 @@ describe('the states a page shows', () => {
         }
     });
 
-    it('show modules of React that type-check against the sources', () => {
+    it("and the reference's attached pieces show React that type-checks against the sources", () => {
+        const modules = [
+            ...states.flatMap(({ name, react = '' }) => (isModule(react) ? [{ name, react }] : [])),
+            ...['EndGame', 'Rounds', 'Code', 'Install', 'Strategies'].map((name) => ({
+                name: `the reference's ${name}`,
+                react: reactExporting(name),
+            })),
+        ];
         const shown = new Map(
-            states
-                .filter((state) => isModule(state.react ?? ''))
-                .map((state, index) => [
-                    fileURLToPath(new URL(`state-${String(index)}.shown.tsx`, import.meta.url)),
-                    state,
-                ])
+            modules.map((each, index) => [
+                fileURLToPath(new URL(`state-${String(index)}.shown.tsx`, import.meta.url)),
+                each,
+            ])
         );
-        expect(shown.size).toBeGreaterThan(0);
         const source = (name: string) => fileURLToPath(new URL(`../src/${name}`, import.meta.url));
         const options: ts.CompilerOptions = {
             strict: true,
+            exactOptionalPropertyTypes: true,
             noEmit: true,
             noUncheckedIndexedAccess: true,
             skipLibCheck: true,
@@ -134,7 +150,7 @@ describe('the states a page shows', () => {
             const state = shown.get(file);
             return state === undefined
                 ? sourceOf(file, language)
-                : ts.createSourceFile(file, state.react ?? '', language, true, ts.ScriptKind.TSX);
+                : ts.createSourceFile(file, state.react, language, true, ts.ScriptKind.TSX);
         };
         const program = ts.createProgram([...shown.keys()], options, host);
         const errors = ts.getPreEmitDiagnostics(program).map((diagnostic) => {

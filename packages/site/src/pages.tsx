@@ -939,8 +939,9 @@ const StateShown = ({
 
 /**
  * A state's code, closed until a reader opens it: its markup, the rule a page writes for it where
- * no sheet of the kit holds one, and the React a page writes for it where a component draws it,
- * which the site's script shows as tabs.
+ * no design-kit sheet holds one, the plain JavaScript that attaches it where its markup needs some,
+ * and the React a page writes for it where a component draws it, which the site's script shows as
+ * tabs.
  */
 const StateCode = ({
     state,
@@ -961,6 +962,9 @@ const StateCode = ({
         <CodeBlock id={`${id}-markup`} title="Markup" of={state.name} code={markup} />
         {state.css === undefined ? null : (
             <CodeBlock id={`${id}-css`} title="CSS" of={state.name} code={state.css} />
+        )}
+        {state.js === undefined ? null : (
+            <CodeBlock id={`${id}-js`} title="JavaScript" of={state.name} code={state.js} />
         )}
         {state.react === undefined ? null : (
             <CodeBlock id={`${id}-react`} title="React" of={state.name} code={state.react} />

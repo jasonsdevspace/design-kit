@@ -11,9 +11,9 @@ import { FOLDED } from './pages.js';
 import { openEvery, STATUS } from './parts.js';
 
 /*
- * The code beside each state: the markup its copy draws, React where a component draws it, its tabs
- * and its width, and the block copied, or selected where the browser cannot copy. The page chrome
- * page's one top-level heading is held here too.
+ * The code beside each state: the markup its copy draws, plain JavaScript where that markup needs
+ * some, React where a component draws it, its tabs and its width, and the block copied, or selected
+ * where the browser cannot copy. The page chrome page's one top-level heading is held here too.
  */
 
 test.describe('the code of each state', () => {
@@ -292,6 +292,25 @@ test.describe('the code of each state', () => {
             )
             .map(({ name }) => name?.value);
         expect(titles).toEqual(['Page chrome']);
+    });
+
+    test('shows the plain JavaScript that opens each dialog, before its React', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const names = CONTROLS.flatMap(({ states }) => states)
+            .filter(({ js }) => js)
+            .map(({ name }) => name);
+        expect(names.length).toBeGreaterThan(0);
+        const shown = page.locator('.site-code-name', { hasText: /^JavaScript, / });
+        expect((await shown.allTextContents()).map((name) => name.trim())).toEqual(
+            names.map((name) => `JavaScript, ${name}`)
+        );
+        for (const name of names) {
+            const tabs = page.getByRole('tablist', { name: `The code, ${name}` });
+            await page.locator('summary', { hasText: `The code, ${name}` }).click();
+            await expect(tabs.getByRole('tab')).toHaveText(['Markup', 'JavaScript', 'React']);
+        }
     });
 
     test('shows React for each state a component draws, and markup alone for the rest', async ({

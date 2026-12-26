@@ -124,6 +124,8 @@ export default defineConfig({
                 'design-kit/e2e/dialog.spec.ts',
                 // Where a dialog React draws opens, by each engine's own first focus.
                 'design-kit/e2e/dialog-react.spec.tsx',
+                // A copied dialog's opener, which a press in Safari gives no focus to go back to.
+                'design-kit/e2e/attached-examples.spec.tsx',
                 // A dialog's Close closing it with no script, in the native dialog, its ring on
                 // focus, and its place measured in the Mac's system font.
                 'design-kit/e2e/close.spec.ts',

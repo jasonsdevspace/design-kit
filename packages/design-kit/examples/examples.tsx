@@ -1108,10 +1108,10 @@ export const tabs: ReactElement = (
                 <span className="dk-tab-label">React</span>
             </button>
         </div>
-        <div id="markup" role="tabpanel" aria-labelledby="markup-tab">
+        <div id="markup" role="tabpanel" aria-labelledby="markup-tab" tabIndex={0}>
             …
         </div>
-        <div id="react" role="tabpanel" aria-labelledby="react-tab" hidden>
+        <div id="react" role="tabpanel" aria-labelledby="react-tab" tabIndex={0} hidden>
             …
         </div>
         <nav aria-label="Categories">
@@ -1319,8 +1319,21 @@ export const stepper: ReactElement = (
     />
 );
 
-/** A toast, as the component draws it before a page attaches it. */
-export const toast: ReactElement = <Toast />;
+/**
+ * A toast, as the component draws it before a page attaches it, with the button that shows it and
+ * the count its Undo puts back.
+ */
+export const toast: ReactElement = (
+    <>
+        <p>
+            Rounds saved: <span id="rounds-saved">2</span>
+        </p>
+        <button type="button" className="dk-button" id="save-round">
+            Save the round
+        </button>
+        <Toast />
+    </>
+);
 
 /**
  * A dialog that asks a question over the page, its answers in a form that closes it, and a sheet
@@ -1328,10 +1341,25 @@ export const toast: ReactElement = <Toast />;
  */
 export const dialog: ReactElement = (
     <>
-        <button type="button" className="dk-button" id="finish">
-            Finish the game
+        <button
+            type="button"
+            className="dk-button"
+            id="finish"
+            aria-haspopup="dialog"
+            aria-controls="end-game"
+        >
+            End the game
         </button>
         {states.questionDialog(kit, pieces.asWritten)}
+        <button
+            type="button"
+            className="dk-button"
+            id="show-options"
+            aria-haspopup="dialog"
+            aria-controls="round-options"
+        >
+            Round options
+        </button>
         {states.sheetDialog(kit, pieces.asWritten)}
     </>
 );
@@ -1342,7 +1370,13 @@ export const dialog: ReactElement = (
  */
 export const sidePanel: ReactElement = (
     <>
-        <button type="button" className="dk-button" id="show-filters">
+        <button
+            type="button"
+            className="dk-button"
+            id="show-filters"
+            aria-haspopup="dialog"
+            aria-controls="filters"
+        >
             Filters
         </button>
         {states.sideDialog(kit, pieces.asWritten)}
@@ -1955,9 +1989,18 @@ export const progress: ReactElement = (
 /** A diagram drawn for each theme, each shown in its own theme alone. */
 export const themePictures: ReactElement = states.themePictures(kit, pieces.asWritten);
 
-/** A copy button and the page's status line, before a page attaches the button. */
+/** A copy button, the block it copies and the page's status line, before a page attaches it. */
 export const copyButton: ReactElement = (
     <>
+        <pre
+            className="dk-code"
+            id="install"
+            role="region"
+            aria-label="The install command"
+            tabIndex={0}
+        >
+            <code>npm install @jasonsdevspace/design-kit</code>
+        </pre>
         <CopyButton name="install command" />
         <CopyStatus />
     </>

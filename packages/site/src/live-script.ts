@@ -2,6 +2,7 @@ import {
     attachDialog,
     attachPanel,
     attachPopover,
+    attachStatus,
     attachStepper,
     attachToast,
 } from 'design-kit-release/controls';
@@ -52,10 +53,23 @@ for (const stepper of document.querySelectorAll<HTMLElement>(LIVE_PARTS.stepper)
 /*
  * The live copy of each dialog, and the pieces together's, opened by the button that names it,
  * which focus returns to when it closes. The previews draw the dialog in place, and are never
- * attached.
+ * attached. The side panel's Clear puts its choices back, as the code beside it does, and says so
+ * on the panel's own line, since the page's is behind the open panel and goes unheard.
  */
 for (const dialog of document.querySelectorAll<HTMLDialogElement>(LIVE_PARTS.dialog)) {
     const open = attachDialog(dialog);
+    const line = dialog.querySelector<HTMLElement>('[role="log"]');
+    if (line) {
+        const sayInside = attachStatus(line);
+        dialog
+            .querySelector('.dk-dialog-actions > [type="button"]')
+            ?.addEventListener('click', () => {
+                for (const choice of dialog.querySelectorAll('select')) choice.selectedIndex = 0;
+                for (const box of dialog.querySelectorAll<HTMLInputElement>('input:checked'))
+                    box.checked = false;
+                sayInside('Filters cleared.');
+            });
+    }
     const opener = document.querySelector<HTMLButtonElement>(
         `main button[aria-controls="${CSS.escape(dialog.id)}"]`
     );
