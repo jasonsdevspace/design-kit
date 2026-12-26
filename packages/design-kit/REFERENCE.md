@@ -44,6 +44,7 @@ both themes.
     - [A list of options](#a-list-of-options)
     - [Stepper](#stepper)
         - [A stepper in a row](#a-stepper-in-a-row)
+        - [Edge cases of a stepper](#edge-cases-of-a-stepper)
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
@@ -2898,9 +2899,11 @@ row's. In forced colors a button row takes `LinkText`, as the link rows beside i
 
 ### Stepper
 
-A stepper is a field for a small whole number, such as a bid from nothing to ten, that is quicker
-to step than to type on a phone: a number field with a button to lower the value before it and one
-to raise it after.
+A stepper is a field for a small whole number, such as a bid from nothing to ten, that is quicker to
+step than to type on a phone: a number field with a button to lower the value before it and one to
+raise it after. It is a design-kit field, so its label, hint and error work as every field's do,
+around a native `input type="number"` that says its value to a screen reader. Without script it is
+that number field alone, its buttons hidden.
 
 <!-- example: stepper -->
 
@@ -2947,59 +2950,8 @@ import { attachStepper } from '@jasonsdevspace/design-kit/controls';
 attachStepper(document.querySelector('.dk-stepper'));
 ```
 
-It is a design-kit field, so its label, hint and error work as every field's do, around a native
-`input type="number"` that says its value to a screen reader. Most screen readers do not say a
-number field's limits, so once attached the field is described by its range in words, such as "From
-2 to 8.", after any description the page gives it, from a span out of sight with
-`dk-stepper-limits`, which the attach function fills and follows as the limits change, or "Only 3."
-where the least and the greatest are one value. A page no longer states the range in its hint, which
-would read it twice. While the stepper's error shows, the error, which names the range, describes
-the field in its place. The buttons are hidden until `attachStepper(element)` shows them, so without
-script it is a number field alone, and they are named for what they do and to which field, "Lower
-the number of players" and "Raise the number of players". A status line out of sight says the value
-a press sets, since focus stays on the button, and that it is the least or the most where a press
-lands on a limit, as "8, the most", or on the last value a step reaches short of the greatest, so a
-press that does nothing next is expected. The line is emptied once the value is typed over, its form
-is reset or the stepper is taken down, by the function `attachStepper(element, { signal })` returns
-or by its `signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby`
-naming the label's id, so the place focus may land has a name. A stepper taken down while one of its
-buttons has focus hands focus to the value where the value is read only and enabled, and otherwise,
-or where the value refuses focus, to the box, so a keyboard user keeps their place and an editable
-value does not open a phone's keyboard. Where the box has no tabindex, design-kit gives it one of -1
-as focus goes to it, and leaves it there, so a script can focus the box while the tab order passes
-it by. A tabindex the page gave the box is kept, and the box draws the focus ring where the browser
-shows focus. Where the box refuses focus too, the tabindex it was given goes again at once, and
-focus goes on to the app frame's body or the page's main content, as it does from a toast, a dialog
-or a panel. A stepper the page attaches inside a frame of its own origin that it drives, other than
-one held inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it,
-reads focus there as it does on the page, so a button that has focus as its value turns read only
-stays until focus leaves it, and a takedown hands focus to the value or the box in the frame, and
-where both refuse it, to the frame's own app frame body or main content.
-
-A page that says something of its own after each press, such as how many tricks are still to enter,
-gives `attachStepper` its words as `words`, a function of the value read as the message is put on
-the line, a moment after the press, so the page's own state has caught up with it. One message then
-says the value and the page's words, "2, the most. Every trick is in.", rather than two lines
-changing at once, which can drop one. A page with a status line of its own gives it as `status`, and
-the stepper says each press there in place of its own line, where it leaves as every message there
-does, and clears only what it said there when the value is typed over, the form is reset or the
-stepper is taken down, so the page's own words stay. A page that has a function for its line
-already, as React's `useStatus` returns, gives it as `say`, and each press is said through it, and
-is the one used where both are given. Words said through it leave when the line's time for them is
-up, since the stepper cannot take them back from a function. A message still waiting then is not
-said. Options given when the stepper is attached again take the place of the last, by the rule
-[Taking a control down](#taking-a-control-down) sets for whose options apply. A stepper taken down
-and attached again as focus leaves it, as a page that checks a field on leaving and draws it again
-does, keeps its buttons.
-
-```js
-import { attachStepper } from '@jasonsdevspace/design-kit/controls';
-
-attachStepper(document.querySelector('.dk-stepper'), {
-    status: document.querySelector('#page-status'),
-    words: (players) => `${players} seats at the table.`,
-});
-```
+In React, `StepperField` draws the same markup, and an effect of the page's own attaches it. This
+one says its presses on the page's shared line:
 
 ```tsx
 import { useEffect, useRef } from 'react';
@@ -3023,48 +2975,108 @@ export const Seats = () => {
 };
 ```
 
-`StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
-words after Lower and Raise, the label unless given, and a label that is more than words needs one.
-`inline` puts the label to the left on one line with the stepper, and `tall` gives the buttons the
-larger target. A field whose least value is below nothing asks a phone for its full keyboard, since
-the numeric one has no minus. A value that needs more than two figures, such as a score in the
-hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
+**`StepperField` props**
+
+| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
+| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
+| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
+| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
+| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
+| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
+| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
+| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
+| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
+| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
+
+A value that needs more than two figures, such as a score in the hundreds, takes
+`--dk-stepper-digits` in the page's sheet, so the value is never cut.
+
+**`attachStepper` options**
+
+| Option   | Default                | What it does                                                                                                  |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `status` | the stepper's own line | A status line of the page's own to say each press on                                                          |
+| `say`    | none                   | A function that says each press, as React's `useStatus` returns, and the one used where `status` is given too |
+| `words`  | none                   | A function of the value that returns words of the page's own, said after the value in one message             |
+| `signal` | none                   | An `AbortSignal` that takes the stepper down when it aborts                                                   |
+
+```js
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
+
+attachStepper(document.querySelector('.dk-stepper'), {
+    status: document.querySelector('#page-status'),
+    words: (players) => `${players} seats at the table.`,
+});
+```
+
+With `words`, such as how many tricks are still to enter, one message says the value and the page's
+words, "2, the most. Every trick is in.", rather than two lines changing at once, which can drop
+one.
+
+**Attaching**
+
+`attachStepper(element, options)` takes the stepper or its field, attaches each stepper once
+whichever it is given, and shows the buttons. It returns the function that takes the stepper down
+again, as its `signal` does. Options given when it is attached again take the place of the last, by
+the rule [Taking a control down](#taking-a-control-down) sets for whose options apply.
+
+**What a press does**
 
 A press steps the value by the step, and one that changes it fires the `input` and `change` events a
-typed value fires. A button that would pass the least or the greatest value is off, by
-`aria-disabled` so focus stays on it, as both are on a field that is disabled or read only, and a
-press of an off button does nothing. Each press reads the value again first, so a value a script or
-a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
-a React field refusing a change while a save is under way does, is not said, and as the press's
-events end the buttons follow the value kept. A press is judged then, by the number the field holds,
-so "9" put back for "09" is the same value. An error that showed before the press, or that a change
-was waiting to show, stays only while the value kept is still wrong. The words of an earlier press
-the page took are still said, once, and a reason the page gives through the same `say` before they
-are put in takes their place, while on the page's `status` line both are heard. A page that puts the
-value back later, in `useEffect` or after a save fails, says so itself, since the stepper has
-already said the value. In React, a change handler that sets no state and a layout effect both put
-it back in time. The buttons' `aria-disabled` changes after the page's own `input` and `change`
-listeners. A value the page takes after the press's events, as one a timer sets, is not said, and
-the buttons follow it by the next press or focus. A page that takes a value later says it itself as
-it takes it. `words` is not asked for a press that says nothing.
+typed value fires. The field still takes a typed value. A button that would pass the least or the
+greatest value is off, by `aria-disabled` so focus stays on it, as both are on a field that is
+disabled or read only, and a press of an off button does nothing. The buttons' `aria-disabled` is
+the stepper's to set.
 
-Before a press changes the value, its field fires `dk-step`, which bubbles and is not composed, with
-a `detail` of the `value` the press would step to as the event fires, as the field's string, and
-`raise`, true for the raise button. A page that calls `preventDefault()` on it refuses the press:
-the value stays, no `input` or `change` fires, nothing is said and the buttons are marked for the
-value that stands, while the words of a press the page took that still wait are said, naming the
-value as that press's events ended, unless the page says words of its own through the same `say`,
-which take their place, as newer words on a `say` always do. A listener that disables the field,
-sets a value of its own, changes the step or the limits so the press would land elsewhere, or takes
-the stepper down stops the press too. A press of an off button, one that would change nothing, or
-one on a field whose step is `any` fires none. Only the buttons fire it, and the field's own keys
-fire none. A value stepped by them is the browser's, whose own `beforeinput` Firefox does not let a
-page cancel, so a page refuses a key step by putting the value back, as it refuses a typed value.
-React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React page listens through
-a ref. `StepperStep` types the detail, and the event is named in `HTMLElementEventMap`, so a
-listener on the field needs no cast. [Decision record
-0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
-gives why the event has design-kit's own name.
+A status line out of sight says the value a press sets, since focus stays on the button. It also
+says that the value is the least or the most where a press lands on a limit, as "8, the most", or on
+the last value a step reaches short of the greatest, so a press that does nothing next is expected.
+
+**What a screen reader is told**
+
+The buttons are named for what they do and to which field, "Lower the number of players" and "Raise
+the number of players". The box is a group named by the label, with `role="group"` and
+`aria-labelledby` naming the label's id, so the place focus may land has a name.
+
+Most screen readers do not say a number field's limits, so once attached the field is described by
+its range in words, such as "From 2 to 8.", or "Only 3." where the least and the greatest are one
+value. The words come after any description the page gives the field, from a span out of sight with
+`dk-stepper-limits`, which the attach function fills and follows as the limits change. Leave the
+range out of the hint, which would read it twice. While the stepper's error shows, the error, which
+names the range, describes the field in its place.
+
+**A wrong value**
+
+A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
+form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
+that is no number, or none at all in a field that is `required`, shows the stepper's own error once
+the value is changed, or as a form design-kit checks refuses it. The error waits hidden in the
+markup, and is cleared as soon as the value is right again, even while it is still being typed.
+
+The status line says the error after the field's name, as a refused form names a field, such as
+"Bid: Error: Enter a whole number from 0 to 10.", since focus has moved on by then. The name is the
+label's words without any part the label hides from a screen reader, so a required mark is left out.
+A press says the value alone.
+
+The error's words are the markup's, which `rangeError` sets on `StepperField`, never `data-error-*`
+or a form's `errorWords`, which do not reach an attached stepper. They are shown for a blank
+required field and for letters too, so write them as an instruction. They need not name the field,
+which the status line names before them.
+
+A blank in a field that is not required passes, shows no error, and its form saves, so a stepper
+whose blank has no meaning takes `required`, as the example here does. The `required` attribute is
+what makes a blank wrong, not the mark in the label, which only says the field is required.
+
+**Refusing a press**
+
+Before a press changes the value, its field fires `dk-step`, with a `detail` of the `value` the
+press would step to as the event fires, as the field's string, and `raise`, true for the raise
+button. A page that calls `preventDefault()` on it refuses the press: the value stays, no `input` or
+`change` fires, nothing is said and the buttons are marked for the value that stands. A refused
+press is silent, so the page says why in the same listener, on its own line or through the `say` it
+gives the stepper.
 
 ```js
 // `othersBid` and `tricks` are the page's own, what the other players bid and how many tricks the
@@ -3079,6 +3091,9 @@ document.querySelector('#bid').addEventListener('dk-step', (event) => {
     }
 });
 ```
+
+React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React page listens through
+a ref:
 
 ```tsx
 import { type RefObject, useEffect, useRef } from 'react';
@@ -3111,90 +3126,16 @@ export const Bid = ({ saving }: { readonly saving: RefObject<boolean> }) => {
 };
 ```
 
-A page that refuses presses for a while, as while a save is under way, cancels `dk-step` and says
-why in the same listener, on its own line or through the `say` it gives the stepper, since a refused
-press is silent. A page that puts a press back instead says why there too, where it refuses. It may
-disable the field only while focus is not in it, since a focused field that is disabled drops focus
-in Chromium and Firefox, and a disabled field leaves the tab order and the form's data. A disabled
-`fieldset` around the stepper is not a way to refuse, since it drops a focused button's focus and
-the stepper does not hear it. The buttons' `aria-disabled` is the stepper's to set.
+A listener that refuses presses for a while, as while a save is under way, leaves the field enabled
+while focus is in it, since a focused field that is disabled drops focus in Chromium and Firefox,
+and a disabled field leaves the tab order and the form's data. A disabled `fieldset` around the
+stepper is not a way to refuse, since it drops a focused button's focus and the stepper does not
+hear it.
 
-A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
-form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
-that is no number, or none at all in a field that is `required`, shows the stepper's own error,
-which waits hidden in the markup, once the value is changed, and the status line says it after the
-field's name, as a refused form names a field, such as "Bid: Error: Enter a whole number from 0 to
-10.", since focus has moved on by then. The name is the label's words without any part the label
-hides from a screen reader, so a required mark is left out. A press says the value alone. A blank in
-a field that is not required passes, shows no error, and its form saves, so a stepper whose blank
-has no meaning takes `required`, as the example here does. The `required` attribute is what makes a
-blank wrong, not the mark in the label, which only says the field is required, so a stepper marked
-required takes `required` too where a blank must be refused. The error's words are the markup's,
-which `rangeError` sets on `StepperField`, never `data-error-*` or a form's `errorWords`, which do
-not reach an attached stepper. They are shown for a blank required field and for letters as well as
-a value past the limits or between steps, so they are written as an instruction, and need not name
-the field, which the status line names before them. An attached stepper owns its error for every
-failure it holds, at a submit and a reset as at a change, so a required one drawn blank and
-submitted untouched shows its own error, and its form draws no error on it, never marks it, and in
-React hands `onInvalid` nothing for it. Letters typed into a blank field leave its value blank and
-fire no `change`, so the stepper shows its error for them and says it as focus leaves the field,
-while a blank that focus only passes through stays quiet until it is changed. A press anywhere in
-the page holds the error of a change or of letters back until the press ends, however long it is
-held, so the error drawn above never moves a control from under the pointer. The click lands on the
-stepper's own buttons as on a Save button below it, one tied to the form from outside it, or a
-button beside a stepper in no form, and so does the submit it makes. A press of the stepper's own
-button that has a value to step to, after 99, after letters or after a required value is cleared,
-steps to it on that press, with no error drawn, and says the new value alone, such as "10, the
-most". A press that has none, as one for more after 99, shows the error and says it as the press
-ends. A press the page puts back has the error the change was waiting to show drawn and said where
-the value kept is still wrong, while letters typed into a blank field and put back to blank show
-none, unless the field is required and their error already showed, as after Tab. A press the page
-refuses by `dk-step` leaves the value too, so the error is shown and said before the page is asked,
-and a reason the page says through the same `say` as it refuses takes its place. A press dragged off
-the button, or one on the field's hint or label, shows the error and says it once as the press ends,
-except that letters typed into a blank field are not reported where a press on the label gives focus
-back. A submit the form refuses shows the error and says one message, a press that turns into a drag
-shows it as the drag starts, and focus leaving by the keyboard shows it at once. An error put right
-as the value is typed clears at once, before any press. A field that is disabled or read only, or
-that shows an error of the page's, shows no error for the letters, and focus that stays on the
-value, as when the window is switched, reports nothing. A value typed past the range in a field that
-already shows an error of the page's shows both, the page's until the page clears it. As its error
-clears, a stepper in a form design-kit checks is marked `aria-invalid="false"`, as every field not
-in error is there, and one outside such a form loses the mark. A stepper taken down once its field
-has left the page has every form design-kit checks that held the field let go of it and takes its
-mark away, so a stepper drawn again and again in one form leaves no field held, while a field still
-in the page keeps its mark until its form is let go. An error that shows follows `required` and
-`step` as a script changes them, as it does its limits. A refusal the page sets of its own with
-`setCustomValidity` is left to the page, and a stepper that fails it and its range at once shows its
-range error alone, with the page's words at the next submit once the value is in range, since one
-error shows at a time and a value the field cannot hold comes first. A value drawn outside the
-limits or between steps shows the error as the stepper is attached, and again when a form's reset
-brings it back, with nothing said, so a page that draws that state writes no code of its own for it.
-A field drawn blank shows none, and a required one none until it is changed, so a stepper attached
-again, as on a remount, shows the error for a value past its limits but not for a field left blank.
-A field that is disabled or read only shows none, since no one can put it right, and where the page
-draws its own error in the field, the page's error is the one shown as the page loads. The error is
-cleared as soon as the value is right again, and the attach function adds and takes away only its
-own error, so an error or a hint the page draws keeps its place. A page that draws the field again,
-as React does when the page's own error comes or goes, rewrites the field's description and its
-invalid mark, and the attach function puts its shown error back in both at once. It takes the
-stepper or its field, attaches each stepper once whichever it is given, and returns what takes it
-down again.
-
-**`StepperField` props**
-
-| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
-| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
-| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
-| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
-| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
-| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
-| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
-| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
-| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
-| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
-| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
+The event bubbles and is not composed. `StepperStep` types the detail, and the event is named in
+`HTMLElementEventMap`, so a listener on the field needs no cast. [Decision record
+0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
+gives why the event has design-kit's own name.
 
 <details>
 <summary>How a stepper is drawn</summary>
@@ -3247,6 +3188,140 @@ at 10rem, such a stepper keeps its field as wide as itself in a browser with `:h
 with its buttons narrowed toward the target but never under it, and the pair stacks on a screen
 where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
 the length to 9.75rem, still as wide as a stepper of two figures.
+
+#### Edge cases of a stepper
+
+**Values and limits**
+
+`StepperField` asks a phone for its full keyboard where the least value is below nothing, since the
+numeric one has no minus. Markup written by hand leaves out `inputmode="numeric"` there.
+
+Each press reads the value again first, so a value a script or a form's reset set is followed. The
+buttons' `aria-disabled` changes after the page's own `input` and `change` listeners. A value the
+page takes after the press's events, as one a timer sets, is not said, and the buttons follow it by
+the next press or focus, so a page that takes a value later says it itself as it takes it.
+
+**The status line and the page's words**
+
+The stepper's line is emptied once the value is typed over, its form is reset or the stepper is
+taken down, and a message still waiting then, on whichever line, is not said. On a page's own
+`status` line, a message leaves as every message there does, and the stepper clears at those times
+only what it said there, so the page's own words stay. Words said through `say` leave when the
+line's time for them is up, since the stepper cannot take them back from a function.
+
+`words` is read as the message is put on the line, a moment after the press, so the page's own state
+has caught up with it. It is not asked for a press that says nothing.
+
+**A press the page puts back**
+
+Besides canceling `dk-step`, a page can refuse a press by putting the value back, as a React field
+refusing a change while a save is under way does. That press is not said, and as its events end the
+buttons follow the value kept. It is judged then, by the number the field holds, so "9" put back for
+"09" is the same value. A page that puts a press back says why there too, where it refuses.
+
+In React, a change handler that sets no state and a layout effect both put the value back in time. A
+page that puts it back later, in `useEffect` or after a save fails, says so itself, since the
+stepper has already said the value.
+
+The words of an earlier press the page took are still said, once, and a reason the page gives
+through the same `say` before they are put in takes their place, while on the page's `status` line
+both are heard. An error that showed before the press, or that a change was waiting to show, stays
+only while the value kept is still wrong, and one still waiting is then drawn and said. Letters
+typed into a blank field and put back to blank show none, unless the field is required and their
+error already showed, as after Tab.
+
+**A press refused by `dk-step`**
+
+When a press is refused, the words of an earlier press the page took that still wait are said,
+naming the value as that earlier press's events ended, unless the page says words of its own through
+the same `say`, which take their place, as newer words on a `say` always do. A refused press leaves
+the value as it was, so an error a change was waiting to show, or one for letters typed into a blank
+field, is shown and said before the page is asked, and a reason the page says through the same `say`
+as it refuses takes its place.
+
+A listener that disables the field, sets a value of its own, changes the step or the limits so the
+press would land elsewhere, or takes the stepper down stops the press too. A press of an off button,
+one that would change nothing, or one on a field whose step is `any` fires no `dk-step`.
+
+Only the buttons fire it, and the field's own keys fire none. A value stepped by them is the
+browser's, whose own `beforeinput` Firefox does not let a page cancel, so a page refuses a key step
+by putting the value back, as it refuses a typed value.
+
+**When an error is shown**
+
+Letters typed into a blank field leave its value blank and fire no `change`, so the stepper shows
+its error for them and says it as focus leaves the field, while a blank that focus only passes
+through stays quiet until it is changed. Focus leaving by the keyboard shows an error at once. Focus
+that stays on the value, as when the window is switched, reports nothing.
+
+A press anywhere in the page holds the error of a change or of letters back until the press ends,
+however long it is held, so the error drawn above never moves a control from under the pointer. The
+click lands on the stepper's own buttons as on a Save button below it, one tied to the form from
+outside it, or a button beside a stepper in no form, and so does the submit it makes.
+
+A press of the stepper's own button that has a value to step to, after 99, after letters or after a
+required value is cleared, steps to it on that press, with no error drawn, and says the new value
+alone, such as "10, the most". A press that has none, as one for more after 99, shows the error and
+says it as the press ends.
+
+A press dragged off the button, or one on the field's hint or label, shows the error and says it
+once as the press ends, except that letters typed into a blank field are not reported where a press
+on the label gives focus back. A press that turns into a drag shows it as the drag starts. A submit
+the form refuses shows the error and says one message.
+
+A value drawn outside the limits or between steps shows the error as the stepper is attached, and
+again when a form's reset brings it back, with nothing said, so a page that draws that state writes
+no code of its own for it. A field drawn blank shows none, and a required one none until it is
+changed, so a stepper attached again, as on a remount, shows the error for a value past its limits
+but not for a field left blank. An error that shows follows `required` and `step` as a script
+changes them, as it does its limits.
+
+A field that is disabled or read only shows no error for letters or for a value drawn wrong, since
+no one can put it right.
+
+**Beside the page's errors and a form's**
+
+The attach function adds and takes away only its own error, so an error or a hint the page draws
+keeps its place. Where the page draws its own error in the field, the page's error is the one shown
+as the page loads, and letters show none beside it. A value typed past the range there shows both,
+the page's until the page clears it. A page that draws the field again, as React does when the
+page's own error comes or goes, rewrites the field's description and its invalid mark, and the
+attach function puts its shown error back in both at once.
+
+An attached stepper owns its error for every failure it holds, at a submit and a reset as at a
+change, so a required one drawn blank and submitted untouched shows its own error, and its form
+draws no error on it, never marks it, and in React hands `onInvalid` nothing for it. A refusal the
+page sets of its own with `setCustomValidity` is left to the page, and a stepper that fails it and
+its range at once shows its range error alone, with the page's words at the next submit once the
+value is in range, since one error shows at a time and a value the field cannot hold comes first.
+
+As its error clears, a stepper in a form design-kit checks is marked `aria-invalid="false"`, as
+every field not in error is there, and one outside such a form loses the mark. A stepper taken down
+once its field has left the page has every form design-kit checks that held the field let go of it
+and takes its mark away, so a stepper drawn again and again in one form leaves no field held, while
+a field still in the page keeps its mark until its form is let go.
+
+**Focus as a stepper is taken down**
+
+A stepper taken down while one of its buttons has focus hands focus to the value where the value is
+read only and enabled, and otherwise, or where the value refuses focus, to the box, so a keyboard
+user keeps their place and an editable value does not open a phone's keyboard. Where the box refuses
+focus too, focus goes on to the app frame's body or the page's main content, as it does from a
+toast, a dialog or a panel. A stepper taken down and attached again as focus leaves it, as a page
+that checks a field on leaving and draws it again does, keeps its buttons.
+
+Where the box has no tabindex, design-kit gives it one of -1 as focus goes to it, and leaves it
+there, so a script can focus the box while the tab order passes it by. Where the box refuses focus,
+that tabindex goes again at once. A tabindex the page gave the box is kept, and the box draws the
+focus ring where the browser shows focus.
+
+**Inside a frame**
+
+A stepper the page attaches inside a frame of its own origin that it drives, other than one held
+inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it, reads focus
+there as it does on the page. A button that has focus as its value turns read only stays until focus
+leaves it, and a takedown hands focus to the value or the box in the frame, and where both refuse
+it, to the frame's own app frame body or main content.
 
 ### Dialog
 
