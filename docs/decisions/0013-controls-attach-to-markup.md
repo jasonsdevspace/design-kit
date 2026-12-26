@@ -1058,6 +1058,10 @@ line ([#1640]), which takes the two larger sets that hold them from 4,451 to 4,4
 8,185. Every other entry keeps the figure 0.9.20 released. The package packs to 120,773 bytes, where
 0.9.20 packs to 131,517 by the same command.
 
+As released in 0.9.21, which holds the code of 0.9.21-rc.0, every figure size-limit gives is as
+0.9.21-rc.0 released it. `base.css` is 1,482 bytes with 54 to spare, `components.css` 15,904 with
+480, `tokens.css` 2,716 with 356 and every function of the controls 22,968 with 72.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1357,4 +1361,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 and 0.9.20 released them.
 - 0.9.21: for a limit of its own on each of the five largest functions of the controls that had
   none, and a lower one on `attachTable` alone ([#1641]), with no limit raised and the figures as
-  0.9.21-rc.0 released them.
+  0.9.21-rc.0 and 0.9.21 released them.
