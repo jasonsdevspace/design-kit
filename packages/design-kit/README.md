@@ -8,9 +8,10 @@
 
 Colors, type and controls for a web page or a small app, with React or without it. You get light and
 dark themes and ready-made pieces such as buttons, fields, dialogs and page layouts, each built to
-work by keyboard and screen reader. Three stylesheets draw the pieces, plain JavaScript functions or
-React hooks make them work, and React components write their markup. The portfolio at
-[jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are built with it.
+work by keyboard and screen reader. Three stylesheets draw the pieces, plain JavaScript functions
+add the behavior, with React hooks for some of it, and React components write the markup. The
+portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are
+built with it.
 
 **[See the pieces live, in both themes, with their code](https://design-kit.dev/)** ·
 [Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/REFERENCE.md) ·
@@ -56,8 +57,8 @@ needed only for the `vite` entry and the `react` entry.
 Before 1.0.0 a patch can carry Upgrading notes in the changelog, so the install command in the
 opening pins one exact version and a site moves to a new one once those notes are read.
 
-Load the sheets in this order, tokens first, through a bundler that resolves package exports, such
-as Vite.
+Load the sheets in this order through a bundler that resolves package exports, such as Vite. If
+`components.css` loads before `tokens.css`, the words on an accent button turn dark.
 
 ```css
 @import '@jasonsdevspace/design-kit/tokens.css';
@@ -65,13 +66,116 @@ as Vite.
 @import '@jasonsdevspace/design-kit/components.css';
 ```
 
-[The theme script](#the-theme-script) sets up the Vite plugin that writes it into the head, or the
-script itself for a page without Vite.
+A new Vite project comes with a sheet of its own, `src/style.css`, or `src/index.css` with React.
+Replace everything in it with these lines, since a page's own rules win over design-kit's. The
+starter's `color-scheme: light dark` keeps the page on the system's theme, whatever a visitor picks.
+If you keep part of that sheet, take out that line and the sheet's colors, which follow the system
+too.
+
+[The theme script](#the-theme-script) sets up the Vite plugin that writes it into the head.
+
+<details>
+<summary>A page with no build tool</summary>
+
+In the folder that holds your page, run `npm init -y` if it has no `package.json`, so npm installs
+there and not in a folder above. Then run the install command, and print the theme script.
+
+```sh
+node --input-type=module -e "import { themeScript } from '@jasonsdevspace/design-kit/theme'; console.log('<script>' + themeScript + '</script>')"
+```
+
+Save this as `index.html` in the same folder, with the printed script where the comment is. It draws
+a theme switch that works.
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>My first page</title>
+        <!-- Paste the printed theme script here -->
+        <link rel="stylesheet" href="./node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="./node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link
+            rel="stylesheet"
+            href="./node_modules/@jasonsdevspace/design-kit/dist/components.css"
+        />
+        <script type="importmap">
+            {
+                "imports": {
+                    "@jasonsdevspace/design-kit/controls": "./node_modules/@jasonsdevspace/design-kit/dist/controls.js"
+                }
+            }
+        </script>
+        <script type="module">
+            import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+
+            attachThemeSwitch(document.querySelector('.dk-theme-switch'));
+        </script>
+    </head>
+    <body>
+        <main class="dk-page">
+            <h1>My first page</h1>
+            <div class="dk-theme-switch" hidden>
+                <span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>
+                <button
+                    type="button"
+                    class="dk-theme-switch-button"
+                    id="theme-button"
+                    aria-labelledby="theme-name theme-button"
+                    aria-expanded="false"
+                    aria-controls="theme-choices"
+                >
+                    System
+                </button>
+                <div
+                    class="dk-theme-switch-choices"
+                    id="theme-choices"
+                    role="radiogroup"
+                    aria-labelledby="theme-name"
+                    aria-describedby="theme-note"
+                >
+                    <label class="dk-theme-switch-choice">
+                        <input type="radio" name="theme" value="system" checked />
+                        <span>System</span>
+                    </label>
+                    <label class="dk-theme-switch-choice">
+                        <input type="radio" name="theme" value="light" />
+                        <span>Light</span>
+                    </label>
+                    <label class="dk-theme-switch-choice">
+                        <input type="radio" name="theme" value="dark" />
+                        <span>Dark</span>
+                    </label>
+                    <span class="dk-visually-hidden" id="theme-note">
+                        Your choice is saved for every page of this site.
+                    </span>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>
+```
+
+Open the page through a static server, such as the one `python3 -m http.server` starts in that
+folder, since a browser refuses to load a module from a page opened as a file. Serve the package's
+`dist` folder whole, because the modules in it import each other. If your host leaves out
+`node_modules`, copy `dist` into your site and change the four paths.
+
+Those four files, the three sheets and `controls.js`, stay side by side in `dist`. Before 1.0.0, the
+changelog's Upgrading notes say so if that changes. Import no other file by its path. With a new
+version, print the theme script again.
+
+</details>
 
 ## A first example
 
 Buttons and fields take their state from the attribute a screen reader already reads, such as
 `aria-pressed` or `aria-invalid`, rather than a class. With React, the components write it.
+
+In a new React app, save this as `src/Checkout.tsx`. In `src/main.tsx`, import `Checkout` in place
+of `App`, and draw `<Checkout />` in place of `<App />`.
 
 ```tsx
 import { useState } from 'react';
@@ -83,46 +187,73 @@ type Props = { readonly error?: string; readonly saved?: string };
 export const Checkout = ({ error, saved }: Props) => {
     const [gift, setGift] = useState(false);
     return (
-        <form>
-            <InputField
-                label="Email"
-                name="email"
-                hint="Where the receipt goes"
-                error={error}
-                type="email"
-            />
-            <SelectField label="Delivery" name="delivery">
-                <option value="standard">Standard</option>
-                <option value="express">Express</option>
-            </SelectField>
-            <div className="dk-actions">
-                <Button pressed={gift} onClick={() => setGift(!gift)}>
-                    Gift wrap
-                </Button>
-                <Button type="submit" accent>
-                    Place order
-                </Button>
-            </div>
-            <Callout tone="success" live="status">
-                {saved}
-            </Callout>
-        </form>
+        <main className="dk-page">
+            <form>
+                <InputField
+                    label="Email"
+                    name="email"
+                    hint="Where the receipt goes"
+                    error={error}
+                    type="email"
+                />
+                <SelectField label="Delivery" name="delivery">
+                    <option value="standard">Standard</option>
+                    <option value="express">Express</option>
+                </SelectField>
+                <div className="dk-actions">
+                    <Button pressed={gift} onClick={() => setGift(!gift)}>
+                        Gift wrap
+                    </Button>
+                    <Button type="submit" accent>
+                        Place order
+                    </Button>
+                </div>
+                <Callout tone="success" live="status">
+                    {saved}
+                </Callout>
+            </form>
+        </main>
     );
 };
 ```
 
 Without React, write the same markup by hand and `components.css` styles it. A piece with behavior,
-such as the copy button or the dialog, works through an attach function from the `controls` entry,
-or through a hook in React. Wrap a screen in `StatusProvider` and the hooks share one status line,
-as [the behavior page](https://design-kit.dev/behavior/) shows. Every control, in
-each state, with its markup and its React, is on [the controls
-page](https://design-kit.dev/controls/).
+such as the copy button or the dialog, works through an attach function from the `controls` entry.
+
+The page with no build tool under [Setup](#setup) attaches a theme switch, and a Vite page can start
+from the same markup. Copy its `<main>` element into `index.html` in place of
+`<div id="app"></div>`, and keep the script tag under it. Then replace everything in `src/main.ts`
+with this, where the `!` tells TypeScript the switch is on the page.
+
+```ts
+import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+
+import './style.css';
+
+attachThemeSwitch(document.querySelector('.dk-theme-switch')!);
+```
+
+React has a hook for a form, a busy button, a panel under its button, progress and a group of cells.
+You attach any other piece that has an attach function yourself, in an effect. `CopyButton` and
+`ThemeSwitch` are two of these, and both stay hidden until you do.
+
+In the effect, make an `AbortController`, pass its `signal` to the attach function, and abort the
+controller in the cleanup. Never return what the attach function returns. React would call it as the
+cleanup, and for some pieces it does something else: the dialog's opens the dialog.
+[Taking a control down](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/REFERENCE.md#taking-a-control-down)
+in the reference says what each returns.
+
+Wrap a screen in `StatusProvider` and the hooks share one status line, as
+[the behavior page](https://design-kit.dev/behavior/) shows. Every control, in each state, with its
+markup and its React, is on [the controls page](https://design-kit.dev/controls/).
 
 ## The theme script
 
-A page loads the theme script in its head, where it sets the theme before the page draws. With
-Vite, `themeScriptPlugin()` writes the script into the head where the marker comment sits, and
-`browserFloor()` sets a build target that keeps design-kit's colors as written.
+A page loads the theme script in its head, where it sets the theme before the page draws. With Vite,
+`themeScriptPlugin()` writes the script into the head where the marker comment sits, and
+`browserFloor()` sets a build target that keeps design-kit's colors as written. Put the first block
+in `vite.config.ts`, adding the file if there is none and keeping any plugin already there. Put the
+marker in the head of `index.html`.
 
 ```ts
 import { browserFloor, themeScriptPlugin } from '@jasonsdevspace/design-kit/vite';
@@ -141,8 +272,8 @@ export default defineConfig({
 ```
 
 The build fails if the marker is missing or appears twice, since without the script the page would
-show the system's theme rather than the visitor's choice. Without Vite, write the script into the
-head yourself, before the body.
+show the system's theme rather than the visitor's choice. On a server without Vite, write the script
+into the head yourself, before the body.
 
 ```ts
 import { themeScript } from '@jasonsdevspace/design-kit/theme';
@@ -263,6 +394,12 @@ import { themeScriptHash } from '@jasonsdevspace/design-kit/vite';
 
 const policy = `script-src 'self' ${themeScriptHash}`;
 ```
+
+The page with no build tool has two more inline scripts, the import map and the module. Under such a
+policy, move the module's code to a file of its own, load it with
+`<script type="module" src="...">`, and have it import `controls.js` by its path from that file.
+Leave out the import map. Paste the theme script exactly as printed, since a space added to it
+changes its hash. `themeScriptHash` can be imported in Node with no Vite installed.
 
 A strict `style-src` also refuses a `style` attribute, so set a property design-kit names, such as
 `--dk-tile-ground`, from a class of your own. The portfolio strip puts its `about` and `source`

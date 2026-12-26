@@ -87,9 +87,11 @@ npm install --save-exact @jasonsdevspace/design-kit
 > Before 1.0.0 a patch can carry Upgrading notes, so the install pins one exact version and a site
 > moves to a new one once those notes are read.
 
-A page loads the sheets, tokens first, through a bundler that resolves package exports, such as
-Vite. A Vite build takes the theme script from the plugin, which puts it inline where the page's
-head holds `<!-- theme-script -->`, and its browser target from `browserFloor()`.
+A page loads the sheets in this order through a bundler that resolves package exports, such as Vite,
+or by `<link>` tags with no build tool, as [Setup in the package
+README](packages/design-kit/README.md#setup) shows. A Vite build takes the theme script from the
+plugin, which puts it inline where the page's head holds `<!-- theme-script -->`, and its browser
+target from `browserFloor()`.
 
 ```css
 @import '@jasonsdevspace/design-kit/tokens.css';
