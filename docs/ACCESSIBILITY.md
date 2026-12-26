@@ -145,6 +145,13 @@ for the first time, were walked with NVDA in Chrome on Windows too. The toast's 
 clicked with a pointer in Safari on the Mac, with no reader. Nothing was found wrong. No log was
 kept, and the versions of the readers and browsers and the motion setting were not recorded.
 
+Before 0.9.22, the guide's walks of [a theme switch in a
+footer](hand-checks/README.md#a-theme-switch-in-a-footer) were made for the first time, on
+0.9.22-rc.0, reported on December 26, 2026, with TalkBack in Chrome on a Pixel 10, VoiceOver in
+Safari on an iPad and on a Mac, and NVDA in Chrome on Windows. The look at [a Windows contrast
+theme](hand-checks/README.md#a-windows-contrast-theme) was made on Windows too. Nothing was found
+wrong. No log was kept, and the versions of the readers and browsers were not recorded.
+
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac

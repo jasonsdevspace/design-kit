@@ -1081,6 +1081,10 @@ for the room each choice of the switch keeps for its focus ring ([#1657]). `toke
 2,716, with 356, every other entry keeps the figure 0.9.21 released, and no limit moves. The
 package packs to 120,960 bytes, where 0.9.21 packs to 120,762 by the same command.
 
+As released in 0.9.22, which holds the code of 0.9.22-rc.0, every figure size-limit gives is as
+0.9.22-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 15,909 with
+475, `tokens.css` 2,716 with 356 and every function of the controls 22,971 with 69.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1388,4 +1392,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   none, and a lower one on `attachTable` alone ([#1641]), with no limit raised and the figures as
   0.9.21-rc.0 and 0.9.21 released them.
 - 0.9.22: for a theme switch marked `data-waits`, which keeps its room until it is attached
-  ([#1656]), with no limit moved and the figures as 0.9.22-rc.0 released them.
+  ([#1656]), with no limit moved and the figures as 0.9.22-rc.0 and 0.9.22 released them.
