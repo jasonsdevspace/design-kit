@@ -56,7 +56,8 @@ other selector with it. A list that is one part of a chain stays in one `:where(
 inside it. In the last part it is still tried on every element, and splitting those lists as well
 would take `components.css` past its limit.
 
-`tokens.css` keeps its selectors and its spaces. Apps and tests read it as text, and it has almost nothing to gain.
+`tokens.css` keeps its selectors and its spaces. Apps and tests read it as text, and it has almost
+nothing to gain.
 
 A browser reads the parent of a nested rule as one `:is()`, so opening a chain there would change
 what it matches. The sheets hold no rule inside another and no `&`, and the build stops on either.
@@ -89,11 +90,11 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
 The paths are in `packages/design-kit`.
 
 - `smoke/sheets.test.ts` puts the source's selectors back into each shipped sheet by their place and
-  finds every other character as the source has it, and the same output from Lightning CSS, but
-  for a space after a comma, with the browser floor and without. It then holds each shipped selector to its source's, as shipped and
-  minified both ways: each reduced to the plain chains it stands for beside what gives it weight, by
-  Lightning CSS's parser and not the build's own. It finds the build stopped by a nested rule and by
-  an `&`.
+  finds every other character as the source has it, and the same output from Lightning CSS, but for
+  a space after a comma, with the browser floor and without. It then holds each shipped selector to
+  its source's, as shipped and minified both ways: each reduced to the plain chains it stands for
+  beside what gives it weight, by Lightning CSS's parser and not the build's own. It finds the build
+  stopped by a nested rule and by an `&`.
 - `smoke/open-selectors.test.ts` makes selectors and small trees at random from one seed, and finds
   each selector matching the same elements once opened, at the same weight.
 - `e2e/shipped.spec.ts` draws every example of the reference with the source's sheets and then the
