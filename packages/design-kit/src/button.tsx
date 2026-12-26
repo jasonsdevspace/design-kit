@@ -17,24 +17,18 @@ type NativeButton = Omit<
 type Current = boolean | 'page' | 'step' | 'location' | 'date' | 'time';
 
 /**
- * A button's own props: the accent for the one action a view leads with, `large` for a bigger
- * target, `tall` for the larger target what a screen is for takes, `icon` for a face that is an
- * icon alone, `full` for a button as wide as its container, `text` for a button drawn as a link,
- * `small` beside it for an action under a list, `quiet` beside it for a Close, `pressed` for a
- * toggle that stands alone, `current` for the place the visitor is in, and `off`, beside a
- * `<button>`'s own, its `ref` among them, which holds the button drawn for a page that moves focus
- * to it. The accent is never a toggle and never a text button, a text button is never a toggle,
- * never large, never tall, never full and never an icon, a quiet one is never off and never small,
- * only a text button is small, and the current place is never a toggle and never the accent, so
- * none of those go together.
+ * The props of `Button`, beside a `<button>`'s own, its `ref` among them. The types refuse the
+ * kinds that do not go together, such as an accent toggle or a large text button.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#buttons
  */
 export type ButtonProps = NativeButton & {
     /** Off, but still in the tab order, so a keyboard keeps its place and finds out why. */
     readonly off?: boolean | undefined;
     /**
-     * Busy while what its press started runs, such as a save: off at once, drawn off only once the
-     * wait outlasts --dk-wait, then with a row of dots that shows it at work, and said by
-     * `attachBusy` or `useBusy` in the words given, or "Saving." where it is just true.
+     * Busy while what its press started runs, such as a save, which stops presses at once and is
+     * drawn once the wait is long enough to notice. A string is the words `useBusy` or `attachBusy`
+     * says, "Saving." where it is true.
      */
     readonly busy?: boolean | string | undefined;
 } & (
@@ -52,19 +46,16 @@ export type ButtonProps = NativeButton & {
                */
               readonly large?: boolean | undefined;
               /**
-               * The larger target tall at every width, for what a screen is for. It sets the
-               * height, and the least width with it, so it goes with `large` or without.
+               * The larger target tall at every width, for what a screen is for, with `large` or
+               * without.
                */
               readonly tall?: boolean | undefined;
               /**
-               * A face that is an icon alone, its icon drawn at 1.25rem so it reads in the
-               * square, with the button's name in words out of sight beside it.
+               * A face that is an icon alone, with the button's name in words out of sight beside
+               * it.
                */
               readonly icon?: boolean | undefined;
-              /**
-               * As wide as its container, a block for the one action of a panel or a body. It goes
-               * with the accent, `large` and `tall`.
-               */
+              /** As wide as its container, for the one action of a panel or a body. */
               readonly full?: boolean | undefined;
           }
         | {
@@ -84,8 +75,8 @@ export type ButtonProps = NativeButton & {
               readonly accent?: false | undefined;
               readonly pressed?: undefined;
               /**
-               * The place the visitor is in, such as the open page among page numbers, drawn as a
-               * place rather than a toggle. Written as `aria-current`, true or the kind of place.
+               * The place the visitor is in, such as the open page among page numbers, written as
+               * `aria-current`, true or the kind of place.
                */
               readonly current?: Current | undefined;
               readonly text?: false | undefined;
@@ -104,10 +95,7 @@ export type ButtonProps = NativeButton & {
                * Drawn as a link, with no edge and no inline padding, in the accent and underlined.
                */
               readonly text: true;
-              /**
-               * At the small text size, for an action under a list such as Show more, at least
-               * 1.5rem wide so a short word keeps a 24 pixel target.
-               */
+              /** At the small text size, for an action under a list such as Show more. */
               readonly small?: boolean | undefined;
               readonly quiet?: false | undefined;
               readonly large?: undefined;
@@ -121,9 +109,8 @@ export type ButtonProps = NativeButton & {
               readonly current?: undefined;
               readonly text: true;
               /**
-               * Quiet, for a Close at a panel's corner: muted with no underline. With no children
-               * it draws a × hidden from a screen reader beside Close out of sight. A Close always
-               * closes, so a quiet button is never off.
+               * Muted with no underline, for a Close at a panel's corner. With no children it draws
+               * a × named Close.
                */
               readonly quiet: true;
               readonly small?: undefined;
@@ -180,15 +167,13 @@ const formClasses = ({
     );
 
 /**
- * A button, of type button unless a page gives another, so it never submits a form by surprise.
- * Off, it is marked aria-disabled rather than disabled, since a disabled button that has focus
- * drops it, and a press of it runs no click handler of the page's and stops the form it would
- * submit. The page's other handlers, for keys or a pointer, still run, and check `off` themselves.
- * Busy, it is off in the same way, and marked `data-busy` with the words `attachBusy` says. Its
- * words alone, strings and numbers, go in a `dk-button-label`, so a word too long for the screen
- * breaks inside the button. An icon button's face, and children with an element among them, such
- * as an icon beside words, are drawn as the page wrote them, and the page writes the label around
- * its words itself.
+ * A button of any kind, with `type="button"` unless given another, so it never submits a form by
+ * surprise. While it is `off` or `busy` it keeps focus, a press runs no `onClick`, and it submits
+ * nothing. Its other handlers, for keys or a pointer, still run, so they check `off` themselves.
+ * Children that hold an icon beside words need a `dk-button-label` around the words, which it
+ * writes itself around words alone.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#buttons
  */
 export const Button = ({
     accent,

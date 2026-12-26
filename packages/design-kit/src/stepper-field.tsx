@@ -17,8 +17,8 @@ type StepperOwn = {
     /** What a press adds or takes away, 1 unless given. */
     readonly step?: number | undefined;
     /**
-     * What a value the field refuses, outside the limits, none or between steps, is told, shown
-     * once the value is changed.
+     * What a visitor is told of a value the field refuses, written as an instruction, such as
+     * "Enter a whole number from 2 to 8."
      */
     readonly rangeError?: ReactNode;
     /** Buttons and value at the larger target, for a count pressed at arm's length. */
@@ -40,6 +40,13 @@ type StepperSubject =
       }
     | { readonly label: ReactNode; readonly subject: string };
 
+/**
+ * The props of `StepperField`: a field's label, hint and error, the limits and the step, and every
+ * prop of an `<input>`, its `ref` among them. A `label` that is more than words needs a `subject`,
+ * which names the buttons.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
+ */
 export type StepperFieldProps = Omit<FieldParts, 'label'> &
     StepperSubject &
     StepperOwn &
@@ -49,15 +56,12 @@ export type StepperFieldProps = Omit<FieldParts, 'label'> &
     >;
 
 /**
- * A stepper for a small whole number: a number field with a button either side, in a design-kit
- * field with its label, hint and error, the input taking every other prop given, its `ref` among
- * them. The buttons are hidden until `attachStepper` from `@jasonsdevspace/design-kit/controls`
- * shows them, so without script the field is a number field alone. Each button is named for what it
- * does and to which field, a status line out of sight says the value a press sets, and the error
- * for a value the field refuses waits, hidden, for the attach function to show it. A field whose
- * least value is below nothing asks a phone for its full keyboard, since the numeric one has no
- * minus. The box around the value and the buttons is a group named by the label, which holds focus
- * as the attach function hands it there.
+ * A field for a small whole number, with a button either side to lower and raise it. The buttons
+ * stay hidden until `attachStepper` from `@jasonsdevspace/design-kit/controls` attaches them, which
+ * an effect calls with the input, so without it this is a plain number field. Every other
+ * prop goes to the input.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
  */
 export const StepperField = (props: StepperFieldProps) => {
     const { min, max, step = 1, subject, rangeError, tall, inline, ...forField } = props;

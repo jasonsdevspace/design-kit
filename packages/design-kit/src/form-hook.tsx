@@ -15,32 +15,17 @@ import type { Failure } from './words.js';
  */
 
 /**
- * A ref for a form and what refuses its submit, by `attachForm`: called once the page has set the
- * errors, it waits for the render that draws them, then moves focus to the summary or the first
- * field in error and says once, on the status line of the nearest `StatusProvider` or through the
- * `say` given, that field's name and error, or nothing over a summary, as `attachForm` has it. A
- * field is scrolled into view with its label or legend and its error before focus lands on it. What
- * refuses is called in the submit handler, after an await in it too, or in an effect with
- * dependencies, never as the component renders nor in an effect that runs on every render, since
- * refusing renders the component again. Errors set in a transition are refused inside the same
- * `startTransition`, so the refusal waits for the render that draws them, and errors drawn in
- * another React root are not waited for. Where focus was is read as the refusal is asked for, so a
- * visitor who moves focus before the errors are drawn is not pulled back. The summary is read as
- * the refusal lands, so a function written inline on every render is never set again. What refuses
- * stays the same across renders, does nothing until the form is drawn, and returns what calls that
- * refusal off, never a later one, which unmounting does too. A form with no provider above it and
- * no `say` throws, since its refusal would reach no one. A submit whose fields fail the browser's
- * constraints is stopped before the page's handler, and the failures are handed to `onInvalid`, or
- * to its older name `invalid` where the page gives that alone. The page must give one, since the
- * markup is its own: it sets the page's errors from them, and the refusal follows once they are
- * drawn. An attached stepper owns its error for every failure it holds, a blank or letters among
- * them, so one whose own error shows is left out of the first list `onInvalid` is handed, and the
- * first list can be empty on a refused submit. The second list holds every failure in the form's
- * order with the words its field shows, such a stepper's own error's words among them, for an error
- * summary. `onInvalid` is called only for a submit that fails, so the page's own submit handler
- * clears the errors it set. `errorWords` gives the words for each failure in place of design-kit's,
- * read as each is put in words, never a stepper's own error's, which `rangeError` sets. A reset
- * after a refusal, with no passing submit or reset since, says the form is cleared.
+ * Returns a ref for a form and a function that refuses its submit. A submit whose fields fail the
+ * browser's constraints is stopped and handed to `onInvalid`, which must be given and sets the
+ * page's errors. Once they are drawn, focus moves to the summary or the first field in error, and
+ * what is wrong is said. Clear those errors in the submit handler, which a failing submit never
+ * reaches.
+ *
+ * Call the function in the submit handler for a check of the page's own, once it has set its
+ * errors, and never as the component renders. It needs a `StatusProvider` above it or a `say`, and
+ * throws with neither.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-refused-form
  */
 export const useFormRefusal = <Form extends HTMLElement>(
     options: Pick<FormOptions, 'say' | 'summary' | 'errorWords' | 'onInvalid' | 'invalid'> &
@@ -50,6 +35,7 @@ export const useFormRefusal = <Form extends HTMLElement>(
         )
 ): readonly [RefCallback<Form>, Refuse] => {
     const say = useSpeaker('useFormRefusal', options.say);
+    // Read as a refusal lands, so options written inline on every render are never set again.
     const latest = useRef(options);
     useLayoutEffect(() => {
         latest.current = options;

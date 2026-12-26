@@ -9,10 +9,19 @@ import { sizeWatch } from './watches.js';
  * module, so a page imports it only through `./controls`.
  */
 
-/** How a group's cells are laid out, which sets the arrow keys that move among them. */
+/**
+ * How a group's cells are laid out, which sets the arrow keys that move among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#tabs
+ */
 export type RovingOrientation = 'grid' | 'horizontal' | 'vertical';
 
-/** How a group of cells is attached, and the signal that holds it. */
+/**
+ * The options of `attachRoving`: which arrows move, the cell the Tab key lands on, what to call as
+ * focus moves, and the `signal` that takes the group down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#tabs
+ */
 export type RovingOptions = AttachOptions & {
     /**
      * Grid moves by the arrows each way as the cells are drawn, horizontal by left and right alone,
@@ -23,8 +32,8 @@ export type RovingOptions = AttachOptions & {
     /** The cell the Tab key lands on, such as the chosen tab, read as the stop is placed. */
     readonly current?: (() => Element | null) | undefined;
     /**
-     * Called with the cell the arrows, Home or End moved focus to, for a page that chooses on it,
-     * and never for a cell marked off, which is reached to hear why but never chosen.
+     * Called with the cell a key moved focus to, for a page that chooses on it, and never for a
+     * click or for a cell marked off.
      */
     readonly onMove?: ((cell: HTMLElement) => void) | undefined;
 };
@@ -127,25 +136,12 @@ const inPlaceOf = (
 };
 
 /**
- * Gives a group of cells, such as a grid of buttons or a row of tabs, one stop for the Tab key and
- * moves focus among its cells with the arrow keys, Home and End, and returns what takes it down. A
- * grid moves up and down to the nearest cell in the row above or below as the cells are drawn, so
- * it holds at any count of columns, and left and right follow the page's reading direction. A row
- * of tabs ignores up and down and wraps from one end to the other. An arrow held with Alt, Control
- * or Command is left to the browser. The stop is the cell the page names as current, else a
- * tablist's chosen tab, else the one focus last reached, else the first, and a cell that is
- * disabled, inert or out of sight is never the stop. The stop is placed as the group is attached,
- * as its cells change and as its size does, so a group attached while drawn at no size, in a closed
- * details, under hidden or display none, or in a dialog not yet open, has its stop once it shows. A
- * group under inert, or hidden in a way that keeps its size, is placed again only as its cells
- * change. A cell marked off keeps its place, as it does in the tab order, and is never handed to
- * `onMove`. This function moves focus and the page chooses: a page that chooses a tab as focus
- * reaches it does so in `onMove`. A grid of buttons with the group's role, or none, takes the
- * toolbar's, so a screen reader says the arrows move within it. Where the cell that had focus is
- * taken out, focus goes to the next cell still there, or the one before. Taken down, by what it
- * returns or by its `signal`, each cell takes back its own tabindex and the grid its own role.
- * Attached again, a group returns what it returned first and runs on the options of its newest
- * holder, its observers kept.
+ * Gives a group of cells, such as a row of tabs or a grid of buttons, one stop for the Tab key, and
+ * moves focus among them with the arrow keys, Home and End. Pass the element whose direct children
+ * are the buttons, links or tabs. It moves focus and chooses nothing, so a page chooses a tab in
+ * `onMove`, and on a click itself. It returns a function that takes the group down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#tabs
  */
 export const attachRoving = (group: HTMLElement, options?: RovingOptions): (() => void) => {
     // A signal already aborted does nothing, so even new options for a group already attached are

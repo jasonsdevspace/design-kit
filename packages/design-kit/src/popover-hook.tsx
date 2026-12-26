@@ -15,5 +15,11 @@ const attachOne = (button: HTMLButtonElement, signal: AbortSignal) => {
     return undefined;
 };
 
-/** A ref for a button whose panel opens under it, which `attachPopover` closes as focus leaves. */
+/**
+ * Returns a ref for a button whose panel opens under it, which closes the panel as focus moves
+ * outside both, as `attachPopover` does. The button's `popovertarget` names the panel, and the ref
+ * takes no options.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-panel-under-its-button
+ */
 export const usePopover = (): RefCallback<HTMLButtonElement> => useLiveRef(attachOne)[0];

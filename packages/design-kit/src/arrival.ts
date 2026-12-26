@@ -78,14 +78,22 @@ const pressStands = (from: Element | null): boolean => {
     );
 };
 
+/*
+ * An arrival takes no `preventScroll`, since a new view with focus out of sight leaves a keyboard
+ * visitor with no focus to see.
+ */
+
 /**
- * How a view asks to take focus as it arrives. An arrival always scrolls to where it puts focus,
- * since a new view with focus out of sight leaves a keyboard visitor with no focus to see.
+ * The options of `focusOnArrival`: where focus goes when the heading cannot take it, where focus
+ * was, whether the view was already drawn, and a `signal` that calls the request off. An arrival
+ * always scrolls to what it focuses.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#focus-on-arrival
  */
 export type ArrivalOptions = Omit<MoveFocusOptions, 'preventScroll'> & {
     /**
-     * Whether the view was drawn before and its key changed, as a round that moves on, which a
-     * press brings, or Back or Forward, which bring focus to no view they draw for the first time.
+     * Whether the view was already drawn and its key changed, such as a round that moves on. Back
+     * and Forward bring focus only to such a view.
      */
     readonly changed?: boolean | undefined;
 };
@@ -111,31 +119,18 @@ let arriving: {
 } | null = null;
 
 /**
- * Moves focus to a view's heading as it arrives, as `moveFocus` does, for the visitor's last press,
- * on the page or inside a frame of its own origin, on a button or a link, a submit, a file chosen
- * in a field the view removes or files dropped, that no view has taken focus for, and returns what
- * calls it off. The press stands while no input has come since and focus is still free against
- * where it was at the press: on the control pressed, on the page's body, or where design-kit handed
- * it back, so focus the visitor or a script moved while the view loaded stays where it is. It
- * stands for five seconds with focus on a control, as a reading cursor moves without moving focus,
- * and at any delay with focus fallen to the body for a view drawn in place of the control pressed,
- * one that began with it still on the page. A view drawn as the page first draws takes nothing, nor
- * one drawn after a key that moves or types, such as Tab or an arrow along a row of tabs, after a
- * press on nothing, on a control that is off or in a row of tabs, or long after the press, as one a
- * poll brings. Views drawn for the same press land together in one frame, and the one first in the
- * page takes focus, so a view's title is heard before a section of it. The press then goes on to
- * where focus landed, so a view drawn in place of one that took focus, as results drawn in place of
- * a loading view, takes focus once focus falls from there to the body, at any delay, where it began
- * with that place still on the page, while one drawn beside it, as a section that loads into a
- * panel, leaves focus on the panel's heading. A request called off before it lands hands its press
- * back where no input has come since, so a view asked for again, as React asks again in
- * development, takes focus. A view already drawn whose key changed asks with `changed`, so Back and
- * Forward, which count as a press, in a browser with the Navigation API, until the first views they
- * bring ask, or else for as long as any press stands, bring it focus too. Its `signal` calls the
- * request off as the function it returns does, a microtask after it aborts, as `moveFocus` has it,
- * and a signal already aborted asks for nothing and leaves the press for another view. A view is
- * dropped as a request to `moveFocus` is, and one asked once the page is back in sight lands
- * without the views asked before it went.
+ * Moves focus to a view's heading where a visitor's press or submit brought the view, so a screen
+ * reader says where they are. Call it as the view draws, with an element that has a `tabindex` of
+ * -1, its id or a function that gives it, and with `changed` where a view already on the page
+ * changes. Focus stays where it is where no press brought the view, as when the page first draws,
+ * where the visitor has pressed, typed or moved focus since, or where the view comes more than five
+ * seconds after the press and does not replace the control pressed. It returns a function that
+ * calls the request off.
+ *
+ * A press made before this module loads is not heard, so a page that loads its views in a later
+ * chunk imports `@jasonsdevspace/design-kit/arrival-presses` in its first.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#focus-on-arrival
  */
 export const focusOnArrival = (
     heading: FocusTarget,
@@ -197,6 +192,8 @@ export const focusOnArrival = (
         if (batch.views.size > 0 || arriving !== batch) return;
         window.cancelAnimationFrame(batch.frame);
         arriving = null;
+        // The press is handed back where no input has come since, so a view asked for again, as
+        // React asks again in development, takes focus.
         if (inputs === batch.at) Object.assign(press, batch.press);
     });
     return down.stop;

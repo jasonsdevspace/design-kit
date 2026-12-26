@@ -16,20 +16,9 @@ const CHOICE_WORDS: Readonly<Record<ThemeChoice, string>> = {
 };
 
 /**
- * The theme switch's markup: its name, Theme, a button that names the current choice for the
- * collapsed form, and a group named Theme of three native radios, described by a note inside it,
- * after its choices, that says where the choice is kept. The name is hidden from a screen reader,
- * since the button and the group both take it through `aria-labelledby`, which reads hidden text,
- * so it is heard once as part of each. The switch is hidden until `attachThemeSwitch` from
- * `@jasonsdevspace/design-kit/controls` shows it with the choice the page draws, so a visitor
- * without script meets no control that does nothing, and a line after the switch, inside `noscript`
- * so only a visitor without script sees it, says what sits there with scripts on. System is checked
- * in the markup, as a first visit's switch shows it, so an inert picture of the switch, which no
- * script attaches, shows a choice. It is checked by default only, not by a checked prop, so React
- * never undoes what the attach function sets. The button is drawn in every switch and shown by the
- * sheet alone, in a demo's strip on a screen narrower than 20rem and in a site's header, where it
- * opens the group under itself, so the markup is one whatever the width. The switch takes a ref and
- * a page's class after design-kit's own, and nothing in its markup moves.
+ * The props of `ThemeSwitch`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#theme-switch
  */
 export type ThemeSwitchProps = {
     /** What the name's and the note's ids start with, made with useId unless a page gives one. */
@@ -38,7 +27,9 @@ export type ThemeSwitchProps = {
     readonly name?: string | undefined;
     /** What the group is described by, out of sight. */
     readonly note?: string | undefined;
-    /** What a visitor without script reads where the switch would be. Empty draws no line. */
+    /**
+     * What a visitor without script reads where the switch would be. An empty one draws no line.
+     */
     readonly noscript?: ReactNode;
     /** A page's class, after design-kit's. */
     readonly className?: string | undefined;
@@ -46,6 +37,14 @@ export type ThemeSwitchProps = {
     readonly ref?: Ref<HTMLDivElement> | undefined;
 };
 
+/**
+ * A switch between the system's theme, light and dark. It stays hidden until `attachThemeSwitch`
+ * from `@jasonsdevspace/design-kit/controls` attaches it, which an effect calls with its `ref`, and
+ * then shows and saves the visitor's choice. Without script, a line in its place says a switch sits
+ * here.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#theme-switch
+ */
 export const ThemeSwitch = ({
     id,
     name,

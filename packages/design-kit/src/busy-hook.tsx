@@ -12,11 +12,11 @@ import { useSpeaker } from './status-hooks.js';
  */
 
 /**
- * A ref for a button that can be busy, which `attachBusy` makes ignore presses while busy and say
- * its busy words once the wait outlasts --dk-wait, on the status line of the nearest
- * `StatusProvider`, or through the `say` given. The `Button` drawn with `busy` marks it. A button
- * swapped for another is taken down and the new one attached, and with no provider above it and no
- * `say`, it throws, since its words would reach no one.
+ * Returns a ref for a `Button` that can be `busy`, which ignores presses while it is and says its
+ * busy words once the wait is long enough to notice. The words go to the nearest `StatusProvider`,
+ * or to `say` where the page gives one, and it throws with neither.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
 export const useBusy = <Busy extends HTMLElement>(
     options: Pick<BusyOptions, 'say'> = {}

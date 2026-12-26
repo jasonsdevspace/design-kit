@@ -85,19 +85,13 @@ const paddingOf = (document: Document): number =>
 const STILL = 100;
 
 /**
- * Marks the link to the section in view with `aria-current="location"`, while the list sticks
- * beside the column, which the sheet decides from 64rem, so on a phone nothing is marked. The
- * section in view is the last whose top has passed a line a third of the way down what the window
- * shows under the root's scroll padding, so under a pinned header the line is in what the visitor
- * sees, and it follows that padding as a pinned header grows or lets go. The mark stays between two
- * sections, clears above the first, and moves to the last link once what follows the page is wholly
- * in sight, so a last section shorter than the line still takes it. A link pressed is marked at
- * once and stays marked until the visitor next scrolls, since the line marks the section after a
- * short one and the page's end marks the last, and a press in a group marks its section. Only the
- * list's own links to a `section` inside the page count, so a link to anywhere else is never
- * marked, and a mark the page set itself is left alone. The marked link is brought into the list's
- * own scroll, never by moving the window. It takes the contents' nav or anything in it, attaches
- * each list once, and returns what takes it down again, as its `signal` does.
+ * Marks the link to the section in view with `aria-current="location"` in a page's contents, while
+ * the list stays in sight beside the column. Pass the `nav` with `dk-contents`, or anything in it,
+ * once the page is drawn, and it throws where there is none. Only a link to something inside a
+ * `section` of the page counts, and the sections are read once, so a page that draws them again
+ * takes the list down and attaches it again. It returns a function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-pages-contents
  */
 export const attachContents = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const list = element.closest<HTMLElement>('.dk-contents');
@@ -117,9 +111,10 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     let atEnd = false;
     // The link this function marked, so only its own mark is ever taken off.
     let ours: HTMLAnchorElement | undefined;
-    // The section whose link was pressed, until the visitor scrolls, with the link to mark and what
-    // the press leads to, and where the section's top came to rest, read once the scroll the press
-    // caused is over.
+    // The section whose link was pressed, until the visitor scrolls, since the line marks the
+    // section after a short one and the page's end marks the last. It is kept with the link to mark
+    // and what the press leads to, and where the section's top came to rest, read once the scroll
+    // the press caused is over.
     let pressed:
         | { readonly section: Element; readonly link: HTMLAnchorElement; readonly to: Element }
         | undefined;

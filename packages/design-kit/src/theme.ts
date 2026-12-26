@@ -1,7 +1,8 @@
 /**
- * The storage key a site saves its visitor's theme under, as the theme switch does. Storage belongs
- * to an origin, so sites at different origins never share a saved theme, and two at one origin, such
- * as two folders of one host, do.
+ * The `localStorage` key a site saves its visitor's theme under, as the theme switch does. A page
+ * reads only a theme saved at its own origin.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
  */
 export const THEME_KEY = 'theme';
 
@@ -13,39 +14,57 @@ const LIGHT = 'light';
 const DARK = 'dark';
 
 /**
- * The two themes the script sets on the root as data-theme, each with a rule in the tokens. The
- * theme switch also saves `system`, which the script treats as nothing saved.
+ * The two themes the theme script sets on the root as `data-theme`. A theme switch also saves
+ * `system`, which the script treats as nothing saved.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
  */
 export const THEMES = [LIGHT, DARK] as const;
 
+/**
+ * A theme a page is drawn in, `light` or `dark`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
+ */
 export type Theme = (typeof THEMES)[number];
 
 /**
- * What a visitor chooses on a theme switch: System, which follows the system's scheme and saves as
- * `system`, and the two themes. The theme script treats `system` as nothing saved.
+ * What a visitor can choose on a theme switch: `system`, which follows the system's scheme, and the
+ * two themes.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
  */
 export const THEME_CHOICES = ['system', ...THEMES] as const;
 
+/**
+ * A choice on a theme switch: `system`, `light` or `dark`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
+ */
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
+/*
+ * The browser is read with care, since the script runs first in whatever browser opens the page.
+ * Where it cannot report the system's scheme, with no matchMedia, one that throws, or a result
+ * whose matches throws, the script reads it as light. It listens for another tab's choice before
+ * anything else, and for a change of scheme only where the browser offers addEventListener for it,
+ * so an older browser still hears the other tab. It is written with var and a named catch, so an
+ * older engine still parses it. A page restored from the back and forward cache hears no storage
+ * event, so the theme is set again then.
+ *
+ * The theme colors are pointed at the ground of the theme by a mutation observer set before the
+ * first theme is, whose callback runs before the paint, so nothing is painted twice. A root theme
+ * that is neither light nor dark leaves them alone.
+ */
+
 /**
- * The script a page runs inline in its head, before anything paints, so it never flashes the other
- * theme. It sets the theme saved on the page's own origin, or the system's when nothing usable is
- * saved or the browser refuses the page its storage. It sets it again whenever the system's
- * changes, when another tab of the site saves a choice, and when the browser restores the page from
- * its back and forward cache, where a page hears no storage event. Where the browser cannot report
- * the system's scheme, with no matchMedia, one that throws, or a result whose matches throws, the
- * script reads it as light. It listens for another tab's choice before anything else, and for a
- * change of scheme only where the browser offers addEventListener for it, so an older browser still
- * hears the other tab. Where the page names a theme color for each scheme, two
- * `meta[name="theme-color"]` whose media queries are exactly `(prefers-color-scheme: light)` and
- * `dark`, before the script, it points both at the ground of the theme it draws, on the first paint
- * and on every change of the root's theme, the switch's included. It watches the root's attribute
- * with a mutation observer set before the first theme is set, whose callback runs before the paint,
- * so the browser's bar follows the theme rather than the system alone, and nothing is painted
- * twice. A theme color with any other query is left alone, as are both when either is missing or
- * without content, and so is a root theme that is neither light nor dark. It is written with var
- * and a named catch, so an older engine still parses it.
+ * The script, as a string, that draws the visitor's saved theme, or the system's where none is
+ * saved, before the page paints. Write it in an inline `<script>` in the head, after any
+ * `<meta name="theme-color">`, since it reads those as it runs. It sets `data-theme` on the root,
+ * and sets it again when the system's scheme changes or another tab saves a choice. With Vite,
+ * `themeScriptPlugin` writes it for you.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#the-theme-contract
  */
 export const themeScript = `(function () {
     var root = document.documentElement;

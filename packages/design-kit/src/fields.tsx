@@ -31,19 +31,15 @@ export type FieldParts = {
     /** The control's id, made with useId unless a page gives one, as it does for a link to it. */
     readonly id?: string | undefined;
     /**
-     * Marks the field required or optional in words in its label, apart from the native `required`,
-     * which a page keeps since design-kit's check on submit reads it and it tells a screen reader a
-     * field is required where a form marks its optional fields, while the form's refusal turns the
-     * browser's own check off. Required is said by the control's `aria-required`, so its words are
-     * hidden from a screen reader, which would say it twice, and optional is said in the label's
-     * name.
+     * Marks the field required or optional in words in its label. It checks nothing, so a field
+     * that must be filled takes the native `required` too.
      */
     readonly mark?: 'required' | 'optional' | undefined;
     /** The mark's words in place of "(required)" or "(optional)", as in another language. */
     readonly markWords?: string | undefined;
     /**
-     * The field's named measure, on its frame: short for a few figures, such as a quantity, or full
-     * for the column, in place of the measure prose holds to.
+     * The field's width: short for a few figures, such as a quantity, or full for the column, in
+     * place of the measure prose holds to.
      */
     readonly measure?: 'short' | 'full' | undefined;
 };
@@ -258,13 +254,22 @@ type FieldAction = {
     readonly action?: ReactNode;
 };
 
+/**
+ * The props of `InputField`: a field's label, hint and error, an `action` beside the input, and
+ * every prop of an `<input>`, its `ref` among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
+ */
 export type InputFieldProps = FieldParts &
     FieldAction &
     Omit<ComponentPropsWithRef<'input'>, 'style' | 'id' | 'aria-invalid' | 'children'>;
 
 /**
- * A text input with its label, hint and error, the input taking every other prop given, its `ref`
- * among them, which holds the input drawn for a page that moves focus to it.
+ * A text input with its label, and a hint and an error where given, which describe the input to a
+ * screen reader. An `error` marks the input invalid, and is not announced as it appears. Every
+ * other prop goes to the input.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
  */
 export const InputField = (props: InputFieldProps) => {
     const { native, field } = useControl(props);
@@ -278,16 +283,19 @@ export const InputField = (props: InputFieldProps) => {
     );
 };
 
+/**
+ * The props of `SelectField`: a field's label, hint and error, an `action` beside the select, and
+ * every prop of a `<select>`, its `ref` among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
+ */
 export type SelectFieldProps = FieldParts &
     FieldAction &
     Omit<ComponentPropsWithRef<'select'>, 'style' | 'id' | 'aria-invalid'> & {
         /**
-         * Read only, a value to read but not change: drawn as `ValueField` draws a value, with the
-         * chosen option's words, and sent by a hidden field, since a select has no read-only state.
-         * With no select drawn, its `disabled`, `form`, `title` and `autoFocus` go to the value, and
-         * its other props and its `ref` are left unused. Enter in it does not submit the form. It
-         * is read only for the page, rather than for a moment, since turning it on or off draws a
-         * new control in place of the last.
+         * Draws the chosen option's words as a value to read but not change, and a hidden field
+         * sends it. No select is drawn, so its `ref` and most of its other props are left unused.
+         * Turning it on or off draws a new control, so it is for the page rather than for a moment.
          */
         readonly readOnly?: boolean | undefined;
     };
@@ -343,9 +351,10 @@ const chosenOf = (
 };
 
 /**
- * A native select with its label, hint and error, its children the options, and the select taking
- * every other prop given, its `ref` among them, which holds the select drawn for a page that moves
- * focus to it.
+ * A native select with its label, and a hint and an error where given, which describe the select to
+ * a screen reader. Its children are the options, and every other prop goes to the select.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
  */
 export const SelectField = (props: SelectFieldProps) => {
     const { native, field } = useControl(props);
@@ -404,12 +413,17 @@ export const SelectField = (props: SelectFieldProps) => {
     );
 };
 
+/**
+ * The props of `TextareaField`: a field's label, hint and error, and every prop of a `<textarea>`
+ * but `children`, its `ref` among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
+ */
 export type TextareaFieldProps = FieldParts &
     Omit<ComponentPropsWithRef<'textarea'>, 'style' | 'id' | 'aria-invalid' | 'children'> & {
         /**
-         * Writes the text in the face code blocks use, for code, a query or a command a visitor
-         * types, and turns off the capitals, corrections, spelling marks and suggestions a phone
-         * adds to words, each of which the page's own prop turns back on.
+         * For code, a query or a command a visitor types: draws the text in the code face and turns
+         * off the typing aids a phone adds, each of which the page's own prop turns back on.
          */
         readonly code?: boolean | undefined;
     };
@@ -433,10 +447,11 @@ const typingForCode = ({
 });
 
 /**
- * A textarea with its label, hint and error, three rows tall unless given its rows, the textarea
- * taking every other prop given, its `ref` among them, which holds the textarea drawn for a page
- * that moves focus to it. Its text is `defaultValue` or `value`, never children, as React has it.
- * A page's own value for a typing aid `code` turns off wins.
+ * A text area with its label, and a hint and an error where given, which describe it to a screen
+ * reader. It is three rows tall unless given `rows`. Its text is `value` or `defaultValue`, never
+ * children, and every other prop goes to the textarea.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#fields
  */
 export const TextareaField = (props: TextareaFieldProps) => {
     const { native, field } = useControl(props);
@@ -454,6 +469,12 @@ export const TextareaField = (props: TextareaFieldProps) => {
     );
 };
 
+/**
+ * The props of `ValueField`: a field's label, hint and error, an `action` beside the value, and the
+ * props of a `<textarea>` but `rows`, `cols` and `readOnly`, its `ref` among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-value-of-words
+ */
 export type ValueFieldProps = FieldParts &
     FieldAction &
     Omit<
@@ -462,12 +483,11 @@ export type ValueFieldProps = FieldParts &
     >;
 
 /**
- * A value of words a visitor reads but cannot change, with its label, hint and error: a read-only
- * textarea sized to its value, so words that run past its width wrap and show whole, where a
- * read-only input of one line cuts them off. It is read only for the page, and Enter in it does not
- * submit the form. Where a browser cannot size it, it is one field tall and a long value scrolls
- * inside it. The textarea takes every other prop given, its `ref` among them, which holds the
- * textarea drawn for a page that moves focus to it, and its text is `defaultValue` or `value`.
+ * A value of words a visitor reads but cannot change, with its label, hint and error. Long words
+ * wrap and show whole, where a read-only input cuts them off. Its text is `value` or
+ * `defaultValue`, and every other prop goes to the read-only textarea it draws.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-value-of-words
  */
 export const ValueField = (props: ValueFieldProps) => {
     const { native, field } = useControl(props);
@@ -487,7 +507,11 @@ export const ValueField = (props: ValueFieldProps) => {
     );
 };
 
-/** A choice in a choice field, beside its control's own props, such as `checked` or `disabled`. */
+/**
+ * A choice in a `ChoiceField`, beside its control's own props, such as `checked` or `disabled`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#choice-fields
+ */
 export type Choice = Omit<
     ComponentPropsWithRef<'input'>,
     'style' | 'type' | 'name' | 'aria-invalid' | 'className' | 'children' | 'value' | 'key'
@@ -500,6 +524,12 @@ export type Choice = Omit<
     readonly hint?: ReactNode;
 };
 
+/**
+ * The props of `ChoiceField`: a field's label, hint and error, the `choices` and their shared
+ * `name`, and every prop of a `<fieldset>`, its `ref` among them.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#choice-fields
+ */
 export type ChoiceFieldProps = FieldParts &
     Omit<
         ComponentPropsWithRef<'fieldset'>,
@@ -525,21 +555,21 @@ export type ChoiceFieldProps = FieldParts &
               readonly choices: readonly (Choice & { readonly figure?: ReactNode })[];
               /**
                * The choices as cards in columns that wrap, each with its word, figure and hint one
-               * under another, which a row would leave at uneven heights, so the two never meet.
+               * under another.
                */
               readonly cards: true;
               readonly row?: never;
           }
     );
 
+/* The fieldset takes no role from the page, since the set's role follows its type. */
+
 /**
- * A set of radios or checkboxes with its label, hint and error: a fieldset whose legend is the
- * label, described by the hint and the error as a control is. A set of radios is a radio group,
- * which is marked invalid as a whole while an error is drawn, since the keyboard enters it at the
- * chosen radio, wherever that is. Checkboxes are each a stop of their own, so each is marked.
- * Every control of the set is described by the error too, after any description of its own, since
- * a screen reader that lands on a control may read nothing of its group. The fieldset takes every
- * other prop given, its `ref` among them, and no role, since the set's role follows its type.
+ * A set of radios, or of checkboxes with `type="checkbox"`, with its label as the legend, and a
+ * hint and an error where given, which describe the set. Each choice takes its own `checked`,
+ * `defaultChecked` and `onChange`. For one setting alone, use `CheckboxField`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#choice-fields
  */
 export const ChoiceField = (props: ChoiceFieldProps) => {
     const { native, field } = useControl(props);
@@ -575,6 +605,8 @@ export const ChoiceField = (props: ChoiceFieldProps) => {
             <div
                 className={spaced(
                     'dk-choices',
+                    // A figure or a hint would leave a row at uneven heights, so cards and a row
+                    // never meet.
                     cards ? 'dk-choices-cards' : row && 'dk-choices-row'
                 )}
             >

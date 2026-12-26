@@ -12,12 +12,11 @@ import { useSpeaker } from './status-hooks.js';
  */
 
 /**
- * A ref for a `progress` element, which `attachProgress` says at the steps given, each quarter
- * until a page gives others, and once at the end, or the `done` words in its place, on the status
- * line of the nearest `StatusProvider` or through the `say` given, politely, as the status line's
- * policy has it. New steps or `done` words are passed to the attach only when they change. A bar
- * swapped for another is taken down and the new one attached, and with no provider above it and no
- * `say`, it throws, since its words would reach no one.
+ * Returns a ref for a `progress` element, and says how far it has come at each quarter, or at the
+ * `steps` given, and once at the end, or `done` in its place. The words go to the nearest
+ * `StatusProvider`, or to `say` where the page gives one, and it throws with neither.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#progress
  */
 export const useProgress = (
     options: Pick<ProgressOptions, 'say' | 'steps' | 'done'> = {}

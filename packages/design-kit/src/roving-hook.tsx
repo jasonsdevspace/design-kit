@@ -11,16 +11,17 @@ import { attachRoving, type RovingOptions } from './roving.js';
  */
 
 /**
- * A ref for a group of cells, such as a grid of buttons or a row of tabs, which `attachRoving`
- * gives one stop for the Tab key and the arrow keys, Home and End. The page's `current` and
- * `onMove` are read as the keys land, so functions written inline on every render are never set
- * again, and the group is attached again only when its orientation, or whether it names a current
- * cell, changes. It takes no `signal`, since it makes one of its own. A group swapped for another
- * is taken down and the new one attached, and the group is taken down when the component unmounts.
+ * Returns a ref for a group of cells, such as a row of tabs or a grid of buttons, which gives the
+ * group one stop for the Tab key and moves focus among its cells with the arrow keys, Home and End.
+ * It chooses nothing, so a page chooses a tab in `onMove`, and on a click itself. The options may
+ * be written inline.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#tabs
  */
 export const useRoving = <Group extends HTMLElement>(
     options: Omit<RovingOptions, 'signal'> = {}
 ): RefCallback<Group> => {
+    // Read as the keys land, so functions written inline on every render are never set again.
     const latest = useRef(options);
     useEffect(() => {
         latest.current = options;

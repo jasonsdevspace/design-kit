@@ -3,15 +3,20 @@
  * page imports it only through `./controls`.
  */
 
-/** A run of pages a row leaves out, the first and the last of it, which may be the same page. */
+/**
+ * A run of pages a row leaves out, its first and its last, which may be the same page.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-row-of-page-numbers
+ */
 export type PageGap = readonly [from: number, to: number];
 
 /**
- * The page numbers a row shows for the current page of a total, in order, with a gap for each run
- * of pages between them that it leaves out. Up to six pages it shows every one. From seven it shows
- * the first, the last, the current and one either side, so the row holds three lines on a narrow
- * screen at twice the text size, and a run of one page left out is a gap too. One page or none
- * gives nothing, since a row of one number leads nowhere. The words a gap says are the page's.
+ * Returns what a row of page numbers shows for the `current` page of `total`, in order: each
+ * number, and a `[from, to]` pair for each run of pages left out. Up to six pages it gives every
+ * number, and for one page or none an empty list. It throws a `RangeError` where `current` is not a
+ * page of `total`. It reads nothing from the page, so it runs on a server too.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-row-of-page-numbers
  */
 export const pageWindow = (current: number, total: number): (number | PageGap)[] => {
     if (
@@ -23,6 +28,8 @@ export const pageWindow = (current: number, total: number): (number | PageGap)[]
     )
         throw new RangeError(`no page ${String(current)} of ${String(total)}`);
     if (total < 2) return [];
+    // From seven pages, the first, the last, the current and one either side, so the row holds
+    // three lines on a narrow screen at twice the text size.
     const pages =
         total < 7
             ? Array.from({ length: total }, (_, index) => index + 1)

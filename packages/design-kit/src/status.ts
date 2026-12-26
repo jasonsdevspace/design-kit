@@ -8,28 +8,31 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * `./controls`.
  */
 
-/** How a message is said on a status line. */
+/**
+ * How a message is said on a status line: once its words stop changing, or giving way to a result.
+ * Without either, it is said at once.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
+ */
 export type SayOptions = {
     /**
      * How long, in milliseconds, the words wait to stop changing before they are said, for words
-     * that change with each press, such as a count still to enter. Words the same part says again
-     * within it take the place of those not yet said, and only the last is said, while words from
-     * another part leave them waiting.
+     * that change with each press, such as a count. Only the last of them is said.
      */
     readonly settle?: number | undefined;
     /**
-     * For words that should give way to a result, such as progress or a busy button's notice:
-     * left unsaid where firm words are said in the same moment, and said once the line is free,
-     * after any settle of their own, where firm words are on it. Behind another part's firm words still settling, words that settle are held and said after them, and words said at once are left unsaid. Given
-     * as a function, they wait for any words.
+     * Whether the words give way to words said without this, as progress does to a result: left
+     * unsaid where both come in the same moment, and held until the line is free where those are on
+     * it.
      */
     readonly polite?: boolean | undefined;
 };
 
 /**
- * Says a message on a status line, at once or once its words stop changing. A message given as a
- * function is read as it is put on the line, and one that gives nothing by then is not said, for
- * words that may no longer be true, such as a busy button's once its work is done.
+ * Says a message on a status line. A message given as a function is read as it goes on the line,
+ * and one that gives null then is not said, for words that may no longer be true.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
  */
 export type Say = (message: string | (() => string | null), options?: SayOptions) => void;
 
@@ -40,23 +43,12 @@ export type Say = (message: string | (() => string | null), options?: SayOptions
 const attachedLines = new WeakMap<HTMLElement, Kept<Say>>();
 
 /**
- * Returns the function that says a message on a status line, which a page draws out of sight as a
- * log and puts on the page from the start, so a screen reader hears each message without focus
- * moving. A message is added to the end of the line a moment after it is said, as an element of its
- * own, so the same words said twice are heard twice and a message added never makes another read
- * again, and leaves after a while, so reading by line finds no old words. A message is said at once
- * unless it asks to settle, when it waits that long for its words to stop changing. The function is
- * a part of the page, as each piece that speaks on the line is, and a part's words replace only its
- * own earlier words, said or settling, so words still settling are said after another part's
- * message rather than dropped. Polite words give way to firm words said with them, and wait for
- * firm words being said, after any settle of their own. Behind another part's firm words still settling, polite words that settle are held and said after them, and others are left unsaid. A screen keeps a line
- * of its own for this, as a toast and a stepper keep theirs. Attached again, a line returns the
- * function it returned first, its `signal` one more holder, unless the line was let go of, when it
- * returns one afresh and the old attach is taken down at once. Taken down by its `signal`, as
- * `StatusProvider` takes its line down when it unmounts, it lets the line go, so no piece says
- * anything on it until it is attached again. The function an attach returned says nothing once that
- * attach is taken down, while a piece given the line itself speaks on its next attach. A signal
- * already aborted returns a function that says nothing.
+ * Returns the function that says a message on a status line, so a screen reader hears it without
+ * focus moving. Put the line on the page from the start, out of sight with `role="log"`, since one
+ * added as it speaks may go unheard. Each message replaces only words said by the same function.
+ * Only its `signal` takes the line down, and nothing is said on it after that.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
  */
 export const attachStatus = (line: HTMLElement, options?: AttachOptions): Say => {
     // A signal already aborted does nothing, even to a line already attached.

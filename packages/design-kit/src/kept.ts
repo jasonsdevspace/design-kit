@@ -17,7 +17,12 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * entry of the package names this module, so a page imports it only through `./controls` or a hook.
  */
 
-/** Where focus goes when a part loses the control that had it, and what takes the watch down. */
+/**
+ * The options of `keepFocus`: where focus goes when the target cannot take it, whether the page
+ * scrolls, and a `signal` that ends the watch.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#when-a-later-change-takes-the-control-away
+ */
 export type KeptFocusOptions = AttachOptions &
     Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
 
@@ -126,7 +131,11 @@ type Held = {
     back?: AbortController;
 };
 
-/** Each document's record, made as the first part in it is read. */
+/**
+ * Each document's record, made as the first part in it is read. It is read again as focus leaves a
+ * control inside a watched part, as focus comes into one it does not keep already, as the window
+ * comes back, and at each attach and teardown.
+ */
 const held = new WeakMap<Document, Held>();
 
 /** The record of the document given, made where it has none. */
@@ -421,21 +430,15 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
 };
 
 /**
- * Watches a part of the page and, once the control that had focus inside it is removed, hidden,
- * made inert or disabled, or the part itself or an element around it is taken away, hidden or made
- * inert, moves focus to the target, or else its fallbacks, then the target and fallbacks of each
- * watched part around it, then the app frame's body or the main content around the part in its
- * own root, by the walk `moveFocus` takes, from places read while the control was on the page. It
- * reads once, a task after the second frame, and lands only where focus is still on the page's
- * body or on the place its last landing stands in on, with no focus event and no pointer press
- * since the loss, so a request a page or a view's arrival made for the same change lands first,
- * and a Tab or a click of the visitor's keeps their place. A loss while the window lacks focus is
- * read as the window comes back. Focus it lands stands in until the visitor's next key or pointer
- * press, or for a second: a request asked by then still takes it. One record per document keeps
- * the control, read as focus leaves a control inside a watched part, as it comes into one the
- * record does not keep already, as the window comes back and at each attach and teardown, and the
- * innermost running watched part around the control keeps it. Returns what takes the watch down,
- * as its `signal` does, and a part watched again joins its watch, as record 23 has it.
+ * Moves focus to `target`, or to the first fallback that takes it, once a change takes away the
+ * control that had focus inside `part`, such as a filter an answer removes from the results. It
+ * sees a control removed, or turned off by the `hidden`, `inert` or `disabled` attribute, and not
+ * one hidden by a class or a style. A visitor who has moved focus since stays where they are.
+ *
+ * It returns a function that ends the watch. Once the watch has ended nothing moves, so a page that
+ * ends it as it removes the part calls `moveFocus` first.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#when-a-later-change-takes-the-control-away
  */
 export const keepFocus = (
     part: Element,

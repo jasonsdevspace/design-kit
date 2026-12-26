@@ -14,13 +14,12 @@ const attachedHeaders = new WeakMap<HTMLElement, Kept<() => void>>();
 const owners = new WeakMap<HTMLElement, HTMLElement>();
 
 /**
- * Writes a pinned site header's drawn height to the root each time it changes, as its pages wrap
- * at a larger text size or under a visitor's text spacing, so what the keyboard or a link in the
- * page scrolls into view lands clear of it whatever its shape. Where the header would cover more
- * than a third of the screen it is marked to scroll with the page. A page opened at a link to a
- * part of it, whose part lands under the header before this runs, has that part scrolled clear
- * once. Taking it down, by the function it returns or by its `signal`, leaves design-kit's own
- * estimate.
+ * Keeps what the keyboard or a link scrolls into view clear of a pinned site header, by writing the
+ * header's drawn height on the root as it changes. Pass the page's one header with
+ * `dk-site-header-pinned` once it is drawn. A header that would cover more than a third of the
+ * screen is let scroll with the page. It returns a function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-pinned-site-header
  */
 export const attachSiteHeader = (header: HTMLElement, options?: AttachOptions): (() => void) => {
     // A query that found no header, which a page without types can pass on, is refused.

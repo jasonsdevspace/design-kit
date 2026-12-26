@@ -9,8 +9,10 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  */
 
 /**
- * How progress is said, for the steps it is said at, where, and what is said at the end, and the
- * signal that holds it.
+ * The options of `attachProgress`: the steps it speaks at, where, what it says at the end, and the
+ * `signal` that takes it down. With neither `status` nor `say`, nothing is said.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#progress
  */
 export type ProgressOptions = AttachOptions & {
     /**
@@ -43,21 +45,12 @@ const nameOf = (element: HTMLProgressElement) =>
     ].find((name) => name !== '') ?? '';
 
 /**
- * Says how far a `progress` element has come on the status line given, at the steps the page sets,
- * each quarter until it sets others, and once at the end, and returns what takes it down. What is
- * said is the bar's name and the words that describe it, such as "Importing products, 12 of 40.",
- * read as the step is crossed, or how far it has come in hundredths where it has no words. Each is
- * said at once, with no wait for the amount to stop changing, since a steady import never stops, at
- * least three seconds after the last step so one is heard before the next, while the end never
- * waits. Every word it says is polite, so it gives way to a result said with it and waits for firm
- * words being said, and a page's own result or failure is never put out by it. The end, or the
- * `done` words in its place, is said once, until the amount goes back for another run. The amount a
- * bar first shows, as it is attached or once it is known, is not said, though an amount that
- * becomes known at the end, after the bar is attached, is, and a bar with no amount says nothing.
- * Attached again, a bar returns what it returned first and runs on the options of its newest
- * holder, counting its steps again only where they change. Taken down, by what it returns or by its
- * `signal`, it says nothing more on its status line, and a step still waiting there is left
- * unsaid.
+ * Says how far a `progress` element has come on a status line, at each quarter unless `steps` says
+ * otherwise, and once at the end. It says the bar's label and the words its `aria-describedby`
+ * names, such as "Importing products, 12 of 40.", or a percentage where there are none. The amount
+ * shown as the bar is attached is not said. It returns a function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#progress
  */
 export const attachProgress = (
     progress: HTMLProgressElement,

@@ -21,16 +21,28 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  */
 
 /**
- * What a page hands the function that opens a dialog, to say where focus goes back to: the element
- * itself, or the event, a page's own or React's, whose press opened it.
+ * What opened a dialog, so focus goes back to it on close: the element, or the event of the press,
+ * the page's own or React's.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#dialog
  */
 export type DialogOpener =
     Element | { readonly target: EventTarget | null; readonly currentTarget?: EventTarget | null };
 
-/** Opens a dialog as a modal, over the page, remembering where focus goes back to on close. */
+/**
+ * Opens a dialog as a modal, over the page. `from` says what focus goes back to on close, and
+ * without it focus goes back to what had it.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#dialog
+ */
 export type OpenDialog = (from?: DialogOpener) => void;
 
-/** How a dialog is attached, and the signal that holds it. */
+/**
+ * The options of `attachDialog`: whether the dialog must be answered, where focus goes when what
+ * opened it is gone, and the `signal` that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#dialog
+ */
 export type DialogOptions = AttachOptions & {
     /**
      * Stays open on Escape, a phone's Back and a tap on the scrim, for a dialog that must be
@@ -38,8 +50,8 @@ export type DialogOptions = AttachOptions & {
      */
     readonly stay?: boolean | undefined;
     /**
-     * Where focus goes when nothing had focus as the dialog opened or what opened it no longer
-     * takes focus. It may give any HTML or SVG element that takes focus, an SVG link among them.
+     * Gives where focus goes on close when nothing had focus as the dialog opened, or what opened
+     * it no longer takes focus.
      */
     readonly returnTo?: (() => Element | null) | undefined;
 };
@@ -115,39 +127,12 @@ const openerOf = (from: DialogOpener | undefined, doc: Document, near: Node): El
 };
 
 /**
- * Makes a dialog do what the native element does not do alone, and returns the function that opens
- * it. The element holds focus inside, closes on Escape and makes the document behind it inert, only
- * the frame's for a dialog inside a frame, so a page that needs the whole view held opens the
- * dialog on the page. It opens on a title given `tabindex="-1"`, unless the page asked for focus
- * elsewhere by `autofocus`. This closes it on a tap on the scrim around it once it is in place, one
- * that starts and ends there so a drag out of the dialog closes nothing, and on close returns focus
- * to what opened it. That is the element the press that opened it landed on, found from the event a
- * page's listener or React's hands over, since a browser that gives a pressed button no focus
- * leaves nothing else, or else what had focus. Where nothing had focus, or that no longer takes
- * focus, focus goes where `returnTo` says, and then to each frame the opener sat inside as the
- * dialog opened, the innermost first, so an opener that went with the page its frame left hands
- * focus to that frame, and last to the app frame's body or the main content, the opener's
- * document's before the dialog's, where nothing nearer takes focus. A `moveFocus` request asked in
- * the task that closes it, takes it away or takes it down lands in place of the opener, since a
- * request takes focus that design-kit, or the browser as the dialog closes, hands back after it was
- * asked as free. Focus the page moves elsewhere in that task stays, while focus it puts back on
- * what had focus as the dialog opened counts as the browser's handback. One asked in an earlier
- * task lands only where its frame comes after the close, so a page that awaits before closing asks
- * again just before it closes.
+ * Returns the function that opens a native `dialog` as a modal. On close, focus goes back to what
+ * opened it, and a tap on the scrim around it closes it. Hand that function the event of the press,
+ * since Safari gives a pressed button no focus to go back to. A dialog that must be answered is
+ * attached with `stay`. Only its `signal` takes it down, which closes an open dialog.
  *
- * A dialog that must be answered is attached to stay, and then stays open on Escape, a phone's Back
- * and the scrim, by the closedby attribute where the browser reads it, since one that limits how
- * often a page may refuse a close does not hold a refusal past the first. Attaching it again with
- * options replaces them, by the rule for whose options apply in the reference's Taking a control
- * down, attaching it again with none, or with no key but `signal` given a value, as `{}` or
- * `{ stay: undefined }`, leaves them as they were, and either returns the same function, an open
- * dialog staying open. Its listeners are on the dialog, so a dialog taken from the page takes them
- * with it. It reads focus from the page down, so a dialog the page attaches inside a frame of its
- * own origin hands focus back to an opener in the frame or on the page. Taken down by its `signal`,
- * an open dialog closes, focus goes back to what opened it where focus is in the dialog, inside a
- * shadow tree within it too, has fallen to the body or is still where the browser handed it as the
- * dialog closed, its listeners come off, the page's own closedby is put back, and the function that
- * opens it does nothing.
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#dialog
  */
 export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions): OpenDialog => {
     // A signal already aborted does nothing, so even new options for a dialog already attached are

@@ -25,12 +25,18 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * `./controls`.
  */
 
-/** Opens or closes a panel attached by its button, from the page's own code. */
+/**
+ * Opens or closes a panel attached by its button, from the page's own code.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-close-in-the-corner
+ */
 export type SetPanel = (open: boolean) => void;
 
 /**
- * What attaching a panel's button returns: `set`, which opens or closes the panel from the page's
- * own code, and `detach`, which takes the button down.
+ * What `attachPanel` returns: `set`, which opens or closes the panel from the page's own code, and
+ * `detach`, which takes the button down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-close-in-the-corner
  */
 export type PanelControl = { readonly set: SetPanel; readonly detach: () => void };
 
@@ -487,35 +493,15 @@ const listen = (target: Scope, on: boolean): void => {
 };
 
 /**
- * Makes a button open and close the panel it names in aria-controls, and the panel's corner Close
- * close it, and returns `set`, which opens or closes it from the page's own code, and `detach`,
- * which takes the button down, after which neither does anything. The panel starts as the first
- * button's aria-expanded says, and a button attached later follows the panel as it is. The markup
- * writes hidden on a panel that starts closed, so it never shows before the script runs. A press of
- * the button turns it the other way, unless the button is off, and every attached button that names
- * the panel follows. However the panel closes, by its button, its Close, Escape or `set`, focus
- * goes to the button that opened it where focus is in the panel, inside a shadow tree within it
- * too, or where nothing has focus and the visitor's last place was in it, as record 19 has it. The
- * panel is found by its id in the root settled as the button is attached, the first where the id
- * is found from the button's own root out through each host to the document, else the button's
- * own, so one drawn again there keeps working and one beside its button inside an open shadow root
- * opens there, and a button drawn again works once it is attached. Listeners on the document the
- * button sits in as it is attached, a frame's where the page attaches it inside one, hear the
- * presses, the focus and the Escape of every panel in it, inside its open shadow roots too, and
- * come off once every button attached in it is taken down, and focus is read from the page down, so
- * focus inside the frame counts as in its panel. A button inside a closed shadow root is heard on
- * that root too, since the page sees a press, focus or a key there only as one on the host. A
- * panel's id must be the only one in its root. Attached again, a button returns what it returned
- * first.
+ * Makes a button open and close the panel its `aria-controls` names, and closes that panel on
+ * Escape and by its corner Close, with focus handed back to the button where it was in the panel.
+ * The panel starts as the button's `aria-expanded` says, so write `hidden` on one that starts
+ * closed. Attach the button once the panel is drawn, and give the panel an id no other element of
+ * its document or shadow root has. It returns `set` and `detach`, and throws for a button with no
+ * `aria-controls`. Call `detach` before the button leaves the page, since a button removed without
+ * it stays held.
  *
- * Its `signal` takes the button down as `detach` does, and a signal already aborted attaches
- * nothing, though a button with no aria-controls throws under it as under any other. A button taken
- * down is marked collapsed. A button taken from the page without being taken down stays held, and
- * keeps the document's listeners, until it is. An open panel stays design-kit's while an attached
- * button names it, so once the button that opened it is taken down, Escape and its Close both still
- * close it, and focus goes back to the first attached button that names it. A button attached to it
- * while it is open takes it where no attached button names it. Once none does, neither closes it,
- * and the page holds it as it is.
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-close-in-the-corner
  */
 export const attachPanel = (opener: HTMLButtonElement, options?: AttachOptions): PanelControl => {
     const idle: PanelControl = { set: () => undefined, detach: () => undefined };
