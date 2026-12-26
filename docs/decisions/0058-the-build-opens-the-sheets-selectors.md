@@ -47,12 +47,16 @@ and `components.css` as it writes them into the package:
 - A `*` stays bare, so `:where(*)::selection` ships as `*::selection`. In the first form Chromium
   styled nearly every element twice.
 
+The build also takes out the spaces beside a comma and a combinator in a selector, beside a comma in
+a value, and just inside the parentheses of both, which the forms above keep to be read. A space
+between an element and what is inside it stays, and so do those around a plus or a minus in a sum.
+
 Each part still weighs nothing, and one a browser does not know still matches nothing and takes no
 other selector with it. A list that is one part of a chain stays in one `:where()`, with any chain
 inside it. In the last part it is still tried on every element, and splitting those lists as well
 would take `components.css` past its limit.
 
-`tokens.css` keeps its selectors. Apps and tests read it as text, and it has almost nothing to gain.
+`tokens.css` keeps its selectors and its spaces. Apps and tests read it as text, and it has almost nothing to gain.
 
 A browser reads the parent of a nested rule as one `:is()`, so opening a chain there would change
 what it matches. The sheets hold no rule inside another and no `&`, and the build stops on either.
@@ -85,8 +89,8 @@ no gain left in WebKit, or a new form of selector that needs an exception of its
 The paths are in `packages/design-kit`.
 
 - `smoke/sheets.test.ts` puts the source's selectors back into each shipped sheet by their place and
-  finds every other character as the source has it, and the same output from Lightning CSS, with the
-  browser floor and without. It then holds each shipped selector to its source's, as shipped and
+  finds every other character as the source has it, and the same output from Lightning CSS, but
+  for a space after a comma, with the browser floor and without. It then holds each shipped selector to its source's, as shipped and
   minified both ways: each reduced to the plain chains it stands for beside what gives it weight, by
   Lightning CSS's parser and not the build's own. It finds the build stopped by a nested rule and by
   an `&`.

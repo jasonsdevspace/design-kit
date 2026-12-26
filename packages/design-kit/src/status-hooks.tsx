@@ -48,7 +48,6 @@ export type StatusProviderProps = {
  * its own, so the provider sits inside the dialog element itself.
  */
 export const StatusProvider = ({ children }: StatusProviderProps) => {
-    const handle = useRef<Say | null>(null);
     const held = useRef<[part: Part, message: Spoken, options?: SayOptions | undefined][]>([]);
     const gone = useRef(false);
     const drawn = useRef<HTMLDivElement | null>(null);
@@ -56,11 +55,11 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
     const later = useRef<number[]>([]);
     const attachLine = useCallback((element: HTMLDivElement, signal: AbortSignal) => {
         gone.current = false;
-        drawn.current = element;
         // React's second run in development aborts the line's signal and attaches it again in one
-        // commit, so the attach joins the line's control before its takedown lands and returns the
-        // same function, its words kept.
-        handle.current = attachStatus(element, { signal });
+        // commit, so the attach joins the line's control before its takedown lands, and the line
+        // keeps its words.
+        attachStatus(element, { signal });
+        drawn.current = element;
         const [first, ...rest] = held.current;
         held.current = [];
         if (first) sayOn(element, ...first);
@@ -70,13 +69,12 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
             ...later.current,
             ...rest.map((call) =>
                 window.setTimeout(() => {
-                    if (handle.current && drawn.current) sayOn(drawn.current, ...call);
+                    if (drawn.current) sayOn(drawn.current, ...call);
                 })
             ),
         ];
         return () => {
             drawn.current = null;
-            handle.current = null;
             held.current = [];
             gone.current = true;
             // The moments set for held words say them on whichever line is attached as they come,
@@ -90,11 +88,11 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
         };
     }, []);
     const [line] = useLiveRef(attachLine);
-    // Said on the line the attach holds, as the part that speaks, while that attach is live, so a
-    // part's words reach the line through no function of the page's.
+    // Said on the line drawn, as the part that speaks, while its attach is live, so a part's
+    // words reach the line through no function of the page's.
     const speak = useCallback<Speak>((part, message, options) => {
         if (message === null) held.current = held.current.filter(([own]) => own !== part);
-        else if (handle.current && drawn.current) sayOn(drawn.current, part, message, options);
+        else if (drawn.current) sayOn(drawn.current, part, message, options);
         else if (!gone.current) {
             // The last firm and the last polite words of each part alone, in the order said, since
             // each takes the place of the part's own before it of its kind as it would on the line.

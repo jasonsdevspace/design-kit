@@ -9255,8 +9255,9 @@ The three sheets ship compact: a line for each rule, with no comments or indenta
 [`tokens.css`](src/tokens.css), [`base.css`](src/base.css) and
 [`components.css`](src/components.css), hold the comments that explain each rule. In `base.css` and
 `components.css` each selector ships in a form browsers match faster, with the same matches and the
-same weight: `:where(.a, .b > .c)` in the source is `:where(.a), :where(.b) > :where(.c)` as it
-ships. So a selector copied from a browser's tools reads differently from the source, and a search
+same weight: `:where(.a, .b > .c)` in the source is `:where(.a),:where(.b)>:where(.c)` as it ships.
+Those two sheets hold no space beside a comma or a combinator, or just inside parentheses, in a
+selector, and none beside a comma or just inside parentheses in a value. So a selector copied from a browser's tools reads differently from the source, and a search
 for the class names of the piece it styles finds the rule. In the source, `:--out-of-sight` stands
 for the list in [`out-of-sight.ts`](src/out-of-sight.ts), the pieces out of sight a step passes
 over, and the build puts the list in its place. A rule copied from the source into a page needs the
