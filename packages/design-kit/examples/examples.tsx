@@ -1341,10 +1341,25 @@ export const toast: ReactElement = (
  */
 export const dialog: ReactElement = (
     <>
-        <button type="button" className="dk-button" id="finish">
+        <button
+            type="button"
+            className="dk-button"
+            id="finish"
+            aria-haspopup="dialog"
+            aria-controls="end-game"
+        >
             End the game
         </button>
         {states.questionDialog(kit, pieces.asWritten)}
+        <button
+            type="button"
+            className="dk-button"
+            id="show-options"
+            aria-haspopup="dialog"
+            aria-controls="round-options"
+        >
+            Round options
+        </button>
         {states.sheetDialog(kit, pieces.asWritten)}
     </>
 );
@@ -1355,7 +1370,13 @@ export const dialog: ReactElement = (
  */
 export const sidePanel: ReactElement = (
     <>
-        <button type="button" className="dk-button" id="show-filters">
+        <button
+            type="button"
+            className="dk-button"
+            id="show-filters"
+            aria-haspopup="dialog"
+            aria-controls="filters"
+        >
             Filters
         </button>
         {states.sideDialog(kit, pieces.asWritten)}

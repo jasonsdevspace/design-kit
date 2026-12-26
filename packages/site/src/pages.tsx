@@ -939,7 +939,7 @@ const StateShown = ({
 
 /**
  * A state's code, closed until a reader opens it: its markup, the rule a page writes for it where
- * no sheet of the kit holds one, the plain JavaScript that attaches it where its markup needs some,
+ * no design-kit sheet holds one, the plain JavaScript that attaches it where its markup needs some,
  * and the React a page writes for it where a component draws it, which the site's script shows as
  * tabs.
  */

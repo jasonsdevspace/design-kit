@@ -12,8 +12,8 @@ import { openEvery, STATUS } from './parts.js';
 
 /*
  * The code beside each state: the markup its copy draws, plain JavaScript where that markup needs
- * some, React where a component draws it, its tabs and its width, and the block copied, or selected where the browser cannot copy. The page chrome
- * page's one top-level heading is held here too.
+ * some, React where a component draws it, its tabs and its width, and the block copied, or selected
+ * where the browser cannot copy. The page chrome page's one top-level heading is held here too.
  */
 
 test.describe('the code of each state', () => {

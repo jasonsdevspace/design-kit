@@ -96,8 +96,8 @@ export const elementOf = (react: string, kit: object): React.ReactElement => {
         const props: Record<string, Value> = {};
         for (const attribute of opening.attributes.properties) {
             if (!ts.isJsxAttribute(attribute)) throw new Error('a spread cannot be read');
-            // A ref hands the page the element drawn and a handler answers it, and neither draws
-            // anything itself.
+            // A ref hands the page the element drawn and a handler answers an event, and neither
+            // draws anything itself.
             if (/^(?:ref$|on[A-Z])/.test(attribute.name.getText())) continue;
             const { initializer } = attribute;
             props[attribute.name.getText()] =

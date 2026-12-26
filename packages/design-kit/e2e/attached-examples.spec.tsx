@@ -10,12 +10,11 @@ import { box, ORIGIN, servePage, tabKey } from './page.js';
 
 /*
  * The code a reader copies for a piece that needs script, run as it is written: each of the site's
- * dialog states, and the reference's dialog, toast, tabs, copy button and table. The React is
- * bundled from its own text in React's development build and drawn under `StrictMode`, which attaches
- * it twice, and the plain JavaScript runs over the markup shown beside it. Each works by a press and
- * by the keyboard, and the words it says reach its status line. The dialogs run in WebKit as well,
- * since Safari gives a pressed button no focus to hand back to, so the press itself has to reach
- * what opens the dialog.
+ * dialog states, and the reference's dialogs, toast, tabs, copy button and table. The React is
+ * bundled from its own text in React's development build and drawn under `StrictMode`, which
+ * attaches it twice, and the plain JavaScript runs over the markup shown beside it. The dialogs run
+ * in WebKit as well, since Safari gives a pressed button no focus to hand back to, so the press
+ * itself has to reach what opens the dialog.
  */
 
 /** An example as a reader copies it, in React and as markup with its plain JavaScript. */
@@ -45,8 +44,12 @@ const fromReference = (example: string, component: string): Example => ({
     ...plainOf(example),
 });
 
+/** The side panel, whose plain JavaScript the reference shows and whose React the site does. */
+const REFERENCE_PANEL: Example = { ...fromSite('Filters'), ...plainOf('sidePanel') };
+
 const WAYS = ['React', 'plain JavaScript'] as const;
 type Way = (typeof WAYS)[number];
+const PLAIN: readonly Way[] = ['plain JavaScript'];
 
 /** Builds an example's React before the tests around the call, and returns what opens it. */
 const opening = ({ component, react, html, js }: Example, css = '') => {
@@ -98,9 +101,9 @@ for (const [from, example] of [
                 await expect(question).toBeHidden();
                 await expect(ask).toBeFocused();
                 await expect.poll(() => ended(page)).toBe(1);
-                // Closed with no answer, by a tap on the scrim, which keeps the last answer in every
-                // engine, and then by Escape, which keeps it in Safari and clears it in Chromium, so
-                // the tap comes first.
+                // Closed with no answer, by a tap on the scrim, which keeps the last answer in
+                // every engine, and then by Escape, which keeps it in Safari and clears it in
+                // Chromium, so the tap comes first.
                 await page.evaluate(() => {
                     const closes = { count: 0 };
                     Object.assign(window, { closes });
@@ -126,13 +129,39 @@ for (const [from, example] of [
             });
     });
 
-for (const { component, title, done } of [
-    { component: 'RoundOptions', title: 'Round options', done: 'Done' },
-    { component: 'Filters', title: 'Filters', done: 'Show results' },
+for (const { from, example, title, done, ways } of [
+    {
+        from: "the site's",
+        example: fromSite('RoundOptions'),
+        title: 'Round options',
+        done: 'Done',
+        ways: WAYS,
+    },
+    {
+        from: "the reference's",
+        example: fromReference('dialog', 'EndGame'),
+        title: 'Round options',
+        done: 'Done',
+        ways: PLAIN,
+    },
+    {
+        from: "the site's",
+        example: fromSite('Filters'),
+        title: 'Filters',
+        done: 'Show results',
+        ways: WAYS,
+    },
+    {
+        from: "the reference's",
+        example: REFERENCE_PANEL,
+        title: 'Filters',
+        done: 'Show results',
+        ways: PLAIN,
+    },
 ])
-    test.describe(`the site's ${title}`, () => {
-        const open = opening(fromSite(component));
-        for (const way of WAYS)
+    test.describe(`${from} ${title}`, () => {
+        const open = opening(example);
+        for (const way of ways)
             test(`opens from its button on its title, and gives focus back, in ${way}`, async ({
                 page,
             }) => {
@@ -147,28 +176,32 @@ for (const { component, title, done } of [
             });
     });
 
-test.describe("the side panel's Clear", () => {
-    const open = opening(fromSite('Filters'));
-    for (const way of WAYS)
-        test(
-            `clears the choices and says so in the panel, in ${way}`,
-            { tag: '@no-webkit' },
-            async ({ page }) => {
-                await open(page, way);
-                await page.getByRole('button', { name: 'Filters' }).click();
-                const panel = page.getByRole('dialog', { name: 'Filters' });
-                const sort = panel.getByRole('combobox', { name: 'Sort by' });
-                const inStock = panel.getByRole('checkbox', { name: 'In stock only' });
-                await sort.selectOption('price');
-                await inStock.check();
-                await panel.getByRole('button', { name: 'Clear' }).click();
-                await expect(sort).toHaveValue('relevance');
-                await expect(inStock).not.toBeChecked();
-                await expect(panel.getByRole('log')).toHaveText('Filters cleared.');
-                await expect(panel).toBeVisible();
-            }
-        );
-});
+for (const { from, example, ways } of [
+    { from: "the site's", example: fromSite('Filters'), ways: WAYS },
+    { from: "the reference's", example: REFERENCE_PANEL, ways: PLAIN },
+])
+    test.describe(`${from} side panel's Clear`, () => {
+        const open = opening(example);
+        for (const way of ways)
+            test(
+                `clears the choices and says so in the panel, in ${way}`,
+                { tag: '@no-webkit' },
+                async ({ page }) => {
+                    await open(page, way);
+                    await page.getByRole('button', { name: 'Filters' }).click();
+                    const panel = page.getByRole('dialog', { name: 'Filters' });
+                    const sort = panel.getByRole('combobox', { name: 'Sort by' });
+                    const inStock = panel.getByRole('checkbox', { name: 'In stock only' });
+                    await sort.selectOption('price');
+                    await inStock.check();
+                    await panel.getByRole('button', { name: 'Clear' }).click();
+                    await expect(sort).toHaveValue('relevance');
+                    await expect(inStock).not.toBeChecked();
+                    await expect(panel.getByRole('log')).toHaveText('Filters cleared.');
+                    await expect(panel).toBeVisible();
+                }
+            );
+    });
 
 test.describe("the reference's toast", () => {
     const open = opening(fromReference('toast', 'Rounds'));

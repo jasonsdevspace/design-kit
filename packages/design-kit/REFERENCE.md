@@ -1347,11 +1347,11 @@ A piece that needs script, such as a dialog or a toast, is attached: the page ha
 function from `@jasonsdevspace/design-kit/controls`. In React a few pieces, such as a busy button
 and progress, have a hook whose ref attaches them, a table and a page's contents are attached in a
 ref of the page's own, and the rest are attached in an effect. Attach a piece once its markup is on
-the page, from a `<script type="module">`, which runs after the page is read, or in React from an
-effect. Before that, `document.querySelector` finds nothing and the function throws on the `null` it
-is handed. Most often that is the browser's own `TypeError`, which Chrome words for a dialog as
-"Cannot read properties of null (reading 'getAttribute')". [Taking a control
-down](#taking-a-control-down) lists what each function takes and returns.
+the page, from a `<script type="module">`, which runs after the page is read, or in React from a ref
+or an effect. Before that, `document.querySelector` finds nothing and the function throws on the
+`null` it is handed. Most often that is the browser's own `TypeError`, which Chrome words for a
+dialog as "Cannot read properties of null (reading 'getAttribute')".
+[Taking a control down](#taking-a-control-down) lists what each function takes and returns.
 
 ### Buttons
 
@@ -3177,7 +3177,9 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 <!-- example: dialog -->
 
 ```html
-<button type="button" class="dk-button" id="finish">End the game</button>
+<button type="button" class="dk-button" id="finish" aria-haspopup="dialog" aria-controls="end-game">
+    End the game
+</button>
 <dialog
     class="dk-dialog"
     id="end-game"
@@ -3191,6 +3193,15 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
         <button type="submit" class="dk-button dk-button-accent" value="end">End the game</button>
     </form>
 </dialog>
+<button
+    type="button"
+    class="dk-button"
+    id="show-options"
+    aria-haspopup="dialog"
+    aria-controls="round-options"
+>
+    Round options
+</button>
 <dialog class="dk-dialog dk-dialog-sheet" id="round-options" aria-labelledby="round-options-title">
     <h2 class="dk-dialog-title" id="round-options-title" tabindex="-1" autofocus="">
         Round options
@@ -3222,6 +3233,9 @@ dialog.addEventListener('close', () => {
     // The page's own function, which ends the game.
     if (dialog.returnValue === 'end') endGame();
 });
+
+const openOptions = attachDialog(document.querySelector('#round-options'));
+document.querySelector('#show-options').addEventListener('click', openOptions);
 ```
 
 In React an effect attaches the dialog and a ref keeps what opens it, as [Taking a control
@@ -3292,7 +3306,7 @@ answer leads to before the answers. Its answers sit in a `form method="dialog"`,
 closes it and leaves the answer in the dialog's `returnValue`, which the page reads on `close`. A
 tap on the scrim leaves the last answer in place, and so does an Escape in Safari and Firefox, so a
 page clears it as it opens the dialog, or a close with no answer would read as the "End the game"
-before it. The first of them takes focus as it opens, so an answer that cannot be taken back comes
+before it. The first answer takes focus as the dialog opens, so one that cannot be taken back comes
 last and the one that keeps things as they are first, and a press of Enter as the dialog opens
 changes nothing. A sheet whose title and options come before its first control gives its title
 `tabindex="-1"`, so it opens at its top with its title said, rather than scrolled to a control
@@ -3413,7 +3427,15 @@ A dialog that slides from the side is often called a drawer.
 <!-- example: sidePanel -->
 
 ```html
-<button type="button" class="dk-button" id="show-filters">Filters</button>
+<button
+    type="button"
+    class="dk-button"
+    id="show-filters"
+    aria-haspopup="dialog"
+    aria-controls="filters"
+>
+    Filters
+</button>
 <dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
     <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus="">Filters</h2>
     <form class="dk-close" method="dialog">
@@ -3448,13 +3470,15 @@ A dialog that slides from the side is often called a drawer.
 ```js
 import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
 
-const open = attachDialog(document.querySelector('#filters'));
+const filters = document.querySelector('#filters');
+const open = attachDialog(filters);
 document.querySelector('#show-filters').addEventListener('click', open);
-const say = attachStatus(document.querySelector('#filters [role="log"]'));
-// The count the page works out, said once a run of choices settles.
-document
-    .querySelector('#filter-in-stock')
-    .addEventListener('change', () => say(resultsLeft(), { settle: 700 }));
+const say = attachStatus(filters.querySelector('[role="log"]'));
+filters.querySelector('.dk-dialog-actions [type="button"]').addEventListener('click', () => {
+    filters.querySelector('#filter-sort').selectedIndex = 0;
+    filters.querySelector('#filter-in-stock').checked = false;
+    say('Filters cleared.');
+});
 ```
 
 A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
@@ -7444,10 +7468,10 @@ A table whose cells hold a link or a button, as the React one above does, attach
 keyboard reaches then comes fully into view, clear of a pinned column, where Chromium and Safari
 would leave one that is partly in view cut by the frame's edge, in a table the page attaches inside
 a frame of its own origin too. Focus a pointer brings is left to the browser. A page without React
-attaches a frame added later on its own. The function `attachTable(element, { signal })` returns
-takes it down, and so does its `signal`, as [Taking a control down](#taking-a-control-down) has it.
-Without script the frame keeps a target's room at its end, so a link with no more than that showing
-still comes into view.
+calls `attachTable` for each frame it adds later. The function `attachTable(element, { signal })`
+returns takes it down, and so does its `signal`, as [Taking a control down](#taking-a-control-down)
+has it. Without script the frame keeps a target's room at its end, so a link with no more than that
+showing still comes into view.
 
 A column's header is `th scope="col"`, the cell that names a row is `th scope="row"`, and every cell
 of a numeric column, its header included, is `.dk-table-number`. A table is never stacked into cards

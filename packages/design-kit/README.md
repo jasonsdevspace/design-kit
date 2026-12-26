@@ -238,8 +238,9 @@ You attach any other piece that has an attach function yourself, in an effect. `
 `ThemeSwitch` are two of these, and both stay hidden until you do.
 
 In the effect, make an `AbortController`, pass its `signal` to the attach function, and abort the
-controller in the cleanup. Never return what the attach function returns. React would call it as the
-cleanup, and for some pieces it does something else: the dialog's opens the dialog.
+controller in the cleanup. That works for every piece. Return what the attach function returns only
+where that takes the piece down, as the copy button's does. React calls it as the cleanup, and the
+dialog's opens the dialog instead.
 [Taking a control down](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.20/packages/design-kit/REFERENCE.md#taking-a-control-down)
 in the reference says what each returns.
 
