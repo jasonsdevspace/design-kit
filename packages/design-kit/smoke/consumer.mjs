@@ -91,6 +91,29 @@ assert.equal(
     'the tokens declare the kit layers before any rule'
 );
 
+// A page with no build tool links the sheets and the controls by their paths, as the README shows,
+// and serves dist as it is. A browser follows only a relative import there, so every module the
+// controls reach is imported that way and is in the package.
+const LINKED = ['dist/base.css', 'dist/components.css', 'dist/controls.js', 'dist/tokens.css'];
+for (const path of LINKED) assert.ok(shipped.includes(path), `ships ${path}`);
+const named = [...text('README.md').matchAll(/\bdist\/[\w./-]*\w/g)].map(([path]) => path);
+assert.deepEqual(
+    [...new Set(named)].sort(),
+    LINKED,
+    'the README names the three sheets and the controls in dist, and no other file there'
+);
+const reached = new Set(['controls.js']);
+for (const module of reached) {
+    const imports = text(`dist/${module}`).matchAll(/\b(?:from|import)\s*\(?\s*(['"])(.+?)\1/g);
+    for (const [, , from] of imports) {
+        const file = /^\.\/([\w-]+\.js)$/.exec(from)?.[1];
+        assert.ok(file, `${module} imports ${from}, which is not a file beside it`);
+        assert.ok(shipped.includes(`dist/${file}`), `${module} imports ${from}, which is missing`);
+        reached.add(file);
+    }
+}
+assert.ok(reached.size > 1, 'follows the imports of the controls');
+
 // The tokens in the design tokens format load from the packed package as a JSON module, as a
 // tool imports them, and are a 2025.10 resolver with both themes.
 const { default: resolver } = await import(TOKENS_FORMAT, { with: { type: 'json' } });
