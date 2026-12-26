@@ -605,9 +605,8 @@ export const refusalWithout = () => useFormRefusal<HTMLFormElement>({});
 // @ts-expect-error A group of cells is laid out as a grid, a row or a column, and nothing else.
 export const rovingDiagonal = () => useRoving({ orientation: 'diagonal' });
 
-// A group of cells in React makes a signal of its own, so it takes none, written there or held.
-const held = { orientation: 'grid', signal: new AbortController().signal } as const;
-// @ts-expect-error The hook takes no signal.
-export const rovingSignal = () => useRoving({ signal: held.signal });
-// @ts-expect-error Nor in options a page holds in a variable.
-export const rovingHeld = () => useRoving(held);
+// @ts-expect-error A group of cells in React makes a signal of its own, so the hook takes none.
+export const rovingSignal = () => useRoving({ signal: new AbortController().signal });
+
+// Options typed as `attachRoving` takes them are the hook's too, as a page's own hook hands them on.
+export const rovingHeld = (held: RovingOptions) => useRoving(held);

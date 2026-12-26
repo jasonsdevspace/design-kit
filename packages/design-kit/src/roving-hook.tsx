@@ -19,7 +19,7 @@ import { attachRoving, type RovingOptions } from './roving.js';
  * is taken down and the new one attached, and the group is taken down when the component unmounts.
  */
 export const useRoving = <Group extends HTMLElement>(
-    options: Omit<RovingOptions, 'signal'> & { readonly signal?: undefined } = {}
+    options: Omit<RovingOptions, 'signal'> = {}
 ): RefCallback<Group> => {
     const latest = useRef(options);
     useEffect(() => {

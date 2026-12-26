@@ -30,17 +30,17 @@ import type { Failure } from './words.js';
  * stays the same across renders, does nothing until the form is drawn, and returns what calls that
  * refusal off, never a later one, which unmounting does too. A form with no provider above it and
  * no `say` throws, since its refusal would reach no one. A submit whose fields fail the browser's
- * constraints is stopped before the page's handler, and the failures are handed to `onInvalid`,
- * which the page must give, or its older name `invalid`, since the markup is its own: it sets the
- * page's errors from them, and the refusal follows once they are drawn. An attached stepper owns
- * its error for every failure it holds, a blank or letters among them, so one whose own error shows
- * is left out of the first list `onInvalid` is handed, and the first list can be empty on a refused
- * submit. The second list holds every failure in the form's order with the words its field shows,
- * such a stepper's own error's words among them, for an error summary. `onInvalid` is called only
- * for a submit that fails, so the page's own submit handler clears the errors it set. `errorWords`
- * gives the words for each failure in place of design-kit's, read as each is put in words, never a
- * stepper's own error's, which `rangeError` sets. A reset after a refusal, with no passing submit
- * or reset since, says the form is cleared.
+ * constraints is stopped before the page's handler, and the failures are handed to `onInvalid`, or
+ * to its older name `invalid` where the page gives that alone. The page must give one, since the
+ * markup is its own: it sets the page's errors from them, and the refusal follows once they are
+ * drawn. An attached stepper owns its error for every failure it holds, a blank or letters among
+ * them, so one whose own error shows is left out of the first list `onInvalid` is handed, and the
+ * first list can be empty on a refused submit. The second list holds every failure in the form's
+ * order with the words its field shows, such a stepper's own error's words among them, for an error
+ * summary. `onInvalid` is called only for a submit that fails, so the page's own submit handler
+ * clears the errors it set. `errorWords` gives the words for each failure in place of design-kit's,
+ * read as each is put in words, never a stepper's own error's, which `rangeError` sets. A reset
+ * after a refusal, with no passing submit or reset since, says the form is cleared.
  */
 export const useFormRefusal = <Form extends HTMLElement>(
     options: Pick<FormOptions, 'say' | 'summary' | 'errorWords' | 'onInvalid' | 'invalid'> &
@@ -50,8 +50,6 @@ export const useFormRefusal = <Form extends HTMLElement>(
         )
 ): readonly [RefCallback<Form>, Refuse] => {
     const say = useSpeaker('useFormRefusal', options.say);
-    if (!options.onInvalid && !options.invalid)
-        throw new Error('useFormRefusal needs an onInvalid');
     const latest = useRef(options);
     useLayoutEffect(() => {
         latest.current = options;
@@ -102,8 +100,11 @@ export const useFormRefusal = <Form extends HTMLElement>(
                 ),
                 // A refusal of its own, made once the errors the page sets are drawn.
                 onInvalid: (failures, shown) => {
-                    const { onInvalid, invalid } = latest.current;
-                    (onInvalid ?? invalid)?.(failures, shown);
+                    // Called on the options, which a callback written as a method reads through
+                    // `this`. A form with neither still draws, since its page may refuse it alone.
+                    const name = latest.current.onInvalid ? 'onInvalid' : 'invalid';
+                    if (!latest.current[name]) throw new Error('useFormRefusal needs an onInvalid');
+                    latest.current[name](failures, shown);
                     refuseThrough(
                         () => refusers.get(form),
                         () => form

@@ -610,13 +610,14 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         // page no failure to draw from, while the refusal still counts and names the field. The
         // second list, for a summary, holds every failure with the words its field shows.
         const own = failures.filter((failure) => !shownRange(failure.control));
-        const onInvalid = chosen.onInvalid ?? chosen.invalid;
-        if (onInvalid) {
+        const name = chosen.onInvalid ? 'onInvalid' : 'invalid';
+        if (chosen[name]) {
             const shown = failures.map((failure) => {
                 const range = shownRange(failure.control);
                 return range ? { ...failure, words: ownWords(range) } : failure;
             });
-            onInvalid(own, shown);
+            // Called on the options, which a callback written as a method reads through `this`.
+            chosen[name](own, shown);
             return;
         }
         for (const failure of own) draw(failure);

@@ -68,11 +68,34 @@ describe('the names a form in React hands its failures by', () => {
             expect(calls).toEqual([called, 'name']);
         });
 
-    it('throws as it is drawn with neither, since the failures would reach no one', () => {
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        expect(() => {
-            draw({ say } as unknown as Options);
-        }).toThrow('useFormRefusal needs an onInvalid');
-        error.mockRestore();
+    for (const name of ['invalid', 'onInvalid'] as const)
+        it(`calls ${name} written as a method on the options it is given in`, () => {
+            const heard: unknown[] = [];
+            const options = {
+                say,
+                [name]() {
+                    heard.push(this);
+                },
+            };
+            draw(options as unknown as Options);
+            act(() => {
+                document.querySelector('button')?.click();
+            });
+            expect(heard).toEqual([options]);
+        });
+
+    it('draws the form with neither, and says what is missing at a submit that fails', () => {
+        const errors: string[] = [];
+        const hears = (event: ErrorEvent) => {
+            event.preventDefault();
+            errors.push(event.message);
+        };
+        window.addEventListener('error', hears);
+        draw({ say } as unknown as Options);
+        expect(document.querySelector('form')).not.toBeNull();
+        expect(errors).toEqual([]);
+        document.querySelector('button')?.click();
+        window.removeEventListener('error', hears);
+        expect(errors.join()).toContain('useFormRefusal needs an onInvalid');
     });
 });

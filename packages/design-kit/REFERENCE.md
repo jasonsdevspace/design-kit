@@ -468,6 +468,9 @@ A property whose name starts with `--_dk-` is design-kit's own working value, su
 of buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
 
+Where a row gives a property's older name, that name is read only while the new one is unset. A new
+name on the root wins over an older one set nearer a piece, so a page renames every use together.
+
 | Property                    | Default                                                                               | What it sets, and what it must hold                                                                                                                                                                                                                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--dk-focus`                | the accent                                                                            | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                                                                                                                                                                                    |
@@ -2383,8 +2386,9 @@ words, without the "Error:" a screen reader alone is given, for one left out of 
 from the first list would leave such a stepper out, with nothing said for it, since the summary
 takes focus and reads its own words. A page that takes one argument reads the first list alone, and
 `attachForm` given `onInvalid` hands both lists the same way. `onInvalid` is called only for a
-submit that fails, so the page's own submit handler clears the errors it set. Its older name,
-`invalid`, still works, and a page that gives both has `onInvalid` called alone.
+submit that fails, so the page's own submit handler clears the errors it set. `invalid`, the older
+name of `onInvalid`, still works in both, and where a page gives both names `onInvalid` alone is
+called.
 
 ```js
 import { attachForm } from '@jasonsdevspace/design-kit/controls';

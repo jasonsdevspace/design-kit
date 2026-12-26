@@ -64,4 +64,22 @@ describe("a refused form in a page's unit test", () => {
             expect(calls).toEqual(called.flatMap((name) => [name, 'name']));
             expect(document.querySelector('.dk-field-error') === null).toBe(called.length > 0);
         });
+
+    for (const name of ['invalid', 'onInvalid'] as const)
+        it(`calls ${name} written as a method on the options it is given in`, () => {
+            document.body.innerHTML =
+                '<form><label for="name">Name</label><input id="name" required>' +
+                '<button type="submit">Save</button></form>';
+            const form = document.querySelector('form');
+            if (!form) throw new Error('the form should be drawn');
+            const heard: unknown[] = [];
+            const options = {
+                [name]() {
+                    heard.push(this);
+                },
+            };
+            attachForm(form, options);
+            document.querySelector('button')?.click();
+            expect(heard).toEqual([options]);
+        });
 });

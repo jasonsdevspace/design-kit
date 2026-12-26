@@ -50,10 +50,11 @@ read or set, so any release, a patch included, may rename or drop it, and the si
 leaves it out. It beat filtering the grid's names on the tokens page alone, which would leave the
 next piece's working values to look like tokens the same way.
 
-Since 0.9.21 a property's name ends in what it sets, such as `-size`, `-color` or `-ground`, as
-`--dk-row-picture-size` and `--dk-eyebrow-color` do, so a page that knows one name can guess the
-next. A wrong name fails without a word, which makes the guess worth keeping right. Three names
-broke the pattern and were renamed: `--dk-badge-text` is `--dk-badge-color`,
+A property named since 0.9.21 starts with the piece it changes and ends in what it sets, such as
+`-size`, `-color` or `-ground`, as `--dk-row-picture-size` and `--dk-eyebrow-color` do, so a page
+that knows one name can guess the next. A wrong name fails without a word, which makes the guess
+worth keeping right. `--dk-focus` keeps its name, since every piece shares it. Three names that a
+page would guess wrong were renamed: `--dk-badge-text` is `--dk-badge-color`,
 `--dk-band-hero-picture` is `--dk-hero-picture-size` and `--dk-subject-picture` is
 `--dk-subject-picture-size`. The sheets read the new name first and the older one as its fallback,
 so a page that sets the older one draws as it did, and a widget's container keeps out both. A new
@@ -120,5 +121,5 @@ The path is in `packages/design-kit`.
 - 0.9.9: under which a page states a fact about where a piece sits through a class the kit names, a
   practice `dk-dialog-app` began in 0.9.4 and `dk-padded` extends.
 - 0.9.10: under which a page may show or hide a wrapper of its own around a piece.
-- 0.9.21: for how a property's name ends, and for three names that broke the pattern, each still
-  read as the new one's fallback.
+- 0.9.21: for how a property is named, and for three names a page would guess wrong, each still read
+  as the new one's fallback.
