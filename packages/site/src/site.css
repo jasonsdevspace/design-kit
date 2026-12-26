@@ -47,7 +47,7 @@
  * picture is wider than the kit's, so each panel's buttons keep to one line beside the words.
  */
 .site-hero {
-    --dk-band-hero-picture: 36rem;
+    --dk-hero-picture-size: 36rem;
 }
 
 /*
@@ -126,7 +126,7 @@
  * colors, on a ground of its own, as the tiles' drawings do.
  */
 .site-loose-tile {
-    max-width: var(--dk-band-hero-picture, 28rem);
+    max-width: var(--dk-hero-picture-size, 28rem);
 }
 
 .site-loose-tile svg {
