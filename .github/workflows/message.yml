@@ -21,4 +21,4 @@ concurrency:
 jobs:
     message:
         name: PR message
-        uses: jasonsdevspace/tooling/.github/workflows/pr-message.yml@16da26ef81fb92381857e7f2d88fc110edfae4f8 # pr-message-v1.1.0
+        uses: jasonsdevspace/tooling/.github/workflows/pr-message.yml@16da26ef81fb92381857e7f2d88fc110edfae4f8 # pr-message/v1.1.0
