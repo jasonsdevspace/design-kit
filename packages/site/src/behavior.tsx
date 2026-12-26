@@ -95,7 +95,7 @@ const Rule = () => {
     const say = useStatus();
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [form] = useFormRefusal<HTMLFormElement>({
-        invalid: (failures) => {
+        onInvalid: (failures) => {
             setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
         },
     });
