@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
+import { CONTAINER_GROUNDS, OLDER_NAMES, withoutComments } from '../examples/palette.js';
 import { NAME, sourceSheet } from '../scripts/source-sheets.mjs';
 import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
 
@@ -461,11 +461,12 @@ describe('what the sheets style', () => {
         const fallbacks = new Map<string, string[]>();
         for (const name of sheets) {
             const css = withoutComments(sourceSheet(name));
-            for (const [, property = '', fallback = ''] of css.matchAll(
-                /var\(\s*(--dk-[\w-]+)\s*,\s*([^)]*)\)/g
+            for (const { index, 0: read, 1: property = '' } of css.matchAll(
+                /var\(\s*(--dk-[\w-]+)\s*,/g
             )) {
                 if (CONTAINER_GROUNDS.has(property)) continue;
-                fallbacks.set(property, [...(fallbacks.get(property) ?? []), fallback.trim()]);
+                const fallback = css.slice(index + read.length, closing(css, index + 3)).trim();
+                fallbacks.set(property, [...(fallbacks.get(property) ?? []), fallback]);
             }
         }
         const reference = readFileSync(new URL('../REFERENCE.md', folder), 'utf8');
@@ -478,14 +479,26 @@ describe('what the sheets style', () => {
             )
         );
         expect(start).toBeGreaterThan(-1);
-        expect([...fallbacks.keys()].filter((name) => !rows.has(name)).sort()).toEqual([]);
+        // A property's older name has no row of its own, and is named in its new one's.
+        const older = [...OLDER_NAMES.values()];
+        expect(
+            [...fallbacks.keys()].filter((name) => !rows.has(name) && !older.includes(name)).sort()
+        ).toEqual([]);
+        expect(older.filter((name) => rows.has(name))).toEqual([]);
+        for (const [name, old] of OLDER_NAMES) {
+            expect(rows.get(name)?.duty, name).toContain(`\`${old}\``);
+            for (const fallback of fallbacks.get(name) ?? [])
+                expect(fallback, name).toMatch(new RegExp(`^var\\(\\s*${old}\\s*,`));
+        }
         expect([...rows.keys()].filter((name) => !fallbacks.has(name)).sort()).toEqual([]);
         for (const [name, row] of rows) {
             expect(row.fallback, name).not.toBe('');
             expect(row.duty, name).not.toBe('');
-            // A default the table writes as a number is the fallback the sheets read.
+            // A default the table writes as a number is the fallback the sheets read, through the
+            // property's older name where it has one.
             const number = /^\d[\w.]*/.exec(row.fallback)?.[0];
-            if (number) expect(fallbacks.get(name), name).toContain(number);
+            if (number)
+                expect(fallbacks.get(OLDER_NAMES.get(name) ?? name), name).toContain(number);
         }
     });
 

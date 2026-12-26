@@ -2350,7 +2350,7 @@
      * A hero: a band's words in a stack beside its picture, the words first so a reader hears what
      * the page is before the picture, inside a band or written on one or on a content page, whose
      * flow it takes no step from, as the rule after the flow has it. On a phone they stand one over
-     * the other, the picture no taller than --dk-band-hero-picture, and from 48rem side by side,
+     * the other, the picture no taller than --dk-hero-picture-size, and from 48rem side by side,
      * centered on each other, with the picture that wide, 28rem until a page sets it, and never
      * past 45% of the row, so the words keep room for a display heading. An image, a video or a
      * picture fills its cell and keeps its proportions, cropped rather than stretched, and one in a
@@ -2390,7 +2390,7 @@
         align-self: stretch;
         width: 100%;
         height: 100%;
-        max-block-size: var(--dk-band-hero-picture, 28rem);
+        max-block-size: var(--dk-hero-picture-size, var(--dk-band-hero-picture, 28rem));
         object-fit: cover;
     }
 
@@ -2415,7 +2415,9 @@
 
     @media (width >= 48rem) {
         :where(.dk-band-hero) {
-            grid-template-columns: minmax(0, 1fr) min(var(--dk-band-hero-picture, 28rem), 45%);
+            grid-template-columns:
+                minmax(0, 1fr)
+                min(var(--dk-hero-picture-size, var(--dk-band-hero-picture, 28rem)), 45%);
         }
 
         :where(.dk-band-hero > :is(img, video, picture), .dk-band-hero > picture > img) {
@@ -2514,25 +2516,25 @@
      * A subject: a picture beside its facts, such as a product's, a game's or a place's, the
      * picture first in the markup and on the screen. Where the subject is wider than 48rem the two
      * take half the row each, lined up at their tops. Where it is not, the picture stands over the
-     * facts at its own size, no wider than --dk-subject-picture, 28rem until a page sets it, and no
-     * taller than half the screen's height, so on a laptop or a phone held on its side at a large
-     * text size the title starts on the first screen. Two widths stand together there. A browser
-     * scales a capped height back only into an automatic width, so the picture is never stretched,
-     * but a picture still loading has no size of its own, so a browser draws it at none or at a
-     * size of its own, and the facts move once its file arrives. The second width is worked out
-     * from the width and height attributes, the smaller of the width they name and the width their
-     * shape gives half the screen's height, which holds the picture's room in its shape before its
-     * file arrives. The automatic width stays ahead of it for a browser that reads no number from
-     * an attribute, and a picture without both attributes, or a picture element whose sources carry
-     * sizes of their own, since the file drawn may not have the shape its img names, draws at an
-     * automatic width. The line is a query on the subject's own width, so every rule switches at
-     * the same width at every text size, and an app's frame or a narrow column on a wide screen
-     * keeps one column. A query container takes no width from what it holds, so the subject
-     * stretches across a grid's track or a flex line, a centered one too, with its margins kept,
-     * and where what holds it asks its content for a width, as a float or an auto track does, it
-     * answers with a width narrower than a phone at twice the text size and draws one column there.
-     * Facts with no picture take the whole row. An image, a video, an inline svg or a picture
-     * element rounds its corners as a tile does.
+     * facts at its own size, no wider than --dk-subject-picture-size, 28rem until a page sets it,
+     * and no taller than half the screen's height, so on a laptop or a phone held on its side at a
+     * large text size the title starts on the first screen. Two widths stand together there. A
+     * browser scales a capped height back only into an automatic width, so the picture is never
+     * stretched, but a picture still loading has no size of its own, so a browser draws it at none
+     * or at a size of its own, and the facts move once its file arrives. The second width is worked
+     * out from the width and height attributes, the smaller of the width they name and the width
+     * their shape gives half the screen's height, which holds the picture's room in its shape
+     * before its file arrives. The automatic width stays ahead of it for a browser that reads no
+     * number from an attribute, and a picture without both attributes, or a picture element whose
+     * sources carry sizes of their own, since the file drawn may not have the shape its img names,
+     * draws at an automatic width. The line is a query on the subject's own width, so every rule
+     * switches at the same width at every text size, and an app's frame or a narrow column on a
+     * wide screen keeps one column. A query container takes no width from what it holds, so the
+     * subject stretches across a grid's track or a flex line, a centered one too, with its margins
+     * kept, and where what holds it asks its content for a width, as a float or an auto track does,
+     * it answers with a width narrower than a phone at twice the text size and draws one column
+     * there. Facts with no picture take the whole row. An image, a video, an inline svg or a
+     * picture element rounds its corners as a tile does.
      */
     :where(.dk-subject) {
         display: flex;
@@ -2553,7 +2555,7 @@
 
     :where(.dk-subject > :is(img, video, svg, picture)) {
         flex: 0 1 auto;
-        max-width: var(--dk-subject-picture, 28rem);
+        max-width: var(--dk-subject-picture-size, var(--dk-subject-picture, 28rem));
     }
 
     :where(.dk-subject > :is(img, video, svg, picture), .dk-subject > picture > img) {
@@ -3596,7 +3598,7 @@
      * A badge: a word or two on a filled ground that marks one thing, such as New, and is plain
      * text with no states. Its ground is the text's color rather than the accent, with corners
      * smaller than a control's, so it never looks like a button, unless a page sets its own by
-     * --dk-badge-ground and --dk-badge-text. At the caption size and the tight leading it makes no
+     * --dk-badge-ground and --dk-badge-color. At the caption size and the tight leading it makes no
      * line of text taller. It is as wide as its words, stretched by no grid or stack, and moves to
      * the next line whole. A word wider than its place breaks inside it, and one that fits stays
      * whole where a frame sizes the badge by its content. Its edge is transparent until forced
@@ -3610,7 +3612,7 @@
         border: 1px solid transparent;
         border-radius: var(--dk-radius-small);
         background: var(--dk-badge-ground, var(--dk-fg));
-        color: var(--dk-badge-text, var(--dk-bg));
+        color: var(--dk-badge-color, var(--dk-badge-text, var(--dk-bg)));
         font-size: var(--dk-text-caption);
         font-weight: var(--dk-weight-strong);
         line-height: var(--dk-leading-tight);

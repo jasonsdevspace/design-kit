@@ -454,6 +454,19 @@ export const summedOf = (form: HTMLFormElement, listed: string[]): Refuse =>
         },
     });
 
+// The same failures by the name to write, whose second list holds failures too.
+export const heardOf = (form: HTMLFormElement, listed: string[]): Refuse =>
+    attachForm(form, {
+        onInvalid: (failures, shown) => {
+            listed.splice(0, listed.length, ...[...failures, ...shown].map(({ words }) => words));
+        },
+    });
+
+export const onlyWords: FormOptions = {
+    // @ts-expect-error The second list holds failures, not words.
+    onInvalid: (_: readonly FieldFailure[], shown: readonly string[]) => shown,
+};
+
 export const wordsOnly: FormOptions = {
     // @ts-expect-error The second list holds failures, not words.
     invalid: (_: readonly FieldFailure[], shown: readonly string[]) => shown,
@@ -550,6 +563,10 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
                 return [failures, words, field, control];
             },
         });
+    const [named]: readonly [RefCallback<HTMLFormElement>, Refuse] =
+        useFormRefusal<HTMLFormElement>({
+            onInvalid: (failures, shown) => [...failures, ...shown].map(({ words }) => words),
+        });
     const orientation: RovingOrientation = 'grid';
     const group: RefCallback<HTMLDivElement> = useRoving<HTMLDivElement>({ orientation });
     const busy: RefCallback<HTMLButtonElement> = useBusy<HTMLButtonElement>();
@@ -569,6 +586,7 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
         formOptions,
         form,
         summed,
+        named,
         refuse,
         group,
         busy,
@@ -581,8 +599,14 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
     ];
 };
 
-// @ts-expect-error The form's refusal asks for invalid, since the page draws the errors in React.
+// @ts-expect-error The form's refusal asks for onInvalid, since the page draws the errors in React.
 export const refusalWithout = () => useFormRefusal<HTMLFormElement>({});
 
 // @ts-expect-error A group of cells is laid out as a grid, a row or a column, and nothing else.
 export const rovingDiagonal = () => useRoving({ orientation: 'diagonal' });
+
+// @ts-expect-error A group of cells in React makes a signal of its own, so the hook takes none.
+export const rovingSignal = () => useRoving({ signal: new AbortController().signal });
+
+// Options typed as `attachRoving` takes them are the hook's too, as a page's own hook hands them on.
+export const rovingHeld = (held: RovingOptions) => useRoving(held);

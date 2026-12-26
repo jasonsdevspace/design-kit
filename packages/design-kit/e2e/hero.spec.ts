@@ -405,6 +405,38 @@ test('sets the picture at the width a page names, held to 45% of the row', async
     );
 });
 
+test('reads the size of the picture by its new name first, then its older one, and keeps both out of a widget', async ({
+    page,
+}) => {
+    const NEW = '--dk-hero-picture-size: 20rem;';
+    const OLD = '--dk-band-hero-picture: 14rem;';
+    const markup = hero();
+    const body = `${markup}<div class="dk-widget">${markup.replace(/<\/?main>/g, '').replace(/ id="[^"]*"| aria-labelledby="[^"]*"/g, '')}</div>`;
+    // The picture's width beside the words, and the height it is held to over them on a phone.
+    for (const [width, side] of [
+        [1280, 'width'],
+        [767, 'height'],
+    ] as const) {
+        const sizes = async (css: string) => {
+            await draw(page, width, { css, body });
+            const pictures = page.locator('.dk-band-hero > img');
+            return [await box(pictures.nth(0)), await box(pictures.nth(1))].map((one) =>
+                Math.round(one[side])
+            );
+        };
+        const at = `the ${side} at ${String(width)}`;
+        const [own, widget] = await sizes('');
+        const old = await sizes(`:root { ${OLD} }`);
+        const next = await sizes(`:root { ${NEW} }`);
+        const both = await sizes(`:root { ${NEW} } main { ${OLD} }`);
+        const [twenty, fourteen] = [await lengthOf(page, '20rem'), await lengthOf(page, '14rem')];
+        expect(own, `${at}, neither`).toBeGreaterThan(twenty);
+        expect(old, `${at}, the older name`).toEqual([fourteen, widget]);
+        expect(next, `${at}, the new name`).toEqual([twenty, widget]);
+        expect(both, `${at}, both, the older one nearer`).toEqual([twenty, widget]);
+    }
+});
+
 test('sets the title at the size a page names, at every width', async ({ page, browserName }) => {
     const title = async () =>
         Number.parseFloat((await style(page.locator('#title'), 'font-size'))['font-size'] ?? '');

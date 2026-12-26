@@ -3,7 +3,7 @@ import * as kit from 'design-kit-release/react';
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
-import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
+import { declaredIn, namedPropertiesIn } from '../../design-kit/examples/palette.js';
 import {
     APP,
     CHROME,
@@ -2093,7 +2093,8 @@ export const BehaviorPage = ({ build }: { readonly build: Build }) => (
 
 /**
  * What each property a page sets changes, by its name, or a build that fails for one the pinned
- * sheets add, rather than a row with nothing to say.
+ * sheets add, rather than a row with nothing to say. A renamed property keeps its older name's words
+ * for sheets from before the rename.
  */
 const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-focus': 'The focus ring and a control’s edge under a pointer, the accent unless set',
@@ -2125,7 +2126,10 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The width each field in a row of fields starts from, so two share a line only where both fit, 10rem unless set',
     '--dk-band-room': 'The room above and below a band, inside its ground',
     '--dk-sections-least': 'The least width of a section in a group of sections, 20rem unless set',
+    '--dk-hero-picture-size': 'The width of a hero’s picture beside its words',
     '--dk-band-hero-picture': 'The width of a hero’s picture beside its words',
+    '--dk-subject-picture-size':
+        'The widest a subject’s picture stands over its facts in one column, never past half the screen’s height, 28rem unless set',
     '--dk-subject-picture':
         'The widest a subject’s picture stands over its facts in one column, never past half the screen’s height, 28rem unless set',
     '--dk-tabs-rule-inset':
@@ -2133,6 +2137,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-pill-font':
         'The face of a pill, a chip, a link or a removable chip, the face around it unless set',
     '--dk-badge-ground': 'The ground of a badge, the text color unless set',
+    '--dk-badge-color':
+        'The color of a badge’s text, at 4.5 to 1 on its ground, the page’s ground unless set',
     '--dk-badge-text':
         'The text of a badge, at 4.5 to 1 on its ground, the page’s ground unless set',
     '--dk-display-font':
@@ -2287,7 +2293,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                     title="Every property a page sets"
                     columns={[{ name: 'Property' }, { name: 'What it sets' }]}
                 >
-                    {[...pagePropertiesIn(build.sheets)].map((name) => (
+                    {[...namedPropertiesIn(build.sheets)].map((name) => (
                         <tr key={name}>
                             <th scope="row">
                                 <code>{name}</code>

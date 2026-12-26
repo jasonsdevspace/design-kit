@@ -1,6 +1,6 @@
 # 16. A page changes how a piece draws only through the properties it names
 
-**Status:** accepted, amended in 0.9.10
+**Status:** accepted, amended in 0.9.21
 
 ## Context
 
@@ -50,6 +50,17 @@ read or set, so any release, a patch included, may rename or drop it, and the si
 leaves it out. It beat filtering the grid's names on the tokens page alone, which would leave the
 next piece's working values to look like tokens the same way.
 
+A property named since 0.9.21 starts with the piece it changes and ends in what it sets, such as
+`-size`, `-color` or `-ground`, as `--dk-row-picture-size` and `--dk-eyebrow-color` do, so a page
+that knows one name can guess the next. A wrong name fails without a word, which makes the guess
+worth keeping right. `--dk-focus` keeps its name, since every piece shares it. Three names that a
+page would guess wrong were renamed: `--dk-badge-text` is `--dk-badge-color`,
+`--dk-band-hero-picture` is `--dk-hero-picture-size` and `--dk-subject-picture` is
+`--dk-subject-picture-size`. The sheets read the new name first and the older one as its fallback,
+so a page that sets the older one draws as it did, and a widget's container keeps out both. A new
+name on the root wins over an older one set nearer the piece, so a page renames every use of a
+property together.
+
 A page states a fact the kit cannot read from the page through a class the kit names.
 `dk-dialog-app` began the practice in 0.9.4, for a dialog that belongs to an app's frame, and 0.9.9
 adds `dk-padded`, for a page's own column that pads its content. Such a class says where a piece
@@ -68,7 +79,8 @@ below 64rem in one wrapper and a `dk-hidden-until-focus` link from 64rem in the 
   contrast on it, which the kit's palette test cannot check, so the reference states each duty and a
   page's own audit holds it.
 - Renaming or dropping a property a page sets is a change a page must act on, so it goes under
-  Upgrading in the changelog, as a token's would.
+  Upgrading in the changelog, as a token's would. A property renamed with its older name still read
+  asks nothing of a page until the page takes the new one.
 - A new piece that needs a page's choice adds a property of this kind, named for the piece and the
   choice, rather than a token or a class a page writes over.
 - A new piece that works a value out for itself names it with `--_dk-`, so renaming or dropping it
@@ -90,6 +102,8 @@ The path is in `packages/design-kit`.
   the site's tokens page, which reads the three sheets of the version it pins, lists none as a token
   even where a piece of the kit's sets its own default. `src/tokens.test.ts` checks the reader on a
   sheet of its own and on the kit's three.
+- For a renamed property it follows the fallback inside the fallback, and fails when the older name
+  is not the new one's fallback, is not named in the new one's row, or has a row of its own.
 - It also fails when a rule in the tokens sheet outside a `:where(:root)` rule declares a property
   the reference does not name and whose name does not start with `--_dk-`, or when the reference
   names a `--_dk-` property. `src/tokens.test.ts` fails when the sheet declares a property whose
@@ -107,3 +121,5 @@ The path is in `packages/design-kit`.
 - 0.9.9: under which a page states a fact about where a piece sits through a class the kit names, a
   practice `dk-dialog-app` began in 0.9.4 and `dk-padded` extends.
 - 0.9.10: under which a page may show or hide a wrapper of its own around a piece.
+- 0.9.21: for how a property is named, and for three names a page would guess wrong, each still read
+  as the new one's fallback.
