@@ -842,8 +842,9 @@ under the second line otherwise, and under the links on a phone or wherever the 
 A demo's theme switch can go in its footer, since a visitor seldom changes it once it is set.
 Written after the footer's text, with no element around it, it takes a row of its own under that
 text, its name on the line the links start on. The footer is a landmark already, so the switch needs
-no section and no label there. The switch waits hidden for its script, and its row would move a
-short page's footer as it shows, so it is marked `data-waits` and keeps its room, as [Theme
+no section and no label there. On a [page whose footer stands at the screen's
+foot](#a-footer-at-the-foot-of-a-short-page), the row a waiting switch takes as it shows would push
+the footer up, so the switch is marked `data-waits` and keeps its room, as [Theme
 switch](#theme-switch) says:
 
 <!-- example: footerTools -->
@@ -895,6 +896,9 @@ switch](#theme-switch) says:
     >
 </footer>
 ```
+
+The page's script attaches it with `attachThemeSwitch(document.querySelector('.dk-footer'))`, from
+`@jasonsdevspace/design-kit/controls`. Until that runs, the row stays empty.
 
 With React the switch goes in `tools`, and `waits` writes the mark:
 
@@ -1422,6 +1426,10 @@ written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-cop
 chrome](#page-chrome) shows. In a [site's header](#site-header) the copy, its button holding the
 word that draws widest, stays beside the switch it sizes, once the switch shows, so the tools keep
 one width whatever word the switch's button names.
+
+A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
+own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside
+a site's header.
 
 <a id="buttons-fields-and-callouts"></a>
 
@@ -5476,9 +5484,9 @@ export const Settings = () => {
 ```
 
 In a demo's strip it goes in `tools`, with `toolsLabel="Settings"`, so its landmark is not named
-Theme as its group is. In a demo's footer it goes in `tools` alone, as [Page chrome](#page-chrome)
-shows. A page that writes the switch by hand writes the button and the group around the radios as
-the markup above has them, since the attach function wires the button it finds.
+Theme as its group is. In a demo's footer it goes in `tools` with no label, as [Page
+chrome](#page-chrome) shows. A page that writes the switch by hand writes the button and the group
+around the radios as the markup above has them, since the attach function wires the button it finds.
 `chooseTheme(choice)` saves and draws a choice from anywhere else on the page, and every switch on
 the page shows it. It listens as a switch does, so on a page with no switch a choice saved in
 another tab is followed, and one the browser will not save is held on the page. A value that is not
@@ -5495,9 +5503,13 @@ gap. Without script, and on paper, it takes no room.
   button's does.
 - The mark keeps the switch's own room, not the space a page's flow puts before a piece, so a marked
   switch goes in a footer, a row or a box, as a [room copy](#keeping-a-parts-room) does.
-- In a [site's header](#site-header) the room copy stays, and the switch goes unmarked.
-- `toolsWaiting` on the strip is for switches not drawn yet, and `waits` for one drawn and not yet
-  attached.
+- In a [site's header](#site-header) the room copy stays beside the switch, and the switch goes
+  unmarked. In a demo's strip a switch drawn with the page needs no mark, since the strip's section
+  stands a control tall from the start.
+- `waits` is for a switch that is in the page, hidden until it is attached. `toolsWaiting` on the
+  strip is for switches not drawn yet, and keeps one row of room, or the room of the copy given in
+  `toolsRoom`. A [room copy](#keeping-a-parts-room) written by hand does the same for any other part
+  a script draws later.
 
 **`ThemeSwitch` props**
 

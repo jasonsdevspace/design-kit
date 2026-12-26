@@ -42,7 +42,8 @@ import { textSize } from './text-size.js';
  * heard twice, and another part's message added beside one already there. The roving group, the
  * toast, the site header and its pages attach, work and take down in a window with no
  * `ResizeObserver`, as jsdom has none. A switch marked to keep its room loses the mark as it is
- * attached, and keeps both where it is not.
+ * attached, and keeps the mark and the room where it is
+ * not.
  */
 
 const POLICY = `default-src 'self'; script-src 'self' ${themeScriptHash}; style-src 'self'`;

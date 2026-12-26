@@ -9,12 +9,12 @@ import { box, frames, KIT, ORIGIN, sheet, sideways } from './page.js';
  * saved none, picks the page's background and text, a demo's own palette and rules win over the
  * kit's wherever its sheets load, the order of a page's own layers places the kit's, a reset in a
  * layer after the kit's clears a button's edge until the components sheet is imported into a layer
- * after the reset's, a hidden button that keeps its room keeps it beside a reset's important rule
- * for hidden, selected text stands on the accent, the focus ring lands where it should
- * in both themes, a kit piece a page marks hidden, or anything hidden inside one, is gone under
- * the page's own display rules, and a picture or a video wider than a content page's column fits it
- * in its own shape, before its file arrives and after, while one narrower keeps its own size and
- * one with a width in percent or a height alone keeps its height.
+ * after the reset's, a hidden button or theme switch that keeps its room keeps it beside a reset's
+ * important rule for hidden, selected text stands on the accent, the focus ring lands where it
+ * should in both themes, a kit piece a page marks hidden, or anything hidden inside one, is gone
+ * under the page's own display rules, and a picture or a video wider than a content page's column
+ * fits it in its own shape, before its file arrives and after, while one narrower keeps its own
+ * size and one with a width in percent or a height alone keeps its height.
  */
 
 /** The tokens and the base alone, since the components are held by their own specs. */

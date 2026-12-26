@@ -128,12 +128,13 @@ sheet was turned down. A live control is untouched, and a picture a page attache
 the same, since its takedown hides what the picture shows again.
 
 In 0.9.22 a theme switch can be marked `data-waits` as a copy button is ([#1656]). A demo's footer
-may hold the switch, and on a page shorter than the screen the row it takes as it shows would move
-the footer up. Marked, it keeps its room out of sight until it is attached, on a screen where script
-runs, and in a picture it shows as a marked copy button does. `attachThemeSwitch` clears the mark as
-it shows the switch, so one taken down leaves no gap. A room copy beside the switch, as a site's
-header writes, was turned down, since in a footer the switch's own markup is already its final size
-and the copy would be a second switch in the page. So was keeping the room of every hidden switch in
+may hold the switch, and where that footer stands at the foot of a page shorter than the screen, the
+row the switch takes as it shows would move the footer up. Marked, it keeps its room out of sight
+until it is attached, on a screen where script runs, and in an inert picture it shows as a marked
+copy button does. `attachThemeSwitch` clears the mark as it shows the switch, so one taken down
+leaves no gap. A room copy beside the switch, as a site's header writes, was turned down, since in a
+footer the switch's own markup is already its final size and the copy would be a second switch in
+the page. So was keeping the room of every hidden switch in
 a footer, since one taken down or hidden on purpose would leave a gap. In a site's header the room
 copy stays, and the switch there goes unmarked.
 
@@ -1287,7 +1288,8 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   the button, the arrow keys moving the choice without closing them, Escape and a tap outside
   closing them, a swipe beside them leaving them open, and the row of choices back at 20rem. It
   finds the mark of a switch that keeps its room cleared as it is attached, with no gap once it is
-  taken down, and kept under a signal already aborted. `e2e/chrome.spec.tsx` finds nothing moved as
+  taken down, and kept under a signal already aborted or while its
+  choices are not drawn yet. `e2e/chrome.spec.tsx` finds nothing moved as
   such a switch shows in a demo's footer, and no room kept without script or on paper.
 - `e2e/arrival-presses.spec.tsx` serves a page whose first chunk imports `./arrival-presses` alone
   from the kit and loads a view by `import()` on a press, and finds the view's heading focused by
