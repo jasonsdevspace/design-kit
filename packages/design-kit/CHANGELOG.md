@@ -98,6 +98,9 @@ the copy button's `say` and the type `CopySayOptions`. No class, token or export
       `attachRoving`'s `orientation` and `current` are written up, and so is `say` on a busy button,
       a form and progress. The new property names and `onInvalid` are shown, with each older name
       given as still working.
+    - **The stepper's section** opens with what a stepper is, an example, the props of
+      `StepperField`, a table of the options of `attachStepper` and how it is attached. What a page
+      meets less often is under Edge cases of a stepper, and every heading keeps its anchor.
     - **What was wrong or unsaid.** A page reads the theme saved at its own origin, where the
       reference said only a page on the portfolio's origin reads one. Safari keeps the role of a
       list in a `nav`, so a breadcrumb's is not lost. The label of a button, a pill and a tab breaks
