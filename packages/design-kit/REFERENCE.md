@@ -1052,6 +1052,8 @@ the class on a script's root, the root is shorter by the room while a toast it h
 
 ### Site header
 
+A site header, often called a navbar, holds a site's name and the links to its own pages.
+
 <!-- example: siteHeader -->
 
 ```html
@@ -1341,6 +1343,14 @@ both, as [decision
 0006](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0006-a-control-state-is-an-attribute.md)
 explains.
 
+A piece that needs script, such as a dialog or a toast, is attached: the page hands its element to a
+function from `@jasonsdevspace/design-kit/controls`, or in React to a hook's ref. Attach a piece
+once its markup is on the page, as a `<script type="module">` does, since it runs after the page is
+read, and an effect does in React. Before that `document.querySelector` finds nothing, so the
+function is handed `null` and throws. Most often the error is the browser's own `TypeError`, which
+Chrome words as "Cannot read properties of null (reading 'closest')". [Taking a control
+down](#taking-a-control-down) lists what each function takes and returns.
+
 ### Buttons
 
 <!-- example: buttons -->
@@ -1451,22 +1461,24 @@ a press shows the errors rather than doing nothing.
 
 **`Button` props**
 
-| `Button`  | Default    | What it does                                                                                                                                           |
-| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                     |
-| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                              |
-| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                               |
-| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                             |
-| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                                       |
-| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off`          |
-| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                                   |
-| `current` | none       | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet` |
-| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                           |
-| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                          |
-| `type`    | `'button'` | The button's type                                                                                                                                      |
+| `Button`  | Default | What it does                                                                                                                                                        |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accent`  | `false` | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                                  |
+| `large`   | `false` | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                                           |
+| `tall`    | `false` | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                                            |
+| `icon`    | `false` | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                                          |
+| `full`    | `false` | Adds `dk-button-full`, as wide as its container. TypeScript refuses it with `text`                                                                                  |
+| `text`    | `false` | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall`, `icon` or `full`                                                            |
+| `small`   | `false` | Adds `dk-button-small`, for an action under a list. TypeScript asks for `text` with it and refuses `quiet`                                                          |
+| `quiet`   | `false` | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `small`, `current` or `off` |
+| `pressed` | none    | Writes `aria-pressed`, even when `false`. Leave it out for an action. TypeScript refuses it with `accent`, `current` or `text`                                      |
+| `current` | none    | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet`              |
+| `off`     | `false` | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                                        |
+| `busy`    | `false` | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                                       |
 
-Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled`, `aria-pressed` and `aria-current`. A click on an off button calls
+Every other prop goes to the `<button>`, `ref` and `className` included, and its `type`, which is
+`'button'` unless given, except `style`, `disabled`, `aria-disabled`, `aria-pressed` and
+`aria-current`. A click on an off button calls
 `preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
 run, so they must check `off` themselves.
 
@@ -1509,6 +1521,8 @@ a press turns it off. Pills, the tab bar and the strip's and footer's links keep
 pointer.
 
 #### A row of page numbers
+
+Pagination is a row of page numbers, each a link to its page of a long list.
 
 <!-- example: pageNumbers -->
 
@@ -1590,11 +1604,13 @@ it, though a capture listener further up still does. Once the wait the sheet hol
 has passed, the button's words are said once on the status line, politely, so they wait for words
 already there and the end of a progress beside them takes their place. `busy` set to true says
 "Saving.", which fits a save alone, so any other action, such as a delete or a send, gives its own
-words. Words not yet said when the work is done are dropped, so a result a toast says is never
-followed by a late "Saving." Taken down, by the function it returns or by its `signal`, as [Taking a
-control down](#taking-a-control-down) has it, it no longer stops a press, takes away the mark it set
-and drops words not yet said. A page that sets a transition of its own on a busy button replaces
-the wait, and the button is drawn off at once, though its dots still wait.
+words. A page that has a function for its line already, as `attachStatus` returns, gives it as
+`say`, which is the one used where both are given. Words not yet said when the work is done are
+dropped, so a result a toast says is never followed by a late "Saving." Taken down, by the function
+it returns or by its `signal`, as [Taking a control down](#taking-a-control-down) has it, it no
+longer stops a press, takes away the mark it set and drops words not yet said. A page that sets a
+transition of its own on a busy button replaces the wait, and the button is drawn off at once,
+though its dots still wait.
 
 The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
 They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
@@ -1744,12 +1760,13 @@ than centered, and it resizes in height alone, since a wider one would push its 
 | `measure`                                                  | none               | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
 | `code`                                                     | `false`            | On `TextareaField`, a [field for code](#a-field-for-code), with a phone's typing aids off           |
 | `readOnly`                                                 | `false`            | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
-| `rows`, `cols`, `readOnly`                                 | none               | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
 
 Every other prop goes to the control, `ref` and `className` included, except `style`, `aria-invalid`
 and `action`, which the field draws beside the control. A select field's children are its options,
 and a textarea field's text is its `defaultValue` or `value`, never children, with three rows unless
-given `rows`. An `aria-describedby` of the page's own is listed after the hint and the error.
+given `rows`. `ValueField` takes no `rows`, `cols` or `readOnly`, since it is one row, sized to its
+value, and read only for the page. An `aria-describedby` of the page's own is listed after the hint
+and the error.
 
 #### A field's width
 
@@ -2100,6 +2117,8 @@ the field's, so a field for code in a language with words in it can keep its spe
 
 #### A file field
 
+A file upload starts from a file field, a button that opens the browser's own file chooser.
+
 <!-- example: fileField -->
 
 ```html
@@ -2280,34 +2299,35 @@ design-kit's blocks, as [a plain form](#a-plain-form) spaces them. A page with R
 
 #### A refused form
 
-The browser's constraints decide what is valid, `required`, `type`, `pattern`, `min`, `max`,
-`minlength`, `maxlength` and `step`, and design-kit, never the browser's bubble, draws the errors,
-as record 21 has it. An attached form takes `noValidate` from script, or the form around an attached
-part of one, so a page without script still gets the browser's own check. On a submit design-kit
-reads the `validity` of each of the form's fields, the whole form even where a part of it is
-attached and fields tied to it from outside by `form` among them, before the page's handler, passing
-over a field marked off. Where any field fails it stops the submit, draws each failing field's error
-as a field draws its own, after its hint and marked as a set of choices marks one, and refuses. An
-error the page already drew for the field takes design-kit's words until the field passes. An
-attached stepper owns its error, so the form draws nothing on it and never marks it: as the form
-refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
-range, and takes back its own words not yet said, on its own line, on a page's and through a page's
-`say`, so the refusal is the one message said for a value typed past the range and submitted at
-once, by Enter or a press on the button. A form design-kit does not check, and a stepper the check
-passes over, as one marked off, leave the stepper's own words said. An error the stepper said before
-that, as focus left it, has been heard, and the refusal follows it. Where every field passes, the
-page's handler runs as ever, for the checks the constraints cannot express, such as two fields that
-must match or a name already taken, and it draws those errors and refuses itself, clearing its own
-errors as it checks again. A button marked `formnovalidate` submits unchecked and clears the errors
-design-kit drew. Those errors also go once their fields pass on a later checked submit, or the form
-is reset, unless the page calls the reset off, which leaves a stepper's own error too. A reset that
-goes through after a refusal, with no passing submit or reset since, says "Form cleared." on the
-status line, whoever drew the errors, since focus stays on the button and the errors go out of
-hearing, and a reset with no refusal standing says nothing. Errors a page drew are its own to clear
-on a reset. A form's own attach checks it where a part of it was attached first, so its options are
-the ones the check takes, and a refusal the page calls looks only in the part it attached. Fields
-not in error are marked `aria-invalid="false"` as the form is attached, so a browser does not read
-an empty required field as invalid before anything is submitted.
+Form validation rests on the browser's own constraints. They decide what is valid, `required`,
+`type`, `pattern`, `min`, `max`, `minlength`, `maxlength` and `step`, and design-kit, never the
+browser's bubble, draws the errors, as record 21 has it. An attached form takes `noValidate` from
+script, or the form around an attached part of one, so a page without script still gets the
+browser's own check. On a submit design-kit reads the `validity` of each of the form's fields, the
+whole form even where a part of it is attached and fields tied to it from outside by `form` among
+them, before the page's handler, passing over a field marked off. Where any field fails it stops the
+submit, draws each failing field's error as a field draws its own, after its hint and marked as a
+set of choices marks one, and refuses. An error the page already drew for the field takes
+design-kit's words until the field passes. An attached stepper owns its error, so the form draws
+nothing on it and never marks it: as the form refuses, a stepper that fails shows its own error, for
+a blank or letters as for a value past its range, and takes back its own words not yet said, on its
+own line, on a page's and through a page's `say`, so the refusal is the one message said for a value
+typed past the range and submitted at once, by Enter or a press on the button. A form design-kit
+does not check, and a stepper the check passes over, as one marked off, leave the stepper's own
+words said. An error the stepper said before that, as focus left it, has been heard, and the refusal
+follows it. Where every field passes, the page's handler runs as ever, for the checks the
+constraints cannot express, such as two fields that must match or a name already taken, and it draws
+those errors and refuses itself, clearing its own errors as it checks again. A button marked
+`formnovalidate` submits unchecked and clears the errors design-kit drew. Those errors also go once
+their fields pass on a later checked submit, or the form is reset, unless the page calls the reset
+off, which leaves a stepper's own error too. A reset that goes through after a refusal, with no
+passing submit or reset since, says "Form cleared." on the status line, whoever drew the errors,
+since focus stays on the button and the errors go out of hearing, and a reset with no refusal
+standing says nothing. Errors a page drew are its own to clear on a reset. A form's own attach
+checks it where a part of it was attached first, so its options are the ones the check takes, and a
+refusal the page calls looks only in the part it attached. Fields not in error are marked
+`aria-invalid="false"` as the form is attached, so a browser does not read an empty required field
+as invalid before anything is submitted.
 
 The check runs only on a submit, never while someone is typing or as they leave a field, and checks
 beyond the browser's constraints are the page's.
@@ -2466,6 +2486,9 @@ never from its submit handler, since design-kit's check and `noValidate` must al
 when the first submit comes. A form the page attaches inside a frame of its own origin that it
 drives checks and refuses as it does on the page, and focus moves to the summary or the field in
 error in the frame.
+
+A page that has a function for its line already, as `attachStatus` returns, gives the form it as
+`say`, which is the one used where `status` is given too.
 
 `attachForm(form, { status, signal })` is taken down by its `signal`, as [Taking a control
 down](#taking-a-control-down) has it. Its listeners come off, a refusal not yet landed and a reset
@@ -2745,14 +2768,16 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
 
 **`CheckboxField` props**
 
-| `CheckboxField`       | Default      | What it does                                                                   |
-| --------------------- | ------------ | ------------------------------------------------------------------------------ |
-| `label`               | required     | Names the box, as the words beside it                                          |
-| `hint`, `error`, `id` | as a field's | The hint and the error describe the box, and the id is the box's               |
-| `mark`, `markWords`   | as a field's | The mark in the label, hidden from a screen reader where it says required      |
-| `measure`             | as a field's | The named measure, on the field's frame                                        |
-| `readOnly`            | `false`      | Draws the state in words as a value, never refused, and a hidden field when on |
-| `onWords`, `offWords` | `On`, `Off`  | The words a read-only field shows for each state                               |
+| `CheckboxField`                     | Default      | What it does                                                                        |
+| ----------------------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `label`                             | required     | Names the box, as the words beside it                                               |
+| `hint`, `error`, `id`               | as a field's | The hint and the error describe the box, and the id is the box's                    |
+| `mark`, `markWords`                 | as a field's | The mark in the label, hidden from a screen reader where it says required           |
+| `measure`                           | as a field's | The named measure, on the field's frame                                             |
+| `readOnly`                          | `false`      | Draws the state in words as a value, never refused, and a hidden field when on      |
+| `onWords`, `offWords`               | `On`, `Off`  | The words a read-only field shows for each state                                    |
+| `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                               |
+| `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly` |
 
 Every other prop goes to the box, `ref`, `className`, `checked` and `disabled` included, except
 `style`, `type` and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its
@@ -3308,6 +3333,8 @@ opens, at once for a visitor who asks for less motion.
 
 #### A panel from the side
 
+A dialog that slides from the side is often called a drawer.
+
 <!-- example: sidePanel -->
 
 ```html
@@ -3577,9 +3604,10 @@ follows.
 
 ### A panel under its button
 
-A panel that opens under the button that asked for it, over the page rather than in it, such as one
-filter's choices in a store, a set of display settings or a short form. The page stays usable beside
-it, so results can change while it is open.
+A panel, often called a dropdown, that opens under the button that asked for it, over the page
+rather than in it, such as one filter's choices in a store, a set of display settings or a short
+form. The page stays usable beside it, so results can change while it is open. A dropdown that picks
+one value for a form is a `select`, one of the [fields](#fields).
 
 ```html
 <button type="button" class="dk-button" popovertarget="color">Color</button>
@@ -3949,6 +3977,8 @@ because focus reaches it.
 | -------------- | --------------- | ------------------------------------------------------------------------------------ |
 | `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
 | `title`        | none            | Drawn at the start of the message                                                    |
+| `children`     | none            | The message                                                                          |
+| `detail`       | none            | More on the message, drawn under it and outside its live region                      |
 | `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
 | `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
 | `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
@@ -4162,10 +4192,10 @@ dropped and the edge marks where the callout starts and ends.
 
 ### Toast
 
-A toast is a short message that appears over the page, says what just happened and offers one
-action, such as Undo, in place of asking before a save or a delete. The markup holds its live region
-and its two buttons, empty and hidden, in the group that keeps them together, and draws nothing
-until a message is shown.
+A toast, also called a snackbar, is a short message that appears over the page, says what just
+happened and offers one action, such as Undo, in place of asking before a save or a delete. The
+markup holds its live region and its two buttons, empty and hidden, in the group that keeps them
+together, and draws nothing until a message is shown.
 
 <!-- example: toast -->
 
@@ -4344,7 +4374,8 @@ toast does not print.
 
 A disclosure is a `details` and its `summary`, the browser's own, which shows or hides what it holds
 when the summary is pressed, by a click, a tap, Enter or Space. A screen reader says the summary's
-words and whether it is expanded. The base sheet gives every summary the pointer, the focus ring and
+words and whether it is expanded. Several, one under another, make what is often called an
+accordion. The base sheet gives every summary the pointer, the focus ring and
 room above and below its words, so it stands at least `--dk-target` tall at any text size,
 design-kit's target for anything pressed, with the browser's marker level with its words. It is the
 target wide at least, even where a parent shrinks it to its words. A summary that wraps takes that
@@ -4622,12 +4653,16 @@ right arrows, Home and End moving focus along the row, wrapping from one end to 
 and down left alone. A tab marked off is reached, to hear why, but never handed to `onMove`.
 `attachRoving` moves focus and the page chooses, since the page owns the panels: a page that chooses
 a tab as focus reaches it does so in `onMove`, and one whose panel is slow to draw leaves the choice
-to Enter or Space. `aria-controls` names each tab's panel. The base sheet keeps the focus ring on a
-tab given a tabindex of -1, so the ring follows the arrow keys. A row attached while it is drawn at
-no size, in a closed `details`, under `hidden` or `display: none`, or in a dialog not yet open,
-places its stop as it comes into sight, so a page can attach it as the page loads. A row under
-`inert`, or hidden in a way that keeps its size, places its stop as its cells next change or are
-reached.
+to Enter or Space. `orientation` sets which arrows move, `'horizontal'` for left and right alone,
+`'vertical'` for up and down alone and `'grid'` for each way as the cells are drawn. Left out, a
+tablist follows its `aria-orientation`, or moves by left and right where it has none, and any other
+group is a grid. `current` is a function that gives the cell the Tab key lands on, for a page that
+knows it other than by `aria-selected="true"`. `aria-controls` names each tab's panel. The base
+sheet keeps the focus ring on a tab given a tabindex of -1, so the ring follows the arrow keys. A
+row attached while it is drawn at no size, in a closed `details`, under `hidden` or `display: none`,
+or in a dialog not yet open, places its stop as it comes into sight, so a page can attach it as the
+page loads. A row under `inert`, or hidden in a way that keeps its size, places its stop as its
+cells next change or are reached.
 
 ```js
 import { attachRoving } from '@jasonsdevspace/design-kit/controls';
@@ -4854,6 +4889,9 @@ listener, for the page going out of sight or coming back, which drops a focus re
 page is out of sight or before it goes, starts once a piece or a request that reads it loads.
 
 ### Theme switch
+
+The theme switch lets a visitor choose dark mode, light mode or the system's setting, and saves the
+choice for the site.
 
 <!-- example: themeSwitch -->
 
@@ -5407,6 +5445,19 @@ const Results = ({ count }: { count: number }) => {
     return <p>{words}</p>;
 };
 ```
+
+**`StatusLine` and `CopyStatus` props**
+
+| `StatusLine`, `CopyStatus` | Default | What it does                                                                     |
+| -------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `className`                | none    | A page's class, after design-kit's                                               |
+| `ref`                      | none    | The line drawn, for a page that hands it to `attachStatus` or a piece's `status` |
+
+**`StatusProvider` props**
+
+| `StatusProvider` | Default | What it does                                 |
+| ---------------- | ------- | -------------------------------------------- |
+| `children`       | none    | The part of the page that speaks on the line |
 
 ### Moving focus after a change
 
@@ -6130,22 +6181,23 @@ label, how far it has come in hundredths and then the words, which describe it. 
 measure is [a loading line's](#a-part-of-the-page-that-is-loading). `Progress` in React draws the
 label, the bar and the words, from its `label`, `value`, `max` and `words`.
 
-Progress is said on the screen's [status line](#status-line) by
-`attachProgress(bar, { status, signal })` from `./controls`, or `useProgress()` in React, which
-speaks on the line of the nearest `StatusProvider`. It says the bar's name, from its label or the
-words it is labeled by, and its words, such as "Importing products, 12 of 40.", at steps the page
-sets with `steps`, each quarter until it sets others, and once at the end, or the `done` words in
-its place, such as "Imported 40 products.". Each is said at once, with no wait for the amount to
-stop changing, since a steady import never stops, and at least three seconds after the last step, so
-one is heard before the next, while the end never waits. Nothing replaces the end until the amount
-goes back for another run. The amount a bar first shows is not said, an amount that becomes known at
-the end, after the bar is attached, aside, so a bar attached already full says nothing, and a bar
-with no amount says nothing. Taken down, by the function it returns or by its `signal`, as [Taking a
-control down](#taking-a-control-down) has it, it says nothing more, and a step not yet heard on the
-`status` line it was given is dropped, while one handed to a page's `say` is the page's. What it
-says is polite, `say(words, { polite: true })`, so it gives way to a page's own result said with it,
-and waits for firm words already being said, while a busy button's words beside it, polite too, give
-way to it:
+Progress is said on the screen's [status line](#status-line) by `attachProgress(bar, { status,
+signal })` from `./controls`, or `useProgress()` in React, which speaks on the line of the nearest
+`StatusProvider`. It says the bar's name, from its label or the words it is labeled by, and its
+words, such as "Importing products, 12 of 40.", at steps the page sets with `steps`, each quarter
+until it sets others, and once at the end, or the `done` words in its place, such as "Imported 40
+products.". Each is said at once, with no wait for the amount to stop changing, since a steady
+import never stops, and at least three seconds after the last step, so one is heard before the next,
+while the end never waits. Nothing replaces the end until the amount goes back for another run. The
+amount a bar first shows is not said, an amount that becomes known at the end, after the bar is
+attached, aside, so a bar attached already full says nothing, and a bar with no amount says nothing.
+Taken down, by the function it returns or by its `signal`, as [Taking a control
+down](#taking-a-control-down) has it, it says nothing more, and a step not yet heard on the `status`
+line it was given is dropped, while one handed to a page's `say` is the page's. `say` is a function
+for a line the page has already, as `attachStatus` returns, and the one used where both are given.
+What it says is polite, `say(words, { polite: true })`, so it gives way to a page's own result said
+with it, and waits for firm words already being said, while a busy button's words beside it, polite
+too, give way to it:
 
 <!-- source: importing -->
 
@@ -7650,19 +7702,20 @@ A cell marked `aria-disabled` keeps its place in the tab order and still fires i
 page's handler ignores it, as the `Button` component does when it is off. Each cell is a stop for
 the Tab key. A page with many cells gives the group one stop instead with `attachRoving(grid, {
 signal })` in `./controls`, or `useRoving()` in React, so the arrow keys move between cells and Home
-and End reach the ends. Up and down move to the nearest cell in the row above or below as the grid
-is drawn, so it holds at any count of columns, left and right follow the page's reading direction,
-and an arrow held with Alt, Control or Command is left to the browser. A cell marked off keeps its
-place, a cell that is disabled or out of sight is passed over and never the stop, and where the cell
-that had focus is taken out, focus goes to the next cell still there, or the one before, on a page
-whose body a visitor can type in too. A grid the page attaches inside a frame of its own origin
-keeps its one stop, its arrows and that hand on in the frame as on the page. A grid attached while
-it is drawn at no size, as in a closed `details` or under `hidden`, places its stop as it comes into
-sight, and a cell a page's rule hides as it resizes the grid hands the stop on. A grid with the
-group's role, as above, or none takes the toolbar's while attached, so a screen reader says the
-arrows move within it, and keeps its `aria-label`, which a toolbar needs. Taken down, as [Taking a
-control down](#taking-a-control-down) has it, each cell takes back its own tabindex and the grid its
-own role.
+and End reach the ends. Its `orientation`, `current` and `onMove` are as [Tabs](#tabs) has them. Up
+and down move to the nearest cell in the row above or below as the grid is drawn, so it holds at any
+count of columns, left and right follow the page's reading direction, and an arrow held with Alt,
+Control or Command is left to the browser. A cell marked off keeps its place, a cell that is
+disabled or out of sight is passed over and never the stop, and where the cell that had focus is
+taken out, focus goes to the next cell still there, or the one before, on a page whose body a
+visitor can type in too. A grid the page attaches inside a frame of its own origin keeps its one
+stop, its arrows and that hand on in the frame as on the page. A grid attached while it is drawn at
+no size, as in a closed `details` or under `hidden`, places its stop as it comes into sight, and a
+cell a page's rule hides as it resizes the grid hands the stop on. A grid with the group's role, as
+above, or none takes the toolbar's while attached, so a screen reader says the arrows move within
+it, and keeps its `aria-label`, which a toolbar needs. Taken down, as [Taking a control
+down](#taking-a-control-down) has it, each cell takes back its own tabindex and the grid its own
+role.
 
 The page sets how many columns it wants in `--dk-button-grid-columns`, in its own sheet, three
 unless it does:
@@ -8563,40 +8616,62 @@ Where `./react` gives a hook for a control, it attaches that control's function 
 the element its ref lands on, and returns what the function returns, the same across renders, as
 [decision
 0020](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0020-react-hooks-wrap-the-attach-functions.md)
-has it. It sets its options again only when one changes. Its ref makes an `AbortController` as the
-element arrives, hands the function its `signal`, and returns the cleanup that aborts it, which
-React 19 calls as the element leaves, so the hook's part is taken down at once and the control comes
-down as [taking a control down](#taking-a-control-down) has it, a form's check included, a microtask
-after the last signal holding it aborts. React calls a ref's cleanup and the next ref in one commit,
-so a ref made afresh on every render, as an arrow that returns what the hook's ref returns, such as
-`ref={(el) => form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control,
-and so does an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on
-one form, which then runs on the hook it went to. Two hooks on one element, through a ref that
-merges both, each hold its control, so dropping one leaves the other working on its own options. The
-hook keeps every element its ref is on, so one ref on several elements keeps those left working as
-one goes, and a form refuses a failed submit through itself. A ref called with null, as a helper
-written to merge refs before React 19 calls it, dropping the cleanup, lets every element go in the
-same way. Under `StrictMode` in development, React runs the cleanup and the ref again as the page
-first draws, and the control stays attached as it was, with nothing doubled or dropped, so words a
-part says on `StatusProvider`'s line in a first effect are kept through that second run, and the
-function `useStatus` returns keeps speaking. A page without React calls the same function on the
-same markup and gets the same behavior.
+has it. It sets its options again only when one changes. `useBusy`, `useFormRefusal` and
+`useProgress` speak on the nearest `StatusProvider`'s line, or through `say` where the page gives
+one, and take no `status`. Its ref makes an `AbortController` as the element arrives, hands the
+function its `signal`, and returns the cleanup that aborts it, which React 19 calls as the element
+leaves, so the hook's part is taken down at once and the control comes down as [taking a control
+down](#taking-a-control-down) has it, a form's check included, a microtask after the last signal
+holding it aborts. React calls a ref's cleanup and the next ref in one commit, so a ref made afresh
+on every render, as an arrow that returns what the hook's ref returns, such as `ref={(el) =>
+form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control, and so does
+an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on one form,
+which then runs on the hook it went to. Two hooks on one element, through a ref that merges both,
+each hold its control, so dropping one leaves the other working on its own options. The hook keeps
+every element its ref is on, so one ref on several elements keeps those left working as one goes,
+and a form refuses a failed submit through itself. A ref called with null, as a helper written to
+merge refs before React 19 calls it, dropping the cleanup, lets every element go in the same way.
+Under `StrictMode` in development, React runs the cleanup and the ref again as the page first draws,
+and the control stays attached as it was, with nothing doubled or dropped, so words a part says on
+`StatusProvider`'s line in a first effect are kept through that second run, and the function
+`useStatus` returns keeps speaking. A page without React calls the same function on the same markup
+and gets the same behavior.
 
 ## Taking a control down
 
-The theme switch, the copy button, the status line, the toast, a form's check, a panel's button, a
-panel under its button, the stepper, a table's frame, a group the arrow keys move through, a busy
-button, progress and the dialog take an `AbortSignal` as `signal` in their options, as
-`addEventListener` does. `moveFocus` and `focusOnArrival` take one too, which calls off a request
-not yet landed, as the function each returns does, and the rest of this section covers the attaches.
+Each function that attaches a piece takes an `AbortSignal` as `signal` in its options, as
+`addEventListener` does, and an abort takes the piece down. The table gives what each function takes
+and returns. Where it returns what takes the piece down, that is a function the page calls.
+
+| Function            | Takes                                   | Options beside `signal`                             | Returns                                                                                     |
+| ------------------- | --------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `attachBusy`        | the button                              | `status`, `say`                                     | what takes it down                                                                          |
+| `attachContents`    | the `nav`, or anything in it            | none                                                | what takes it down                                                                          |
+| `attachCopyButton`  | the button                              | `source` and `status`, both required                | what takes it down                                                                          |
+| `attachDialog`      | the `dialog`                            | `stay`, `returnTo`                                  | the function that opens it                                                                  |
+| `attachForm`        | the form, or a part of one              | `status`, `say`, `summary`, `errorWords`, `invalid` | the function that refuses it                                                                |
+| `attachPanel`       | the panel's button                      | none                                                | `{ set, detach }`, where `set` opens or closes the panel and `detach` takes the button down |
+| `attachPopover`     | the panel's button                      | none                                                | what takes it down                                                                          |
+| `attachProgress`    | the `progress`                          | `steps`, `done`, `status`, `say`                    | what takes it down                                                                          |
+| `attachRoving`      | the group                               | `orientation`, `current`, `onMove`                  | what takes it down                                                                          |
+| `attachSiteHeader`  | the header                              | none                                                | what takes it down                                                                          |
+| `attachSitePages`   | the pages' button                       | none                                                | what takes it down                                                                          |
+| `attachStatus`      | the line                                | none                                                | the function that says a message                                                            |
+| `attachStepper`     | the stepper, or its field               | `status`, `say`, `words`                            | what takes it down                                                                          |
+| `attachTable`       | the table's frame, or anything in it    | none                                                | what takes it down                                                                          |
+| `attachThemeSwitch` | the switch, or an element that holds it | none                                                | what takes it down                                                                          |
+| `attachToast`       | the toast                               | none                                                | the function that shows a message                                                           |
+
 The status line, the toast, a form's check and the dialog return what says, shows, refuses or opens
 rather than what takes them down, so the signal alone takes them down: the line is let go, the
 toast's message is dismissed as its Close dismisses it, and an open dialog closes with focus handed
-back to what opened it, and what each returned does nothing after. The others return a function that
-takes them down.
+back to what opened it, and what each returned does nothing after. `moveFocus` and `focusOnArrival`
+take a `signal` too, which calls off a request not yet landed, as the function each returns does,
+and `keepFocus` takes one that ends its watch, as the function it returns does. The rest of this
+section covers the attaches.
 
 Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
-and calling that function or aborting a signal again does nothing.
+and calling what takes it down or aborting a signal again does nothing.
 
 ### A signal already aborted
 
@@ -8803,8 +8878,8 @@ arrival, as [Focus on arrival](#focus-on-arrival) has it.
 
 ## The theme contract
 
-The portfolio saves a visitor's theme in `localStorage` under `theme`, and the script sets
-`data-theme` on the root from it.
+A site saves its visitor's theme in `localStorage` under `theme`, as the theme switch does, and the
+script sets `data-theme` on the root from it.
 
 | Saved under `theme`                                  | `data-theme` on the root                                      |
 | ---------------------------------------------------- | ------------------------------------------------------------- |
@@ -8813,8 +8888,8 @@ The portfolio saves a visitor's theme in `localStorage` under `theme`, and the s
 
 It sets the theme again when the system's scheme changes, when another tab saves or clears a choice,
 and when the browser restores the page from its back and forward cache. Storage belongs to an
-origin, so only a page on the portfolio's origin reads the visitor's choice, and anywhere else
-follows the system. Print always draws the light values, whatever the theme, since paper is light
+origin, so each site keeps its own saved theme, and a choice made on one does not carry over to
+another. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
 layer sets them back to light in print too. On paper a badge keeps its ground, since its words are
 the page's ground color, a callout and a code block keep an edge in the line color, a code block and
