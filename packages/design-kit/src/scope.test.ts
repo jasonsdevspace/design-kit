@@ -1329,7 +1329,7 @@ const HERO_HIDDEN = `${HIDDEN}, script, style, template, link`;
  * holds focus or not, so focusing one never takes the words out of the whole row.
  */
 const HERO_WORDS_HIDDEN = HERO_HIDDEN.replace(
-    '.dk-hidden-until-focus:not(:focus-within)',
+    '.dk-hidden-until-focus:not(:focus)',
     '.dk-hidden-until-focus'
 );
 
@@ -1449,17 +1449,27 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
         PASSES,
     // A first or last piece in sight: the footer's text, a table's edge cells, a dock's pair, the
     // room kept for a toast and the heading that opens a row under a trail. The rule between rows
-    // passes over a hidden row.
+    // passes over a hidden row. One that is a selector's last part names its parent again there.
+    // The bare two stand in the footer's :not() and reach on to a tab at a flush row's end.
     ':nth-child(1 of :not(HIDDEN))': PASSES,
+    ':where(.dk-tabs-flush > *):nth-child(1 of :not(HIDDEN))': PASSES,
+    ':where(.dk-tabs-flush > *):nth-last-child(1 of :not(HIDDEN))': PASSES,
+    ':where(.dk-app-body > *):nth-last-child(1 of :not(HIDDEN))': PASSES,
+    ':where(.dk-app-dock-inline > *):nth-child(1 of :not(HIDDEN))': PASSES,
+    ':where(.dk-app-dock-inline > *):nth-last-child(1 of :not(HIDDEN))': PASSES,
+    ':where(main > *):nth-last-child(1 of :not(HIDDEN))': PASSES,
+    ':where(:is(.dk-page, .dk-explainer) > *):nth-last-child(1 of :not(HIDDEN))': PASSES,
     ':is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))': PASSES,
     ':nth-last-child(1 of :not(HIDDEN))': PASSES,
     // An explainer that ends a page's main.
     '.dk-explainer:nth-last-child(1 of :not(HIDDEN))': PASSES,
     // The same explainer and a page's last piece on paper, a band keeping its own room there.
     '.dk-explainer:nth-last-child(1 of :not(PRINT_HIDDEN))': PASSES,
-    ':nth-last-child(1 of :not(PRINT_HIDDEN)):not(.dk-page > .dk-band)': PASSES,
+    ':where(:is(.dk-page, .dk-explainer) > *):nth-last-child(1 of :not(PRINT_HIDDEN)):not(.dk-page > .dk-band)':
+        PASSES,
     // A dock's main action that holds its words in a label.
-    ':nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)': PASSES,
+    ':where(.dk-app-dock-inline > *):nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)':
+        PASSES,
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
     ':is(th, td):nth-last-child(1 of :not(HIDDEN))': PASSES,
     'li:not(HIDDEN) ~ li': PASSES,
@@ -1482,11 +1492,13 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // A hero's parts from 48rem, each counted among the pieces in sight, with a script, a style, a
     // template or a link not counted either, so none of them leaves a hero of two parts otherwise,
     // nor gives a hero of words alone a second part.
-    ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
-    ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
+    ':where(.dk-band-hero > *):nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))':
+        PASSES,
+    ':where(.dk-band-hero > *):nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))':
+        PASSES,
     '.dk-stack:nth-child(1 of :not(HERO_WORDS_HIDDEN)):nth-last-child(1 of :not(HERO_WORDS_HIDDEN))':
         PASSES,
-    ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
+    ':where(.dk-band-hero > *):nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
     ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
@@ -1550,7 +1562,7 @@ const hiddenListsOf = (selector: string): string[] => {
             members.some((member) =>
                 [
                     '.dk-visually-hidden',
-                    '.dk-hidden-until-focus:not(:focus-within)',
+                    '.dk-hidden-until-focus:not(:focus)',
                     '[hidden]',
                     "[hidden]:not([hidden='until-found' i])",
                     '[data-empty]',
@@ -1731,11 +1743,11 @@ describe('neighbors', () => {
 
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
         const count =
-            /(:nth-child\(\s*4\s+of\s+:not\(\s*\.dk-visually-hidden,\s*)\.dk-hidden-until-focus:not\(:focus-within\),\s*/g;
+            /(:nth-child\(\s*4\s+of\s+:not\(\s*\.dk-visually-hidden,\s*)\.dk-hidden-until-focus:not\(:focus\),\s*/g;
         const tokens = sourceSheet('tokens.css');
         expect(tokens.match(count)).toHaveLength(1);
         const short = split(HIDDEN)
-            .filter((entry) => entry !== '.dk-hidden-until-focus:not(:focus-within)')
+            .filter((entry) => entry !== '.dk-hidden-until-focus:not(:focus)')
             .join(', ');
         expect(neighborProblems(tokens.replace(count, '$1'))).toEqual([
             `not listed: :nth-child(4 of :not(${short}))`,

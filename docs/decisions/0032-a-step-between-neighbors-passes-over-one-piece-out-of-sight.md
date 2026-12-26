@@ -57,13 +57,17 @@ No library surveyed passes over a piece out of sight in a step between two neigh
 Every step between neighbors is taken from a piece in sight. Each rule that differs has two
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
 the pieces out of sight names all eight, `.dk-visually-hidden,
-.dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
+.dk-hidden-until-focus:not(:focus), [hidden]:not([hidden='until-found' i]),
 .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light']
 .dk-only-dark, dialog:not(.dk-picture[inert] *), [popover]`, in that order. A picture for one theme
 is out of sight in the other, and its entry names the theme on the root, since a list cannot read
 the system's scheme from a media query. The kit's theme script always sets a theme on the root, so
 the hidden picture is the one listed. A link hidden until focused is out of sight only while it has
-no focus, the form the kit hides it by, so once focused it takes its own line and its step. A piece
+no focus, so once focused it takes its own line and its step. The list asks for `:focus` on the link
+itself, where the rules that show and hide the link ask for `:focus-within`. The two match alike on
+a link that carries the class, as the reference writes it. Every element around what has focus
+answers to `:focus-within`, so with that in the list WebKit tried each rule that reads it again over
+the whole page at every move of focus. A piece
 hidden until found is in sight, since the browser draws it as a box, as the kit's own rule for
 hidden leaves it. No step lands on a dialog or a popover, since a margin there would replace the
 `auto` the browser centers a modal or a popover by, or move a popover off the place its anchor gives
@@ -101,6 +105,10 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - Passing over one piece costs the sheet's branches about 70 bytes gzipped, measured by size-limit,
   and passing over a second would cost about as much again.
 - A page that hides a heading, a title, a code block's head or a row adds no step and moves none.
+- The class for a link hidden until focused goes on the link. On a wrapper the link in it still shows
+  on focus, but the wrapper counts as out of sight all the while, in the space beside it, a
+  breadcrumb's slashes, a button grid's columns and a table's pinned cell. No release's reference
+  puts it on a wrapper.
 - A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
   modal opens in the middle of the screen wherever it is written.
 - On paper the last section that prints keeps the page's end room, and no step stands under it for
@@ -197,4 +205,7 @@ The paths are in `packages/design-kit`.
 - 0.9.21: for how a rule names the eight. The source sheets write `:--out-of-sight` for the list,
   and the build puts the eight in its place, so every shipped rule still names them all, as [record
   60](0060-the-source-names-the-list-of-pieces-out-of-sight.md) has it. The two lists of a hero of
-  words alone stay written out.
+  words alone stay written out. Also for the entry of a link hidden until focused, which asks for
+  `:focus` on the link in place of `:focus-within`, for [#1639].
+
+[#1639]: https://github.com/jasonsdevspace/design-kit/issues/1639

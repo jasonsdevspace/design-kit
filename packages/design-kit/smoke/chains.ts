@@ -11,7 +11,8 @@ interface Component {
     readonly type: string;
     readonly kind?: string;
     readonly value?: unknown;
-    readonly selectors?: readonly Selector[];
+    /** Null for a pseudo-class that can take a list and has none, as `:host` can. */
+    readonly selectors?: readonly Selector[] | null;
 }
 type Selector = readonly Component[];
 
@@ -147,3 +148,38 @@ export const plainChains = (list: string): readonly string[] =>
             )
         ),
     ].sort();
+
+/** Whether any selector inside a component meets a test, at any depth. */
+const someInside = ({ selectors }: Component, test: (selector: Selector) => boolean): boolean =>
+    (selectors ?? []).some(
+        (selector) => test(selector) || selector.some((component) => someInside(component, test))
+    );
+
+/** Whether a component counts an element's neighbors, or is a `:has()` that looks ahead to one. */
+const counts = (component: Component): boolean =>
+    component.kind?.startsWith('nth-') === true ||
+    (component.kind === 'has' &&
+        (component.selectors ?? []).some(
+            ([, join]) => join?.value === 'next-sibling' || join?.value === 'later-sibling'
+        )) ||
+    someInside(component, (selector) => selector.some(counts));
+
+/** Whether each element a part matches has a class or an element's name the part gives, or stands in one. */
+const names = (part: Selector): boolean =>
+    part.some(
+        (component) =>
+            component.type === 'class' ||
+            component.type === 'type' ||
+            (isList(component) && (component.selectors ?? []).every(names))
+    );
+
+/**
+ * Whether a selector's last part counts neighbors or looks ahead to one and names no class and no
+ * element of its own to be checked first. A name inside an `:nth-child()`, a `:has()` or a `:not()`
+ * is no such name.
+ */
+export const countsUnnamed = (selector: string): boolean =>
+    selectorsIn(selector).some((one) => {
+        const last = partsIn(one).parts.at(-1) ?? [];
+        return last.some(counts) && !names(last);
+    });
