@@ -1,6 +1,6 @@
 # 58. The sheets ship whole, and the build opens their selectors
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.21
 
 ## Context
 
@@ -94,7 +94,8 @@ The paths are in `packages/design-kit`.
   a space after a comma, with the browser floor and without. It then holds each shipped selector to
   its source's, as shipped and minified both ways: each reduced to the plain chains it stands for
   beside what gives it weight, by Lightning CSS's parser and not the build's own. It finds the build
-  stopped by a nested rule and by an `&`.
+  stopped by a nested rule and by an `&`, no spare space left in either opened sheet, and every
+  space in a string kept.
 - `smoke/open-selectors.test.ts` makes selectors and small trees at random from one seed, and finds
   each selector matching the same elements once opened, at the same weight.
 - `e2e/shipped.spec.ts` draws every example of the reference with the source's sheets and then the
@@ -103,5 +104,11 @@ The paths are in `packages/design-kit`.
 - Every other browser test draws the sheets as the build writes them, through `e2e/page.ts`.
 - `npm run bench:sheets` times a restyle of every example with each form, and [its
   record](../benchmarks/sheets.md) holds the figures. No check in CI holds a time.
+
+## Amendments
+
+- 0.9.19: accepted.
+- 0.9.21: for the spaces the build takes out of the selectors and values of `base.css` and
+  `components.css`.
 
 [#1463]: https://github.com/jasonsdevspace/design-kit/issues/1463

@@ -6,7 +6,7 @@
  * In `base.css` and `components.css` it also opens each selector. A browser passes over a rule by the
  * last part of its selector and by the classes around an element, and it can read neither through a
  * list or a chain inside one `:where()`, the form record 2 asks of the source. So
- * `:where(.a, .b > .c)` ships as `:where(.a), :where(.b) > :where(.c)`, where each part still weighs
+ * `:where(.a, .b > .c)` ships as `:where(.a),:where(.b)>:where(.c)`, where each part still weighs
  * nothing and matches what it did. In the same two it takes out each space a selector or a value
  * reads the same without, beside a comma or a combinator and just inside parentheses. `tokens.css`
  * keeps its selectors and its spaces, since apps read it as text and it has almost nothing to gain.

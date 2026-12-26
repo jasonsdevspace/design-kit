@@ -232,7 +232,7 @@ describe('the sheets the package ships', () => {
         }
     );
 
-    // A page's own test may look for a declaration as its source writes it.
+    // A page's own test may look for a property and its colon as the source writes them.
     it.each(SHEETS)('ships %s with a space after the colon of each declaration', (name) => {
         expect(shipped(name).match(/[;{][\w-]+:(?! )/g) ?? []).toEqual([]);
     });
