@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { sourceSheet } from '../scripts/source-sheets.mjs';
-import { complaintsOf, type Shown } from './compile.js';
+import { complaintsOf, ENTRIES, type Shown } from './compile.js';
 import { type Fence, FENCES } from './fences.js';
 import { withoutComments } from './palette.js';
 
@@ -28,7 +28,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const parse = (file: string, text: string) =>
     ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 
-/** The names of the values a page has, which a block sees only where its opening comment names them. */
+/** The names of a page's values, which a block sees only where its opening comment names them. */
 const PAGE_VALUES = nodesOf(parse('page-values.ts', read('page-values.ts')))
     .filter(ts.isVariableDeclaration)
     .map(({ name }) => name.getText());
@@ -104,6 +104,15 @@ describe('the code the reference and the READMEs show', () => {
         expect(complaints).toEqual([]);
     });
 
+    it('names only entries the package exports, its sheets included', () => {
+        const strays = FENCES.flatMap((fence) =>
+            [...fence.code.matchAll(/(?<=['"])@jasonsdevspace\/design-kit[^'"]*/g)]
+                .filter(([entry]) => !ENTRIES.includes(entry))
+                .map(([entry]) => `${at(fence)}: ${entry}`)
+        );
+        expect(strays).toEqual([]);
+    });
+
     it('uses every value the shared file declares for a page', () => {
         const used = new Set(
             CODE.flatMap(({ listed, written }) => {
@@ -146,11 +155,11 @@ const written = readdirSync(src)
 /** The names a page may write, so no working one and no start of a name built in a template. */
 const KNOWN = new Set([...styled, ...written].filter((name) => !/^--_|-$/.test(name)));
 
-/** The names in a block, but for an event's as it is listened for and a class built in a template. */
+/** The names in a block, but for an event's where it is listened for and a class in a template. */
 const namesIn = (code: string) =>
     [...code.matchAll(NAMES)].filter(
         ({ 0: name, index }) =>
-            !/addEventListener\(\s*'$/.test(code.slice(0, index)) &&
+            !/(?:add|remove)EventListener\(\s*'$/.test(code.slice(0, index)) &&
             !code.startsWith('${', index + name.length)
     );
 

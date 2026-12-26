@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import ts from 'typescript';
@@ -15,6 +16,15 @@ export interface Shown {
     readonly language: 'tsx' | 'ts' | 'js';
     readonly code: string;
 }
+
+/** The names a page imports the package's modules and sheets by, from the package's own list. */
+export const ENTRIES = Object.keys(
+    (
+        JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+            readonly exports: object;
+        }
+    ).exports
+).map((entry) => entry.replace(/^\./, '@jasonsdevspace/design-kit'));
 
 /** What every compile here shares, so the files it reads are parsed once for all of them. */
 const OPTIONS: ts.CompilerOptions = {
@@ -34,10 +44,13 @@ const OPTIONS: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2022,
     lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'],
     types: [],
-    // The entries a page imports are the sources.
-    paths: {
-        '@jasonsdevspace/design-kit/*': [fileURLToPath(new URL('../src/*', import.meta.url))],
-    },
+    // Each module the package exports is its source, and a source it does not export is not found.
+    paths: Object.fromEntries(
+        ENTRIES.filter((entry) => !entry.split('/').at(-1)?.includes('.')).map((entry) => [
+            entry,
+            [fileURLToPath(new URL(`../src/${entry.split('/').at(-1) ?? ''}`, import.meta.url))],
+        ])
+    ),
 };
 
 /** The files read from the disk, the browser's types above all, which are slow to parse. */

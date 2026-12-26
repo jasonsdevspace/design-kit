@@ -2438,7 +2438,7 @@ import { Button, InputField, useFormRefusal } from '@jasonsdevspace/design-kit/r
 
 type Listed = { readonly key: string; readonly href: string; readonly words: string };
 
-/** A form that names its player, drawn under a `StatusProvider`. */
+/** A form that asks for a player's name, drawn under a `StatusProvider`. */
 export const PlayerForm = () => {
     const summary = useRef<HTMLDivElement>(null);
     const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
@@ -3006,6 +3006,7 @@ import { useEffect, useRef } from 'react';
 import { attachStepper } from '@jasonsdevspace/design-kit/controls';
 import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
 
+/** Drawn under a `StatusProvider`. */
 export const Seats = () => {
     const say = useStatus();
     const box = useRef<HTMLDivElement>(null);
@@ -3065,7 +3066,8 @@ listener on the field needs no cast. [Decision record
 gives why the event has design-kit's own name.
 
 ```js
-// `othersBid` is what the other players bid, and `tricks` is how many the round holds.
+// `othersBid` and `tricks` are the page's own, what the other players bid and how many tricks the
+// round holds.
 import { attachStatus } from '@jasonsdevspace/design-kit/controls';
 
 const say = attachStatus(document.querySelector('#page-status'));
@@ -3078,15 +3080,14 @@ document.querySelector('#bid').addEventListener('dk-step', (event) => {
 ```
 
 ```tsx
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 
 import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
 
-export const Bid = () => {
+/** Drawn under a `StatusProvider`. The page sets `saving` to true while a save is under way. */
+export const Bid = ({ saving }: { readonly saving: RefObject<boolean> }) => {
     const say = useStatus();
     const field = useRef<HTMLInputElement>(null);
-    // The page sets this to true while a save is under way.
-    const saving = useRef(false);
     useEffect(() => {
         const stop = new AbortController();
         field.current?.addEventListener(
@@ -3102,7 +3103,7 @@ export const Bid = () => {
         return () => {
             stop.abort();
         };
-    }, [say]);
+    }, [say, saving]);
     return <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />;
 };
 ```
@@ -6408,13 +6409,17 @@ import { useRef } from 'react';
 
 import { Button, useStatus } from '@jasonsdevspace/design-kit/react';
 
-/** `load` gives the words that say how the load ended, a failure's too, so it never rejects. */
+/**
+ * Drawn under a `StatusProvider`. `load` gives the words that say how the load ended, a failure's
+ * too, so it never rejects.
+ */
 export const ShowProducts = ({ load }: { readonly load: () => Promise<string> }) => {
     const say = useStatus();
     const loading = useRef(false);
 
     // On the press that starts the load, settled for --dk-wait, 400ms.
     const press = () => {
+        if (loading.current) return;
         loading.current = true;
         say(() => (loading.current ? 'Loading the products.' : null), { settle: 400 });
         void load().then((words) => {
@@ -6789,29 +6794,25 @@ marked. The function returns what takes it down, and so does its `signal`, as [T
 down](#taking-a-control-down) has it. A React page attaches it in a ref, as a table is:
 
 ```tsx
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
 
 import { attachContents } from '@jasonsdevspace/design-kit/controls';
 
-export const Contents = ({ children }: { readonly children: ReactNode }) => {
-    const contents = useCallback((nav: HTMLElement | null) => {
-        if (!nav) return;
-        const held = new AbortController();
-        attachContents(nav, { signal: held.signal });
-        return () => held.abort();
-    }, []);
-    return (
-        <nav
-            className="dk-contents"
-            id="contents"
-            tabIndex={-1}
-            aria-labelledby="contents-name"
-            ref={contents}
-        >
-            {children}
-        </nav>
-    );
-};
+// Outside the component, so it is the same function on every render.
+const attached = (nav: HTMLElement | null) => (nav ? attachContents(nav) : undefined);
+
+/** `children` is the `dk-contents-list`, whose eyebrow has the id `contents-name`. */
+export const Contents = ({ children }: { readonly children: ReactNode }) => (
+    <nav
+        className="dk-contents"
+        id="contents"
+        tabIndex={-1}
+        aria-labelledby="contents-name"
+        ref={attached}
+    >
+        {children}
+    </nav>
+);
 ```
 
 `dk-contents-back` goes on the paragraph of a link back to the list at a section's end. A link back
