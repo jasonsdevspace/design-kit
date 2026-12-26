@@ -146,6 +146,25 @@ test('draws no slash before the first item in sight, an item out of sight before
     }
 });
 
+test('counts an item hidden until focused as in sight while the link in it has focus', async ({
+    page,
+}) => {
+    await draw(page, {
+        body: TRAIL.replace(
+            '<ol role="list">',
+            '<ol role="list"><li class="dk-hidden-until-focus"><a href="/">Home</a></li>'
+        ),
+    });
+    const second = page.locator('.dk-breadcrumb li').nth(1);
+    const slash = () => second.evaluate((item) => getComputedStyle(item, '::before').content);
+    expect(await slash()).toBe('none');
+    await page.getByRole('link', { name: 'Home' }).focus();
+    expect(await slash()).toBe('""');
+    // The item shown stands before the slash and takes none of its own.
+    const first = page.locator('.dk-breadcrumb li').first();
+    expect(await first.evaluate((item) => getComputedStyle(item, '::before').content)).toBe('none');
+});
+
 test('draws one slash between two items in sight with an item out of sight between them', async ({
     page,
 }) => {

@@ -10,7 +10,7 @@ import { compact, writeSheets } from '../scripts/sheets.mjs';
 import { filled, NAME, SHEETS } from '../scripts/source-sheets.mjs';
 import { OUT_OF_SIGHT } from '../src/out-of-sight.js';
 import { lightningcssFloor } from '../src/vite.js';
-import { holdsClosed, parse, plainChains, transform } from './chains.js';
+import { countsUnnamed, holdsClosed, parse, plainChains, transform } from './chains.js';
 
 /** A sheet as Lightning CSS minifies it, for the browser floor or for no browser in particular. */
 const minified = (sheet: string, floor: boolean): string =>
@@ -145,6 +145,34 @@ describe('the sheets the package ships', () => {
     it.each(OPENED)('ships %s with no list or chain left whole in one :where()', (name) => {
         expect(selectorsOf(source(name)).filter(holdsClosed)).not.toEqual([]);
         expect(selectorsOf(shipped(name)).filter(holdsClosed)).toEqual([]);
+    });
+
+    // After a change a browser tries every element of the page against such a part, and WebKit
+    // counts each one's neighbors before it checks the parent. The build can take a name out of the
+    // last part that the source keeps in it, so this reads the sheets as they ship.
+    it.each(SHEETS)(
+        'ships %s with a class or an element named in each last part that counts neighbors or looks ahead to one',
+        (name) => {
+            const unnamed = rulesOf(parse(shipped(name)))
+                .flatMap(({ selectors }) => selectors)
+                .filter(countsUnnamed);
+            expect(unnamed).toEqual([]);
+        }
+    );
+
+    it.each([
+        [':where(.a) > :where(:nth-last-child(1 of :not(.b)))', true],
+        [':where(.a) > :where(:not(:nth-child(1 of :not(.b)), .c))', true],
+        [':where(.a) > :where(*:has(~ .b))', true],
+        [':where(.a) > :where(*:has(+ .b))', true],
+        [':where(.a) > :where(:is(p, *):nth-child(2))', true],
+        [':where(.a) > :where(:where(.a > *):nth-last-child(1 of :not(.b)))', false],
+        [':where(.a) > :where(:where(.a > *):has(~ .b))', false],
+        [':where(.a) :where(:is(th, td):nth-child(1 of :not(.b)))', false],
+        [':where(.a) > :where(:nth-child(1 of :not(.b))) > :where(.c)', false],
+        [':where(.a) > :where(*:has(> .b))', false],
+    ])('reads whether the last part of %s counts with nothing named: %s', (selector, unnamed) => {
+        expect(countsUnnamed(selector)).toBe(unnamed);
     });
 
     // So do they on one it left with the spaces a selector or a value reads the same without.

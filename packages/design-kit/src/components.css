@@ -23,6 +23,11 @@
  * it in place of the name. No browser reads the name, so a rule copied from here into a page needs
  * the list put in, or it loses each selector that holds the name, with no error.
  *
+ * A last part that counts its neighbors, or looks ahead to one, names its parent again there, as in
+ * `.dk-app-body > :where(.dk-app-body > *):nth-last-child(1 of ...)`. After a change a browser
+ * finds the elements to style again by the last part alone, and with nothing named there it tries
+ * every element of the page, and WebKit counts the neighbors of each.
+ *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
 
@@ -348,7 +353,10 @@
      * Anything else a page writes after the footer's text stacks under it, as before the row. Its
      * text holds to the measure, and a margin fills the rest of the row, so it never fits beside.
      */
-    :where(.dk-footer > :not(:nth-child(1 of :not(:--out-of-sight)), .dk-footer-aside)) {
+    :where(
+        .dk-footer
+            > :where(.dk-footer > *):not(:nth-child(1 of :not(:--out-of-sight)), .dk-footer-aside)
+    ) {
         flex-basis: 100%;
         margin-inline-end: max(0px, 100% - var(--dk-measure));
     }
@@ -2215,7 +2223,7 @@
                 main.dk-explainer,
                 main > .dk-explainer:nth-last-child(1 of :not(:--out-of-sight))
             ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
-            > :nth-last-child(1 of :not(:--out-of-sight))
+            > :where(:is(.dk-page, .dk-explainer) > *):nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
     }
@@ -2227,7 +2235,7 @@
                 main.dk-explainer,
                 main > .dk-explainer:nth-last-child(1 of :not(:--out-of-sight))
             ):not(.dk-picture, .dk-picture *)
-            > :nth-last-child(1 of :not(:--out-of-sight))
+            > :where(:is(.dk-page, .dk-explainer) > *):nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: var(--dk-band-room, var(--dk-space-7));
     }
@@ -2433,7 +2441,7 @@
 
         :where(
             .dk-band-hero
-                > :nth-child(
+                > :where(.dk-band-hero > *):nth-child(
                     2 of :not(:--out-of-sight, script, style, template, link)
                 ):nth-last-child(n + 2 of :not(:--out-of-sight, script, style, template, link))
         ) {
@@ -2442,7 +2450,7 @@
 
         :where(
             .dk-band-hero
-                > :nth-child(
+                > :where(.dk-band-hero > *):nth-child(
                     1 of :not(:--out-of-sight, script, style, template, link)
                 ):nth-last-child(n + 3 of :not(:--out-of-sight, script, style, template, link))
         ) {
@@ -2450,7 +2458,10 @@
         }
 
         :where(
-            .dk-band-hero > :nth-child(3 of :not(:--out-of-sight, script, style, template, link))
+            .dk-band-hero
+                > :where(.dk-band-hero > *):nth-child(
+                    3 of :not(:--out-of-sight, script, style, template, link)
+                )
         ) {
             align-self: start;
         }
@@ -3425,11 +3436,11 @@
      * in the face around it or --dk-breadcrumb-font where a page sets one, wrapping rather than
      * scrolling. A slash drawn before each item that has one in sight before it, an item out of
      * sight passed over, is an edge with no words, so a screen reader never hears it and forced
-     * colors draw it as they draw an edge. It leans the same way in either direction, as a typed
-     * slash does, and centers on a link's first line. The current page, marked aria-current other
-     * than false, takes the page's text and no underline, and each link or item is at least 24
-     * pixels square. A heading right after the trail stands the eyebrow's step under it, near the
-     * end of the sheet.
+     * colors draw it as they draw an edge. An item hidden until focused counts as in sight while
+     * the link in it has focus. It leans the same way in either direction, as a typed slash does,
+     * and centers on a link's first line. The current page, marked aria-current other than false,
+     * takes the page's text and no underline, and each link or item is at least 24 pixels square. A
+     * heading right after the trail stands the eyebrow's step under it, near the end of the sheet.
      */
     :where(.dk-breadcrumb > ol) {
         display: flex;
@@ -3448,12 +3459,20 @@
         overflow-wrap: anywhere;
     }
 
-    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight)) {
+    :where(
+        .dk-breadcrumb
+            li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+            ~ li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+    ) {
         position: relative;
         padding-inline-start: calc(var(--dk-space-2) + 0.5em);
     }
 
-    :where(.dk-breadcrumb li:not(:--out-of-sight) ~ li:not(:--out-of-sight))::before {
+    :where(
+        .dk-breadcrumb
+            li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+            ~ li:is(:not(:--out-of-sight), .dk-hidden-until-focus:focus-within)
+    )::before {
         content: '';
         position: absolute;
         inset-inline-start: 0.25em;
@@ -3819,14 +3838,14 @@
      * inside it, above the chosen line, so a container that scrolls keeps every side.
      */
     :where(
-        .dk-tabs-flush > :nth-last-child(1 of :not(:--out-of-sight)),
+        .dk-tabs-flush > :where(.dk-tabs-flush > *):nth-last-child(1 of :not(:--out-of-sight)),
         .dk-tabs-flush > :nth-last-child(1 of :not(:--out-of-sight)) > .dk-tab
     ) {
         justify-content: end;
     }
 
     :where(
-        .dk-tabs-flush > :nth-child(1 of :not(:--out-of-sight)),
+        .dk-tabs-flush > :where(.dk-tabs-flush > *):nth-child(1 of :not(:--out-of-sight)),
         .dk-tabs-flush > :nth-child(1 of :not(:--out-of-sight)) > .dk-tab
     ) {
         justify-content: start;
@@ -4256,10 +4275,12 @@
          * shown toast and the rows that carries, on the pictured frame alone.
          */
         :where(
-            .dk-app[data-toast-rows] > .dk-app-body > :nth-last-child(1 of :not(:--out-of-sight)),
+            .dk-app[data-toast-rows]
+                > .dk-app-body
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(.dk-toast[data-shown]:not([data-row]))
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight))
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 2 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4275,12 +4296,12 @@
         :where(
             .dk-app[data-toast-rows='1']
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight)),
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='1']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight))
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 1 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4290,12 +4311,12 @@
         :where(
             .dk-app[data-toast-rows='3']
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight)),
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='3']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight))
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 3 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4317,12 +4338,12 @@
         :where(
             .dk-app[data-toast-rows='4']
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight)),
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='4']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight))
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 4 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4338,12 +4359,12 @@
         :where(
             .dk-app[data-toast-rows='5']
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight)),
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight)),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='5']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(:--out-of-sight))
+                > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
             margin-bottom: calc(
                 5 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -4407,20 +4428,28 @@
         padding-inline: var(--dk-space-2);
     }
 
-    :where(.dk-app-dock-inline > :nth-child(1 of :not(:--out-of-sight))) {
+    :where(
+        .dk-app-dock-inline > :where(.dk-app-dock-inline > *):nth-child(1 of :not(:--out-of-sight))
+    ) {
         flex: none;
     }
 
     /* At least the target and its own longest word, so the pair takes two rows before a word is
      * cut. */
-    :where(.dk-app-dock-inline > :nth-last-child(1 of :not(:--out-of-sight))) {
+    :where(
+        .dk-app-dock-inline
+            > :where(.dk-app-dock-inline > *):nth-last-child(1 of :not(:--out-of-sight))
+    ) {
         flex: 1 0 var(--dk-target);
         min-width: min-content;
     }
 
     /* A main action with a label is held to the dock, so a word wider than the dock breaks in it. */
     :where(
-        .dk-app-dock-inline > :nth-last-child(1 of :not(:--out-of-sight)):has(> .dk-button-label)
+        .dk-app-dock-inline
+            > :where(.dk-app-dock-inline > *):nth-last-child(1 of :not(:--out-of-sight)):has(
+                > .dk-button-label
+            )
     ) {
         min-width: auto;
     }
@@ -4568,7 +4597,7 @@
     :where(
         .dk-footer-page
             > main:not(.dk-page, .dk-explainer)
-            > :nth-last-child(1 of :not(:--out-of-sight))
+            > :where(main > *):nth-last-child(1 of :not(:--out-of-sight))
     ) {
         margin-block-end: 0;
     }
@@ -6206,28 +6235,28 @@
      * padding, and never comes nearer the edge than its own ring, which a dialog clips. What comes
      * before it keeps free at its end the room the Close takes past the padding, and the title is
      * never shorter than keeps the Close's ring clear of what follows. The Close is the target at
-     * every width. Each rule that looks ahead for the Close checks the container first, so a
-     * browser does not look ahead from every element of a long list on the page.
+     * every width. Each rule that looks ahead for the Close names the container again in its last
+     * part, so a browser does not look ahead from every element of a long list on the page.
      */
     :where(.dk-panel:has(> .dk-close)) {
         position: relative;
     }
 
-    :where(:where(:is(.dk-panel, .dk-dialog) > *):has(~ .dk-close)) {
+    :where(:is(.dk-panel, .dk-dialog) > :where(:is(.dk-panel, .dk-dialog) > *):has(~ .dk-close)) {
         margin-inline-end: max(
             var(--dk-ring-width) + var(--dk-ring-offset) + var(--dk-target) - var(--dk-dialog-inset),
             (1.5rem + var(--dk-target)) / 2
         );
     }
 
-    :where(:where(.dk-panel > *):has(~ .dk-close)) {
+    :where(.dk-panel > :where(.dk-panel > *):has(~ .dk-close)) {
         margin-inline-end: max(
             var(--dk-ring-width) + var(--dk-ring-offset) + var(--dk-target) - var(--dk-card-inset),
             (1.5rem + var(--dk-target)) / 2
         );
     }
 
-    :where(:where(:is(.dk-panel, .dk-dialog) > *):has(+ .dk-close)) {
+    :where(:is(.dk-panel, .dk-dialog) > :where(:is(.dk-panel, .dk-dialog) > *):has(+ .dk-close)) {
         min-height: calc(
             max(
                     2 * (var(--dk-ring-width) + var(--dk-ring-offset)) + var(--dk-target) -
@@ -6238,7 +6267,7 @@
         );
     }
 
-    :where(:where(.dk-panel > *):has(+ .dk-close)) {
+    :where(.dk-panel > :where(.dk-panel > *):has(+ .dk-close)) {
         min-height: calc(
             max(
                     2 * (var(--dk-ring-width) + var(--dk-ring-offset)) + var(--dk-target) -
@@ -6640,9 +6669,9 @@
                             1 of :not(:--out-of-sight, .dk-hidden-in-print)
                         )
                 ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
-                > :nth-last-child(1 of :not(:--out-of-sight, .dk-hidden-in-print)):not(
-                    .dk-page > .dk-band
-                )
+                > :where(:is(.dk-page, .dk-explainer) > *):nth-last-child(
+                    1 of :not(:--out-of-sight, .dk-hidden-in-print)
+                ):not(.dk-page > .dk-band)
         ) {
             margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
         }
@@ -6657,9 +6686,9 @@
                             1 of :not(:--out-of-sight, .dk-hidden-in-print)
                         )
                 ):not(.dk-picture, .dk-picture *)
-                > :nth-last-child(1 of :not(:--out-of-sight, .dk-hidden-in-print)):not(
-                    .dk-page > .dk-band
-                )
+                > :where(:is(.dk-page, .dk-explainer) > *):nth-last-child(
+                    1 of :not(:--out-of-sight, .dk-hidden-in-print)
+                ):not(.dk-page > .dk-band)
         ) {
             margin-block-end: var(--dk-band-room, var(--dk-space-7));
         }

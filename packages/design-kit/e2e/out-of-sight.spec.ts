@@ -228,6 +228,16 @@ const RULES: Readonly<
             '#held > :last-child': { 'flex-grow': '1' },
         },
     },
+    "a flush row's first and last tab against the row's ends": {
+        body: inPage(
+            '<div class="dk-tabs dk-tabs-flush" role="tablist" aria-label="Views" id="held"><button type="button" role="tab" class="dk-tab" aria-selected="true">All</button><button type="button" role="tab" class="dk-tab" aria-selected="false">Books</button><button type="button" role="tab" class="dk-tab" aria-selected="false">Games</button></div>'
+        ),
+        styles: {
+            '#held > :first-child': { 'justify-content': 'start' },
+            '#held > :nth-child(2)': { 'justify-content': 'center' },
+            '#held > :last-child': { 'justify-content': 'end' },
+        },
+    },
     "the rule between a list's rows": {
         body: inPage(
             '<ul class="dk-rows" role="list" id="held"><li><a class="dk-row" href="#a"><span class="dk-row-text"><span class="dk-row-title">Ana</span></span></a></li><li><a class="dk-row" href="#b"><span class="dk-row-text"><span class="dk-row-title">Ben</span></span></a></li></ul>'
@@ -426,6 +436,49 @@ for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.ent
                 }
         }
     );
+
+/** How a frame keeps room for a shown toast, by a mark on a live one and the toast in a picture. */
+const TOASTED: Readonly<Record<string, (rows: string, inside: string) => string>> = {
+    'a frame': (rows, inside) =>
+        `<div class="dk-app" data-toast-rows="${rows}"><main class="dk-app-body">${inside}</main></div>`,
+    'a picture of a frame': (rows, inside) =>
+        `<div class="dk-app dk-picture" inert><main class="dk-app-body">${inside}</main><div class="dk-app-toast"><div class="dk-toast" data-shown data-rows="${rows}"><p class="dk-toast-message">Saved.</p></div></div></div>`,
+};
+
+// A margin the rules set alike in every engine, one rule for each count.
+test(
+    "keeps the room for a toast of each count of rows under a body's last piece in sight, in a frame and a picture of one",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await writePage(page, { title: 'Room', width: 390, height: 800, body: '' });
+        for (const [where, frame] of Object.entries(TOASTED))
+            for (const rows of ['', '1', '2', '3', '4', '5'])
+                await softly(`${where}, rows "${rows}"`, async () => {
+                    const room = Math.round(
+                        await lengthOf(
+                            page,
+                            `calc(${rows || '2'} * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2))`
+                        )
+                    );
+                    for (const [inside, wanted] of [
+                        [TWO, [0, room]],
+                        ['<p>Ana</p><p>Ben</p><p hidden>Cy</p>', [0, room, 0]],
+                    ] as const) {
+                        await drawCase(page, { body: frame(rows, inside) });
+                        const margins = await page
+                            .locator('.dk-app-body > *')
+                            .evaluateAll((pieces) =>
+                                pieces.map((piece) =>
+                                    Math.round(
+                                        Number.parseFloat(getComputedStyle(piece).marginBottom)
+                                    )
+                                )
+                            );
+                        expect.soft(margins, inside).toEqual(wanted);
+                    }
+                });
+    }
+);
 
 /**
  * The ways each engine draws or reaches as its own, a dialog, closed or open, a closed popover and a
