@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { createRef, type Ref } from 'react';
+import { createRef, type ReactNode, type Ref } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -307,6 +307,25 @@ describe('the footer', () => {
                 )
             ).toBe(renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />));
         }
+    });
+
+    it('draws its tools last, with nothing around them, and nothing for tools that draw nothing', () => {
+        const footer = (tools?: ReactNode) =>
+            renderToStaticMarkup(
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    privacy="./privacy/"
+                    aside="Built at abc1234."
+                    tools={tools}
+                />
+            );
+        const plain = footer();
+        expect(plain).toMatch(/<p class="dk-footer-aside">Built at abc1234\.<\/p><\/footer>$/);
+        expect(footer(<div className="dk-theme-switch" />)).toBe(
+            plain.replace('</footer>', '<div class="dk-theme-switch"></div></footer>')
+        );
+        for (const nothing of [null, false, '', <>{false}</>]) expect(footer(nothing)).toBe(plain);
     });
 });
 
@@ -1418,6 +1437,12 @@ describe('the switch, the copy button and the status line', () => {
         expect(drawn).toContain('<div class="dk-theme-switch site" hidden="">');
         expect(renderToStaticMarkup(<ThemeSwitch id="theme" />)).toContain(
             '<div class="dk-theme-switch" hidden="">'
+        );
+        expect(renderToStaticMarkup(<ThemeSwitch id="theme" waits />)).toContain(
+            '<div class="dk-theme-switch" hidden="" data-waits="">'
+        );
+        expect(renderToStaticMarkup(<ThemeSwitch id="theme" waits={false} />)).toBe(
+            renderToStaticMarkup(<ThemeSwitch id="theme" />)
         );
         const button = createRef<HTMLButtonElement>();
         expect(

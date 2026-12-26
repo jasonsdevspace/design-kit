@@ -2,7 +2,14 @@ import { type Browser, type BrowserContext, expect, type Page, test } from '@pla
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { codeTabs, siteHeaderTools } from '../examples/examples.js';
-import { CopyButton, CopyStatus, StatusLine, ThemeSwitch, Toast } from '../src/react.js';
+import {
+    CopyButton,
+    CopyStatus,
+    DemoFooter,
+    StatusLine,
+    ThemeSwitch,
+    Toast,
+} from '../src/react.js';
 import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
 import { expectNoFindings } from './audit.js';
@@ -34,7 +41,9 @@ import { textSize } from './text-size.js';
  * line saying each message on an element of its own, taken out as it leaves, the same words twice
  * heard twice, and another part's message added beside one already there. The roving group, the
  * toast, the site header and its pages attach, work and take down in a window with no
- * `ResizeObserver`, as jsdom has none.
+ * `ResizeObserver`, as jsdom has none. A switch marked to keep its room loses the mark as it is
+ * attached, and keeps the mark and the room where it is
+ * not.
  */
 
 const POLICY = `default-src 'self'; script-src 'self' ${themeScriptHash}; style-src 'self'`;
@@ -1423,6 +1432,102 @@ test(
         await context.close();
     }
 );
+
+/**
+ * A page of a demo whose footer holds a switch marked to keep its room. Its script attaches nothing
+ * until the test asks.
+ */
+const FOOTED = renderToStaticMarkup(
+    <>
+        <main>
+            <h1>Example</h1>
+        </main>
+        <DemoFooter
+            about="./about/"
+            source="https://github.com/jasonsdevspace/example"
+            tools={<ThemeSwitch waits />}
+        />
+    </>
+);
+
+const footed = async (context: BrowserContext) => {
+    await servePage(context, {
+        title: 'Example',
+        head: `<script>${themeScript}</script>`,
+        body: FOOTED,
+        script: BARE,
+        headers: { 'content-security-policy': POLICY },
+    });
+    const opened = await context.newPage();
+    await opened.goto(`${ORIGIN}/`);
+    const footer = opened.locator('.dk-footer');
+    return {
+        opened,
+        group: footer.locator('.dk-theme-switch'),
+        /** How tall the footer is, which the switch's room adds a row to. */
+        tall: () => footer.evaluate((element) => element.getBoundingClientRect().height),
+    };
+};
+
+test(
+    'clears the mark of a switch that kept its room as it attaches it, so one taken down leaves no gap',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const { opened, group, tall } = await footed(context);
+        await expect(group).toHaveAttribute('data-waits', '');
+        const waiting = await tall();
+        await opened.evaluate(() => {
+            const page = window as unknown as { attachFirst: () => () => void; stop: () => void };
+            page.stop = page.attachFirst();
+        });
+        await expect(group).toBeVisible();
+        await expect(group).not.toHaveAttribute('data-waits');
+        expect(await tall()).toBe(waiting);
+        await opened.evaluate(() => {
+            (window as unknown as { stop: () => void }).stop();
+        });
+        await expect(group).toBeHidden();
+        await expect(group).toHaveCSS('display', 'none');
+        expect(await tall()).toBeLessThan(waiting);
+        await context.close();
+    }
+);
+
+for (const [why, aborted] of [
+    ['its signal was already aborted', true],
+    ['its choices are not drawn yet', false],
+] as const)
+    test(
+        `leaves a marked switch its mark and its room where ${why}`,
+        { tag: '@no-webkit' },
+        async ({ browser }) => {
+            const context = await browser.newContext();
+            const { opened, group, tall } = await footed(context);
+            await opened.evaluate((abort) => {
+                const element = document.querySelector<HTMLElement>('.dk-theme-switch');
+                if (!element) throw new Error('expected the switch');
+                if (!abort) element.querySelector('.dk-theme-switch-choices')?.replaceChildren();
+                const { kit } = window as unknown as {
+                    kit: {
+                        attachThemeSwitch: (
+                            element: HTMLElement,
+                            options?: { signal: AbortSignal }
+                        ) => void;
+                    };
+                };
+                kit.attachThemeSwitch(element, abort ? { signal: AbortSignal.abort() } : undefined);
+            }, aborted);
+            await expect(group).toBeHidden();
+            await expect(group).toHaveAttribute('data-waits', '');
+            const kept = await tall();
+            await group.evaluate((element) => {
+                element.removeAttribute('data-waits');
+            });
+            expect(kept).toBeGreaterThan(await tall());
+            await context.close();
+        }
+    );
 
 test(
     'keeps a choice the browser will not save drawn over one another tab saves',

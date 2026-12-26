@@ -279,6 +279,8 @@ export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions)
     show();
     // Drawn as the switch shows it, so the two agree when a choice was held while no switch was.
     draw(current());
+    // The room the mark keeps while the switch waits is gone once it is taken down.
+    group.removeAttribute('data-waits');
     group.hidden = false;
     down.add(() => {
         // Closing marks the button closed. The signal has already taken the document's

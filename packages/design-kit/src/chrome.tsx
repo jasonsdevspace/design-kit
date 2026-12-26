@@ -199,10 +199,15 @@ export type DemoFooterProps = {
     /** The demo's own links, after the license. A link whose words draw nothing is left out. */
     readonly links?: readonly DemoFooterLink[] | undefined;
     /**
-     * A last line of the demo's own, such as the version. It is drawn in a paragraph, so it holds
-     * text, links and code, never a block.
+     * A line of the demo's own after the footer's lines, such as the version. It is drawn in a
+     * paragraph, so it holds text, links and code, never a block.
      */
     readonly aside?: ReactNode;
+    /**
+     * The demo's theme switch, or another part that takes a row of its own, drawn last. Several
+     * controls go in one element of the page's.
+     */
+    readonly tools?: ReactNode;
 } & (
     | {
           /** The demo's privacy notice, written by the demo's author. */
@@ -224,7 +229,8 @@ export type DemoFooterProps = {
 /**
  * The footer of a demo's page: a line of links to how the demo works, its source, its license and
  * any of the demo's own. With `privacy` a second line says what the demo counts of a visit, from
- * `notice`, and links to its privacy notice.
+ * `notice`, and links to its privacy notice. A demo's theme switch goes in `tools`, on a row of its
+ * own at the end.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
  */
@@ -238,6 +244,7 @@ export const DemoFooter = ({
     privacy,
     notice,
     aside,
+    tools,
 }: DemoFooterProps) => (
     <footer className="dk-footer">
         <p className="dk-footer-links">
@@ -268,5 +275,6 @@ export const DemoFooter = ({
             </p>
         )}
         {filled(aside) ? <p className="dk-footer-aside">{aside}</p> : null}
+        {filled(tools) ? tools : null}
     </footer>
 );

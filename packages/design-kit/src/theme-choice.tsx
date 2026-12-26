@@ -35,6 +35,11 @@ export type ThemeSwitchProps = {
     readonly className?: string | undefined;
     /** The switch drawn, for a page that attaches it through the element. */
     readonly ref?: Ref<HTMLDivElement> | undefined;
+    /**
+     * Whether the switch keeps its room while it waits to be attached, on a screen where script
+     * runs, so a demo's footer that holds it does not grow or move when it shows.
+     */
+    readonly waits?: boolean | undefined;
 };
 
 /**
@@ -52,6 +57,7 @@ export const ThemeSwitch = ({
     noscript = 'With scripts on, a Theme switch sits here.',
     className,
     ref,
+    waits,
 }: ThemeSwitchProps) => {
     const made = useId();
     // An empty id would start every part's id with a hyphen, which two switches on a page would
@@ -59,7 +65,12 @@ export const ThemeSwitch = ({
     const base = id === undefined || id === '' ? made : id;
     return (
         <>
-            <div ref={ref} className={spaced('dk-theme-switch', className)} hidden>
+            <div
+                ref={ref}
+                className={spaced('dk-theme-switch', className)}
+                hidden
+                data-waits={waits ? '' : undefined}
+            >
                 <span className="dk-theme-switch-name" id={`${base}-name`} aria-hidden="true">
                     Theme
                 </span>
