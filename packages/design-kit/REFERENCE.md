@@ -43,8 +43,8 @@ both themes.
     - [A checkbox field](#a-checkbox-field)
     - [A list of options](#a-list-of-options)
     - [Stepper](#stepper)
-        - [Edge cases of a stepper](#edge-cases-of-a-stepper)
         - [A stepper in a row](#a-stepper-in-a-row)
+        - [Edge cases of a stepper](#edge-cases-of-a-stepper)
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
@@ -3052,8 +3052,8 @@ names the range, describes the field in its place.
 A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
 form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
 that is no number, or none at all in a field that is `required`, shows the stepper's own error once
-the value is changed. The error waits hidden in the markup, and is cleared as soon as the value is
-right again, before any press where it is put right by typing.
+the value is changed, or as a form design-kit checks refuses it. The error waits hidden in the
+markup, and is cleared as soon as the value is right again, even while it is still being typed.
 
 The status line says the error after the field's name, as a refused form names a field, such as
 "Bid: Error: Enter a whole number from 0 to 10.", since focus has moved on by then. The name is the
@@ -3126,6 +3126,12 @@ export const Bid = ({ saving }: { readonly saving: RefObject<boolean> }) => {
 };
 ```
 
+A listener that refuses presses for a while, as while a save is under way, leaves the field enabled
+while focus is in it, since a focused field that is disabled drops focus in Chromium and Firefox,
+and a disabled field leaves the tab order and the form's data. A disabled `fieldset` around the
+stepper is not a way to refuse, since it drops a focused button's focus and the stepper does not
+hear it.
+
 The event bubbles and is not composed. `StepperStep` types the detail, and the event is named in
 `HTMLElementEventMap`, so a listener on the field needs no cast. [Decision record
 0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
@@ -3159,12 +3165,36 @@ out of sight.
 
 </details>
 
+#### A stepper in a row
+
+A stepper's field with its label above is never narrower than the stepper at the least width its
+buttons narrow to, in a browser with `:has()`, wherever the page's row leaves its items their own
+least width, so beside a text field the field keeps its stepper and the row's other fields take the
+room left. The stepper alone sets that width, so a long word, a picture or words that never wrap in
+its label, hint or error leave the field as wide as its stepper. A row whose items or tracks have no
+least width, such as `min-width: 0` or `minmax(0, 1fr)`, can still squeeze the field below its
+stepper, which is the row's choice. A stepper's field with its label to the left keeps that least
+width in such a row too, in every browser, its stepper moving under the label where the row leaves
+no room for both. In a page's own row that cannot wrap, the stepper's field keeps its least width
+and the fields beside it take what is left, which at a large text size can be too little for a word
+in their labels.
+
+Set beside other fields in a `dk-fields` row, as [fields side by side](#fields-side-by-side) shows,
+the stepper's field starts from the row's length, wider than a stepper of two figures, and a field
+with no room left beside it moves to a line of its own. A row with a stepper wider than 10rem sets
+`--dk-fields-least` to hold it at its full size: 10.5rem for a stepper of three figures, by
+`--dk-stepper-digits`, 12rem for a tall stepper and 13.25rem for a tall one of three figures. Left
+at 10rem, such a stepper keeps its field as wide as itself in a browser with `:has()`, a tall one
+with its buttons narrowed toward the target but never under it, and the pair stacks on a screen
+where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
+the length to 9.75rem, still as wide as a stepper of two figures.
+
 #### Edge cases of a stepper
 
 **Values and limits**
 
-A field whose least value is below nothing asks a phone for its full keyboard, since the numeric one
-has no minus.
+`StepperField` asks a phone for its full keyboard where the least value is below nothing, since the
+numeric one has no minus. Markup written by hand leaves out `inputmode="numeric"` there.
 
 Each press reads the value again first, so a value a script or a form's reset set is followed. The
 buttons' `aria-disabled` changes after the page's own `input` and `change` listeners. A value the
@@ -3174,20 +3204,20 @@ the next press or focus, so a page that takes a value later says it itself as it
 **The status line and the page's words**
 
 The stepper's line is emptied once the value is typed over, its form is reset or the stepper is
-taken down. On a page's own `status` line, a message leaves as every message there does, and the
-stepper clears at those times only what it said there, so the page's own words stay. Words said
-through `say` leave when the line's time for them is up, since the stepper cannot take them back
-from a function, and a message still waiting then is not said.
+taken down, and a message still waiting then, on whichever line, is not said. On a page's own
+`status` line, a message leaves as every message there does, and the stepper clears at those times
+only what it said there, so the page's own words stay. Words said through `say` leave when the
+line's time for them is up, since the stepper cannot take them back from a function.
 
 `words` is read as the message is put on the line, a moment after the press, so the page's own state
 has caught up with it. It is not asked for a press that says nothing.
 
 **A press the page puts back**
 
-A page can also refuse by putting the value back, as a React field refusing a change while a save is
-under way does. That press is not said, and as its events end the buttons follow the value kept. It
-is judged then, by the number the field holds, so "9" put back for "09" is the same value. A page
-that puts a press back says why there too, where it refuses.
+Besides canceling `dk-step`, a page can refuse a press by putting the value back, as a React field
+refusing a change while a save is under way does. That press is not said, and as its events end the
+buttons follow the value kept. It is judged then, by the number the field holds, so "9" put back for
+"09" is the same value. A page that puts a press back says why there too, where it refuses.
 
 In React, a change handler that sets no state and a layout effect both put the value back in time. A
 page that puts it back later, in `useEffect` or after a save fails, says so itself, since the
@@ -3202,11 +3232,12 @@ error already showed, as after Tab.
 
 **A press refused by `dk-step`**
 
-The words of a press the page took that still wait are said, naming the value as that press's events
-ended, unless the page says words of its own through the same `say`, which take their place, as
-newer words on a `say` always do. A refused press leaves the value as it was, so an error a change
-was waiting to show, or one for letters typed into a blank field, is shown and said before the page
-is asked, and a reason the page says through the same `say` as it refuses takes its place.
+When a press is refused, the words of an earlier press the page took that still wait are said,
+naming the value as that earlier press's events ended, unless the page says words of its own through
+the same `say`, which take their place, as newer words on a `say` always do. A refused press leaves
+the value as it was, so an error a change was waiting to show, or one for letters typed into a blank
+field, is shown and said before the page is asked, and a reason the page says through the same `say`
+as it refuses takes its place.
 
 A listener that disables the field, sets a value of its own, changes the step or the limits so the
 press would land elsewhere, or takes the stepper down stops the press too. A press of an off button,
@@ -3215,12 +3246,6 @@ one that would change nothing, or one on a field whose step is `any` fires no `d
 Only the buttons fire it, and the field's own keys fire none. A value stepped by them is the
 browser's, whose own `beforeinput` Firefox does not let a page cancel, so a page refuses a key step
 by putting the value back, as it refuses a typed value.
-
-A page that refuses presses for a while, as while a save is under way, cancels `dk-step`. It may
-disable the field only while focus is not in it, since a focused field that is disabled drops focus
-in Chromium and Firefox, and a disabled field leaves the tab order and the form's data. A disabled
-`fieldset` around the stepper is not a way to refuse, since it drops a focused button's focus and
-the stepper does not hear it.
 
 **When an error is shown**
 
@@ -3251,8 +3276,8 @@ changed, so a stepper attached again, as on a remount, shows the error for a val
 but not for a field left blank. An error that shows follows `required` and `step` as a script
 changes them, as it does its limits.
 
-A field that is disabled or read only shows none for letters or for a value drawn wrong, since no
-one can put it right.
+A field that is disabled or read only shows no error for letters or for a value drawn wrong, since
+no one can put it right.
 
 **Beside the page's errors and a form's**
 
@@ -3297,30 +3322,6 @@ inside a frame of another origin, as [Where focus can be](#where-focus-can-be) h
 there as it does on the page. A button that has focus as its value turns read only stays until focus
 leaves it, and a takedown hands focus to the value or the box in the frame, and where both refuse
 it, to the frame's own app frame body or main content.
-
-#### A stepper in a row
-
-A stepper's field with its label above is never narrower than the stepper at the least width its
-buttons narrow to, in a browser with `:has()`, wherever the page's row leaves its items their own
-least width, so beside a text field the field keeps its stepper and the row's other fields take the
-room left. The stepper alone sets that width, so a long word, a picture or words that never wrap in
-its label, hint or error leave the field as wide as its stepper. A row whose items or tracks have no
-least width, such as `min-width: 0` or `minmax(0, 1fr)`, can still squeeze the field below its
-stepper, which is the row's choice. A stepper's field with its label to the left keeps that least
-width in such a row too, in every browser, its stepper moving under the label where the row leaves
-no room for both. In a page's own row that cannot wrap, the stepper's field keeps its least width
-and the fields beside it take what is left, which at a large text size can be too little for a word
-in their labels.
-
-Set beside other fields in a `dk-fields` row, as [fields side by side](#fields-side-by-side) shows,
-the stepper's field starts from the row's length, wider than a stepper of two figures, and a field
-with no room left beside it moves to a line of its own. A row with a stepper wider than 10rem sets
-`--dk-fields-least` to hold it at its full size: 10.5rem for a stepper of three figures, by
-`--dk-stepper-digits`, 12rem for a tall stepper and 13.25rem for a tall one of three figures. Left
-at 10rem, such a stepper keeps its field as wide as itself in a browser with `:has()`, a tall one
-with its buttons narrowed toward the target but never under it, and the pair stacks on a screen
-where the two do not fit. A page that wants two fields side by side on a screen 360 pixels wide sets
-the length to 9.75rem, still as wide as a stepper of two figures.
 
 ### Dialog
 
