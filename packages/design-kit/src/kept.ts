@@ -131,7 +131,11 @@ type Held = {
     back?: AbortController;
 };
 
-/** Each document's record, made as the first part in it is read. */
+/**
+ * Each document's record, made as the first part in it is read. It is read again as focus leaves a
+ * control inside a watched part, as focus comes into one it does not keep already, as the window
+ * comes back, and at each attach and teardown.
+ */
 const held = new WeakMap<Document, Held>();
 
 /** The record of the document given, made where it has none. */
@@ -451,10 +455,6 @@ export const keepFocus = (
         if (next.target !== undefined) now = next;
     };
     const { signal } = down;
-    // One record per document keeps the control. It is read as focus leaves a control inside a
-    // watched part, as focus comes into one the record does not keep already, as the window comes
-    // back, and at each attach and teardown. The innermost running watched part around the control
-    // keeps it.
     const observer = new MutationObserver((records) => {
         look(entry.doc!, records);
     });

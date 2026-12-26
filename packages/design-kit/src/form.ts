@@ -429,9 +429,10 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
 
 /**
  * Checks a form against the browser's constraints on submit, and where a field fails, stops the
- * submit, draws the errors, moves focus to the first and says it. Attach it as the form is drawn,
- * never from its submit handler. It returns the function that refuses a submit, for a check of the
- * page's own once its errors are drawn.
+ * submit, draws the errors, moves focus to the first and says it on the `status` line or through
+ * the `say` given. With neither, nothing is said. Attach it as the form is drawn, never from its
+ * submit handler. It returns the function that refuses a submit, for a check of the page's own once
+ * its errors are drawn.
  *
  * It writes into the form's markup, so a form React draws uses `useFormRefusal`. Only its `signal`
  * takes it down.

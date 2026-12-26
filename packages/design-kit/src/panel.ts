@@ -498,7 +498,8 @@ const listen = (target: Scope, on: boolean): void => {
  * The panel starts as the button's `aria-expanded` says, so write `hidden` on one that starts
  * closed. Attach the button once the panel is drawn, and give the panel an id no other element of
  * its document or shadow root has. It returns `set` and `detach`, and throws for a button with no
- * `aria-controls`.
+ * `aria-controls`. Call `detach` before the button leaves the page, since a button removed without
+ * it stays held.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-close-in-the-corner
  */

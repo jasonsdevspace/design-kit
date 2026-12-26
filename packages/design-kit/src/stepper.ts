@@ -126,8 +126,8 @@ const stepperParts = (
  * new value, and a value the field refuses shows the stepper's own error. Pass the stepper or its
  * field, and it throws where the markup lacks the value or, unless the value is read only, a
  * button. Before a press changes the value, the field fires `dk-step`, which a page cancels to
- * refuse the press, and after it `input` and `change`, as typing does. It returns a function that
- * takes the stepper down.
+ * refuse the press and then says why itself, and after it `input` and `change`, as typing does. It
+ * returns a function that takes the stepper down.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
  */

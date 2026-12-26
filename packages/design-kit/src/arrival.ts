@@ -122,8 +122,10 @@ let arriving: {
  * Moves focus to a view's heading where a visitor's press or submit brought the view, so a screen
  * reader says where they are. Call it as the view draws, with an element that has a `tabindex` of
  * -1, its id or a function that gives it, and with `changed` where a view already on the page
- * changes. Where no press brought the view, as when the page first draws, or the visitor has moved
- * focus since, focus stays where it is. It returns a function that calls the request off.
+ * changes. Focus stays where it is where no press brought the view, as when the page first draws,
+ * where the visitor has pressed, typed or moved focus since, or where the view comes more than five
+ * seconds after the press and does not replace the control pressed. It returns a function that
+ * calls the request off.
  *
  * A press made before this module loads is not heard, so a page that loads its views in a later
  * chunk imports `@jasonsdevspace/design-kit/arrival-presses` in its first.

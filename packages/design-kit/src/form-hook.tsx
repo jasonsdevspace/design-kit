@@ -18,7 +18,8 @@ import type { Failure } from './words.js';
  * Returns a ref for a form and a function that refuses its submit. A submit whose fields fail the
  * browser's constraints is stopped and handed to `onInvalid`, which must be given and sets the
  * page's errors. Once they are drawn, focus moves to the summary or the first field in error, and
- * what is wrong is said.
+ * what is wrong is said. Clear those errors in the submit handler, which a failing submit never
+ * reaches.
  *
  * Call the function in the submit handler for a check of the page's own, once it has set its
  * errors, and never as the component renders. It needs a `StatusProvider` above it or a `say`, and
