@@ -96,7 +96,10 @@ describe("the reference's props tables", () => {
                     .map((prop) => `${component} has no row for ${prop}`),
                 ...[...rows]
                     .filter((prop) => !props.has(prop))
-                    .map((prop) => `${component} takes no ${prop}`),
+                    .map(
+                        (prop) =>
+                            `${component} has a row for ${prop}, which is not a prop of design-kit's own`
+                    ),
             ];
         });
         expect(wrong).toEqual([]);
@@ -107,6 +110,10 @@ describe("the reference's props tables", () => {
             .filter(([name, props]) => name.endsWith('Props') && props.size > 0)
             .map(([name]) => name.slice(0, -'Props'.length));
         expect(components.length).toBeGreaterThan(0);
-        expect(components.filter((component) => !listed.has(component))).toEqual([]);
+        expect(
+            components
+                .filter((component) => !listed.has(component))
+                .map((component) => `${component} has no props table in REFERENCE.md`)
+        ).toEqual([]);
     });
 });

@@ -1,7 +1,7 @@
 /**
  * The storage key a site saves its visitor's theme under, as the theme switch does. Storage belongs
- * to an origin, so each site keeps its own saved theme, and a choice made on one does not carry
- * over to another.
+ * to an origin, so sites at different origins never share a saved theme, and two at one origin, such
+ * as two folders of one host, do.
  */
 export const THEME_KEY = 'theme';
 
@@ -30,22 +30,22 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /**
  * The script a page runs inline in its head, before anything paints, so it never flashes the other
- * theme. It sets the theme saved on the page's own origin, since each site keeps its own, or the
- * system's when nothing usable is saved or the browser refuses the page its storage. It sets it
- * again whenever the system's changes, when another tab of the site saves a choice, and when the
- * browser restores the page from its back and forward cache, where a page hears no storage event.
- * Where the browser cannot report the system's scheme, with no matchMedia, one that throws, or a
- * result whose matches throws, the script reads it as light. It listens for another tab's choice
- * before anything else, and for a change of scheme only where the browser offers addEventListener
- * for it, so an older browser still hears the other tab. Where the page names a theme color for
- * each scheme, two `meta[name="theme-color"]` whose media queries are exactly
- * `(prefers-color-scheme: light)` and `dark`, before the script, it points both at the ground of
- * the theme it draws, on the first paint and on every change of the root's theme, the switch's
- * included. It watches the root's attribute with a mutation observer set before the first theme is
- * set, whose callback runs before the paint, so the browser's bar follows the theme rather than the
- * system alone, and nothing is painted twice. A theme color with any other query is left alone, as
- * are both when either is missing or without content, and so is a root theme that is neither light
- * nor dark. It is written with var and a named catch, so an older engine still parses it.
+ * theme. It sets the theme saved on the page's own origin, or the system's when nothing usable is
+ * saved or the browser refuses the page its storage. It sets it again whenever the system's
+ * changes, when another tab of the site saves a choice, and when the browser restores the page from
+ * its back and forward cache, where a page hears no storage event. Where the browser cannot report
+ * the system's scheme, with no matchMedia, one that throws, or a result whose matches throws, the
+ * script reads it as light. It listens for another tab's choice before anything else, and for a
+ * change of scheme only where the browser offers addEventListener for it, so an older browser still
+ * hears the other tab. Where the page names a theme color for each scheme, two
+ * `meta[name="theme-color"]` whose media queries are exactly `(prefers-color-scheme: light)` and
+ * `dark`, before the script, it points both at the ground of the theme it draws, on the first paint
+ * and on every change of the root's theme, the switch's included. It watches the root's attribute
+ * with a mutation observer set before the first theme is set, whose callback runs before the paint,
+ * so the browser's bar follows the theme rather than the system alone, and nothing is painted
+ * twice. A theme color with any other query is left alone, as are both when either is missing or
+ * without content, and so is a root theme that is neither light nor dark. It is written with var
+ * and a named catch, so an older engine still parses it.
  */
 export const themeScript = `(function () {
     var root = document.documentElement;

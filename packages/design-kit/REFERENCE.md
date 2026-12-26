@@ -1344,12 +1344,13 @@ both, as [decision
 explains.
 
 A piece that needs script, such as a dialog or a toast, is attached: the page hands its element to a
-function from `@jasonsdevspace/design-kit/controls`, or in React to a hook's ref. Attach a piece
-once its markup is on the page, as a `<script type="module">` does, since it runs after the page is
-read, and an effect does in React. Before that `document.querySelector` finds nothing, so the
-function is handed `null` and throws. Most often the error is the browser's own `TypeError`, which
-Chrome words as "Cannot read properties of null (reading 'closest')". [Taking a control
-down](#taking-a-control-down) lists what each function takes and returns.
+function from `@jasonsdevspace/design-kit/controls`. In React a few pieces, such as a busy button
+and progress, have a hook whose ref attaches them, and the rest are attached in an effect. Attach a
+piece once its markup is on the page, from a `<script type="module">`, which runs after the page is
+read, or in React from an effect. Before that, `document.querySelector` finds nothing and the
+function throws on the `null` it is handed. Most often that is the browser's own `TypeError`, which
+Chrome words for a dialog as "Cannot read properties of null (reading 'getAttribute')".
+[Taking a control down](#taking-a-control-down) lists what each function takes and returns.
 
 ### Buttons
 
@@ -1476,11 +1477,10 @@ a press shows the errors rather than doing nothing.
 | `off`     | `false` | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                                        |
 | `busy`    | `false` | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                                       |
 
-Every other prop goes to the `<button>`, `ref` and `className` included, and its `type`, which is
-`'button'` unless given, except `style`, `disabled`, `aria-disabled`, `aria-pressed` and
-`aria-current`. A click on an off button calls
-`preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
-run, so they must check `off` themselves.
+Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
+`aria-disabled`, `aria-pressed` and `aria-current`. Its `type` is `'button'` unless given. A click
+on an off button calls `preventDefault()`, so a submit button does not submit. Other handlers, for
+keys or a pointer, still run, so they must check `off` themselves.
 
 #### A button for the current page
 
@@ -2487,7 +2487,7 @@ when the first submit comes. A form the page attaches inside a frame of its own 
 drives checks and refuses as it does on the page, and focus moves to the summary or the field in
 error in the frame.
 
-A page that has a function for its line already, as `attachStatus` returns, gives the form it as
+A page that has a function for its line already, as `attachStatus` returns, gives it to the form as
 `say`, which is the one used where `status` is given too.
 
 `attachForm(form, { status, signal })` is taken down by its `signal`, as [Taking a control
@@ -2779,10 +2779,10 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
 | `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                               |
 | `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly` |
 
-Every other prop goes to the box, `ref`, `className`, `checked` and `disabled` included, except
-`style`, `type` and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its
-`ref` among them, which holds that textarea, and `name`, `value`, `checked` and `defaultChecked` go
-to the hidden field. An `aria-describedby` of the page's own is listed after the hint and the error.
+Every other prop goes to the box, `ref`, `className` and `disabled` included, except `style`, `type`
+and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its `ref` among them,
+which holds that textarea, and `name`, `value`, `checked` and `defaultChecked` go to the hidden
+field. An `aria-describedby` of the page's own is listed after the hint and the error.
 
 ### A list of options
 
@@ -8614,34 +8614,32 @@ passes on a prop it might not have been given compiles under `exactOptionalPrope
 
 Where `./react` gives a hook for a control, it attaches that control's function from `./controls` to
 the element its ref lands on, and returns what the function returns, the same across renders, as
-[decision
-0020](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0020-react-hooks-wrap-the-attach-functions.md)
-has it. It sets its options again only when one changes. `useBusy`, `useFormRefusal` and
-`useProgress` speak on the nearest `StatusProvider`'s line, or through `say` where the page gives
-one, and take no `status`. Its ref makes an `AbortController` as the element arrives, hands the
-function its `signal`, and returns the cleanup that aborts it, which React 19 calls as the element
-leaves, so the hook's part is taken down at once and the control comes down as [taking a control
-down](#taking-a-control-down) has it, a form's check included, a microtask after the last signal
-holding it aborts. React calls a ref's cleanup and the next ref in one commit, so a ref made afresh
-on every render, as an arrow that returns what the hook's ref returns, such as `ref={(el) =>
-form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control, and so does
-an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on one form,
-which then runs on the hook it went to. Two hooks on one element, through a ref that merges both,
-each hold its control, so dropping one leaves the other working on its own options. The hook keeps
-every element its ref is on, so one ref on several elements keeps those left working as one goes,
-and a form refuses a failed submit through itself. A ref called with null, as a helper written to
-merge refs before React 19 calls it, dropping the cleanup, lets every element go in the same way.
-Under `StrictMode` in development, React runs the cleanup and the ref again as the page first draws,
-and the control stays attached as it was, with nothing doubled or dropped, so words a part says on
-`StatusProvider`'s line in a first effect are kept through that second run, and the function
-`useStatus` returns keeps speaking. A page without React calls the same function on the same markup
-and gets the same behavior.
+[decision 0020](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0020-react-hooks-wrap-the-attach-functions.md)
+has it. It sets its options again only when one changes. Its ref makes an `AbortController` as the
+element arrives, hands the function its `signal`, and returns the cleanup that aborts it, which
+React 19 calls as the element leaves, so the hook's part is taken down at once and the control comes
+down as [taking a control down](#taking-a-control-down) has it, a form's check included, a microtask
+after the last signal holding it aborts. React calls a ref's cleanup and the next ref in one commit,
+so a ref made afresh on every render, as an arrow that returns what the hook's ref returns, such as
+`ref={(el) => form(el)}`, or a helper that merges refs and passes the cleanup on, keeps its control,
+and so does an element passed from one hook's ref to another's, as `ref={editing ? edit : add}` on
+one form, which then runs on the hook it went to. Two hooks on one element, through a ref that
+merges both, each hold its control, so dropping one leaves the other working on its own options. The
+hook keeps every element its ref is on, so one ref on several elements keeps those left working as
+one goes, and a form refuses a failed submit through itself. A ref called with null, as a helper
+written to merge refs before React 19 calls it, dropping the cleanup, lets every element go in the
+same way. Under `StrictMode` in development, React runs the cleanup and the ref again as the page
+first draws, and the control stays attached as it was, with nothing doubled or dropped, so words a
+part says on `StatusProvider`'s line in a first effect are kept through that second run, and the
+function `useStatus` returns keeps speaking. A page without React calls the same function on the
+same markup and gets the same behavior. `useBusy`, `useFormRefusal` and `useProgress` speak on the
+nearest `StatusProvider`'s line, or through `say` where the page gives one, and take no `status`.
 
 ## Taking a control down
 
 Each function that attaches a piece takes an `AbortSignal` as `signal` in its options, as
 `addEventListener` does, and an abort takes the piece down. The table gives what each function takes
-and returns. Where it returns what takes the piece down, that is a function the page calls.
+and returns.
 
 | Function            | Takes                                   | Options beside `signal`                             | Returns                                                                                     |
 | ------------------- | --------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -8888,15 +8886,15 @@ script sets `data-theme` on the root from it.
 
 It sets the theme again when the system's scheme changes, when another tab saves or clears a choice,
 and when the browser restores the page from its back and forward cache. Storage belongs to an
-origin, so each site keeps its own saved theme, and a choice made on one does not carry over to
-another. Print always draws the light values, whatever the theme, since paper is light
-and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
-layer sets them back to light in print too. On paper a badge keeps its ground, since its words are
-the page's ground color, a callout and a code block keep an edge in the line color, a code block and
-a scrolling table show whole, up to the paper's width, with their code and figures wrapping, and an
-app's frame, or a page that ends in a tab bar, is as long as what it holds. What does nothing on
-paper does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
-strip's section of switches with the room it keeps for them.
+origin, so a site keeps its own saved theme, sites at different origins never share one, and two at
+one origin, such as two folders of one host, do. Print always draws the light values, whatever the
+theme, since paper is light and the browser drops backgrounds. A page that sets `color-scheme` on
+its own elements outside a layer sets them back to light in print too. On paper a badge keeps its
+ground, since its words are the page's ground color, a callout and a code block keep an edge in the
+line color, a code block and a scrolling table show whole, up to the paper's width, with their code
+and figures wrapping, and an app's frame, or a page that ends in a tab bar, is as long as what it
+holds. What does nothing on paper does not print: the theme switch, the copy button, the skip link,
+a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the
