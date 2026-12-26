@@ -33,9 +33,9 @@ the copy button's `say` and the type `CopySayOptions`. No class, token or export
     - A test, a script or a build that looks in the text of `base.css` or `components.css` for a
       whole selector, or for a value with a comma or parentheses, looks for it without the spaces
       the two no longer hold, or reads the sheet with a CSS parser.
-    - A page that takes one of the new property names renames every use of it together, since the new
-      name set on the root wins over the older one set nearer a piece. A page that keeps the older
-      names changes nothing.
+    - A page that takes one of the new property names renames every use of it together, since the
+      new name set on the root wins over the older one set nearer a piece. A page that keeps the
+      older names changes nothing.
     - A page in TypeScript that writes a `signal` in what it hands `useRoving` no longer compiles,
       and leaves it out, since it did nothing there. A type a page builds from the options
       `useFormRefusal` takes finds `invalid` optional there, beside `onInvalid`, and one built from
@@ -95,11 +95,12 @@ the copy button's `say` and the type `CopySayOptions`. No class, token or export
       `attachRoving`'s `orientation` and `current` are written up, and so is `say` on a busy button,
       a form and progress. The new property names and `onInvalid` are shown, with each older name
       given as still working.
-    - **What was wrong or unsaid.** A page reads the theme saved at its own origin, where the reference said only
-      a page on the portfolio's origin reads one. Safari keeps the role of a list in a `nav`, so a
-      breadcrumb's is not lost. The label of a button, a pill and a tab breaks a long word on a page
-      without `base.css`, and such a page sets `box-sizing: border-box` itself, or a plain pill or a
-      link drawn as a button or a pill runs past its place by its padding and its edge.
+    - **What was wrong or unsaid.** A page reads the theme saved at its own origin, where the
+      reference said only a page on the portfolio's origin reads one. Safari keeps the role of a
+      list in a `nav`, so a breadcrumb's is not lost. The label of a button, a pill and a tab breaks
+      a long word on a page without `base.css`, and such a page sets `box-sizing: border-box`
+      itself, or a plain pill or a link drawn as a button or a pill runs past its place by its
+      padding and its edge.
     - **Steps and the sheets' source.** The reference shows a step whose title holds a `dk-badge`,
       for one a person approves, and says how to give a list of steps more width. It shows a
       selector as it now ships. The README and the reference say what `:--out-of-sight` stands for

@@ -1048,13 +1048,13 @@ As released in 0.9.21-rc.0, measured by size-limit over its build and over a bui
 spaces the build takes out ([#1640]) save 289, a parent named again in a last part ([#1639]) adds
 66, the new names of three properties ([#1629]) add 23 and a list of steps held to the measure
 ([#1580]) adds 4. `base.css` goes from 1,505 to 1,482, with 54, by the spaces alone. `tokens.css`
-stays at 2,716, with 356, since the 9 bytes the new names add ([#1629]) go again with a shorter entry in the list of
-pieces out of sight ([#1639]). Every function of the controls goes from 22,931 to 22,968, with 72 to
-spare, for a copy button that speaks through a page's own function ([#1632]), a form's `onInvalid`
-([#1629]) and that shorter entry. `attachForm` alone goes from 7,348 to 7,364, with 828, for
-`onInvalid`, and `attachTable` alone from 1,319 to 1,314, with 222, for the entry. The status hooks
-alone go from 2,249 to 2,239, with 65, for the one record `StatusProvider` keeps of its line
-([#1640]), which takes the two larger sets that hold them from 4,451 to 4,438 and from 8,204 to
+stays at 2,716, with 356, since the 9 bytes the new names add ([#1629]) go again with a shorter
+entry in the list of pieces out of sight ([#1639]). Every function of the controls goes from 22,931
+to 22,968, with 72 to spare, for a copy button that speaks through a page's own function ([#1632]),
+a form's `onInvalid` ([#1629]) and that shorter entry. `attachForm` alone goes from 7,348 to 7,364,
+with 828, for `onInvalid`, and `attachTable` alone from 1,319 to 1,314, with 222, for the entry. The
+status hooks alone go from 2,249 to 2,239, with 65, for the one record `StatusProvider` keeps of its
+line ([#1640]), which takes the two larger sets that hold them from 4,451 to 4,438 and from 8,204 to
 8,185. Every other entry keeps the figure 0.9.20 released. The package packs to 120,773 bytes, where
 0.9.20 packs to 131,517 by the same command.
 
