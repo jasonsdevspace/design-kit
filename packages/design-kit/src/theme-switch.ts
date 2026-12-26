@@ -67,10 +67,11 @@ const draw = (choice: ThemeChoice) => {
 };
 
 /**
- * Saves a choice where the browser allows it, shows it on every switch, and draws it. It listens as
- * a switch does, so on a page with no switch a choice saved in another tab is followed and one the
- * browser will not save is held. A value that is not a choice, as plain JavaScript can pass, is
- * ignored.
+ * Saves a theme choice, `system`, `light` or `dark`, and draws it on the page and on every switch.
+ * Where the browser refuses to save it, the page holds it until the visitor leaves. Any other value
+ * is ignored.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#theme-switch
  */
 export const chooseTheme = (choice: ThemeChoice): void => {
     if (!isChoice(choice)) return;
@@ -137,20 +138,12 @@ const listen = () => {
 const attachedSwitches = new WeakMap<HTMLElement, Kept<() => void>>();
 
 /**
- * Makes a theme switch work: checks the choice the page shows, shows the switch, and saves and
- * draws a choice when a visitor makes one. It takes the switch, or an element that holds it.
- * Attaching one switch again before it is taken down attaches it once, and taking it down, by the
- * function it returns or by its `signal`, hides it again. A signal already aborted does nothing,
- * so a switch not yet attached stays hidden and one already attached stays as it is.
+ * Shows a theme switch and makes it work: it checks the choice the page shows, and saves and draws
+ * the one a visitor makes. Pass the switch, or an element that holds it, once its choices are
+ * drawn. Every switch on a page shows one choice, for the whole page. It returns a function that
+ * takes the switch down and hides it again.
  *
- * Where the sheet collapses the switch to its name and one button, in a demo's strip on a screen
- * narrower than 20rem and in a site's header, the button names the choice shown and opens the
- * choices under itself, with focus on the chosen one so the arrow keys move the choice without
- * closing them. They close, with focus back on the button, when a choice is picked by a pointer or
- * on Escape, and close where they are when focus leaves the switch or on a tap anywhere else,
- * though not on a swipe, so a touch can scroll to choices below the screen's edge. The button is
- * wired on every switch, since the sheet alone decides where it shows. A switch with no choices yet
- * is left hidden and unattached.
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#theme-switch
  */
 export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const group = element.matches('.dk-theme-switch')

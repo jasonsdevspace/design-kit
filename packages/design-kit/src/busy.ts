@@ -9,8 +9,10 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  */
 
 /**
- * How a busy button is attached, for the words it says once a wait is long enough to notice, and
- * the signal that holds it.
+ * The options of `attachBusy`: where a busy button's words are said, and the `signal` that takes it
+ * down. With neither `status` nor `say`, nothing is said.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
 export type BusyOptions = AttachOptions & {
     /** The status line the busy words are said on, such as the screen's own. */
@@ -34,18 +36,12 @@ const waitOf = (button: Element): number => {
 const attachedBusy = new WeakMap<HTMLElement, Kept<() => void, BusyOptions>>();
 
 /**
- * Makes a busy button work, one marked `data-busy` while what its press started runs, and returns
- * what takes it down. While it is busy the attach marks it `aria-disabled` too, where the page has
- * not, and takes away only the mark it set when the work is done. A press of a busy button, by a
- * pointer or by Enter or Space, is stopped before the button's own handlers and React's `onClick`
- * hear it, so a submit button submits nothing, though a capture listener further up still hears it.
- * Once the button has been busy for the wait the sheet holds its look back by, --dk-wait, its words
- * are said once on the status line, the `data-busy` value, or "Saving." where it is empty, so a
- * fast save says nothing. Words not yet on the line when the work is done are dropped, so a result
- * a toast says is never followed by a late "Saving.", and a button made busy again before the last
- * wait ended starts a wait of its own. Attached again, a button returns what it returned first and
- * runs on the options of its newest holder, a wait under way kept. Taken down, by what it returns
- * or by its `signal`, it takes away the mark it set and says nothing still waiting.
+ * Makes a button ignore presses while it is marked `data-busy`, and says so on a status line once
+ * the wait is long enough to notice. The words are the value of `data-busy`, or "Saving." where it
+ * is empty. The page sets the mark as the work starts and takes it away as it ends. It returns a
+ * function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
 export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => void) => {
     // A signal already aborted does nothing, so even new options for a button already attached are

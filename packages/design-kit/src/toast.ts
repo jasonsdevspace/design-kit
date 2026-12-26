@@ -13,10 +13,19 @@ import { sizeWatch } from './watches.js';
 /** How long a toast with no action stays while nothing holds it, in milliseconds. */
 const TOAST_FOR = 5000;
 
-/** What a toast offers beside its message: the action's words, and what choosing it does. */
+/**
+ * What a toast offers beside its message: the action's words, and what choosing it does.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#toast
+ */
 export type ToastAction = { readonly label: string; readonly onAction: () => void };
 
-/** Shows a message in a toast, with one action or none, and returns what dismisses that message. */
+/**
+ * Shows a message in a toast, with one action or none, and returns a function that dismisses that
+ * message.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#toast
+ */
 export type ShowToast = (message: string, action?: ToastAction) => () => void;
 
 const attachedToasts = new WeakMap<HTMLElement, Kept<ShowToast>>();
@@ -163,66 +172,13 @@ const clearOf = (element: HTMLElement, control: Element, via: readonly Element[]
 };
 
 /**
- * Makes a toast work, and returns the function that shows a message in it. The message is drawn in
- * the toast and said on its status line, which is on the page from the start, so a screen reader
- * hears it without focus moving, with the action's name when it has one, so a visitor who cannot
- * see it learns there is a way back. The line keeps it until the toast leaves, and is what a screen
- * reader reads in the toast, since the words drawn are hidden from it. The same words shown twice
- * are heard twice. A shown toast is marked by its data-shown attribute, which a page that draws it
- * again, as React does with its class, leaves alone. The dk-toast-shown class is set beside it for
- * a page that reads it, though such a redraw takes the class away while the toast stays shown. In
- * an app's frame the frame carries data-toast-rows while the toast floats over its body, the rows
- * the sheet keeps room for there, written as the toast is measured and taken off as it leaves. As a
- * message shows, the control that has focus is scrolled clear of the toast where the toast,
- * measured where it comes to rest, would cover it across as well as down. With focus inside a frame
- * of the page's own origin, that is the control that has focus there, read as the message comes and
- * measured where each frame around it places it, past the frame's border and padding, scaled across
- * and down as the frame is drawn and cut to what the frame shows inside its scrollbars, so a tall
- * frame does not hide it. A frame of another origin, or one where only its body has focus, is
- * measured whole.
+ * Returns the function that shows a message in a toast and says it to a screen reader. Pass the
+ * toast's element, on the page from the start, and it throws where the markup lacks its message,
+ * status line, action or close button. A message with no action leaves after five seconds, and one
+ * with an action stays until it is dismissed or another replaces it. Only its `signal` takes it
+ * down.
  *
- * A toast leaves when its close button, its action or Escape with focus in it dismisses it, or the
- * next message replaces it. One with an action stays until then, since a timer would take the
- * action away from anyone slower than it. One with no action also leaves after five seconds, a wait
- * held while the pointer is over it or focus is in it. When a toast leaves with focus in it, focus
- * goes to the first of these that takes it: the control focus last came into the toast from, then
- * the control outside the toast that had focus as the latest message came, then the body of the
- * app's frame, or on a page with no frame its main content. The first is passed over where focus
- * last came into the toast from nowhere. Focus goes back only where it is in the toast, inside a
- * shadow tree within it or on a control slotted into it too, or where the page has taken the toast
- * away with focus in it so that focus has fallen to the body or to nothing, while focus a visitor
- * has put anywhere else stays. Its Close and its action take a tabindex of 0 where the page set
- * none, so Safari, which focuses a pressed button only where it has one, leaves focus in the toast
- * on a press or a tap and focus can go back as it leaves. Attaching a toast again returns the same
- * function, its message still shown. Taken down by its `signal`, it dismisses its message as its
- * Close does, the mark on its frame with it, takes off its listeners, its observer, its listener on
- * the window's size and its timer, takes away the tabindex it added and lets its line go, and the
- * function it returned, and what that returned, do nothing after. A signal already aborted returns
- * a function that shows nothing.
- *
- * F8 with no modifier, and not held, moves focus to a shown action from anywhere on the page, as
- * record 29 has it, and pressed with focus in the toast sends it back by the same list, the toast
- * still shown. A press the page has handled, one that converts text in an input method, one with no
- * action shown, and one with focus in another toast, which hears it itself, are left alone, and the
- * key keeps its default wherever no focus moved. The action carries `aria-keyshortcuts` while it is
- * shown, and the document hears the key only while a message with an action is shown. A toast the
- * page attaches inside a frame of its own origin hears the key in that frame's document, and
- * listens to that frame's window for its size and scrolls it, so F8 and the handback work there as
- * they do on the page. A toast stays in the document it was attached in, so a page that moves it
- * into another takes it down and attaches it again.
- *
- * Focus leaves the toast where nothing on the list takes it, so it falls to the page's body rather
- * than staying on the toast's hidden button. The toast takes off its shown state before it hands
- * focus back, so the room the sheet keeps under a shown toast does not scroll the control focus
- * goes to. Where a page's own listener moves focus elsewhere as the toast hands it back, the toast
- * goes no further down the list and that focus stays. Focus is read from the page down, into each
- * frame of the page's own origin that has it, so the control that had focus inside a frame as the
- * latest message came, inside a frame within it too, is where focus goes back, and focus that comes
- * into the toast from inside a frame counts as coming from nowhere. Focus goes to each frame around
- * that control instead, the innermost first, where it is gone, marked off or on a page the frame
- * has since replaced, and to the frame itself for a frame of another origin. Firefox does not focus
- * a frame of another origin while a key is being pressed, so a dismiss by keyboard there goes on
- * down the list.
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#toast
  */
 export const attachToast = (element: HTMLElement, options?: AttachOptions): ShowToast => {
     const idle: ShowToast = () => () => undefined;

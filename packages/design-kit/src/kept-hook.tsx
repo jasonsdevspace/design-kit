@@ -12,13 +12,12 @@ import { type HeldOptions, keepFocus, type KeptFocusOptions, letGo } from './kep
  */
 
 /**
- * A ref for a part of the page whose focused control a later change may take away, such as results
- * an answer redraws, which moves focus to the target, as `keepFocus` does. The target and the
- * options are read as focus lands, from the last render React committed, so a function written
- * inline on every render is never set again. As the component unmounts with focus inside the part,
- * or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first place that
- * outlives the part, its target and fallbacks, then those of each watched part around it, then the
- * homes. The part is taken down as the component unmounts.
+ * Returns a ref for a part of the page whose focused control a later change may take away, such as
+ * results an answer redraws, and moves focus to `target` when it does. As the part itself goes,
+ * focus goes to the first place that outlives it, so name a fallback outside the part. `target` and
+ * the options may be written inline.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#when-a-later-change-takes-the-control-away
  */
 export const useKeptFocus = <Part extends HTMLElement>(
     target: FocusTarget,

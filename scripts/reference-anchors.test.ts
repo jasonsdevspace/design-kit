@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 /*
  * The reference's contents list is held to its headings, so a heading added, renamed or moved is
- * listed where it stands.
+ * listed where it stands. The links into it from the source's comments, which an editor shows a
+ * developer, are held to them too.
  */
 
 const reference = readFileSync(
@@ -71,5 +72,38 @@ describe("the reference's contents", () => {
             'rows-1',
             'a-dk-row-at-last',
         ]);
+    });
+});
+
+describe("the source's links into the reference", () => {
+    const folder = new URL('../packages/design-kit/src/', import.meta.url);
+    const sources = readdirSync(folder)
+        .filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file))
+        .map((file) => [file, readFileSync(new URL(file, folder), 'utf8')] as const);
+
+    /** Each link in a source to a section of the reference, by the id it names. */
+    const linked = (source: string): string[] =>
+        [...source.matchAll(/\bREFERENCE\.md#([^\s)'"`]*)/g)].map(([, id = '']) => id);
+
+    /** The links in a source that lead to no heading of a page. */
+    const lost = (source: string, markdown: string): string[] => {
+        const ids = new Set(headingsOf(markdown).map(({ id }) => id));
+        return linked(source).filter((id) => !ids.has(id));
+    };
+
+    it('leads each to a heading the reference has', () => {
+        // The links are there to read, so the check cannot pass on a source with none.
+        expect(sources.flatMap(([, source]) => linked(source))).toContain('stepper');
+        expect(
+            sources.flatMap(([file, source]) =>
+                lost(source, reference).map((id) => `${file} #${id}`)
+            )
+        ).toEqual([]);
+    });
+
+    it('finds a link to a heading that is not there, and one that names none', () => {
+        const source =
+            '/** @see REFERENCE.md#rows */\n/** @see REFERENCE.md#row */\n// REFERENCE.md#\n';
+        expect(lost(source, '## Rows\n')).toEqual(['row', '']);
     });
 });

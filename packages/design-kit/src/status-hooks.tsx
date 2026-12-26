@@ -30,22 +30,23 @@ type Speak = (part: Part, message: Spoken | null, options?: SayOptions) => HTMLE
 /** What a status provider hands the parts of the page under it. */
 export const Speaker = createContext<Speak | null>(null);
 
-/** The props of a status provider. */
+/**
+ * The props of `StatusProvider`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
+ */
 export type StatusProviderProps = {
     /** The part of the page that speaks on this line. */
     readonly children?: ReactNode;
 };
 
 /**
- * Draws a page's status line, out of sight and on the page from the first draw, and hands every
- * part of the page under it a function that says a message on it, through `useStatus`. The line
- * is the markup `StatusLine` draws, attached by `attachStatus` as it lands, before the effects of
- * the parts under it run, so their first effects are heard. Words said before the line is in the
- * page are held, the last firm and the last polite words of each part, and said in order once it
- * is, so polite words wait behind firm words as they would on the line, and words said once it has
- * gone are dropped. A
- * provider inside another, as inside a dialog, takes the calls of the parts under it on a line of
- * its own, so the provider sits inside the dialog element itself.
+ * Draws a status line, out of sight, and gives every component inside it that line to speak on,
+ * through `useStatus` and the hooks that speak. Put one around the screen, on the page from the
+ * first draw. Put another inside the `dialog` element of a dialog that speaks, since the page
+ * behind an open dialog is not heard.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
  */
 export const StatusProvider = ({ children }: StatusProviderProps) => {
     const held = useRef<[part: Part, message: Spoken, options?: SayOptions | undefined][]>([]);
@@ -94,8 +95,9 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
         if (message === null) held.current = held.current.filter(([own]) => own !== part);
         else if (drawn.current) sayOn(drawn.current, part, message, options);
         else if (!gone.current) {
-            // The last firm and the last polite words of each part alone, in the order said, since
-            // each takes the place of the part's own before it of its kind as it would on the line.
+            // Held until the line is drawn, where words said once it has gone are dropped. The last
+            // firm and the last polite words of each part alone, in the order said, since each
+            // takes the place of the part's own before it of its kind as it would on the line.
             const polite = Boolean(options?.polite);
             held.current = [
                 ...held.current.filter(
@@ -115,10 +117,11 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
 };
 
 /**
- * A function of the component's own, the same across renders, that says a message on the status
- * line of the nearest `StatusProvider` above as a part of the page, so its words replace only its
- * own earlier words. A part of a page with no provider above it throws, since its words would reach
- * no one.
+ * Returns a function, the same across renders, that says a message on the line of the nearest
+ * `StatusProvider`, so a screen reader hears it without focus moving. Its words replace only the
+ * component's own earlier words. It throws with no provider above it.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#status-line
  */
 export const useStatus = (): Say => {
     const speak = useContext(Speaker);

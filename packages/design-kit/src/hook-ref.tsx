@@ -15,7 +15,7 @@ export type Held = { readonly signal: AbortSignal; readonly down: () => void };
  * oldest first, each with the signal its attach was given. `attach` attaches one element with the
  * signal of a controller the ref makes for it, and may return more to undo. The cleanup the ref
  * returns aborts that controller, drops the element and runs that undo at once, and design-kit
- * keeps the control a microtask after the last signal holding it aborts, as record 23 has it, so a
+ * keeps the control a microtask after the last signal holding it aborts, so a
  * ref made afresh on every render, which React calls with the same element right after the old
  * ref's cleanup, keeps the control. React 19 never calls with null where the ref returned a
  * cleanup, but a helper written to merge refs before it does calls with null, dropping the cleanup,

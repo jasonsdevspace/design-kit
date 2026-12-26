@@ -10,14 +10,12 @@ import { sizeWatch } from './watches.js';
 const attachedButtons = new WeakMap<HTMLButtonElement, Kept<() => void>>();
 
 /**
- * Closes a site header's open pages, the popover its button names, when focus leaves the button and
- * the list for another part of the page or a frame in it, so Tab past the last page leaves nothing
- * over what it reaches, when a page is picked, so a site that changes pages without loading closes
- * them too, and when the button goes out of sight, as when a phone turns, so the list never stays
- * open with no button. The popover opens, closes on Escape and on a tap outside with no script, so
- * a page without this keeps every page in reach. Attaching it again before it is taken down
- * attaches it once, and taking it down, by the function it returns or by its `signal`, leaves the
- * popover to the browser alone.
+ * Closes a site header's open list of pages when focus leaves the list and its button, when a page
+ * is picked, and when the button goes out of sight. Pass the button whose `popovertarget` names the
+ * list. The browser opens the list, and closes it on Escape and on a tap outside, without this. It
+ * returns a function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#site-header
  */
 export const attachSitePages = (
     button: HTMLButtonElement,
@@ -34,6 +32,7 @@ export const attachSitePages = (
     const close = () => {
         closeLeft(button);
     };
+    // Closed as focus leaves, so Tab past the last page leaves nothing over what it reaches.
     closeOnLeave(button, signal);
     // A page picked closes the list, a site's router that opens it in place included, and one
     // opened in a new tab or window, or saved, leaves it open for the next.

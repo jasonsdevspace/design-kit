@@ -9,12 +9,13 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 const attachedPopovers = new WeakMap<HTMLButtonElement, Kept<() => void>>();
 
 /**
- * Closes the panel a button opens under itself when focus moves to something outside both, and
- * gives the button, and a button or a box in the panel, focus as it is pressed, which Safari does
- * not. The browser does the rest with no script: it opens the panel, places it, closes it on
- * Escape and on a press outside, and hands focus back to the button where it is inside. It
- * attaches each button once, and returns what takes it down again, as its `signal` does, which
- * leaves the panel to the browser alone.
+ * Closes the panel a button opens under itself when focus moves outside both, and gives the button,
+ * and a button or a box in the panel, focus as it is pressed, which Safari does not. Pass the
+ * button whose `popovertarget` names the panel, once it is in the page. The browser opens and
+ * places the panel, and closes it on Escape and on a press outside, without this. It returns a
+ * function that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-panel-under-its-button
  */
 export const attachPopover = (button: HTMLButtonElement, options?: AttachOptions): (() => void) => {
     const idle = () => undefined;

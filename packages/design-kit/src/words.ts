@@ -20,7 +20,11 @@ export const FAILURES = [
     'customError',
 ] as const;
 
-/** A way a field fails the browser's constraints, named as its `validity` names it. */
+/**
+ * A way a field fails the browser's constraints, named as its `validity` names it.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-refused-form
+ */
 export type Failure = (typeof FAILURES)[number];
 
 export type Checked = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;

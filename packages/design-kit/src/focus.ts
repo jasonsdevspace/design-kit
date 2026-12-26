@@ -264,7 +264,12 @@ export const handBack = (...places: readonly Place[]): boolean => {
     return true;
 };
 
-/** Where focus is asked to go: an element, an element's id, one found as focus moves, or nothing. */
+/**
+ * Where focus is asked to go: an element, an element's id, a function that gives an element as
+ * focus moves, or nothing.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#moving-focus-after-a-change
+ */
 export type FocusTarget = Element | string | (() => Element | null) | null | undefined;
 
 /**
@@ -314,29 +319,32 @@ export const homeOf =
     };
 
 /**
- * How focus is moved after a change, and the signal that calls the request off. A request asked as
- * its component unmounts is meant to land, as record 20 has it, so it is given no signal that the
- * same unmount aborts.
+ * The options of `moveFocus`: where focus goes when the target cannot take it, where focus was,
+ * whether the page scrolls, and a `signal` that calls the request off. Give a request asked as its
+ * component unmounts no signal that the unmount aborts, or it never lands.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#moving-focus-after-a-change
  */
 export type MoveFocusOptions = AttachOptions & {
     /** Where focus goes, in order, when the target is gone, hidden, inert, disabled or off. */
     readonly fallbacks?: readonly FocusTarget[] | undefined;
     /**
-     * Where focus was when the change was asked for, for a request made after the change began,
-     * such as from an effect, so focus a view placed as it drew is not taken for the visitor's.
+     * Where focus was when the change was asked for, for a request made later, such as from an
+     * effect, so focus a view placed as it drew is not taken for the visitor's.
      */
     readonly from?: Element | null | undefined;
     /**
      * Whether focus lands without scrolling the page: `true` for the target and every fallback,
-     * `'fallbacks'` for every fallback and the walk to the app frame's body or the main content
-     * while the target still scrolls into view, and `false`, the default, for none.
+     * `'fallbacks'` for all but the target, and `false`, the default, for none.
      */
     readonly preventScroll?: boolean | 'fallbacks' | undefined;
 };
 
 /**
- * What has focus, followed into each shadow root that holds it, as a request reads where focus was
- * when it was asked for. Focus inside a frame reads as the frame, as the page sees it.
+ * Returns the element that has focus, followed into each open shadow root that holds it. Read it
+ * before a change to hand to `moveFocus` as `from`. Focus inside a frame reads as the frame.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#an-id-inside-a-shadow-root
  */
 export const activeOf = (): Element | null => activeIn(document) ?? null;
 

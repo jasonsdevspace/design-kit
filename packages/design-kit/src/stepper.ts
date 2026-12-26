@@ -14,27 +14,35 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * `./controls`.
  */
 
-/** How a stepper is attached, and the signal that holds it. */
+/**
+ * The options of `attachStepper`: where each press is said, words to say after the value, and the
+ * `signal` that takes it down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
+ */
 export type StepperOptions = AttachOptions & {
     /**
-     * A status line to say each press on, such as the page's own, in place of the stepper's line,
-     * so a page that says something after a press has one line and not two.
+     * A status line to say each press on, in place of the stepper's own, so a page that says
+     * something after a press has one line and not two.
      */
     readonly status?: HTMLElement | null | undefined;
     /**
-     * What says each press in place of the stepper's line, for a page that has one already, such
-     * as React's `useStatus`, as the form, the busy button and progress take it. Given with a
-     * `status` line, it is the one used.
+     * What says each press, for a page that has such a function already, such as React's
+     * `useStatus`. It is the one used where `status` is given too.
      */
     readonly say?: Say | undefined;
     /**
-     * Words to say after the value, read as the message is put on the line, a moment after the
-     * press, so a page's own state has caught up with it.
+     * Gives words to say after the value. It is called a moment after the press, so the page's own
+     * state has caught up.
      */
     readonly words?: ((value: string) => string) | null | undefined;
 };
 
-/** What a stepper's `dk-step` event tells of the press it asks about. */
+/**
+ * What a stepper's `dk-step` event says of the press it asks about, as its `detail`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
+ */
 export type StepperStep = {
     /** The value the press would step the field to, as the field's string. */
     readonly value: string;
@@ -114,69 +122,14 @@ const stepperParts = (
 };
 
 /**
- * Makes a stepper work: shows its two buttons, which the markup keeps hidden so a visitor without
- * script meets the number field alone, and steps the value by the field's step when one is pressed.
- * Before a press changes the value, its field fires `dk-step`, which bubbles, with a detail of the
- * value the press would step to and whether it raises, and a press whose `dk-step` the page
- * cancels, or whose field a listener turns off, sets to a value of its own or gives a step or
- * limits that land the press elsewhere, leaves the value, fires nothing more and says nothing,
- * while the words of a press taken before it that still wait are said, unless the page says words
- * of its own through the same `say`, which take their place, as newer words on a `say` always do,
- * and letters left in the field are reported, as focus leaving them would report them. A press of
- * an off button, one that would change nothing and one on a field whose step is any fire none, as
- * do the field's own keys, whose steps are the browser's. A press that changes the value fires the
- * input and change events a typed value fires, and says the new value on the stepper's status line,
- * since focus stays on the button. A press whose value the page puts back during those events, as a
- * controlled React field refusing the change does, says nothing, and as the events end its buttons
- * follow the value kept and an error that showed before the press stays while that value is wrong.
- * A press is judged by the number the field holds then, so 9 put back for 09 is the same value. The
- * words of a press the page took that still wait are said, once, unless the page says words of its
- * own through the same `say`, which take their place. A page that puts a value back later, in an
- * effect or after a save fails, says so itself, since the stepper has said the value by then. A
- * value the page takes after the press's events is not said, since React does not support a
- * controlled field whose state is set after its event, so a page that takes a value later says it
- * itself as it takes it, and the buttons follow it by the next press or focus. A button that would
- * pass the field's least or greatest value is marked off, aria-disabled so focus stays on it, as
- * both are on a field that is disabled or read only, and a press of an off button does nothing.
- * Each is read again as a press lands, so a value a script or a form's reset set is followed. A
- * typed value the browser's constraints refuse, outside the limits, between steps, no number, or
- * none at all in a field that is required, shows the stepper's own error once the value is changed,
- * or as focus leaves letters typed into a blank field, which fire no change, and says it on the
- * status line after the field's name, as a refused form names a field, while a blank in a field
- * that is not required passes and a refusal the page sets of its own is left to the page. An error
- * that would be drawn while a press is down anywhere in the page, on the stepper's own buttons as
- * on a Save button below it, waits until the press ends or turns into a drag, so the control is
- * never moved from under the pointer and its click lands. A press of a step button then answers for
- * the value it replaces, and one the page puts back or refuses has the error shown where the value
- * is still wrong, though letters typed into a blank field and put back to blank show none unless
- * the field is required and their error showed before the press. Letters typed into a blank field
- * are not reported where focus has come back by then, as a press on the label brings it. A form
- * that refuses a stepper has it take back words not yet said, so the refusal is the one message,
- * and show its own error for whichever of those failures it holds, a blank or letters as well as a
- * value past the range, since the stepper owns its error at a submit and a reset as at a change and
- * the form never draws on it. A value drawn outside the limits or between steps shows the error as
- * the stepper is attached or a form's reset brings the value back, with nothing said, unless the
- * field is disabled or read only or the page shows an error of its own. The error is cleared as
- * soon as the value is right again, and a reset that goes through settles it on its reset value
- * once its form's errors are gone. A stepper in which the page shows an error of its own leaves its
- * failure to the form. Only the error's own id and the invalid state it set are added and taken
- * away, the state put back to "false" in a form design-kit checks, as the form marks every field
- * not in error, and taken away with the stepper once the field has left the page, as its form lets
- * go of the field then, while a field still in the page keeps it until its form is let go. A hint
- * or an error the page draws keeps its place, and a shown error is put back whenever a page that
- * draws the field again, as React does, rewrites its description or its invalid mark. The field is
- * described by its range in words, after the page's own description, and while the error is shown
- * by the error alone, which names the range itself. A press that lands on a limit says so with the
- * value, and a page's words, given as an option, are said after it in the same message, on the
- * page's status line when one is given. Taken down while one of its buttons has focus, it hands
- * focus to its value where the value is read only and enabled, and otherwise, or where the value
- * refuses focus, to the stepper itself, since an editable value would open a phone's keyboard. The
- * stepper, which the markup draws as a group named by its field's label, then holds focus and draws
- * the focus ring where the browser shows focus. A stepper with no tabindex is given one of -1 then,
- * which stays. Where the stepper refuses focus too, focus goes on to the app frame's body or the
- * page's main content. Focus the page has moved elsewhere stays. It takes the stepper's field or
- * the stepper, attaches each stepper once whichever it is given, runs on the options of its newest
- * holder, and returns what takes it down again.
+ * Shows a stepper's two buttons and makes them work: a press steps the number field and says the
+ * new value, and a value the field refuses shows the stepper's own error. Pass the stepper or its
+ * field, and it throws where the markup lacks the value or, unless the value is read only, a
+ * button. Before a press changes the value, the field fires `dk-step`, which a page cancels to
+ * refuse the press, and after it `input` and `change`, as typing does. It returns a function that
+ * takes the stepper down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#stepper
  */
 export const attachStepper = (element: HTMLElement, options?: StepperOptions): (() => void) => {
     const field = element.closest<HTMLElement>('.dk-field') ?? element;
@@ -363,8 +316,9 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     formSteppers.set(input, settle);
     /**
      * What a press says: its value, read as its events end, so a value the page takes later is
-     * never said for it, then whether it is a limit and the page's words, read as the message is
-     * put on the line, so the page's own state, its limits among it, has caught up with it.
+     * never said for it, since React does not support a controlled field whose state is set after
+     * its event, then whether it is a limit and the page's words, read as the message is put on the
+     * line, so the page's own state, its limits among it, has caught up with it.
      */
     const spoken = (pressed: number) => {
         const { value } = input;

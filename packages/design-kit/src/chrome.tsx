@@ -7,23 +7,44 @@ import { filled } from './react-parts.js';
  * whose demo it is, and the footer below it, with the addresses they link to.
  */
 
-/** Where the portfolio is, and the section of it that lists the work. */
+/**
+ * The portfolio's address, which `PortfolioStrip` links.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const PORTFOLIO_URL = 'https://jasonsdevspace.com/';
+/**
+ * The address of the portfolio's list of work, for a page to link itself.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const PORTFOLIO_WORK_URL = 'https://jasonsdevspace.com/#work';
-/** Where the rest of the work is. */
+/**
+ * The author's GitHub profile, for a page to link itself.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const GITHUB_PROFILE_URL = 'https://github.com/jasonsdevspace';
 
 /**
- * The first stop for the keyboard, out of sight until it takes focus, and then at the column's
- * inset. Following it moves focus past the strip to the element whose id it names, the page's main
- * content, which has a tabindex of -1 so it can take focus.
+ * The props of `SkipLink`.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
  */
 export type SkipLinkProps = {
-    /** The id of the element the link leads to. */
+    /** The id of the element the link leads to, `main-content` unless given. */
     readonly target?: string | undefined;
+    /** The link's words, "Skip to content" unless given. */
     readonly children?: ReactNode;
 };
 
+/**
+ * The keyboard's first stop, a link past the top of the page, out of sight until it takes focus.
+ * Draw it first on the page. The element it leads to, `main-content` unless `target` says
+ * otherwise, needs a `tabindex` of -1, so it can take focus.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const SkipLink = ({
     target = 'main-content',
     children = 'Skip to content',
@@ -44,16 +65,10 @@ const currentAs = (current: ChromePage | FooterPage | undefined, page: ChromePag
     current === page ? 'page' : undefined;
 
 /**
- * Whose demo this is, above the page, with three links together on the left: the author's name,
- * which leads to the portfolio as the footer's does, how it works and the source. It is a
- * navigation landmark in a plain div rather than a header, so the demo's own header stays the
- * page's one banner. A demo with switches of its own puts them beside the links, in a landmark of
- * their own named for them, since a name a screen reader hears has to say what the section holds,
- * and while
- * they are on their way the strip keeps their room in that section, unnamed and so no landmark,
- * with a line in it that only a visitor without script sees, since for them the switches never
- * come. A switch drawn into a template and copied out by a page's script leaves its own such line
- * behind, which is why the room carries one.
+ * The props of `PortfolioStrip`. `tools` needs a `toolsLabel`, which names the switches for a
+ * screen reader. The addresses go into links unchecked, so never take one from a visitor.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
  */
 export type PortfolioStripProps = {
     /** The demo's explainer, relative to the page or absolute, written by the demo's author. */
@@ -63,18 +78,14 @@ export type PortfolioStripProps = {
     /** The link that is the page the strip sits on, marked as the current page. */
     readonly current?: ChromePage | undefined;
     /**
-     * The switches are on their way, so the strip keeps the room of one row of design-kit's
-     * controls, or of `toolsRoom`, in their section, unnamed, so no landmark, until `tools` holds
-     * them and the section takes its name.
+     * Whether the switches are on their way, which keeps one row of room, or the room of
+     * `toolsRoom`, until `tools` holds them.
      */
     readonly toolsWaiting?: boolean | undefined;
     /**
-     * The switches as they will be drawn, held unseen and out of reach in the room while they are
-     * on their way, so the browser wraps the room as it will wrap them, at any width and text size,
-     * where one row of controls would not hold, as a collapsed theme switch whose button drops
-     * under its name, which needs a copy of its name and button here. Only a waiting strip draws
-     * it. React still mounts it, so it is plain markup drawn as the switches are, with no state,
-     * effects or handlers.
+     * The switches as they will be drawn, held unseen while they are on their way, so the room
+     * wraps as they will. React still mounts it, so it is plain markup with no state, effects or
+     * handlers.
      */
     readonly toolsRoom?: ReactNode;
     /**
@@ -92,6 +103,18 @@ export type PortfolioStripProps = {
     | { readonly tools?: undefined; readonly toolsLabel?: undefined }
 );
 
+/*
+ * A navigation landmark in a plain div rather than a header, so the demo's own header stays the
+ * page's one banner.
+ */
+
+/**
+ * The strip above a demo's page that says whose demo it is, with links to the portfolio, how the
+ * demo works and its source. A demo's own switches go in `tools`. Where a script draws them later,
+ * `toolsWaiting` keeps their room, so nothing below moves as they come.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const PortfolioStrip = ({
     about,
     source,
@@ -138,7 +161,11 @@ export const PortfolioStrip = ({
     </div>
 );
 
-/** A link of the demo's own on the footer's line, after the license. */
+/**
+ * A link of the demo's own in `DemoFooter`, drawn after the license.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export type DemoFooterLink = {
     /** Where it leads, written by the demo's author. */
     readonly href: string;
@@ -152,9 +179,10 @@ export type DemoFooterLink = {
 const DOT = <span aria-hidden="true">{'\u00a0· '}</span>;
 
 /**
- * The exit after a long scroll: a line of links, how it works, the source, the license and any of
- * the demo's own, then a line on what the demo counts of a visit, ending in a link to its privacy
- * notice.
+ * The props of `DemoFooter`. A `notice` needs `privacy`, the address its line ends on. The
+ * addresses go into links unchecked, so never take one from a visitor.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
  */
 export type DemoFooterProps = {
     /** The demo's explainer, relative to the page or absolute, written by the demo's author. */
@@ -171,9 +199,8 @@ export type DemoFooterProps = {
     /** The demo's own links, after the license. A link whose words draw nothing is left out. */
     readonly links?: readonly DemoFooterLink[] | undefined;
     /**
-     * A line of the demo's own, beside the links on a wide screen when no second line follows
-     * them, and under the second line otherwise. It is drawn in a paragraph, so it holds text,
-     * links and code, never a block.
+     * A last line of the demo's own, such as the version. It is drawn in a paragraph, so it holds
+     * text, links and code, never a block.
      */
     readonly aside?: ReactNode;
 } & (
@@ -194,6 +221,13 @@ export type DemoFooterProps = {
       }
 );
 
+/**
+ * The footer of a demo's page: a line of links to how the demo works, its source, its license and
+ * any of the demo's own. With `privacy` a second line says what the demo counts of a visit, from
+ * `notice`, and links to its privacy notice.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#page-chrome
+ */
 export const DemoFooter = ({
     about,
     source,

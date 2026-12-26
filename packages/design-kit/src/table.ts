@@ -25,15 +25,12 @@ const pinnedBeside = (frame: Element, reached: Element): Element | undefined => 
 const attachedTables = new WeakMap<HTMLElement, Kept<() => void>>();
 
 /**
- * Brings what the keyboard reaches in a table's frame fully into view, clear of a pinned column,
- * since Chromium leaves a link or a button that is partly in view where it is, cut by the frame's
- * edge or under the pinned column, and Safari does once more than a target's width of it shows. The
- * pinned cell in the same row, or the frame's scroll padding where that is wider, marks where the
- * room starts, at the side the table starts from by its `dir`, and the scroll padding at its end
- * where it ends. Wider than the room, its start meets the room's, so its first words show. Only
- * focus the keyboard brings is followed, so a press of a pointer never moves what it pressed. It
- * takes the frame or anything in it, attaches each frame once, and returns what takes it down
- * again, as its `signal` does.
+ * Brings a link or a button the keyboard reaches in a table fully into view in its frame, clear of
+ * a pinned column. Pass the frame, the element with `dk-table-scroll`, or anything in it, once the
+ * table is on the page. It throws where there is no frame, and returns a function that takes it
+ * down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#tables
  */
 export const attachTable = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const frame = element.closest<HTMLElement>('.dk-table-scroll');
@@ -42,6 +39,9 @@ export const attachTable = (element: HTMLElement, options?: AttachOptions): (() 
     const already = join(attachedTables, frame, options);
     if (already) return already;
     const down = teardown(options?.signal);
+    // Chromium leaves a link or a button that is partly in view where it is, cut by the frame's
+    // edge or under the pinned column, and Safari does once more than a target's width of it shows.
+    // Only focus that draws a ring is followed, so a press on either never moves what it pressed.
     const onFocusIn = ({ target }: FocusEvent) => {
         if (!isElement(target) || !target.matches(':focus-visible')) return;
         // Measured along the way the table reads by its dir, as the sheet pins its column, so a
@@ -66,9 +66,9 @@ export const attachTable = (element: HTMLElement, options?: AttachOptions): (() 
         const from = Math.max(inner + ahead, Math.abs(edge - inner) < 1 ? inside : inner);
         const to = outer - behind;
         const [start, end] = along(target.getBoundingClientRect());
-        // By whole pixels, rounded toward showing the start, or the end where only the end is cut,
-        // since Safari drops a part of a pixel, which would leave a link that much under a pinned
-        // column.
+        // What is wider than the room meets its start, so its first words show. By whole pixels,
+        // rounded toward showing the start, or the end where only the end is cut, since Safari
+        // drops a part of a pixel, which would leave a link that much under a pinned column.
         if (start < from || end - start > to - from)
             frame.scrollLeft += Math.floor(start - from) * way;
         else if (end > to) frame.scrollLeft += Math.ceil(end - to) * way;

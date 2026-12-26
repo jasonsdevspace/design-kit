@@ -61,24 +61,25 @@ type CheckboxValue = Omit<
     readonly defaultChecked?: boolean | undefined;
 };
 
+/**
+ * The props of `CheckboxField`: a field's label, hint and error, the words a read-only field shows,
+ * and every prop of the box, its `ref` among them. With `readOnly` they go to the value drawn in
+ * its place.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-checkbox-field
+ */
 export type CheckboxFieldProps = FieldParts & CheckboxWords & (CheckboxBox | CheckboxValue);
 
-/**
- * One setting a visitor turns on or off, a lone checkbox with its label and hint and no group
- * around it: the label wraps the box and names it, so the box and its words are one target, and
- * the hint and the error describe the box, so a screen reader reads both on it. The error sits
- * above the box and the hint under its words. The box takes every other prop given, its `ref`
- * among them, which holds the box drawn for a page that moves focus to it. A checkbox has no
- * read-only state, so a read-only field draws its state in words, "On" or "Off" unless given
- * others, as a value a visitor reads, whose textarea takes the page's other props and its `ref`,
- * and a hidden field carries the box's value while it is checked, so the form sends what the box
- * would. A read-only field is never refused, and says nothing of being required. A required box is
- * for a visitor's consent, since a setting has a default rather than a choice the visitor must
- * make.
- */
 /** Leaves the keys given out of each member of a union, so the union stays one to narrow. */
 type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
+/**
+ * One setting a visitor turns on or off, or a consent, as a lone checkbox named by its `label`.
+ * With `readOnly` it draws its state in words, and a hidden field sends what the box would. Give
+ * `required` only to a consent, since a setting has a default.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-checkbox-field
+ */
 export const CheckboxField = (props: CheckboxFieldProps) => {
     const { native, field } = useControl(props);
     const given = native as Without<

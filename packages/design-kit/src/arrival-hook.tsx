@@ -15,28 +15,23 @@ import { focusWas } from './request.js';
  * that brings them is heard.
  */
 
-/** What a view's arrival is told apart by, compared by value, such as a round's number. */
+/**
+ * What tells one arrival of a view from the next, such as a round's number, compared by value.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#focus-on-arrival
+ */
 export type ArrivalKey = string | number | boolean | null | undefined;
 
 /**
- * A ref for what a view's arrival focuses, such as its heading, which takes focus when a visitor's
- * press or submit brings the view, so a screen reader says where they are: when the key given
- * changes, such as the round on screen, and when a view is drawn by a press, as a tab bar's view
- * is, by `focusOnArrival`. In a browser with the Navigation API, a key that changes as Back or
- * Forward goes to another entry of the page takes focus too, while a view they draw for the first
- * time does not. It never moves focus as the page first draws, nor as a visitor moves along a row
- * of tabs with the arrow keys or Tabs past, nor from focus the view placed itself as it drew, as a
- * field with autofocus does, nor from where a visitor or a script has moved it since the press, nor
- * for a key a poll or a timer changes more than five seconds after the press, unless focus fell to
- * the body as the view's own drawing removed the control pressed, or after the visitor's next
- * input, and a view gone in the frame it arrived in moves nothing. The key is a string, a number
- * or a boolean, compared by value, so a key drawn again with the same value moves nothing. A
- * heading, or any element that cannot take focus by itself, takes a tabindex of -1 where it has
- * none, so it can take focus at all, and a button, a link or a field keeps its place in the Tab
- * order. The key changes on a visitor's press or submit, never as they choose in a list or a set of
- * radios, which would move them as they choose. Inside a closed shadow root that design-kit has
- * read focus in, a view a press there draws for the first time reads where focus was through the
- * control pressed.
+ * Returns a ref for a view's heading, which takes focus when a visitor's press or submit draws the
+ * view or changes `key`, such as the round on screen. Change the key on a press, never as a visitor
+ * chooses in a list or a set of radios, which would move them as they choose. The page's first draw
+ * moves nothing, and a visitor who has moved focus since stays where they are.
+ *
+ * A press made before this module loads is not heard, so a page that loads its views in a later
+ * chunk imports `@jasonsdevspace/design-kit/arrival-presses` in its first.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#focus-on-arrival
  */
 export const useArrivalFocus = <Heading extends HTMLElement>(
     key: ArrivalKey

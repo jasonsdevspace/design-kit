@@ -9,8 +9,10 @@ import { filled, spaced } from './react-parts.js';
  */
 
 /**
- * What a callout is about: news, something that went right, something that went wrong, or
- * something that needs care before it goes wrong, such as stock running low.
+ * What a callout is about: news, something that went right, something that needs care, such as
+ * stock running low, or something that went wrong.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#callouts
  */
 export type CalloutTone = 'info' | 'success' | 'warning' | 'danger';
 
@@ -35,12 +37,11 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
     level !== undefined && Object.hasOwn(HEADINGS, level) ? HEADINGS[level] : 'p';
 
 /**
- * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after
- * design-kit's, and its `ref` among them. The ref holds the callout drawn, for a page that moves
- * focus to a callout without `live`, such as a summary of what went wrong in a form. Never move
- * focus to a live callout, since its detail and actions take no focus for a moment after it mounts,
- * and a live region that holds focus as its words change can be read twice. Its `title` is the
- * callout's, not the attribute.
+ * The props of `Callout`, beside a `<div>`'s own, its `ref` among them. Never move focus to a
+ * callout with `live`, whose controls take none for a moment after it mounts and whose words can be
+ * read twice. Its `title` is drawn, and is not the attribute.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#callouts
  */
 export type CalloutProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -53,15 +54,16 @@ export type CalloutProps = Omit<
     | 'aria-atomic'
     | 'aria-relevant'
 > & {
+    /** What went right, needs care or went wrong, `'info'` unless given. */
     readonly tone?: CalloutTone | undefined;
     /** What the callout is about, drawn before its message. */
     readonly title?: ReactNode;
     /** The title's heading level, where the callout is a section a visitor would jump to. */
     readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined;
     /**
-     * A message a screen reader reads when it changes, politely or at once. Mounted on the client
-     * with words, it paints them at once and gives them to a screen reader a moment later, so they
-     * are a change. A component in the title or the message mounts twice for that.
+     * The role of a message that arrives once the page is drawn, `'status'` read when the screen
+     * reader is idle or `'alert'` at once. A component in the title or the message then mounts
+     * twice.
      */
     readonly live?: 'status' | 'alert' | undefined;
     /** The word read before the title or the message, the tone's own unless given. */
@@ -70,6 +72,7 @@ export type CalloutProps = Omit<
     readonly actions?: ReactNode;
     /** More on the message, drawn under it and outside its live region. */
     readonly detail?: ReactNode;
+    /** The message. */
     readonly children?: ReactNode;
 };
 
@@ -209,17 +212,17 @@ const drawCallout = (
     );
 };
 
-/**
- * A message set apart from the page, with an optional title before it, and a detail and actions
- * after it. It has no role unless the page gives `live`, whatever its tone, since a message on the
- * page when it loads is read in its place. A live message is drawn even when empty, so the page can
- * mount it first and fill it after, which is when a screen reader reads it, and a live callout
- * mounted on the client with words takes its full room at once and puts the words in its empty live
- * region a moment later. The role sits on the message, which holds the title and the tone's word
- * too, so they are read with it, and the detail and the actions are not. A detail that changes
- * alone starts no wait, since only new words of the message are a change a screen reader reads.
+/*
  * Every callout is drawn through the client component that holds, so giving `live`, taking it away
  * or changing it changes only the message's role, and the callout stays the same element.
+ */
+
+/**
+ * A message set apart from the page in one of four tones, with an optional title, detail and
+ * actions. It is not announced unless given `live`, which is for a message that arrives once the
+ * page is drawn. Only the title and the message are read then, never the detail or the actions.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#callouts
  */
 export const Callout = (props: CalloutProps) => (
     <LiveCallout
