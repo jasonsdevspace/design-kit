@@ -2947,6 +2947,50 @@ import { attachStepper } from '@jasonsdevspace/design-kit/controls';
 attachStepper(document.querySelector('.dk-stepper'));
 ```
 
+```tsx
+import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '@jasonsdevspace/design-kit/controls';
+import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
+
+/** Drawn under a `StatusProvider`. */
+export const Seats = () => {
+    const say = useStatus();
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
+        return stepper ? attachStepper(stepper, { say }) : undefined;
+    }, [say]);
+    return (
+        <div ref={box}>
+            <StepperField id="seats" label="Seats" min={2} max={8} />
+        </div>
+    );
+};
+```
+
+`StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
+words after Lower and Raise, the label unless given, and a label that is more than words needs one.
+`inline` puts the label to the left on one line with the stepper, and `tall` gives the buttons the
+larger target. A field whose least value is below nothing asks a phone for its full keyboard, since
+the numeric one has no minus. A value that needs more than two figures, such as a score in the
+hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
+
+**`StepperField` props**
+
+| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
+| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
+| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
+| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
+| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
+| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
+| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
+| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
+| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
+| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
+
 It is a design-kit field, so its label, hint and error work as every field's do, around a native
 `input type="number"` that says its value to a screen reader. Most screen readers do not say a
 number field's limits, so once attached the field is described by its range in words, such as "From
@@ -3000,35 +3044,6 @@ attachStepper(document.querySelector('.dk-stepper'), {
     words: (players) => `${players} seats at the table.`,
 });
 ```
-
-```tsx
-import { useEffect, useRef } from 'react';
-
-import { attachStepper } from '@jasonsdevspace/design-kit/controls';
-import { StepperField, useStatus } from '@jasonsdevspace/design-kit/react';
-
-/** Drawn under a `StatusProvider`. */
-export const Seats = () => {
-    const say = useStatus();
-    const box = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
-        return stepper ? attachStepper(stepper, { say }) : undefined;
-    }, [say]);
-    return (
-        <div ref={box}>
-            <StepperField id="seats" label="Seats" min={2} max={8} />
-        </div>
-    );
-};
-```
-
-`StepperField` draws it, taking `min`, `max` and a `step` of 1 unless given. Its `subject` is the
-words after Lower and Raise, the label unless given, and a label that is more than words needs one.
-`inline` puts the label to the left on one line with the stepper, and `tall` gives the buttons the
-larger target. A field whose least value is below nothing asks a phone for its full keyboard, since
-the numeric one has no minus. A value that needs more than two figures, such as a score in the
-hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
 
 A press steps the value by the step, and one that changes it fires the `input` and `change` events a
 typed value fires. A button that would pass the least or the greatest value is off, by
@@ -3119,6 +3134,34 @@ in Chromium and Firefox, and a disabled field leaves the tab order and the form'
 `fieldset` around the stepper is not a way to refuse, since it drops a focused button's focus and
 the stepper does not hear it. The buttons' `aria-disabled` is the stepper's to set.
 
+<details>
+<summary>How a stepper is drawn</summary>
+
+A stepper takes its height from the rules a field and a button take theirs from. On a page wider
+than 48rem, in a panel and in a dialog there too, its buttons and its value are `--dk-field-height`
+tall, 36 pixels. At 48rem wide or less, in an app's frame, on a page that ends in a tab bar and in a
+dialog on either, they are `--dk-target` tall, 44 pixels. Either way a stepper stands level with a
+field or a button beside it, and its buttons are `--dk-target` wide, so a press keeps the target's
+width where the stepper is a field's height. In a tall stepper the buttons are `--dk-target-large`
+both ways and the value as tall, at every width. [Decision record
+0026](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0026-a-stepper-is-as-tall-as-a-field-wherever-it-stands.md)
+gives why. Where a large text size leaves the stepper less room than its buttons take, on a phone,
+the buttons grow narrower, never under the target at the usual text size, and keep their height, so
+the stepper fits its field, in an app's dock too. How wide its field stands in a row is under [a
+stepper in a row](#a-stepper-in-a-row). The value is in the mono face with figures of one width,
+centered, with room for two figures unless `--dk-stepper-digits` says more, and for the spacing
+between letters WCAG asks a page to allow, so the field does not change width as the value changes
+and no figure is cut off, and in a tall stepper it is at the heading size. Its height, edge
+included, is its buttons', so it stands level with them. With its label to the left the label takes
+the room the stepper leaves and wraps within it, and the stepper moves under the label where a large
+text size leaves no room for both. Its errors sit on lines above it, as every field's do, and its
+hint on a line below, which only the inline stepper does. In a stepper with its label above, the
+hint sits under the label and over the errors, as in any field. The number field's own spin buttons
+are taken away, since the stepper's buttons stand in for them and they would keep their room even
+out of sight.
+
+</details>
+
 A stepper is wrong exactly where the browser's constraints say its field is, so its error and its
 form's refusal agree. A value outside the limits, between steps, such as 2.5 with a step of 1, or
 that is no number, or none at all in a field that is `required`, shows the stepper's own error,
@@ -3180,49 +3223,6 @@ as React does when the page's own error comes or goes, rewrites the field's desc
 invalid mark, and the attach function puts its shown error back in both at once. It takes the
 stepper or its field, attaches each stepper once whichever it is given, and returns what takes it
 down again.
-
-**`StepperField` props**
-
-| `StepperField`        | Default                                         | What it does                                                                                                                                                                                                                    |
-| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`               | required                                        | Names the field                                                                                                                                                                                                                 |
-| `min`, `max`          | required                                        | The least and the greatest value                                                                                                                                                                                                |
-| `step`                | `1`                                             | What a press adds or takes away                                                                                                                                                                                                 |
-| `subject`             | the label, where it is words                    | The words after Lower and Raise in the buttons' names, needed where the label is more than words                                                                                                                                |
-| `rangeError`          | a sentence giving the limits and any step but 1 | What a value the field refuses is told, shown for a blank required field and for letters as well as a value past the limits or between steps, so it is written as an instruction, such as `'Enter a whole number from 2 to 8.'` |
-| `inline`              | `false`                                         | Puts the label to the left, on one line with the stepper                                                                                                                                                                        |
-| `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
-| `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
-| `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
-| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
-
-<details>
-<summary>How a stepper is drawn</summary>
-
-A stepper takes its height from the rules a field and a button take theirs from. On a page wider
-than 48rem, in a panel and in a dialog there too, its buttons and its value are `--dk-field-height`
-tall, 36 pixels. At 48rem wide or less, in an app's frame, on a page that ends in a tab bar and in a
-dialog on either, they are `--dk-target` tall, 44 pixels. Either way a stepper stands level with a
-field or a button beside it, and its buttons are `--dk-target` wide, so a press keeps the target's
-width where the stepper is a field's height. In a tall stepper the buttons are `--dk-target-large`
-both ways and the value as tall, at every width. [Decision record
-0026](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0026-a-stepper-is-as-tall-as-a-field-wherever-it-stands.md)
-gives why. Where a large text size leaves the stepper less room than its buttons take, on a phone,
-the buttons grow narrower, never under the target at the usual text size, and keep their height, so
-the stepper fits its field, in an app's dock too. How wide its field stands in a row is under [a
-stepper in a row](#a-stepper-in-a-row). The value is in the mono face with figures of one width,
-centered, with room for two figures unless `--dk-stepper-digits` says more, and for the spacing
-between letters WCAG asks a page to allow, so the field does not change width as the value changes
-and no figure is cut off, and in a tall stepper it is at the heading size. Its height, edge
-included, is its buttons', so it stands level with them. With its label to the left the label takes
-the room the stepper leaves and wraps within it, and the stepper moves under the label where a large
-text size leaves no room for both. Its errors sit on lines above it, as every field's do, and its
-hint on a line below, which only the inline stepper does. In a stepper with its label above, the
-hint sits under the label and over the errors, as in any field. The number field's own spin buttons
-are taken away, since the stepper's buttons stand in for them and they would keep their room even
-out of sight.
-
-</details>
 
 #### A stepper in a row
 
