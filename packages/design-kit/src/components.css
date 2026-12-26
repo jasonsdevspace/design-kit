@@ -2404,12 +2404,12 @@
 
     /*
      * A drawing, an svg with a viewBox written in the page, fills the width of its cell, whatever
-     * width it names, and takes its height from its shape, so unlike a photo it is never cropped,
-     * nor held to a height that would draw it smaller. A width and height it names give it that
-     * shape over its viewBox, so they keep the viewBox's proportions. Only an svg straight in the
-     * hero or in its figure is a drawing, since one deeper may be an icon in a link, a caption or a
-     * demo, which keeps its own size. With no viewBox its shapes would not grow with its box, and
-     * one out of sight or a site's mark keeps the size its class gives it.
+     * width it names, and takes its height from its shape, so unlike a photo it is never cropped. A
+     * width and height it names give it that shape over its viewBox, so they keep the viewBox's
+     * proportions. Only an svg straight in the hero or in its figure is a drawing, since one deeper
+     * may be an icon in a link, a caption or a demo, which keeps its own size. With no viewBox its
+     * shapes would not grow with its box, and one out of sight or a site's mark keeps the size its
+     * class gives it.
      */
     :where(
         :is(.dk-band-hero, .dk-band-hero > figure)
@@ -2419,6 +2419,42 @@
         display: block;
         width: 100%;
         height: auto;
+    }
+
+    /*
+     * Where the hero is one column, a drawing is held to three quarters of the screen's height, so a
+     * reader with large text sees it whole. One that names no size narrows with its height and
+     * starts where the words do. One that names a size keeps its cell's width, since an automatic
+     * width would draw it at the size it names.
+     */
+    @media (width < 48rem) {
+        :where(
+            :is(.dk-band-hero, .dk-band-hero > figure)
+                > svg[viewBox]:not(.dk-site-mark):not(.dk-visually-hidden)
+        ) {
+            max-block-size: 75svh;
+        }
+
+        :where(
+            :is(.dk-band-hero, .dk-band-hero > figure)
+                > svg[viewBox]:not(.dk-site-mark):not(.dk-visually-hidden):not([width], [height])
+        ) {
+            width: auto;
+        }
+    }
+
+    /*
+     * In a contrast theme the ground is the system's, so a drawing takes its tokens' values from the
+     * system's scheme too, or the saved theme's dark shapes could stand on black. A shape in the
+     * text's color follows the system already.
+     */
+    @media (forced-colors: active) {
+        :where(
+            :is(.dk-band-hero, .dk-band-hero > figure, .dk-subject)
+                > svg[viewBox]:not(.dk-site-mark):not(.dk-visually-hidden)
+        ) {
+            color-scheme: light dark;
+        }
     }
 
     @media (width >= 48rem) {

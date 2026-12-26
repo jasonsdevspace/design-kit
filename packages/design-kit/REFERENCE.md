@@ -7170,10 +7170,16 @@ uncropped. A hero video does not play by itself, or carries `controls` so a visi
 A drawing, an `svg` written in the page, is as wide as an `img` in its place, straight in the hero
 or straight in its `figure`, whatever `width` it names. It needs a `viewBox`, and one without keeps
 its own size. It is never cropped, so on a phone a tall one stands taller than
-`--dk-hero-picture-size`. A `width` and `height` on it, where it names them, keep its `viewBox`'s
-proportions, since a browser takes its shape from them and leaves empty bands beside a drawing of
-another shape. A page that wants it smaller gives it a width in a rule of its own. Colors named by
-the tokens follow the theme. Give it `role="img"` and an `aria-label` that says what it shows, or
+`--dk-hero-picture-size`. Where the hero is one column, it is no taller than three quarters of the
+screen, so a reader with large text or a phone held sideways sees it whole, and it narrows to suit,
+its start level with the words. A `width` and `height` on it, where it names them, keep its
+`viewBox`'s proportions, since a browser takes its shape from them and leaves empty bands beside a
+drawing of another shape. One that names them keeps the full width where the screen's height holds
+it, and is centered there until `preserveAspectRatio="xMinYMid"` moves it to the start. A page that
+wants it smaller gives it a width in a rule of its own. Colors named by the tokens follow the theme,
+and in a contrast theme the system's light or dark scheme. A color of the page's own does too where
+its light and dark values are in one `light-dark()`, and not where it has one value or changes with
+`data-theme`. Give it `role="img"` and an `aria-label` that says what it shows, or
 `aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an icon in a
 link or a caption, keeps its own size, and so does a `dk-icon`, a `dk-site-mark` or a
 `dk-visually-hidden` one anywhere in it.
@@ -7521,7 +7527,8 @@ subject draws no edge, ground or color of its own, its title is the stack's `h1`
 size, and what it holds keeps no margin of its own, so the flow's step never stands the facts lower
 than the picture.
 
-A drawing takes its shape from its `viewBox`. Hide it from a screen reader with `aria-hidden="true"`
+A drawing takes its shape from its `viewBox`, and in a contrast theme its colors follow the system's
+scheme, as [a hero's drawing](#a-hero) does. Hide it from a screen reader with `aria-hidden="true"`
 only where the facts say everything it shows, as they do here, and otherwise give it `role="img"`
 and an `aria-label` that says what it shows:
 
