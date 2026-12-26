@@ -280,6 +280,30 @@ test.describe("the reference's copy button", () => {
         );
 });
 
+test.describe("the reference's copy button on a provider's line", () => {
+    const open = opening({
+        component: 'InstallScreen',
+        react: reactExporting('InstallScreen'),
+        html: '',
+        js: '',
+    });
+    test(
+        'shows, copies its block and says so, in React',
+        { tag: '@no-webkit' },
+        async ({ page, context }) => {
+            await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+                origin: ORIGIN,
+            });
+            await open(page, 'React');
+            await page.getByRole('button', { name: 'Copy install command' }).click();
+            await expect(page.getByRole('log')).toHaveText('Copied.');
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+                'npm install @jasonsdevspace/design-kit'
+            );
+        }
+    );
+});
+
 test.describe("the reference's table", () => {
     const example = fromReference('table', 'Strategies');
     // The plain markup holds no link, so one is put in the cell the React has it in, and the table

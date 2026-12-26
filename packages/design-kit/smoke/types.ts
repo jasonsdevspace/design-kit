@@ -58,6 +58,7 @@ import {
     type AttachOptions,
     type BusyOptions,
     type CopyOptions,
+    type CopySayOptions,
     type FocusTarget,
     type FormOptions,
     type KeptFocusOptions,
@@ -350,6 +351,30 @@ export const copyUntil = (button: HTMLButtonElement, signal: AbortSignal): (() =
 
 // @ts-expect-error A copy button's status is an element, never its words.
 export const copyingWords: CopyOptions = { source: () => document.body, status: 'Copied.' };
+
+// A copy button speaks through a page's own say in place of a line, or beside a line it leaves
+// unused, and a page whose say may be undefined gives its line too.
+export const copySaying = (button: HTMLButtonElement, say: Say, line: HTMLElement): void => {
+    const saying: CopySayOptions = { source: () => document.body, say };
+    attachCopyButton(button, saying);
+    attachCopyButton(button, { ...saying, status: null });
+    attachCopyButton(button, { ...saying, status: line });
+};
+export const copyMaybeSaying = (button: HTMLButtonElement, say: Say | undefined): (() => void) =>
+    attachCopyButton(button, { ...copying, say });
+
+// @ts-expect-error A copy button with nothing to speak through would copy in silence.
+export const copySilent = (button: HTMLButtonElement) =>
+    attachCopyButton(button, { source: () => document.body });
+
+// A page's own options can extend a copy button's and read its line as an element.
+interface OwnCopyOptions extends CopyOptions {
+    readonly name: string;
+}
+export const copyOwn = (button: HTMLButtonElement, options: OwnCopyOptions): string => {
+    attachCopyButton(button, options);
+    return options.status.className;
+};
 
 // A stepper takes a page's own line and its words after the value, and returns what takes it away.
 const tricks: StepperOptions = { status: null, words: (value: string) => `${value} in all.` };
