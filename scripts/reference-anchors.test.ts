@@ -43,6 +43,33 @@ const headingsOf = (markdown: string): Heading[] => {
     );
 };
 
+/*
+ * A link from one section to another is held to a heading too, since GitHub follows one that names
+ * none by staying where the reader is, with nothing said.
+ */
+describe("the reference's links to its own sections", () => {
+    /** Each link in a page to a section of the same page, by the id it names. */
+    const linked = (markdown: string): string[] =>
+        [...withoutCode(markdown).matchAll(/\]\(#([^\s)]*)\)/g)].map(([, id = '']) => id);
+
+    /** The links in a page that lead to none of its headings. */
+    const lost = (markdown: string): string[] => {
+        const ids = new Set(headingsOf(markdown).map(({ id }) => id));
+        return linked(markdown).filter((id) => !ids.has(id));
+    };
+
+    it('leads each to a heading the reference has', () => {
+        // The links are there to read, so the check cannot pass on a page with none.
+        expect(linked(reference)).toContain('a-stepper-in-a-row');
+        expect(lost(reference)).toEqual([]);
+    });
+
+    it('finds a link to a heading that is not there, one wrapped over two lines among them', () => {
+        const page = '## Rows\n\n[rows](#rows), [a\nrow](#row) and [none](#)\n';
+        expect(lost(page)).toEqual(['row', '']);
+    });
+});
+
 describe("the reference's contents", () => {
     /** The contents list, from the line after its heading to the next heading. */
     const listed = (markdown: string): string[] => {
