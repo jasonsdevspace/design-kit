@@ -603,7 +603,10 @@ test("fills the row with each of a dialog's actions on a phone, and leaves them 
         });
         const actions = await box(page.locator('#end-game .dk-dialog-actions'), 'the actions');
         const keep = await box(page.getByRole('button', { name: 'Keep playing' }), 'an action');
-        const end = await box(page.getByRole('button', { name: 'End the game' }), 'an action');
+        const end = await box(
+            page.locator('#end-game').getByRole('button', { name: 'End the game' }),
+            'an action'
+        );
         const what = `${String(width)}px, app: ${String(app)}`;
         if (fills) {
             expect(keep.x, what).toBeCloseTo(actions.x, 0);
@@ -631,7 +634,7 @@ test("stacks a dialog's actions at the dialog's width on a phone at twice the te
     });
     const actions = await box(page.locator('#end-game .dk-dialog-actions'), 'the actions');
     for (const name of ['Keep playing', 'End the game']) {
-        const action = await box(page.getByRole('button', { name }), name);
+        const action = await box(page.locator('#end-game').getByRole('button', { name }), name);
         expect([Math.round(action.x), Math.round(action.width)], name).toEqual([
             Math.round(actions.x),
             Math.round(actions.width),
@@ -658,8 +661,8 @@ test("wraps a long label on a field's button and a dialog's action rather than r
         title: 'Round 3',
         css: SPACED,
         body: renderToStaticMarkup(dialog).replace(
-            '>End the game<',
-            '>End the game and clear every score<'
+            'value="end">End the game<',
+            'value="end">End the game and clear every score<'
         ),
     });
     await textSize(page, 2);
@@ -671,7 +674,7 @@ test("wraps a long label on a field's button and a dialog's action rather than r
     expect(await opened.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     const actions = await box(page.locator('#end-game .dk-dialog-actions'), 'the actions');
     for (const name of ['Keep playing', 'End the game and clear every score']) {
-        const action = await box(page.getByRole('button', { name }), name);
+        const action = await box(page.locator('#end-game').getByRole('button', { name }), name);
         expect(action.x, name).toBeGreaterThanOrEqual(actions.x - 0.5);
         expect(action.x + action.width, name).toBeLessThanOrEqual(actions.x + actions.width + 0.5);
     }

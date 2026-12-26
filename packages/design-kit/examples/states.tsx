@@ -69,6 +69,11 @@ export interface State {
      */
     readonly react?: string;
     /**
+     * The plain JavaScript a page without React writes to attach what the state's markup draws,
+     * where the markup does nothing until it is attached.
+     */
+    readonly js?: string;
+    /**
      * The rule a page writes for a class the state draws that no sheet of the kit holds, shown with
      * its markup, so the code a reader copies draws what the page shows.
      */
@@ -1194,30 +1199,77 @@ export const Tricks = () => {
             {
                 name: 'A question over the page',
                 attribute: 'class="dk-dialog"',
-                react: `<>
-    <button type="button" className="dk-button" aria-haspopup="dialog" aria-controls="end-game">
-        End the game
-    </button>
-    <dialog
-        className="dk-dialog"
-        id="end-game"
-        aria-labelledby="end-game-title"
-        aria-describedby="end-game-text"
-    >
-        <h2 className="dk-dialog-title" id="end-game-title">
-            End the game now?
-        </h2>
-        <p id="end-game-text">The scores so far are kept in the history.</p>
-        <form method="dialog" className="dk-dialog-actions">
-            <button type="submit" className="dk-button" value="keep">
-                Keep playing
-            </button>
-            <button type="submit" className="dk-button dk-button-accent" value="end">
+                // The button opens nothing until the dialog is attached, so each dialog's code
+                // attaches it and keeps what opens it for the button to call.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachDialog, type OpenDialog } from '${PACKAGE}/controls';
+
+export const EndGame = ({ onEnd }: { readonly onEnd: () => void }) => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const open = useRef<OpenDialog>(null);
+    useEffect(() => {
+        if (!dialog.current) return undefined;
+        const attached = new AbortController();
+        open.current = attachDialog(dialog.current, { signal: attached.signal });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    return (
+        <>
+            <button
+                type="button"
+                className="dk-button"
+                aria-haspopup="dialog"
+                aria-controls="end-game"
+                onClick={(event) => {
+                    // Closed with no answer, a dialog can keep the last one.
+                    if (dialog.current) dialog.current.returnValue = '';
+                    open.current?.(event);
+                }}
+            >
                 End the game
             </button>
-        </form>
-    </dialog>
-</>`,
+            <dialog
+                className="dk-dialog"
+                id="end-game"
+                aria-labelledby="end-game-title"
+                aria-describedby="end-game-text"
+                ref={dialog}
+                onClose={(event) => {
+                    if (event.currentTarget.returnValue === 'end') onEnd();
+                }}
+            >
+                <h2 className="dk-dialog-title" id="end-game-title">
+                    End the game now?
+                </h2>
+                <p id="end-game-text">The scores so far are kept in the history.</p>
+                <form method="dialog" className="dk-dialog-actions">
+                    <button type="submit" className="dk-button" value="keep">
+                        Keep playing
+                    </button>
+                    <button type="submit" className="dk-button dk-button-accent" value="end">
+                        End the game
+                    </button>
+                </form>
+            </dialog>
+        </>
+    );
+};`,
+                js: `import { attachDialog } from '${PACKAGE}/controls';
+
+const dialog = document.querySelector('#end-game');
+const open = attachDialog(dialog);
+document.querySelector('[aria-controls="end-game"]').addEventListener('click', (event) => {
+    // Closed with no answer, a dialog can keep the last one.
+    dialog.returnValue = '';
+    open(event);
+});
+dialog.addEventListener('close', () => {
+    // The page's own function, which ends the game.
+    if (dialog.returnValue === 'end') endGame();
+});`,
                 draw: (kit, id) => (
                     <>
                         <button
@@ -1235,34 +1287,61 @@ export const Tricks = () => {
             {
                 name: 'A sheet from the bottom of the screen',
                 attribute: 'class="dk-dialog dk-dialog-sheet"',
-                react: `<>
-    <button
-        type="button"
-        className="dk-button"
-        aria-haspopup="dialog"
-        aria-controls="round-options"
-    >
-        Round options
-    </button>
-    <dialog
-        className="dk-dialog dk-dialog-sheet"
-        id="round-options"
-        aria-labelledby="round-options-title"
-    >
-        <h2 className="dk-dialog-title" id="round-options-title" tabIndex={-1} autoFocus>
-            Round options
-        </h2>
-        <SelectField id="dealt" label="Cards dealt">
-            <option value="10">Ten each</option>
-            <option value="7">Seven each</option>
-        </SelectField>
-        <form method="dialog" className="dk-dialog-actions">
-            <button type="submit" className="dk-button dk-button-accent">
-                Done
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachDialog, type OpenDialog } from '${PACKAGE}/controls';
+import { SelectField } from '${PACKAGE}/react';
+
+export const RoundOptions = () => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const open = useRef<OpenDialog>(null);
+    useEffect(() => {
+        if (!dialog.current) return undefined;
+        const attached = new AbortController();
+        open.current = attachDialog(dialog.current, { signal: attached.signal });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    return (
+        <>
+            <button
+                type="button"
+                className="dk-button"
+                aria-haspopup="dialog"
+                aria-controls="round-options"
+                onClick={(event) => {
+                    open.current?.(event);
+                }}
+            >
+                Round options
             </button>
-        </form>
-    </dialog>
-</>`,
+            <dialog
+                className="dk-dialog dk-dialog-sheet"
+                id="round-options"
+                aria-labelledby="round-options-title"
+                ref={dialog}
+            >
+                <h2 className="dk-dialog-title" id="round-options-title" tabIndex={-1} autoFocus>
+                    Round options
+                </h2>
+                <SelectField id="dealt" label="Cards dealt">
+                    <option value="10">Ten each</option>
+                    <option value="7">Seven each</option>
+                </SelectField>
+                <form method="dialog" className="dk-dialog-actions">
+                    <button type="submit" className="dk-button dk-button-accent">
+                        Done
+                    </button>
+                </form>
+            </dialog>
+        </>
+    );
+};`,
+                js: `import { attachDialog } from '${PACKAGE}/controls';
+
+const open = attachDialog(document.querySelector('#round-options'));
+document.querySelector('[aria-controls="round-options"]').addEventListener('click', open);`,
                 draw: (kit, id) => (
                     <>
                         <button
@@ -1280,40 +1359,104 @@ export const Tricks = () => {
             {
                 name: 'A panel from the side',
                 attribute: 'class="dk-dialog dk-dialog-side"',
-                react: `<>
-    <button type="button" className="dk-button" aria-haspopup="dialog" aria-controls="filters">
-        Filters
-    </button>
-    <dialog className="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
-        <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
-            Filters
-        </h2>
-        <form className="dk-close" method="dialog">
+                // Clear changes choices away from where focus is, so the panel's own line says so.
+                react: `import { useEffect, useRef } from 'react';
+
+import {
+    attachDialog,
+    attachStatus,
+    type OpenDialog,
+    type Say,
+} from '${PACKAGE}/controls';
+import { CheckboxField, SelectField, StatusLine } from '${PACKAGE}/react';
+
+export const Filters = () => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const line = useRef<HTMLDivElement>(null);
+    const sort = useRef<HTMLSelectElement>(null);
+    const inStock = useRef<HTMLInputElement>(null);
+    const open = useRef<OpenDialog>(null);
+    const say = useRef<Say>(null);
+    useEffect(() => {
+        if (!dialog.current || !line.current) return undefined;
+        const attached = new AbortController();
+        open.current = attachDialog(dialog.current, { signal: attached.signal });
+        say.current = attachStatus(line.current, { signal: attached.signal });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    const clear = () => {
+        if (sort.current) sort.current.selectedIndex = 0;
+        if (inStock.current) inStock.current.checked = false;
+        say.current?.('Filters cleared.');
+    };
+    return (
+        <>
             <button
-                type="submit"
-                className="dk-button dk-button-text dk-button-quiet"
-                value="close"
+                type="button"
+                className="dk-button"
+                aria-haspopup="dialog"
+                aria-controls="filters"
+                onClick={(event) => {
+                    open.current?.(event);
+                }}
             >
-                <span aria-hidden="true">×</span>
-                <span className="dk-visually-hidden">Close</span>
+                Filters
             </button>
-        </form>
-        <StatusLine />
-        <SelectField id="filter-sort" label="Sort by">
-            <option value="relevance">Relevance</option>
-            <option value="price">Price, low to high</option>
-        </SelectField>
-        <CheckboxField id="filter-in-stock" name="in-stock" label="In stock only" />
-        <form method="dialog" className="dk-dialog-actions">
-            <button type="button" className="dk-button">
-                Clear
-            </button>
-            <button type="submit" className="dk-button dk-button-accent" value="show">
-                Show results
-            </button>
-        </form>
-    </dialog>
-</>`,
+            <dialog
+                className="dk-dialog dk-dialog-side"
+                id="filters"
+                aria-labelledby="filters-title"
+                ref={dialog}
+            >
+                <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
+                    Filters
+                </h2>
+                <form className="dk-close" method="dialog">
+                    <button
+                        type="submit"
+                        className="dk-button dk-button-text dk-button-quiet"
+                        value="close"
+                    >
+                        <span aria-hidden="true">×</span>
+                        <span className="dk-visually-hidden">Close</span>
+                    </button>
+                </form>
+                <StatusLine ref={line} />
+                <SelectField id="filter-sort" label="Sort by" ref={sort}>
+                    <option value="relevance">Relevance</option>
+                    <option value="price">Price, low to high</option>
+                </SelectField>
+                <CheckboxField
+                    id="filter-in-stock"
+                    name="in-stock"
+                    label="In stock only"
+                    ref={inStock}
+                />
+                <form method="dialog" className="dk-dialog-actions">
+                    <button type="button" className="dk-button" onClick={clear}>
+                        Clear
+                    </button>
+                    <button type="submit" className="dk-button dk-button-accent" value="show">
+                        Show results
+                    </button>
+                </form>
+            </dialog>
+        </>
+    );
+};`,
+                js: `import { attachDialog, attachStatus } from '${PACKAGE}/controls';
+
+const filters = document.querySelector('#filters');
+const open = attachDialog(filters);
+document.querySelector('[aria-controls="filters"]').addEventListener('click', open);
+const say = attachStatus(filters.querySelector('[role="log"]'));
+filters.querySelector('.dk-dialog-actions [type="button"]').addEventListener('click', () => {
+    filters.querySelector('#filter-sort').selectedIndex = 0;
+    filters.querySelector('#filter-in-stock').checked = false;
+    say('Filters cleared.');
+});`,
                 draw: (kit, id) => (
                     <>
                         <button
@@ -1643,7 +1786,7 @@ import { CopyButton, StatusLine } from '${PACKAGE}/react';
 export const Install = () => {
     const block = useRef<HTMLPreElement>(null);
     const button = useRef<HTMLButtonElement>(null);
-    const status = useRef<HTMLParagraphElement>(null);
+    const status = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const source = block.current;
         if (!source || !button.current || !status.current) return undefined;

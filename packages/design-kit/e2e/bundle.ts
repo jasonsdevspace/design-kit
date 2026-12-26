@@ -28,7 +28,12 @@ export const bundle = async (
     const output = await build({
         configFile: false,
         logLevel: 'silent',
-        resolve: { alias: { '@jasonsdevspace/design-kit/react': here('../src/react.tsx') } },
+        resolve: {
+            alias: {
+                '@jasonsdevspace/design-kit/react': here('../src/react.tsx'),
+                '@jasonsdevspace/design-kit/controls': here('../src/controls.ts'),
+            },
+        },
         plugins: [
             {
                 name: 'source',

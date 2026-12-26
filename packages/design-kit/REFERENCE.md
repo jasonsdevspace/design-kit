@@ -1345,12 +1345,13 @@ explains.
 
 A piece that needs script, such as a dialog or a toast, is attached: the page hands its element to a
 function from `@jasonsdevspace/design-kit/controls`. In React a few pieces, such as a busy button
-and progress, have a hook whose ref attaches them, and the rest are attached in an effect. Attach a
-piece once its markup is on the page, from a `<script type="module">`, which runs after the page is
-read, or in React from an effect. Before that, `document.querySelector` finds nothing and the
-function throws on the `null` it is handed. Most often that is the browser's own `TypeError`, which
-Chrome words for a dialog as "Cannot read properties of null (reading 'getAttribute')".
-[Taking a control down](#taking-a-control-down) lists what each function takes and returns.
+and progress, have a hook whose ref attaches them, a table and a page's contents are attached in a
+ref of the page's own, and the rest are attached in an effect. Attach a piece once its markup is on
+the page, from a `<script type="module">`, which runs after the page is read, or in React from an
+effect. Before that, `document.querySelector` finds nothing and the function throws on the `null` it
+is handed. Most often that is the browser's own `TypeError`, which Chrome words for a dialog as
+"Cannot read properties of null (reading 'getAttribute')". [Taking a control
+down](#taking-a-control-down) lists what each function takes and returns.
 
 ### Buttons
 
@@ -3176,7 +3177,7 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 <!-- example: dialog -->
 
 ```html
-<button type="button" class="dk-button" id="finish">Finish the game</button>
+<button type="button" class="dk-button" id="finish">End the game</button>
 <dialog
     class="dk-dialog"
     id="end-game"
@@ -3210,24 +3211,98 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 ```js
 import { attachDialog } from '@jasonsdevspace/design-kit/controls';
 
-const open = attachDialog(document.querySelector('#end-game'));
-document.querySelector('#finish').addEventListener('click', open);
+const dialog = document.querySelector('#end-game');
+const open = attachDialog(dialog);
+document.querySelector('#finish').addEventListener('click', (event) => {
+    // Closed with no answer, a dialog can keep the last one.
+    dialog.returnValue = '';
+    open(event);
+});
+dialog.addEventListener('close', () => {
+    // The page's own function, which ends the game.
+    if (dialog.returnValue === 'end') endGame();
+});
+```
+
+In React an effect attaches the dialog and a ref keeps what opens it, as [Taking a control
+down](#taking-a-control-down) has it:
+
+```tsx
+import { useEffect, useRef } from 'react';
+
+import { attachDialog, type OpenDialog } from '@jasonsdevspace/design-kit/controls';
+
+export const EndGame = ({ onEnd }: { readonly onEnd: () => void }) => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const open = useRef<OpenDialog>(null);
+    useEffect(() => {
+        if (!dialog.current) return undefined;
+        const attached = new AbortController();
+        open.current = attachDialog(dialog.current, { signal: attached.signal });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    return (
+        <>
+            <button
+                type="button"
+                className="dk-button"
+                aria-haspopup="dialog"
+                aria-controls="end-game"
+                onClick={(event) => {
+                    // Closed with no answer, a dialog can keep the last one.
+                    if (dialog.current) dialog.current.returnValue = '';
+                    open.current?.(event);
+                }}
+            >
+                End the game
+            </button>
+            <dialog
+                className="dk-dialog"
+                id="end-game"
+                aria-labelledby="end-game-title"
+                aria-describedby="end-game-text"
+                ref={dialog}
+                onClose={(event) => {
+                    if (event.currentTarget.returnValue === 'end') onEnd();
+                }}
+            >
+                <h2 className="dk-dialog-title" id="end-game-title">
+                    End the game now?
+                </h2>
+                <p id="end-game-text">The scores so far are kept in the history.</p>
+                <form method="dialog" className="dk-dialog-actions">
+                    <button type="submit" className="dk-button" value="keep">
+                        Keep playing
+                    </button>
+                    <button type="submit" className="dk-button dk-button-accent" value="end">
+                        End the game
+                    </button>
+                </form>
+            </dialog>
+        </>
+    );
+};
 ```
 
 A dialog is named by its heading, a `dk-dialog-title` its `aria-labelledby` points to. A short
 question is also described by its text, through `aria-describedby`, so a screen reader says what an
 answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of one
-closes it and leaves the answer in the dialog's `returnValue`. The first of them takes focus as it
-opens, so an answer that cannot be taken back comes last and the one that keeps things as they are
-first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and options
-come before its first control gives its title `tabindex="-1"`, so it opens at its top with its title
-said, rather than scrolled to a control further down. `attachDialog` focuses that title as the
-dialog opens unless focus landed on an element the page marked with `autofocus`, in every engine and
-whether React drew it on the server or in the browser. The title also takes `autofocus`, so it opens
-there before the page's script has run. A dialog that asks a question gives its first answer
-`autofocus` and its title no `tabindex`, so it opens on that answer however it is drawn. In a dialog
-React draws in the browser, `autoFocus` writes no attribute, so a title with `tabindex="-1"` takes
-focus first, and a dialog meant to open on a field gives its title no `tabindex`.
+closes it and leaves the answer in the dialog's `returnValue`, which the page reads on `close`. A
+tap on the scrim leaves the last answer in place, and so does an Escape in Safari and Firefox, so a
+page clears it as it opens the dialog, or a close with no answer would read as the "End the game"
+before it. The first of them takes focus as it opens, so an answer that cannot be taken back comes
+last and the one that keeps things as they are first, and a press of Enter as the dialog opens
+changes nothing. A sheet whose title and options come before its first control gives its title
+`tabindex="-1"`, so it opens at its top with its title said, rather than scrolled to a control
+further down. `attachDialog` focuses that title as the dialog opens unless focus landed on an
+element the page marked with `autofocus`, in every engine and whether React drew it on the server or
+in the browser. The title also takes `autofocus`, so it opens there before the page's script has
+run. A dialog that asks a question gives its first answer `autofocus` and its title no `tabindex`,
+so it opens on that answer however it is drawn. In a dialog React draws in the browser, `autoFocus`
+writes no attribute, so a title with `tabindex="-1"` takes focus first, and a dialog meant to open
+on a field gives its title no `tabindex`.
 
 With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads everything
 in it three times, its title, fields and buttons, before it says what has focus. It does so wherever
@@ -4200,6 +4275,11 @@ together, and draws nothing until a message is shown.
 <!-- example: toast -->
 
 ```html
+<p>
+    Rounds saved:
+    <span id="rounds-saved">2</span>
+</p>
+<button type="button" class="dk-button" id="save-round">Save the round</button>
 <div class="dk-toast">
     <p class="dk-toast-message" aria-hidden="true"></p>
     <div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"></div>
@@ -4227,7 +4307,62 @@ together, and draws nothing until a message is shown.
 import { attachToast } from '@jasonsdevspace/design-kit/controls';
 
 const show = attachToast(document.querySelector('.dk-toast'));
-show('Round 3 saved.', { label: 'Undo', onAction: () => undoLastRound() });
+const rounds = document.querySelector('#rounds-saved');
+document.querySelector('#save-round').addEventListener('click', () => {
+    const before = rounds.textContent;
+    const round = Number(before) + 1;
+    rounds.textContent = String(round);
+    show(`Round ${round} saved.`, {
+        label: 'Undo',
+        onAction: () => {
+            rounds.textContent = before;
+            show(`Round ${round} is no longer saved.`);
+        },
+    });
+});
+```
+
+In React the toast is drawn from the start, so its status line is on the page before it speaks. An
+effect attaches it and a ref keeps what shows a message, as [Taking a control
+down](#taking-a-control-down) has it:
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+
+import { attachToast, type ShowToast } from '@jasonsdevspace/design-kit/controls';
+import { Button, Toast } from '@jasonsdevspace/design-kit/react';
+
+export const Rounds = () => {
+    const [saved, setSaved] = useState(2);
+    const toast = useRef<HTMLDivElement>(null);
+    const show = useRef<ShowToast>(null);
+    useEffect(() => {
+        if (!toast.current) return undefined;
+        const attached = new AbortController();
+        show.current = attachToast(toast.current, { signal: attached.signal });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    const save = () => {
+        const round = saved + 1;
+        setSaved(round);
+        show.current?.(`Round ${round} saved.`, {
+            label: 'Undo',
+            onAction: () => {
+                setSaved(saved);
+                show.current?.(`Round ${round} is no longer saved.`);
+            },
+        });
+    };
+    return (
+        <>
+            <p>Rounds saved: {saved}</p>
+            <Button onClick={save}>Save the round</Button>
+            <Toast ref={toast} />
+        </>
+    );
+};
 ```
 
 `attachToast(element)` returns the function that shows a message, with one action or none. The
@@ -4597,8 +4732,8 @@ to 1 in both themes, such as with `light-dark()`, here for a `<span class="dk-ba
         <span class="dk-tab-label">React</span>
     </button>
 </div>
-<div id="markup" role="tabpanel" aria-labelledby="markup-tab">…</div>
-<div id="react" role="tabpanel" aria-labelledby="react-tab" hidden="">…</div>
+<div id="markup" role="tabpanel" aria-labelledby="markup-tab" tabindex="0">…</div>
+<div id="react" role="tabpanel" aria-labelledby="react-tab" tabindex="0" hidden="">…</div>
 <nav aria-label="Categories">
     <ul class="dk-tabs" role="list">
         <li>
@@ -4650,14 +4785,18 @@ the theme switch draws its choices.
 A row with `role="tablist"` takes the tabs pattern's keys from `attachRoving(row, { onMove })` in
 `./controls`, or `useRoving()` in React: one tab in the tab order, the chosen one, and the left and
 right arrows, Home and End moving focus along the row, wrapping from one end to the other, with up
-and down left alone. A tab marked off is reached, to hear why, but never handed to `onMove`.
-`attachRoving` moves focus and the page chooses, since the page owns the panels: a page that chooses
-a tab as focus reaches it does so in `onMove`, and one whose panel is slow to draw leaves the choice
-to Enter or Space. `orientation` sets which arrows move, `'horizontal'` for left and right alone,
-`'vertical'` for up and down alone and `'grid'` for each way as the cells are drawn. Left out, a
-tablist follows its `aria-orientation`, or moves by left and right where it has none, and any other
-group is a grid. `current` is a function that gives the cell the Tab key lands on, for a page that
-knows it other than by `aria-selected="true"`. `aria-controls` names each tab's panel. The base
+and down left alone. `attachRoving` moves focus and the page chooses, since the page owns the
+panels. It calls `onMove` for the keys alone, never for a click, so the page chooses a tab on a
+click as well, and one whose panel is slow to draw gives no `onMove` and leaves the choice to the
+click, which Enter and Space make too. A tab marked off is reached, to hear why, but never handed to
+`onMove`, and a click on it reaches the page, which refuses it. Choosing a tab sets `aria-selected`
+on each tab and shows the one panel. Every panel stays in the page, the others under `hidden`, so
+each tab's `aria-controls` finds its own, and a panel of text alone takes `tabindex="0"`, so Tab
+goes from the tab into it. `orientation` sets which arrows move, `'horizontal'` for left and right
+alone, `'vertical'` for up and down alone and `'grid'` for each way as the cells are drawn. Left
+out, a tablist follows its `aria-orientation`, or moves by left and right where it has none, and any
+other group is a grid. `current` is a function that gives the cell the Tab key lands on, for a page
+that knows it other than by `aria-selected="true"`. `aria-controls` names each tab's panel. The base
 sheet keeps the focus ring on a tab given a tabindex of -1, so the ring follows the arrow keys. A
 row attached while it is drawn at no size, in a closed `details`, under `hidden` or `display: none`,
 or in a dialog not yet open, places its stop as it comes into sight, so a page can attach it as the
@@ -4667,9 +4806,71 @@ cells next change or are reached.
 ```js
 import { attachRoving } from '@jasonsdevspace/design-kit/controls';
 
-attachRoving(document.querySelector('[role="tablist"]'), {
-    onMove: (tab) => choose(tab),
-});
+const row = document.querySelector('[role="tablist"]');
+const tabs = row.querySelectorAll('[role="tab"]');
+const choose = (tab) => {
+    if (tab.getAttribute('aria-disabled') === 'true') return;
+    for (const each of tabs) {
+        each.setAttribute('aria-selected', String(each === tab));
+        document.getElementById(each.getAttribute('aria-controls')).hidden = each !== tab;
+    }
+};
+for (const tab of tabs) tab.addEventListener('click', () => choose(tab));
+attachRoving(row, { onMove: choose });
+```
+
+In React, `useRoving` attaches the row:
+
+```tsx
+import { useState } from 'react';
+
+import { useRoving } from '@jasonsdevspace/design-kit/react';
+
+const TABS = [
+    { id: 'markup', label: 'Markup', words: 'The markup a page writes.' },
+    { id: 'react', label: 'React', words: 'The React a page writes.' },
+];
+
+export const Code = () => {
+    const [shown, setShown] = useState('markup');
+    const choose = (tab: HTMLElement) => {
+        const panel = tab.getAttribute('aria-controls');
+        if (panel && tab.getAttribute('aria-disabled') !== 'true') setShown(panel);
+    };
+    const row = useRoving<HTMLDivElement>({ onMove: choose });
+    return (
+        <>
+            <div className="dk-tabs" role="tablist" aria-label="Code" ref={row}>
+                {TABS.map(({ id, label }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        className="dk-tab"
+                        role="tab"
+                        id={`${id}-tab`}
+                        aria-selected={shown === id}
+                        aria-controls={id}
+                        onClick={(event) => choose(event.currentTarget)}
+                    >
+                        <span className="dk-tab-label">{label}</span>
+                    </button>
+                ))}
+            </div>
+            {TABS.map(({ id, words }) => (
+                <div
+                    key={id}
+                    id={id}
+                    role="tabpanel"
+                    aria-labelledby={`${id}-tab`}
+                    tabIndex={0}
+                    hidden={shown !== id}
+                >
+                    {words}
+                </div>
+            ))}
+        </>
+    );
+};
 ```
 
 #### A tab row on its column's edges
@@ -5017,6 +5218,8 @@ the page shows it. It listens as a switch does, so on a page with no switch a ch
 another tab is followed, and one the browser will not save is held on the page. A value that is
 not `light`, `dark` or `system` is ignored.
 
+`ThemeSwitch` draws the switch `hidden`, and it stays hidden until `attachThemeSwitch` attaches it.
+
 **`ThemeSwitch` props**
 
 | `ThemeSwitch` | Default                     | What it does                                                              |
@@ -5078,6 +5281,13 @@ the pair inside an element of its own, such as the `p` above, avoids each of the
 <!-- example: copyButton -->
 
 ```html
+<pre
+    class="dk-code"
+    id="install"
+    role="region"
+    aria-label="The install command"
+    tabindex="0"
+><code>npm install @jasonsdevspace/design-kit</code></pre>
 <button type="button" class="dk-button dk-copy" hidden="">
     <span class="dk-copy-words">
         <span>Copy</span>
@@ -5087,6 +5297,52 @@ the pair inside an element of its own, such as the `p` above, avoids each of the
     <span class="dk-visually-hidden">install command</span>
 </button>
 <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+```
+
+```js
+import { attachCopyButton } from '@jasonsdevspace/design-kit/controls';
+
+const block = document.querySelector('#install');
+attachCopyButton(document.querySelector('.dk-copy'), {
+    source: () => block,
+    status: document.querySelector('.dk-copy + [role="log"]'),
+});
+```
+
+In React an effect attaches it, once the button, its block and the status line are drawn:
+
+```tsx
+import { useEffect, useRef } from 'react';
+
+import { attachCopyButton } from '@jasonsdevspace/design-kit/controls';
+import { CopyButton, StatusLine } from '@jasonsdevspace/design-kit/react';
+
+export const Install = () => {
+    const block = useRef<HTMLPreElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const status = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const source = block.current;
+        if (!source || !button.current || !status.current) return undefined;
+        return attachCopyButton(button.current, { source: () => source, status: status.current });
+    }, []);
+    return (
+        <>
+            <pre
+                className="dk-code"
+                id="install"
+                role="region"
+                aria-label="The install command"
+                tabIndex={0}
+                ref={block}
+            >
+                <code>npm install @jasonsdevspace/design-kit</code>
+            </pre>
+            <CopyButton name="install command" ref={button} />
+            <StatusLine ref={status} />
+        </>
+    );
+};
 ```
 
 `attachCopyButton(button, { source, status, signal })` copies the text of the element `source()`
@@ -5111,6 +5367,8 @@ React, `CopyButton` writes the mark when given `waits`:
 ```tsx
 <CopyButton name="email address" waits />
 ```
+
+`CopyButton` draws the button `hidden`, and it stays hidden until `attachCopyButton` attaches it.
 
 **`CopyButton` props**
 
@@ -7131,17 +7389,65 @@ explains.
 ```js
 import { attachTable } from '@jasonsdevspace/design-kit/controls';
 
-attachTable(document.querySelector('.dk-table-scroll'));
+for (const frame of document.querySelectorAll('.dk-table-scroll')) attachTable(frame);
 ```
 
-A table whose cells hold a link or a button attaches each frame with `attachTable(element)` once its
-markup is on the page, passing the frame or anything in it. What the keyboard reaches then comes
-fully into view, clear of a pinned column, where Chromium and Safari would leave one that is partly
-in view cut by the frame's edge, in a table the page attaches inside a frame of its own origin too.
-Focus a pointer brings is left to the browser. A frame added later is attached on its own. The
-function `attachTable(element, { signal })` returns takes it down, and so does its `signal`, as
-[Taking a control down](#taking-a-control-down) has it. Without script the frame keeps a target's
-room at its end, so a link with no more than that showing still comes into view.
+In React a ref attaches it. The ref is written outside the component, so it is the same function on
+every render, and serves every frame, one drawn later included:
+
+```tsx
+import { attachTable } from '@jasonsdevspace/design-kit/controls';
+
+const attached = (frame: HTMLDivElement | null) => (frame ? attachTable(frame) : undefined);
+
+export const Strategies = () => (
+    <>
+        <p className="dk-table-title" id="bench-title">
+            Orders a second under each strategy
+        </p>
+        <div
+            className="dk-table-scroll"
+            role="region"
+            aria-labelledby="bench-title"
+            tabIndex={0}
+            ref={attached}
+        >
+            <table className="dk-table" aria-labelledby="bench-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Scenario</th>
+                        <th scope="col" className="dk-table-number">
+                            Orders a second
+                        </th>
+                        <th scope="col" className="dk-table-number">
+                            Slowest 1%, ms
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">
+                            <a href="/strategies/row-lock">Hot product, row lock</a>
+                        </th>
+                        <td className="dk-table-number">700</td>
+                        <td className="dk-table-number">48.5</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </>
+);
+```
+
+A table whose cells hold a link or a button, as the React one above does, attaches each frame with
+`attachTable(element)` once its markup is on the page, passing the frame or anything in it. What the
+keyboard reaches then comes fully into view, clear of a pinned column, where Chromium and Safari
+would leave one that is partly in view cut by the frame's edge, in a table the page attaches inside
+a frame of its own origin too. Focus a pointer brings is left to the browser. A page without React
+attaches a frame added later on its own. The function `attachTable(element, { signal })` returns
+takes it down, and so does its `signal`, as [Taking a control down](#taking-a-control-down) has it.
+Without script the frame keeps a target's room at its end, so a link with no more than that showing
+still comes into view.
 
 A column's header is `th scope="col"`, the cell that names a row is `th scope="row"`, and every cell
 of a numeric column, its header included, is `.dk-table-number`. A table is never stacked into cards
@@ -8667,6 +8973,13 @@ back to what opened it, and what each returned does nothing after. `moveFocus` a
 take a `signal` too, which calls off a request not yet landed, as the function each returns does,
 and `keepFocus` takes one that ends its watch, as the function it returns does. The rest of this
 section covers the attaches.
+
+In React the effect that attaches a piece takes it down by what the attach returns. Where that is
+what takes it down, as for the copy button, the stepper and the theme switch, the effect returns the
+attach's call. Where it is what the page calls, as for the dialog, the toast and the status line,
+the effect makes an `AbortController`, hands the attach its `signal` and aborts it in the cleanup,
+and a ref keeps what the attach returned for a handler to call. The React under [Dialog](#dialog)
+and [Toast](#toast) is written so.
 
 Once a control is taken down, nothing it started acts, such as a copy the clipboard answers late,
 and calling what takes it down or aborting a signal again does nothing.
