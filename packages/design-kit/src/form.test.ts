@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { attachForm } from './form.js';
+import { attachForm, type FieldFailure } from './form.js';
 
 /*
  * A refused form in jsdom, which runs no layout and gives an element no `scrollIntoView`, so the
@@ -41,4 +41,27 @@ describe("a refused form in a page's unit test", () => {
         expect(said).toEqual(['Name: Error: Enter a value.']);
         expect(document.activeElement).toBe(document.querySelector('#name'));
     });
+
+    // The older name alone is what a page written for an earlier release gives.
+    for (const { given, called } of [
+        { given: ['invalid'], called: ['invalid'] },
+        { given: ['onInvalid'], called: ['onInvalid'] },
+        { given: ['invalid', 'onInvalid'], called: ['onInvalid'] },
+        { given: [], called: [] },
+    ] as const)
+        it(`hands its failures to ${called[0] ?? 'no one, and draws the error itself'}, given ${given.join(' and ') || 'neither name'}`, () => {
+            document.body.innerHTML =
+                '<form><label for="name">Name</label><input id="name" required>' +
+                '<button type="submit">Save</button></form>';
+            const form = document.querySelector('form');
+            if (!form) throw new Error('the form should be drawn');
+            const calls: string[] = [];
+            const hears = (name: string) => (failures: readonly FieldFailure[]) => {
+                calls.push(name, ...failures.map(({ control }) => control.id));
+            };
+            attachForm(form, Object.fromEntries(given.map((name) => [name, hears(name)])));
+            document.querySelector('button')?.click();
+            expect(calls).toEqual(called.flatMap((name) => [name, 'name']));
+            expect(document.querySelector('.dk-field-error') === null).toBe(called.length > 0);
+        });
 });

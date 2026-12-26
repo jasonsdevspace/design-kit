@@ -32,6 +32,26 @@ export const pagePropertiesIn = (sheets: string): ReadonlySet<string> =>
     );
 
 /**
+ * The older name of each property a page sets that has been renamed, by its new name. The sheets
+ * still read the older one where the new one is unset, so a page that sets it draws as it did.
+ */
+export const OLDER_NAMES: ReadonlyMap<string, string> = new Map([
+    ['--dk-badge-color', '--dk-badge-text'],
+    ['--dk-hero-picture-size', '--dk-band-hero-picture'],
+    ['--dk-subject-picture-size', '--dk-subject-picture'],
+]);
+
+/**
+ * The properties a page sets, each by the one name to write: every one the sheets given read, but
+ * for an older name whose new one they read too. Sheets from before a rename keep the older name.
+ */
+export const namedPropertiesIn = (sheets: string): ReadonlySet<string> => {
+    const all = pagePropertiesIn(sheets);
+    const older = [...OLDER_NAMES].filter(([name]) => all.has(name)).map(([, old]) => old);
+    return new Set([...all].filter((name) => !older.includes(name)));
+};
+
+/**
  * Whether a rule's selector is the root's, where the sheet declares its tokens, alone or with a
  * shadow root's host and a widget's container, which take them too, and with a look, which works
  * the values worked out from them out again.

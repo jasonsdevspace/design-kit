@@ -5,6 +5,8 @@ import {
     contrast,
     declaredIn,
     luminance,
+    namedPropertiesIn,
+    OLDER_NAMES,
     pagePropertiesIn,
     PAIRS,
     ROLES,
@@ -75,6 +77,15 @@ describe('the tokens', () => {
         const page = pagePropertiesIn(all);
         expect(page.has('--dk-button-grid-least')).toBe(true);
         expect([...declaredIn(all).keys()].filter((name) => page.has(name))).toEqual([]);
+    });
+
+    it('names a renamed property by its new name, and by its older one in sheets from before the rename', () => {
+        for (const [name, older] of OLDER_NAMES) {
+            const before = `.a { width: var(${older}, 1px); height: var(--dk-other, 2px); }`;
+            const after = `.a { width: var(${name}, var(${older}, 1px)); }`;
+            expect([...namedPropertiesIn(before)]).toEqual([older, '--dk-other']);
+            expect([...namedPropertiesIn(after)]).toEqual([name]);
+        }
     });
 
     it("sets every property a page sets back to initial on a widget's container, and the app page's switch", () => {

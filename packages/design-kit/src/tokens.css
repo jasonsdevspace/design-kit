@@ -479,6 +479,7 @@
     /* A widget keeps out what its host page sets. */
     :where(.dk-widget) {
         --_dk-app-page: initial;
+        --dk-badge-color: initial;
         --dk-badge-ground: initial;
         --dk-badge-text: initial;
         --dk-band-heading-size: initial;
@@ -497,6 +498,7 @@
         --dk-field-measure: initial;
         --dk-fields-least: initial;
         --dk-focus: initial;
+        --dk-hero-picture-size: initial;
         --dk-hero-title-size: initial;
         --dk-page-title-size: initial;
         --dk-panel-shadow: initial;
@@ -506,6 +508,7 @@
         --dk-sections-least: initial;
         --dk-stepper-digits: initial;
         --dk-subject-picture: initial;
+        --dk-subject-picture-size: initial;
         --dk-table-ground: initial;
         --dk-table-pinned-size: initial;
         --dk-tabs-rule-inset: initial;

@@ -50,8 +50,10 @@ export type FormOptions = AttachOptions & {
      * stepper's own error's words among them, for an error summary. Without it, design-kit draws
      * each error in the field and refuses.
      */
-    readonly invalid?:
+    readonly onInvalid?:
         ((failures: readonly FieldFailure[], shown: readonly FieldFailure[]) => void) | undefined;
+    /** The older name of `onInvalid`, which still works and is passed over where both are given. */
+    readonly invalid?: FormOptions['onInvalid'];
 };
 
 /** Words for each way a field fails, each words or a function of the field. */
@@ -418,13 +420,13 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
  * so a page without script keeps the browser's check, as record 21 has it. Where a field fails, the
  * submit is stopped, a stepper that fails takes back its own words not yet said and shows its own
  * error, and design-kit draws each other error as its field draws one and refuses, or hands the
- * other failures to `invalid` for a page that draws them itself and refuses. It draws its errors
+ * other failures to `onInvalid` for a page that draws them itself and refuses. It draws its errors
  * into the markup it finds, so it suits only markup nothing draws again, a page written by hand or
  * the React components rendered to static HTML and attached from plain script. A form React still
  * draws refuses through `useFormRefusal`, which hands the failures to the page, since React writes
  * a field's error and marks again from its props, as record 20 has it. An attached stepper owns its
  * error for every failure it holds, so the form never draws on it nor marks it, and its error is
- * the one error either way. `invalid` is handed every failure with the words its field shows as a
+ * the one error either way. `onInvalid` is handed every failure with the words its field shows as a
  * second list, for an error summary. Each failure's words are the field's own, else the page's
  * `errorWords`, else design-kit's, and a stepper's own error takes its `rangeError` alone. A button
  * marked formnovalidate submits unchecked, and errors design-kit drew go once their fields pass or
@@ -608,12 +610,13 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         // page no failure to draw from, while the refusal still counts and names the field. The
         // second list, for a summary, holds every failure with the words its field shows.
         const own = failures.filter((failure) => !shownRange(failure.control));
-        if (chosen.invalid) {
+        const onInvalid = chosen.onInvalid ?? chosen.invalid;
+        if (onInvalid) {
             const shown = failures.map((failure) => {
                 const range = shownRange(failure.control);
                 return range ? { ...failure, words: ownWords(range) } : failure;
             });
-            chosen.invalid(own, shown);
+            onInvalid(own, shown);
             return;
         }
         for (const failure of own) draw(failure);
