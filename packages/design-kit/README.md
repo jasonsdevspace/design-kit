@@ -14,7 +14,7 @@ portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Gam
 built with it.
 
 **[See the pieces live, in both themes, with their code](https://design-kit.dev/)** ·
-[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md) ·
+[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md) ·
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
@@ -241,7 +241,7 @@ In the effect, make an `AbortController`, pass its `signal` to the attach functi
 controller in the cleanup. That works for every piece. Return what the attach function returns only
 where that takes the piece down, as the copy button's does. React calls it as the cleanup, and the
 dialog's opens the dialog instead.
-[Taking a control down](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#taking-a-control-down)
+[Taking a control down](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#taking-a-control-down)
 in the reference says what each returns.
 
 Wrap a screen in `StatusProvider` and the hooks share one status line, as
@@ -364,7 +364,7 @@ extra specificity.
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
-exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#what-the-package-exports)
+exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
 
 The modules ship readable but without comments, for your bundler to minify, and the types keep each
@@ -372,12 +372,12 @@ function's docs for your editor. The sheets ship compact, with a line for each r
 ship in a form browsers match faster, so one copied from a browser's tools reads differently from
 the source, and you search the source for the class names of the piece it styles instead. To read a
 sheet with the comments that explain it, open its source:
-[`tokens.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/src/tokens.css),
-[`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/src/base.css)
+[`tokens.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/src/tokens.css),
+[`base.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/src/base.css)
 or
-[`components.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/src/components.css).
+[`components.css`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/src/components.css).
 There, `:--out-of-sight` stands for the list of hidden pieces in
-[`out-of-sight.ts`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/src/out-of-sight.ts),
+[`out-of-sight.ts`](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/src/out-of-sight.ts),
 which the build puts in its place. If you copy a rule that holds the name, put the list in too, or
 the rule loses each selector that holds the name, with no error.
 
@@ -416,35 +416,35 @@ build target, each `light-dark()` color stays as written, and the target rises w
 raises its floor. A lower target rewrites each one into custom properties set once on the root, so a
 part of the page set to the other scheme keeps the page's colors. What falls short at the floor,
 such as finding in the page opening what `hidden="until-found"` hides, is listed under [known
-limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/docs/ACCESSIBILITY.md#known-limitations).
+limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/docs/ACCESSIBILITY.md#known-limitations).
 
 ## Going further
 
 - [A page's own palette](https://design-kit.dev/own-palette/) shows a page in its
   own colors, column and layers. [Layers and
-  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#layers-and-palettes)
+  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#layers-and-palettes)
   and [Properties a page
-  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#properties-a-page-sets)
+  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#properties-a-page-sets)
   give the rules and what each property must hold.
 - [The theme
-  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#the-theme-contract),
+  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#the-theme-contract),
   for what the theme script sets for each saved value.
 - [React
-  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#react-components),
+  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#react-components),
   for the rule on a prop given `undefined` and how a hook attaches its control. Each component's
   props sit under its piece in the reference.
 - [A refused form](https://design-kit.dev/behavior/#a-refused-form) works on the
   site, and [its
-  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#a-refused-form)
+  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#a-refused-form)
   gives the words for each failure.
 - [App
-  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#app-frame),
+  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#app-frame),
   [Page
-  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#page-chrome)
+  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#page-chrome)
   and [Explainer
-  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#explainer-pages),
+  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#explainer-pages),
   for each piece's markup and rules.
-- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22-rc.0/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
+- [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.22/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress),
   for the rules behind the behavior page.
 
 ## Versions and license
