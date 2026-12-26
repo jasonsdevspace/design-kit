@@ -1073,10 +1073,13 @@ As released in 0.9.21, which holds the code of 0.9.21-rc.0, every figure size-li
 0.9.21-rc.0 released it. `base.css` is 1,482 bytes with 54 to spare, `components.css` 15,904 with
 480, `tokens.css` 2,716 with 356 and every function of the controls 22,968 with 72.
 
-In 0.9.22 the room a theme switch marked `data-waits` keeps ([#1656]) takes `base.css` from 1,482
-bytes to 1,495, with 41 to spare, and clearing the mark takes every function of the controls from
-22,968 to 22,971, with 69, measured by size-limit over 0.9.21's build and over this change. No limit
-moves.
+As released in 0.9.22-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.21` tag, `base.css` goes from 1,482 bytes to 1,495, with 41 to spare, for the room
+a theme switch marked `data-waits` keeps ([#1656]), and every function of the controls from 22,968
+to 22,971, with 69, for clearing the mark. `components.css` goes from 15,904 to 15,909, with 475,
+for the room each choice of the switch keeps for its focus ring ([#1657]). `tokens.css` stays at
+2,716, with 356, every other entry keeps the figure 0.9.21 released, and no limit moves. The
+package packs to 120,960 bytes, where 0.9.21 packs to 120,762 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1187,6 +1190,7 @@ moves.
 [#1640]: https://github.com/jasonsdevspace/design-kit/issues/1640
 [#1641]: https://github.com/jasonsdevspace/design-kit/issues/1641
 [#1656]: https://github.com/jasonsdevspace/design-kit/issues/1656
+[#1657]: https://github.com/jasonsdevspace/design-kit/issues/1657
 
 ## The sheets beside other systems
 
@@ -1384,4 +1388,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   none, and a lower one on `attachTable` alone ([#1641]), with no limit raised and the figures as
   0.9.21-rc.0 and 0.9.21 released them.
 - 0.9.22: for a theme switch marked `data-waits`, which keeps its room until it is attached
-  ([#1656]), with no limit moved.
+  ([#1656]), with no limit moved and the figures as 0.9.22-rc.0 released them.
