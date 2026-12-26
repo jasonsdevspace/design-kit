@@ -1029,10 +1029,10 @@ As released in 0.9.20, which holds the code of 0.9.20-rc.0, every figure size-li
 
 In 0.9.21 the five largest functions of the controls that had no limit of their own take one, and
 `attachTable` alone takes a lower one ([#1641]). `attachTable` had kept the 2.25 KiB set in 0.9.6
-after 0.9.9 cut it by almost half, so it could grow by three quarters with nothing failing. Only the
-limit on every function together held the others, and it cannot say which of them grew. Each limit is
-set by the rule of 0.9.6, the size and a tenth more, rounded up to the next quarter of a kilobyte.
-The limits that nearly repeat another stay, and so does the one on every function.
+after 0.9.9 cut it by almost half, so it could grow by three quarters with nothing failing. Only
+the limit on every function together held the others, and it cannot say which of them grew. Each
+limit is set by the rule of 0.9.6, the size and a tenth more, rounded up to the next quarter of a
+kilobyte. The limits that nearly repeat another stay, and so does the one on every function.
 
 | Entry           | Sent        | Limit    | To spare |
 | --------------- | ----------- | -------- | -------- |
@@ -1335,5 +1335,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   ([#1463]), with the figures as 0.9.19-rc.0 and 0.9.19 released them.
 - 0.9.20: for a page's headings, which give way to a narrow phone's width, each level a little
   sooner ([#1571]), with no limit moved and the figures as 0.9.20-rc.0 and 0.9.20 released them.
-- 0.9.21: for a limit of its own on each of the five largest functions of the controls that had none,
-  and a lower one on `attachTable` alone ([#1641]).
+- 0.9.21: for a limit of its own on each of the five largest functions of the controls that had
+  none, and a lower one on `attachTable` alone ([#1641]).
