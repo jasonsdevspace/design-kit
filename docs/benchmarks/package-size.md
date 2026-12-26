@@ -6,15 +6,15 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-26 | `fdf2a31c` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-26 | `ec3f3d7a` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.21`, 117.9 KB packed. The sheets a page loads come to 18.9 KB gzipped together. Since the record of version 0.9.20 on 2026-12-24 at `d9812a43`, it packs 117.9 KB where it packed 128.4 KB, and the sheets together came to 19.0 KB.
+`@jasonsdevspace/design-kit@0.9.22`, 118.1 KB packed. The sheets a page loads come to 18.9 KB gzipped together. Since the record of version 0.9.21 on 2026-12-26 at `fdf2a31c`, it packs 118.1 KB where it packed 117.9 KB, and the sheets together came to 18.9 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
-| dist/base.css       | 4.6 KB   | 1.5 KB  |
+| dist/base.css       | 4.8 KB   | 1.5 KB  |
 | dist/components.css | 124.0 KB | 15.7 KB |
 | dist/tokens.css     | 14.8 KB  | 2.7 KB  |
 
@@ -31,7 +31,7 @@ The modules a page's build imports:
 | dist/button.js          | 2.0 KB  | 0.7 KB  |
 | dist/callout.js         | 2.9 KB  | 1.2 KB  |
 | dist/checkbox-field.js  | 1.7 KB  | 0.7 KB  |
-| dist/chrome.js          | 2.8 KB  | 1.0 KB  |
+| dist/chrome.js          | 2.9 KB  | 1.0 KB  |
 | dist/contents.js        | 7.1 KB  | 2.4 KB  |
 | dist/controls.js        | 0.9 KB  | 0.3 KB  |
 | dist/copy.js            | 3.1 KB  | 1.1 KB  |
@@ -99,7 +99,7 @@ Every other file the package carries, which a page never loads:
 | dist/button.d.ts          | 4.7 KB  | 1.5 KB  |
 | dist/callout.d.ts         | 2.4 KB  | 1.0 KB  |
 | dist/checkbox-field.d.ts  | 2.5 KB  | 0.9 KB  |
-| dist/chrome.d.ts          | 6.8 KB  | 1.9 KB  |
+| dist/chrome.d.ts          | 7.1 KB  | 2.0 KB  |
 | dist/contents.d.ts        | 0.7 KB  | 0.4 KB  |
 | dist/controls.d.ts        | 1.5 KB  | 0.5 KB  |
 | dist/copy.d.ts            | 2.1 KB  | 0.8 KB  |
@@ -145,7 +145,7 @@ Every other file the package carries, which a page never loads:
 | dist/stepper.d.ts         | 2.4 KB  | 1.0 KB  |
 | dist/table.d.ts           | 0.6 KB  | 0.4 KB  |
 | dist/teardown.d.ts        | 5.0 KB  | 1.9 KB  |
-| dist/theme-choice.d.ts    | 1.5 KB  | 0.7 KB  |
+| dist/theme-choice.d.ts    | 1.7 KB  | 0.8 KB  |
 | dist/theme-switch.d.ts    | 1.0 KB  | 0.5 KB  |
 | dist/theme.d.ts           | 4.3 KB  | 1.3 KB  |
 | dist/toast-view.d.ts      | 0.9 KB  | 0.5 KB  |
