@@ -43,7 +43,7 @@ export const CopyButton = ({ name, className, ref, waits }: CopyButtonProps) => 
         hidden
         data-waits={waits ? '' : undefined}
     >
-        {/* The three words share one cell, so the button keeps the longest's width whichever shows. */}
+        {/* The three words share one cell, so the button is as wide as the longest of them. */}
         <span className="dk-copy-words">
             <span>Copy</span>
             <span aria-hidden="true">Copied</span>
