@@ -5462,11 +5462,64 @@ Copied or Selected for a moment, its three words sharing one cell so it keeps it
 status line says which to a screen reader, with how to copy a selection with the keys or the
 device's own command. One status line serves every button on a page, and it is on the page from the
 start, since a line added at the moment it speaks may go unheard. Attaching a button again takes its
-new `source` and `status`, by the rule for whose options apply that the section linked below sets
-out, so a page that draws it again with a new source copies from that one, puts a word shown for the
-last source back to Copy where the new source gives another element, and returns the function it
-returned the first time. Taking a button down, by that function or by its `signal`, as [Taking a
-control down](#taking-a-control-down) has it, hides it and puts it back to Copy.
+new `source`, and its new `status` or `say` in place of either, by the rule for whose options apply
+that the section linked below sets out, so a page that draws it again with a new source copies from
+that one, puts a word shown for the last source back to Copy where the new source gives another
+element, and returns the function it returned the first time. Taking a button down, by that function
+or by its `signal`, as [Taking a control down](#taking-a-control-down) has it, hides it and puts it
+back to Copy.
+
+A page that has a function to speak through already gives it as `say`, in place of `status`, and it
+wins where a page gives both. In React that is what `useStatus()` returns, so a screen under a
+[`StatusProvider`](#status-line) needs no `StatusLine` or `CopyStatus` of its own for its copy
+buttons. A component that has one drops it and its ref, and passes `say` where its effect passed
+`status`:
+
+```tsx
+import { useEffect, useRef } from 'react';
+
+import { attachCopyButton } from '@jasonsdevspace/design-kit/controls';
+import { CopyButton, StatusProvider, useStatus } from '@jasonsdevspace/design-kit/react';
+
+const InstallCommand = () => {
+    const block = useRef<HTMLPreElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const say = useStatus();
+    useEffect(() => {
+        const source = block.current;
+        if (!source || !button.current) return undefined;
+        return attachCopyButton(button.current, { source: () => source, say });
+    }, [say]);
+    return (
+        <>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-label="The install command"
+                tabIndex={0}
+                ref={block}
+            >
+                <code>npm install @jasonsdevspace/design-kit</code>
+            </pre>
+            <CopyButton name="install command" ref={button} />
+        </>
+    );
+};
+
+export const InstallScreen = () => (
+    <StatusProvider>
+        <InstallCommand />
+    </StatusProvider>
+);
+```
+
+Each copy button takes a `useStatus()` call of its own. The words said through one call take the
+place of the last ones said through it, so a copy that shares a call with a message, or with another
+button, can put the other's words out before they are heard. The component that attaches the button
+sits under the provider it speaks through, so a copy button in a dialog is attached by a component
+inside the provider in that dialog. In plain JavaScript a button given neither `status` nor `say`
+copies and says nothing, and since `attachStatus` returns the same function for a line each time, a
+copy button there takes the line itself as `status`, which keeps its words apart from the page's.
 
 A page that wants the button to keep its room while it waits, so what holds it does not grow when
 it shows, writes `data-waits` on it, as [A tile with actions](#a-tile-with-actions) does. The button
@@ -5492,7 +5545,7 @@ export const CopyEmail = () => <CopyButton name="email address" waits />;
 | `waits`      | `false`  | Keeps its room while it waits      |
 
 `CopyStatus` takes `className` and `ref` the same way, its ref the line drawn, for a page that hands
-it to a copy button's attach function.
+it to a copy button's attach function and has no `StatusProvider`.
 
 #### A copy button for a code block
 
@@ -9102,7 +9155,7 @@ and returns.
 | ------------------- | --------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `attachBusy`        | the button                              | `status`, `say`                                       | what takes it down                                                                          |
 | `attachContents`    | the `nav`, or anything in it            | none                                                  | what takes it down                                                                          |
-| `attachCopyButton`  | the button                              | `source` and `status`, both required                  | what takes it down                                                                          |
+| `attachCopyButton`  | the button                              | `source`, required, and one of `status` and `say`     | what takes it down                                                                          |
 | `attachDialog`      | the `dialog`                            | `stay`, `returnTo`                                    | the function that opens it                                                                  |
 | `attachForm`        | the form, or a part of one              | `status`, `say`, `summary`, `errorWords`, `onInvalid` | the function that refuses it                                                                |
 | `attachPanel`       | the panel's button                      | none                                                  | `{ set, detach }`, where `set` opens or closes the panel and `detach` takes the button down |
@@ -9217,7 +9270,8 @@ call that gives none keeps its holder's last ones. Options that count as given r
 last ones whole, so a key left out goes back to its default, and a page puts every default back by
 giving one option the value it has by default, as `{ stay: false }` for a dialog, which puts back
 its `returnTo` too. Where no holder left gave options, the control goes back to its defaults, as a
-first attach that gave none has them, though a copy button keeps the source and status line it has.
+first attach that gave none has them, though a copy button keeps its source and what it speaks
+through.
 
 ### A page that draws its own screens
 
@@ -9311,11 +9365,11 @@ closes a site header's pages when focus leaves the button and the list, the butt
 or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
 header, `pageWindow()`, which gives the numbers a [row of page numbers](#a-row-of-page-numbers)
 shows, and the types `AttachOptions`, which carries the `signal` that holds a control,
-`CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
-`PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`, `SayOptions`, `FocusTarget`,
-`MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
-`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions`, `ProgressOptions`
-and `PageGap`.
+`CopyOptions`, `CopySayOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`,
+`DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`, `SayOptions`,
+`FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`,
+`RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`,
+`BusyOptions`, `ProgressOptions` and `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 
