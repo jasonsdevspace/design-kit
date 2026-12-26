@@ -5472,7 +5472,8 @@ back to Copy.
 A page that has a function to speak through already gives it as `say`, in place of `status`, and it
 wins where a page gives both. In React that is what `useStatus()` returns, so a screen under a
 [`StatusProvider`](#status-line) needs no `StatusLine` or `CopyStatus` of its own for its copy
-buttons:
+buttons. A component that has one drops it and its ref, and passes `say` where its effect passed
+`status`:
 
 ```tsx
 import { useEffect, useRef } from 'react';
@@ -5517,7 +5518,8 @@ place of the last ones said through it, so a copy that shares a call with a mess
 button, can put the other's words out before they are heard. The component that attaches the button
 sits under the provider it speaks through, so a copy button in a dialog is attached by a component
 inside the provider in that dialog. In plain JavaScript a button given neither `status` nor `say`
-copies and says nothing.
+copies and says nothing, and since `attachStatus` returns the same function for a line each time, a
+copy button there takes the line itself as `status`, which keeps its words apart from the page's.
 
 A page that wants the button to keep its room while it waits, so what holds it does not grow when
 it shows, writes `data-waits` on it, as [A tile with actions](#a-tile-with-actions) does. The button
@@ -9268,7 +9270,8 @@ call that gives none keeps its holder's last ones. Options that count as given r
 last ones whole, so a key left out goes back to its default, and a page puts every default back by
 giving one option the value it has by default, as `{ stay: false }` for a dialog, which puts back
 its `returnTo` too. Where no holder left gave options, the control goes back to its defaults, as a
-first attach that gave none has them, though a copy button keeps the source and status line it has.
+first attach that gave none has them, though a copy button keeps its source and what it speaks
+through.
 
 ### A page that draws its own screens
 

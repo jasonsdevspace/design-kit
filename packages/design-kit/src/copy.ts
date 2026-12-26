@@ -8,7 +8,12 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * `./controls`.
  */
 
-/** What a copy button reads, which attaching it again replaces, and the signal that holds it. */
+/**
+ * The options of `attachCopyButton`: the element to copy, the status line that says it was copied,
+ * and a `signal` that takes the button down.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#copy-button
+ */
 export type CopyOptions = AttachOptions & {
     /** Gives the element whose text is copied, read at each press. */
     readonly source: () => HTMLElement;
@@ -16,7 +21,12 @@ export type CopyOptions = AttachOptions & {
     readonly status: HTMLElement;
 };
 
-/** What a copy button reads on a page that hands it a function to speak through. */
+/**
+ * The options of `attachCopyButton` for a page that has a function to speak through, given as `say`
+ * in place of a status line.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#copy-button
+ */
 export type CopySayOptions = AttachOptions & {
     /** Gives the element whose text is copied, read at each press. */
     readonly source: () => HTMLElement;
@@ -76,16 +86,18 @@ export const attachCopyButton = (
     button: HTMLButtonElement,
     options: AnyCopyOptions
 ): (() => void) => {
-    // A signal already aborted does nothing, so a button not yet attached stays hidden, and even new
-    // options for one already attached are not taken.
+    // A signal already aborted does nothing, so a button not yet attached stays hidden, and even
+    // new options for one already attached are not taken.
     if (options.signal?.aborted) return () => undefined;
     const already = join(attachedButtons, button, options);
     if (already) return already;
     const down = teardown(options.signal, options);
     let { source } = options;
     // Where the words go, the page's `say` and its line kept as a pair, so an older one of either
-    // never speaks beside a newer one of the other.
-    let speaksOn: Partial<AnyCopyOptions> = options;
+    // never speaks beside a newer one of the other. Read out of the options as they are given, as
+    // the source is, since a page may change the same object for its next button.
+    const pairOf = ({ say, status }: Partial<AnyCopyOptions>) => ({ say, status });
+    let speaksOn = pairOf(options);
     // The button speaks on a line as a part of its own, so its words replace only its own.
     const part = {};
     const words = [...button.querySelectorAll<HTMLElement>('.dk-copy-words > *')];
@@ -104,7 +116,7 @@ export const attachCopyButton = (
         void copied(pressed.textContent).then((done) => {
             if (down.signal.aborted) return;
             // A source changed while the clipboard answered is not selected, and the button is left
-            // as the change left it, but the status line still says what happened.
+            // as the change left it, but its words still say what happened.
             if (source() !== pressed) {
                 speakOn(speaksOn, part, done ? 'Copied.' : 'Not copied. Press Copy again.');
                 return;
@@ -129,7 +141,7 @@ export const attachCopyButton = (
     // goes back to, keep what the button has, since a copy button has neither of its own.
     const set = (next: Partial<AnyCopyOptions>) => {
         ({ source = source } = next);
-        if (next.say ?? next.status) speaksOn = next;
+        if (next.say ?? next.status) speaksOn = pairOf(next);
         if (!copiedFrom) return;
         try {
             if (source() === copiedFrom) return;

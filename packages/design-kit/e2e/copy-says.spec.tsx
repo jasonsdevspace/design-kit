@@ -9,10 +9,10 @@ import { hearing, servePage, stillClock } from './page.js';
  * A copy button that speaks through a page's own function in place of a status line: the same words
  * either way for a copy, a refused one and one whose source changed while the clipboard answered,
  * the function first where a page gives both, the newest of either once it is attached again or its
- * newest holder leaves, and what it has kept where it is given neither. On a React provider's line a
- * copy is heard beside a message said with it, leaves the end of a progress waiting to be said, and
- * speaks inside an open dialog. The clipboard is a stand-in the spec answers, so every engine
- * copies and refuses alike.
+ * newest holder leaves, what it has kept where it is given neither, and what it was given where the
+ * page changes its options object after. On a React provider's line a copy is heard beside a
+ * message said with it, leaves the end of a progress waiting to be said, and speaks inside an open
+ * dialog. The clipboard is a stand-in the spec answers, so every engine copies and refuses alike.
  */
 
 /** Puts in a clipboard that keeps each press waiting until the spec answers it. */
@@ -50,6 +50,13 @@ window.attach = (way) => {
     attachCopyButton($('.dk-copy'), { source, ...speaksOn[way](), signal: holders[way].signal });
 };
 window.leave = (way) => holders[way].abort();
+window.attachThenChange = () => {
+    const options = { source, ...speaksOn.line() };
+    attachCopyButton($('.dk-copy'), options);
+    options.status = $('#newer');
+    attachCopyButton($('.dk-copy'), options);
+    options.status = $('#line');
+};
 window.ready = true;`;
 
 type Way = 'line' | 'newer' | 'say' | 'both' | 'none';
@@ -59,6 +66,7 @@ type Opened = {
     source: Element | null;
     attach: (way: Way) => void;
     leave: (way: Way) => void;
+    attachThenChange: () => void;
 };
 
 const open = async (page: Page) => {
@@ -130,6 +138,18 @@ test('speaks on the newest line or function, and on the older once the newest ho
     await attach(page, 'say');
     await copy(page);
     expect(await said(page)).toEqual(['Copied.', 'Copied.']);
+    await expect(page.locator('#line')).toBeEmpty();
+});
+
+test('keeps the line it was given though the page changes the same options for another button', async ({
+    page,
+}) => {
+    await open(page);
+    await page.evaluate(() => {
+        (window as unknown as Opened).attachThenChange();
+    });
+    await copy(page);
+    await expect(page.locator('#newer')).toHaveText('Copied.');
     await expect(page.locator('#line')).toBeEmpty();
 });
 

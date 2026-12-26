@@ -363,9 +363,12 @@ export const copySaying = (button: HTMLButtonElement, say: Say, line: HTMLElemen
 export const copyMaybeSaying = (button: HTMLButtonElement, say: Say | undefined): (() => void) =>
     attachCopyButton(button, { ...copying, say });
 
-// @ts-expect-error A copy button with nothing to speak through would copy in silence.
-export const copySilent = (button: HTMLButtonElement) =>
-    attachCopyButton(button, { source: () => document.body });
+// A copy button with nothing to speak through would copy in silence.
+const silent = { source: () => document.body };
+export const copySilent = (button: HTMLButtonElement): void => {
+    // @ts-expect-error It takes a line or a say.
+    attachCopyButton(button, silent);
+};
 
 // A page's own options can extend a copy button's and read its line as an element.
 interface OwnCopyOptions extends CopyOptions {
