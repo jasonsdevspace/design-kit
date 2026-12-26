@@ -53,15 +53,16 @@ changes. The theme script is unchanged, so `themeScriptHash` is the same.
   that find a container's first or last piece or space a corner Close. A move of focus no longer
   sets off most of the rules that pass over a piece out of sight. On a page of about 2,000 elements
   in WebKit, on a desktop, an arrow key in the tabs takes 23 ms, down from 204, and a move of focus
-  5 ms, down from 84. On an iPad Pro, in Chrome, a page of that length answers an arrow key in the
-  tabs in 27 ms, down from 414, and opens a dialog in 26, down from 166. On a Pixel 10 Pro the arrow
-  key takes 16, down from 38, and the dialog about what it did. In `base.css` and `components.css` a
-  selector ships with no space beside a comma or a combinator, a value with none beside a comma, and
-  neither with one just inside its parentheses. `tokens.css` keeps its spaces. `--dk-badge-color`
-  sets the color of a badge's text in place of `--dk-badge-text`, `--dk-hero-picture-size` the size
-  of a hero's picture in place of `--dk-band-hero-picture`, and `--dk-subject-picture-size` the
-  width of a subject's picture in place of `--dk-subject-picture`. Each older name is read where the
-  new one is unset. `dk-steps` holds to `--dk-measure` wherever the prose beside it does.
+  5 ms, down from 84. On an iPad Pro, in Chrome, which runs on WebKit there, a page of that length
+  answers an arrow key in the tabs in 27 ms, down from 414 ms, and opens a dialog in 26 ms, down
+  from 166 ms. In Chrome on a Pixel 10 Pro the arrow key takes 16 ms, down from 38 ms, and the
+  dialog about what it did. In `base.css` and `components.css` a selector ships with no space beside
+  a comma or a combinator, a value with none beside a comma, and neither with one just inside its
+  parentheses. `tokens.css` keeps its spaces. `--dk-badge-color` sets the color of a badge's text in
+  place of `--dk-badge-text`, `--dk-hero-picture-size` the size of a hero's picture in place of
+  `--dk-band-hero-picture`, and `--dk-subject-picture-size` the width of a subject's picture in
+  place of `--dk-subject-picture`. Each older name is read where the new one is unset. `dk-steps`
+  holds to `--dk-measure` wherever the prose beside it does.
 - **Controls.** `attachCopyButton` takes `say` in place of `status`, as `attachBusy` and
   `attachProgress` do, and says the same words through it. The new type `CopySayOptions` names those
   options. `attachForm` takes `onInvalid` in place of `invalid`, and calls `onInvalid` alone where a
@@ -77,7 +78,7 @@ changes. The theme script is unchanged, so `themeScriptHash` is the same.
   `design-kit-v0.9.20` tag and over this release, gives `components.css` at 15,904 bytes, down from
   16,100, and `base.css` at 1,482, down from 1,505, with `tokens.css` as it was at 2,716. Every
   function of the controls together comes to 22,968, up from 22,931, and the package packs to
-  120,773 bytes, down from 131,517. No limit is raised. The description on npm now says that some of
+  120,762 bytes, down from 131,517. No limit is raised. The description on npm now says that some of
   the behavior, not all of it, has a React hook.
 - **Docs.** The README and the reference take a developer to code that works as it is copied:
     - **The README** takes a page with no build tool, a new Vite page and a new React app each to a

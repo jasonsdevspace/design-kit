@@ -140,10 +140,10 @@ Undo](hand-checks/README.md#a-toast-with-undo), [a copy button on a provider's
 line](hand-checks/README.md#a-copy-button-on-a-providers-line) and [a row of
 tabs](hand-checks/README.md#a-row-of-tabs) were made on 0.9.21-rc.0, reported on December 26, 2026,
 with TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in Safari and in Chrome on an iPad Pro and
-VoiceOver in Safari on a Mac. The side panel and the copy button, both walked for the first time,
-were walked with NVDA in Chrome on Windows too. The toast's Undo was also clicked with a pointer in
-Safari on the Mac, with no reader. Nothing was found wrong. No log was kept, and the versions of the
-readers and browsers and the motion setting were not recorded.
+VoiceOver in Safari on a Mac. The side panel and the copy button, both walked by the guide's steps
+for the first time, were walked with NVDA in Chrome on Windows too. The toast's Undo was also
+clicked with a pointer in Safari on the Mac, with no reader. Nothing was found wrong. No log was
+kept, and the versions of the readers and browsers and the motion setting were not recorded.
 
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
