@@ -3,7 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { bands, command, heroDrawing, heroThird } from '../examples/examples.js';
 import { expectNoFindings } from './audit.js';
-import { box, forceColors, lengthOf, sideways, style, tabKey, writePage } from './page.js';
+import {
+    box,
+    contrast,
+    forceColors,
+    lengthOf,
+    sideways,
+    style,
+    tabKey,
+    writePage,
+} from './page.js';
 import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
@@ -13,9 +22,10 @@ import { doubled, textSize } from './text-size.js';
  * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
  * and at the hero's own size from 48rem, or at a size a page names at every width, a display
  * heading at 48rem broken between words only, a picture filling its cell in its own proportions, a
- * drawing as wide as a picture in its place and whole, an icon at its own size, a
- * third part after the picture under the words beside it from 48rem and after the picture on a
- * phone, in the order written, the same spacing written on a band or a content page as inside one,
+ * drawing as wide as a picture in its place and whole, within the window where the hero is one
+ * column and in the contrast theme's own scheme, an icon at its own size, a third part after the
+ * picture under the words beside it from 48rem and after the picture on a phone, in the order
+ * written, the same spacing written on a band or a content page as inside one,
  * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, a hero of
  * words alone taking the whole row with its lead held to the measure, and no audit findings in
  * either theme or in forced colors.
@@ -582,7 +592,7 @@ for (const [place, placed] of [
     ['straight in the hero', (markup: string) => markup],
     ['in its figure', inFigure],
 ] as const)
-    test(`draws an svg ${place} as wide as an img there, and whole, once and twice the text size`, async ({
+    test(`draws an svg ${place} as wide as an img there, or as the window's height allows, and whole, once and twice the text size`, async ({
         page,
         browserName,
     }) => {
@@ -619,24 +629,131 @@ for (const [place, placed] of [
                     const at = `${name} at ${String(width)}, ${String(scale)} times the text size`;
                     await textSize(page, 1);
                     const drawn = await measure(svg, width, scale);
-                    expect(drawn.width, `the width, ${at}`).toBeCloseTo(img.width, 0);
+                    // Where the hero is one column, the window's height holds a drawing too.
+                    const limit = await page.evaluate(() =>
+                        matchMedia('(width >= 48rem)').matches ? Infinity : innerHeight * 0.75
+                    );
+                    const wide = Math.min(img.width, limit / shape);
+                    // One that names a size keeps its cell's width where it is held.
+                    const named = name === 'with a width and height';
+                    expect(drawn.width, `the width, ${at}`).toBeCloseTo(
+                        named ? img.width : wide,
+                        0
+                    );
                     expect(drawn.x, `where it starts, ${at}`).toBeCloseTo(img.x, 0);
                     expect(drawn.under, `the room over the caption, ${at}`).toBeCloseTo(
                         img.under,
                         0
                     );
-                    expect(drawn.height / drawn.width, `its shape, ${at}`).toBeCloseTo(shape, 1);
                     const whole = await box(page.locator('#drawn'));
-                    expect(whole.width, `the width of what is drawn, ${at}`).toBeCloseTo(
-                        drawn.width,
-                        0
-                    );
+                    expect(whole.height / whole.width, `its shape, ${at}`).toBeCloseTo(shape, 1);
+                    expect(whole.width, `the width of what is drawn, ${at}`).toBeCloseTo(wide, 0);
                     expect(whole.height, `the height of what is drawn, ${at}`).toBeCloseTo(
                         drawn.height,
                         0
                     );
                     expect(await sideways(page), at).toBe(0);
                 }
+            }
+    });
+
+/**
+ * A drawing three quarters of the window tall is whole in it with room over for its caption. The
+ * size of the text is the browser's own setting, since it is what stacks the hero in a wide window.
+ */
+for (const [place, placed] of [
+    ['straight in the hero', (markup: string) => markup],
+    ['in its figure', inFigure],
+] as const)
+    test(`holds an svg ${place} within the window where the hero is one column, level with the words`, async ({
+        page,
+    }) => {
+        for (const [width, height, scale] of [
+            [1280, 800, 2],
+            [1024, 768, 1.5],
+            [667, 375, 1],
+        ] as const)
+            for (const [name, svg, named] of [
+                ['by its viewBox', drawing(400, 318), false],
+                ['with a width and height', drawing(400, 318, 'width="200" height="159"'), true],
+                ['no wider than the page asks', drawing(400, 318, 'class="own"'), false],
+            ] as const) {
+                const at = `${name} at ${String(width)} by ${String(height)}, ${String(scale)} times the text size`;
+                await textSize(page, 1);
+                await draw(page, width, {
+                    body: hero().replace(/<img id="picture"[^>]*>/, () => placed(svg)),
+                    css: '.own { max-width: 36rem; }',
+                });
+                await page.setViewportSize({ width, height });
+                await textSize(page, scale);
+                const words = await box(page.locator('#words'));
+                const drawn = await box(page.locator('#picture'));
+                const whole = await box(page.locator('#drawn'));
+                expect(drawn.y, `one column, ${at}`).toBeGreaterThan(words.y + words.height);
+                expect(drawn.height, `the height, ${at}`).toBeCloseTo(height * 0.75, 0);
+                expect(whole.height, `the height of what is drawn, ${at}`).toBeCloseTo(
+                    drawn.height,
+                    0
+                );
+                expect(whole.width / whole.height, `its shape, ${at}`).toBeCloseTo(400 / 318, 1);
+                expect(drawn.x, `where it starts, ${at}`).toBeCloseTo(words.x, 0);
+                // One that names a size keeps the cell's width, and the others narrow with their
+                // height.
+                expect(drawn.width, `the width, ${at}`).toBeCloseTo(
+                    named ? words.width : whole.width,
+                    0
+                );
+                expect(await sideways(page), at).toBe(0);
+            }
+    });
+
+/**
+ * A contrast theme draws the page's ground in the system's colors whichever theme the page has
+ * saved, so the tokens of a drawing written on it have to follow the system too. A shape in the
+ * text's color follows it already, and outside a contrast theme the saved theme is the one drawn.
+ */
+for (const [place, wrap] of [
+    ['straight in a hero', (svg: string) => `<div class="dk-band-hero">${svg}</div>`],
+    ["in a hero's figure", (svg: string) => `<div class="dk-band-hero">${inFigure(svg)}</div>`],
+    [
+        'in a subject',
+        (svg: string) =>
+            `<div class="dk-subject">${svg}<div class="dk-stack"><h1>Hearts</h1></div></div>`,
+    ],
+] as const)
+    test(`keeps every shape of a drawing ${place} at 3 to 1 in a contrast theme, whichever theme is saved`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Chromium alone draws both contrast themes here');
+        const svg =
+            '<svg viewBox="0 0 300 200" role="img" aria-label="Three cards">' +
+            '<rect id="shape" width="80" height="200" fill="var(--dk-fg)" />' +
+            '<rect id="edge" x="100" width="80" height="200" fill="var(--dk-control)" />' +
+            '<rect id="text" x="200" width="80" height="200" fill="currentColor" /></svg>';
+        const fill = async (id: string) => (await style(page.locator(id), 'fill'))['fill'] ?? '';
+        for (const system of ['light', 'dark'] as const)
+            for (const theme of ['light', 'dark'] as const) {
+                const at = `${theme} saved, ${system} system`;
+                await page.emulateMedia({ colorScheme: system, forcedColors: 'none' });
+                await draw(page, 1280, { body: `<main>${wrap(svg)}</main>`, theme });
+                const plain = await fill('#shape');
+                await page.emulateMedia({ colorScheme: system, forcedColors: 'active' });
+                const { 'background-color': ground = '', color = '' } = await style(
+                    page.locator('body'),
+                    'background-color',
+                    'color'
+                );
+                expect(await fill('#text'), `the text's color, ${at}`).toBe(color);
+                for (const id of ['#shape', '#edge'])
+                    expect(
+                        contrast(await fill(id), ground),
+                        `${id} on its ground, ${at}`
+                    ).toBeGreaterThanOrEqual(3);
+                await page.emulateMedia({ colorScheme: system, forcedColors: 'none' });
+                expect(await fill('#shape'), `out of a contrast theme, ${at}`).toBe(plain);
+                const body = await style(page.locator('body'), 'color');
+                expect(plain, `the saved theme's own, ${at}`).toBe(body['color']);
             }
     });
 

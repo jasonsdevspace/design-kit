@@ -7167,15 +7167,22 @@ keeps its subject in frame, with an `object-position` of the page's own or `obje
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
-A drawing, an `svg` written in the page, is as wide as an `img` in its place, straight in the hero
-or straight in its `figure`, whatever `width` it names. It needs a `viewBox`, and one without keeps
-its own size. It is never cropped, so on a phone a tall one stands taller than
-`--dk-hero-picture-size`. A `width` and `height` on it, where it names them, keep its `viewBox`'s
-proportions, since a browser takes its shape from them and leaves empty bands beside a drawing of
-another shape. A page that wants it smaller gives it a width in a rule of its own. Colors named by
-the tokens follow the theme. Give it `role="img"` and an `aria-label` that says what it shows, or
-`aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an icon in a
-link or a caption, keeps its own size, and so does a `dk-icon`, a `dk-site-mark` or a
+A drawing, an `svg` written straight in the hero or straight in its `figure`, needs a `viewBox`, and
+one without keeps its own size. It is never cropped, and is as wide as an `img` in its place,
+whatever `width` it names. Where the hero is one column, on a phone or at a large text size, it is
+no taller than three quarters of the screen, so it can be seen whole, and one that would be taller
+narrows and starts where the words do. It needs no `width` or `height`. One that names either keeps
+the full width there, with the drawing centered in it. Where it names both, they keep its
+`viewBox`'s proportions, since a browser takes its shape from them and leaves empty bands beside a
+drawing of another shape. A page that wants it smaller gives it a `max-width` in a rule of its own.
+A `width` there is kept as the page wrote it, so the drawing is centered in it where the screen's
+height holds it.
+
+Colors named by the tokens follow the theme, and in a contrast theme the system's light or dark
+setting. A color the page sets, a token's included, follows both only where its light and dark
+values are in one `light-dark()`. Give the drawing `role="img"` and an `aria-label` that says what
+it shows, or `aria-hidden="true"` where it only sets a mood. An `svg` deeper in the hero, such as an
+icon in a link or a caption, keeps its own size, and so does a `dk-icon`, a `dk-site-mark` or a
 `dk-visually-hidden` one anywhere in it.
 
 <!-- example: heroDrawing -->
@@ -7521,9 +7528,10 @@ subject draws no edge, ground or color of its own, its title is the stack's `h1`
 size, and what it holds keeps no margin of its own, so the flow's step never stands the facts lower
 than the picture.
 
-A drawing takes its shape from its `viewBox`. Hide it from a screen reader with `aria-hidden="true"`
-only where the facts say everything it shows, as they do here, and otherwise give it `role="img"`
-and an `aria-label` that says what it shows:
+A drawing takes its shape from its `viewBox`, and its colors follow a contrast theme where [a
+hero's](#a-hero) would. Hide it from a screen reader with `aria-hidden="true"` only where the facts
+say everything it shows, as they do here, and otherwise give it `role="img"` and an `aria-label`
+that says what it shows:
 
 <!-- example: subjectDrawing -->
 
