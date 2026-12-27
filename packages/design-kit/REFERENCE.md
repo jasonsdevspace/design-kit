@@ -4864,9 +4864,9 @@ another only once the first is done with. More than one action is a dialog's job
 When a toast leaves with focus in it, focus goes to the first of these that takes it:
 
 1. The control focus last came into the toast from.
-2. The control outside the toast that had focus as the latest message came.
-3. The body of the app's frame, or on a page with no frame its main content where that takes focus,
-   as the `tabindex="-1"` the skip link's markup puts on it lets it.
+2. The control that had focus the last time a message came with focus outside the toast.
+3. The body of the app's frame, or the page's main content where there is no frame or its body takes
+   no focus. The `tabindex="-1"` the skip link's markup puts on the main content lets it take focus.
 
 So a keyboard user who moved on from where they were as the message came lands where they left off.
 An action runs after the toast has left, so an action that takes away what focus came from moves
@@ -4888,10 +4888,11 @@ Pressed again in the toast, it sends focus back by the list above, with the toas
 the action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back
 to the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown.
 
-Focus never moves as a message shows, so a second Enter on the control that raised it does what it
-did the first time. Without F8 the action is still last in the Tab order and stays until dismissed.
-A page whose visitors should learn the key names it where its keyboard help lives, or in the
-message's words, which the status line reads.
+A message leaves focus where it is, so a second Enter on the control that raised it does what it did
+the first time. Only where the action has focus and a message with no action takes its place does
+focus move, to the toast's Close. Without F8 the action is still in the Tab order, just before
+Close, and stays until dismissed. A page whose visitors should learn the key names it where its
+keyboard help lives, or in the message's words, which the status line reads.
 
 **Keeping what has focus in view**
 
@@ -4903,21 +4904,24 @@ control taller than the room above the toast is left where it is too.
 **Where it sits**
 
 One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
-floating over the foot of the body just above the dock, so it never moves the dock. The body pads so
-its last line scrolls clear of the toast, by the rows `attachToast` marks on the frame in
-`data-toast-rows` while the toast floats there and takes off as it leaves.
+floating over the foot of the body just above the dock, and showing it there does not move the dock.
+The last thing in the body keeps a margin under it, so its last line scrolls clear of the toast, by
+the rows `attachToast` marks on the frame in `data-toast-rows` while the toast floats there and
+takes off as it leaves. Where the body is short of room or is not the frame's own child, and on a
+short screen, the toast takes a row of its own above the dock instead, as [App frame](#app-frame)
+has it.
 
 On a page with no frame of its own it sits at the bottom of the screen, over the page and clear of
 the safe areas, in the app's column. While it is shown there, what the keyboard reaches stops short
 of it and the page's end scrolls clear of it, by the rows the toast takes, two at least and five at
-most, which its attach function marks in its `data-rows` attribute as it shows and while it stays. A
-message longer than five rows can cover what the keyboard reaches, so a toast's message is a short
-sentence.
+most. Its attach function marks the rows it measured, one to five, in its `data-rows` attribute as
+it shows and while it stays. A message longer than five rows can cover what the keyboard reaches, so
+a toast's message is a short sentence.
 
 A page that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the
 bar.
 
-A toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a screen
+A toast shown while a dialog is open sits under the dialog's scrim, dimmed and out of a screen
 reader's reach, so a page shows its message once the dialog has closed.
 
 <details>
@@ -4985,9 +4989,9 @@ is measured whole. One taller than the room above the toast is left where it is.
 **Handing focus back into a frame**
 
 The toast reads focus from the page down, into each frame of the page's own origin that has it.
-Where focus was inside a frame as the latest message came, it goes back to the control there, inside
-a frame within that frame too. Focus that comes into the toast from inside a frame counts as coming
-from nowhere.
+Where focus was inside a frame the last time a message came with focus outside the toast, it goes
+back to the control there, inside a frame within that frame too. Focus that comes into the toast
+from inside a frame counts as coming from nowhere.
 
 Focus goes to the frame instead where that control is gone, marked off or on a page the frame has
 since replaced, and to the frame itself for a frame of another origin. Firefox does not focus a
@@ -8430,28 +8434,29 @@ control written inside an element of its own takes its step, as a pair of theme 
 
 Only a toast's attach function reads a height, the toast's and the body's, as it shows and while it
 stays. A dock grows with what it holds and a tab bar grows at a large text size, so the body ends
-where the rows below it begin. A toast floats over the foot of the body, just above the dock, so
-showing or hiding one never moves the dock under a thumb about to press it again. While one is shown
-its place opens on a rule, under which the body scrolls as it does under the bar, and the body
-leaves room for the toast after its last element, as many rows as its attach function measured it
-at, up to five, so its last line scrolls clear of the toast and what the keyboard reaches in it
-stops short of the toast. The attach function marks the frame with those rows, as `data-toast-rows`,
-while the toast floats over the body, and the sheet keeps the room by that mark, with or without
-`:has()` and through a body the page draws afresh. A page that writes a toast already shown into a
-live frame writes the mark too, as [Toast](#toast) shows. The toast floats, and the room is kept,
-where the body is the frame's own child, and where it sits deeper, inside a form for one, the toast
-takes its row above the dock. Where the body would keep less than a row and a half above that room,
-as on a phone on its side or at a large text size, the toast takes its row above the dock instead,
-so nothing in the body is covered by it or the bar, and the attach function scrolls the page by as
-much as the dock moved, so the dock stays under the thumb. The toast is measured again while it
-stays, as the screen turns or the text size changes. The room is that element's margin, so the body
-ends in a block, such as a paragraph or a list, as its content does. On a screen too short for the
-frame the toast takes its row above the dock, and the page keeps the dock in place as the toast
-comes and goes, in a browser that keeps a scroll position by what is on screen, as Chrome and
-Firefox do. Each row but the body's is never shorter than what it holds, and the body keeps
-`--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen the page scrolls
-and no row covers its neighbor or squeezes the body to nothing. What the body holds out of sight,
-such as a row's words for a screen reader, scrolls with it and never lengthens the page.
+where the rows below it begin. A toast floats over the foot of the body, just above the dock, where
+the body has room for it, so showing or hiding one there never moves the dock under a thumb about to
+press it again. While one floats, its place opens on a rule, under which the body scrolls as it does
+under the bar, and the body leaves room for the toast after its last element, as many rows as its
+attach function measured it at, up to five, so its last line scrolls clear of the toast and what the
+keyboard reaches in it stops short of the toast. The attach function marks the frame with those
+rows, as `data-toast-rows`, while the toast floats over the body, and the sheet keeps the room by
+that mark, with or without `:has()` and through a body the page draws afresh. A page that writes a
+toast already shown into a live frame writes the mark too, as [Toast](#toast) shows. The toast
+floats, and the room is kept, where the body is the frame's own child, and where it sits deeper,
+inside a form for one, the toast takes its row above the dock. Where the body would keep less than a
+row and a half above that room, as on a phone on its side or at a large text size, the toast takes
+its row above the dock instead, so nothing in the body is covered by it or the bar, and the attach
+function scrolls the page by as much as the dock moved, so the dock stays under the thumb. The toast
+is measured again while it stays, as the screen turns or the text size changes. The room is that
+element's margin, so the body ends in a block, such as a paragraph or a list, as its content does.
+On a screen too short for the frame the toast takes its row above the dock, and the page keeps the
+dock in place as the toast comes and goes, in a browser that keeps a scroll position by what is on
+screen, as Chrome and Firefox do. Each row but the body's is never shorter than what it holds, and
+the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen
+the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the body holds
+out of sight, such as a row's words for a screen reader, scrolls with it and never lengthens the
+page.
 
 The frame's height is `100dvh`, the dynamic height, so a phone browser's own bars coming and going
 do not push the dock out of view. A pictured frame is as tall as what it holds instead, as the app
