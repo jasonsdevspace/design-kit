@@ -25,6 +25,7 @@ both themes.
         - [A button for the current page](#a-button-for-the-current-page)
         - [A row of page numbers](#a-row-of-page-numbers)
         - [A busy button](#a-busy-button)
+        - [Edge cases of a button](#edge-cases-of-a-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
         - [A field's height](#a-fields-height)
@@ -42,6 +43,7 @@ both themes.
         - [Edge cases of a refused form](#edge-cases-of-a-refused-form)
     - [Choice fields](#choice-fields)
         - [Choices as cards](#choices-as-cards)
+        - [Edge cases of a choice field](#edge-cases-of-a-choice-field)
     - [A checkbox field](#a-checkbox-field)
     - [A list of options](#a-list-of-options)
     - [Stepper](#stepper)
@@ -77,13 +79,14 @@ both themes.
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
     - [Moving focus after a change](#moving-focus-after-a-change)
-        - [Focus without scrolling](#focus-without-scrolling)
-        - [When a request lands](#when-a-request-lands)
-        - [An id inside a shadow root](#an-id-inside-a-shadow-root)
         - [Moving focus in React](#moving-focus-in-react)
-        - [A request as its component unmounts](#a-request-as-its-component-unmounts)
+        - [Focus without scrolling](#focus-without-scrolling)
         - [Focus on arrival](#focus-on-arrival)
         - [When a later change takes the control away](#when-a-later-change-takes-the-control-away)
+        - [When a request lands](#when-a-request-lands)
+        - [Edge cases of moving focus](#edge-cases-of-moving-focus)
+            - [An id inside a shadow root](#an-id-inside-a-shadow-root)
+            - [A request as its component unmounts](#a-request-as-its-component-unmounts)
     - [Where focus can be](#where-focus-can-be)
     - [A part of the page that is loading](#a-part-of-the-page-that-is-loading)
         - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
@@ -1583,6 +1586,12 @@ dialog as "Cannot read properties of null (reading 'getAttribute')".
 
 ### Buttons
 
+A button does something when it is pressed, such as saving a rule. It is a `<button>` with
+`dk-button`, and a link with that class, which goes to an address, looks the same.
+
+The row here holds the kinds of button and two of the states, a toggle that is on and a button that
+is off, with its reason under the row. The panel holds a button as wide as it is:
+
 <!-- example: buttons -->
 
 ```html
@@ -1623,71 +1632,45 @@ dialog as "Cannot read properties of null (reading 'getAttribute')".
 </div>
 ```
 
-A button is `type="button"` unless the page gives it another type, so it never submits a form by
-surprise, and a link with `dk-button` looks the same as a button. `dk-button-accent` fills the one
-action a view leads with in the accent, and an accent button is never a toggle. `dk-button-large` is
-a bigger target for the action a page leads with, such as the way into a demo, with or without the
-accent. `dk-button-tall` takes the larger target, `--dk-target-large`, for what a screen is for
-where it is pressed at arm's length, as on a phone passed around a table. It sets the height, and
-the least width with it, so it goes with `dk-button-large` or without. `dk-button-text` draws a
-button as a link, for an action that sits beside a block or on a line of its own, such as showing
-the markup under a demo. It is never the accent button, never a toggle, never large and never tall.
-A text button is as wide as its words and stands at its column's start, so a grid or a flex column
-never stretches it across, while in an app's dock it spans the dock, or grows as its main action,
-with its words centered. `dk-button-small` beside `dk-button-text` sets it at the small text size,
-for an action under a list such as Show more, and at least `--dk-target-small` wide, 1.5rem, and
-never under 24 pixels, so a short word keeps a 24 pixel target. Its height stays the button's, the
-target on a phone and in an app. A quiet Close is never small, and keeps its square.
-`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
-tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
-shows: muted with no underline, so it does not compete with the view's one strong action. It says
-one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
-does, and it is never off, since a Close always closes.
+In React, `Button` draws each kind from its props and puts the label around its words:
 
-A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
-in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
-all. A button with `aria-expanded="true"`, whose panel is open, is drawn as a pressed one, and a
-text button with it keeps its link look, since it has no padding around its words for the pressed
-look to fill and the open panel is the sign.
+```tsx
+import { Button } from '@jasonsdevspace/design-kit/react';
 
-A row of buttons, such as a page's actions under its lead, sits in a `dk-actions`, as above. It
-spaces the buttons by `--dk-space-2` and wraps them onto rows the same step apart, where spaces
-between buttons would leave the rows touching. It sets no margin of its own. A form's buttons go in
-a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a bare button no room.
+type RuleActionsProps = {
+    readonly members: boolean;
+    readonly setMembers: (on: boolean) => void;
+    readonly save: () => void;
+};
 
-`dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
-such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
-`dk-button-large` and `dk-button-tall`. Every button centers its words on each line they wrap to, as
-it centers a single line, and a full one does too. In a row that wraps, such as a dialog's actions,
-a full button takes a row of its own, so several full buttons go in a `dk-actions`, which stands
-each on a row a step apart. A text button sets words that wrap at its start, where a browser centers
-the lines of a `<button>`'s words, since it reads as a link, and it is never full, since it keeps
-its link's width.
+export const RuleActions = ({ members, setMembers, save }: RuleActionsProps) => (
+    <>
+        <div className="dk-actions">
+            <Button accent onClick={save}>
+                Save rule
+            </Button>
+            <Button
+                pressed={members}
+                onClick={() => {
+                    setMembers(!members);
+                }}
+            >
+                Members only
+            </Button>
+            <Button off aria-describedby="undo-why">
+                Undo
+            </Button>
+        </div>
+        <p id="undo-why" className="dk-field-hint">
+            Nothing has changed yet.
+        </p>
+    </>
+);
+```
 
-A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
-as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
-writes the label around words alone, and a page writes it around the words of a button that holds an
-icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
-whole and wider than its place, but for one beside a text field, a value or a select in [a row of
-fields](#a-field-with-a-button-in-a-row), where the word breaks inside. A frame that sizes the
-button by its content, such as a table's cell, a float or an inline block, keeps a short word such
-as Remove whole. A track the page makes narrower than a short word, such as a `minmax(0, 1fr)`
-column beside others or in a table's cell, squeezes the button, and the word breaks inside it rather
-than running past its track. The label breaks the word on a page without the base sheet too. Such a
-page sets `box-sizing: border-box` itself, as the base sheet does, or a link drawn as a button runs
-past its place by its padding and its edge.
-
-Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
-button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
-aria-disabled one stays where the keyboard can reach it and find out why. The sheet draws a
-`disabled` button, and one inside a disabled fieldset, the same as an off one.
-
-The attribute does nothing by itself. A page that writes this markup makes its click handler check
-`aria-disabled` and return early, calling `preventDefault()` so a submit button does not submit.
-
-Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph the button's
-`aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
-a press shows the errors rather than doing nothing.
+`Button` writes `type="button"` unless the page gives it another type, so it never submits a form by
+surprise. A page that writes the markup writes the type itself, since a `<button>` without one
+submits its form.
 
 **`Button` props**
 
@@ -1707,11 +1690,154 @@ a press shows the errors rather than doing nothing.
 | `busy`    | `false` | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                                       |
 
 Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled`, `aria-pressed` and `aria-current`. Its `type` is `'button'` unless given. A click
-on an off button calls `preventDefault()`, so a submit button does not submit. Other handlers, for
-keys or a pointer, still run, so they must check `off` themselves.
+`aria-disabled`, `aria-pressed` and `aria-current`. Its `type` is `'button'` unless given.
+
+A click on an off button calls `preventDefault()`, so a submit button does not submit. Other
+handlers, for keys or a pointer, still run, so they must check `off` themselves.
+
+**Which button to use**
+
+`dk-button-accent` fills the one action a view leads with in the accent, and an accent button is
+never a toggle.
+
+`dk-button-large` is a bigger target for the action a page leads with, such as the way into a demo,
+with or without the accent. `dk-button-tall` takes the larger target, `--dk-target-large`, for what
+a screen is for where it is pressed at arm's length, as on a phone passed around a table. It sets
+the height, and the least width with it, so it goes with `dk-button-large` or without.
+
+`dk-button-text` draws a button as a link, for an action that sits beside a block or on a line of
+its own, such as showing the markup under a demo. A text button is never the accent button, never a
+toggle, never large and never tall.
+
+It is as wide as its words and stands at its column's start, so a grid or a flex column never
+stretches it across, while in an app's dock it spans the dock, or grows as its main action, with its
+words centered.
+
+`dk-button-small` beside `dk-button-text` sets it at the small text size, for an action under a list
+such as Show more, and at least `--dk-target-small` wide, 1.5rem, and never under 24 pixels, so a
+short word keeps a 24 pixel target. Its height stays the button's, the target on a phone and in an
+app. A quiet Close is never small, and keeps its square.
+
+`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
+tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
+shows: muted with no underline, so it does not compete with the view's one strong action. It says
+one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
+does, and it is never off, since a Close always closes.
+
+**What each state says**
+
+Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
+place the visitor is in, such as the open page, as [a button for the current
+page](#a-button-for-the-current-page) has it. Off is a button that can do nothing now, with the
+reason beside it. [Busy](#a-busy-button) is a button whose press is still being carried out, until
+the page ends the wait.
+
+A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
+in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
+all. A button with `aria-expanded="true"`, whose panel is open, is drawn as a pressed one, and a
+text button with it keeps its link look, since it has no padding around its words for the pressed
+look to fill and the open panel is the sign.
+
+**A button that is off**
+
+Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
+button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
+aria-disabled one stays where the keyboard can reach it and find out why.
+
+The attribute does nothing by itself. A page that writes this markup makes its click handler check
+`aria-disabled` and return early, calling `preventDefault()` so a submit button does not submit.
+
+Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph the button's
+`aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
+a press shows the errors rather than doing nothing.
+
+**A row of buttons, and a full one**
+
+A row of buttons, such as a page's actions under its lead, sits in a `dk-actions`, as above. It
+spaces the buttons by `--dk-space-2` and wraps them onto rows the same step apart, where spaces
+between buttons would leave the rows touching. It sets no margin of its own. A form's buttons go in
+a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a bare button no room.
+
+`dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
+such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
+`dk-button-large` and `dk-button-tall`. In a row that wraps, such as a dialog's actions, a full
+button takes a row of its own, so several full buttons go in a `dk-actions`, which stands each on a
+row a step apart.
+
+**A button's words**
+
+A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
+as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
+writes the label around words alone, and a page writes it around the words of a button that holds an
+icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
+whole and wider than its place, but for one beside a text field, a value or a select in [a row of
+fields](#a-field-with-a-button-in-a-row), where the word breaks inside.
+
+Every button centers its words on each line they wrap to, as it centers a single line, and a full
+one does too. A text button sets words that wrap at its start, where a browser centers the lines of
+a `<button>`'s words, since it reads as a link, and it is never full, since it keeps its link's
+width.
+
+**A page's own look**
+
+A page with a look of its own for a button sets two custom properties and writes no rule over the
+`dk-` class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge that
+reads as something to press. `--dk-button-press` is how a button moves while it is held, as a whole
+`translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its shadow
+was.
+
+Neither is set by default, so a button has no shadow and is never moved. Set on a button's class,
+such as the accent's, a property gives that button a shadow of its own. The shadow takes no room, so
+a page leaves the gap under a row of buttons that it fills.
+
+A toggle that is on, and a button whose panel is open, rests where a held button lands, with its own
+inner edge in place of the shadow, and holding it down moves it no further. An off button and a text
+button take neither property. In forced colors the browser draws no shadow, so a button is not moved
+there.
+
+<details>
+<summary>How a button is drawn</summary>
+
+A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
+48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
+dialog inside or beside either or marked `dk-dialog-app`, in a toast, in a [button
+grid](#button-grid) and as [a Close in the corner](#a-close-in-the-corner). Its least width is its
+least height, so a short word or an icon alone leaves it at least square, except in a button grid,
+where the column sets it, and for a text button, which has none unless it is small or quiet. It
+keeps a band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line
+fits inside its height, so only words that wrap stand it taller. A text button keeps only what the
+leading around it leaves short of that band, so a line of it in ordinary text keeps the button's
+height. It takes a tap at once, with no wait for a second tap that would zoom the page. It has no
+ground of its own, so it takes the ground of whatever it sits on, a callout included. A large button
+is 2.75rem tall at every width, with wider inline padding and the body text size. A tall button is
+3.5rem tall at every width, and at least as wide except in a button grid and in a
+`dk-app-dock-inline` row, where its least width is the target's 2.75rem, and changes nothing else. A
+text button has no edge and no inline padding, in the accent and underlined at the size of the text
+around it, and keeps the button's height, so its target holds, which is why it sits beside a block
+rather than in running text, whose line it would push taller. Pointed at, its underline thickens,
+since it has no edge to color. Open, it keeps that thicker underline and nothing else. Off, it keeps
+its underline, in the muted text and still with no edge. Where a pointer can hover, the edge turns
+to the focus color under it, and the accent button, or a link drawn as one, underlines its words
+instead, its one cue under a pointer since its edge is already the accent. Pressed is the highlight
+with an edge twice as thick in the accent, and its words in the page's text, an accent button's
+included. Current is the highlight with the page's text at the strong weight, its edge in the
+control color and an accent line twice as thick at its foot, with its bottom padding a pixel less so
+it keeps its height. Off is the muted text on no ground with an edge in the line color, rather than
+a fade, so its words keep a ratio the palette measures. An off toggle that is on keeps the thicker
+edge, in the line color. In forced colors a pressed button takes the system's `Highlight`, and a
+current one the same, with its foot line in `HighlightText`, and an off one takes `GrayText` on the
+page's ground, accent or not. An off toggle that is on keeps an edge in `Highlight`. A quiet button
+has no edge and no underline, in the muted text at rest and the page's text under a pointer and
+while held, open or off alike. It keeps a button's least width, so a × alone is as wide as the
+button is tall, and in forced colors its words take `ButtonText`, underlined under a pointer and
+while held.
+
+</details>
 
 #### A button for the current page
+
+A button for the place the visitor is in, such as the open page in a row of page numbers, carries
+`aria-current`, `"page"` or the kind of place it is.
 
 <!-- example: currentButton -->
 
@@ -1723,31 +1849,21 @@ keys or a pointer, still run, so they must check `off` themselves.
 </nav>
 ```
 
-A button for the place the visitor is in, such as the open page in a row of page numbers, carries
-`aria-current`, `"page"` or the kind of place it is. Page numbers that each lead to an address are
-links drawn as buttons, as above, each number written in its link with no `dk-button-label`, as
-this reference's other links drawn as buttons are, and the open page's number stays a link. A list
-of more than a few pages writes its numbers as a [row of page numbers](#a-row-of-page-numbers), so
-the row stays short on a phone.
-`Button` writes the same attribute with `current`, for a row a page's own script pages in place. A
-current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
-page's text at the strong weight on the highlight, over an accent line at its foot in place of its
-edge there, and as tall as any other button. `aria-current="false"` or an empty value draws a plain
-button. A current text button keeps its link look, in the page's text at the strong weight, a
-current accent button is drawn without its fill, as a current place, and an off one draws its line
-in the line color. A current button is never a toggle and never the accent, so a place and a
-setting never look alike. In forced colors it stands on the system's `Highlight` with its foot line
-in `HighlightText`.
+Page numbers that each lead to an address are links drawn as buttons, as above, each number written
+in its link with no `dk-button-label`, as this reference's other links drawn as buttons are, and the
+open page's number stays a link. A list of more than a few pages writes its numbers as a [row of
+page numbers](#a-row-of-page-numbers), so the row stays short on a phone.
 
-A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
-default arrow under a pointer and drops the cues of a press, as an off one does, since the place the
-visitor is in offers nothing new to press: it does not move or lose its shadow when held, and a
-current accent button takes no underline under a pointer. A busy current button still shows the
-wait. A button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand and the cues,
-since it can still be pressed to do something, such as picking today in a calendar. A selected tab
-and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps the hand, since
-a press turns it off. Pills, the tab bar and the strip's and footer's links keep the browser's link
-pointer.
+`Button` writes the same attribute with `current`, for a row a page's own script pages in place.
+`aria-current="false"` or an empty value draws a plain button.
+
+A current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
+page's text at the strong weight on the highlight, over an accent line at its foot in place of its
+edge there, and as tall as any other button. A current text button keeps its link look, in the
+page's text at the strong weight, a current accent button is drawn without its fill, as a current
+place, and an off one draws its line in the line color. A current button is never a toggle and never
+the accent, so a place and a setting never look alike. In forced colors it stands on the system's
+`Highlight` with its foot line in `HighlightText`.
 
 #### A row of page numbers
 
@@ -1767,33 +1883,71 @@ Pagination is a row of page numbers, each a link to its page of a long list.
 </nav>
 ```
 
+In React, `pageWindow` gives the numbers and the runs left out, and the page draws each:
+
+```tsx
+import { pageWindow } from '@jasonsdevspace/design-kit/controls';
+
+const addressOf = (page: number) => (page === 1 ? '/articles/' : `/articles/${page}/`);
+const skipped = (from: number, to: number) =>
+    from === to ? `Page ${from} skipped` : `Pages ${from} to ${to} skipped`;
+
+export const ArticlePages = ({ current, total }: { current: number; total: number }) => {
+    const shown = pageWindow(current, total);
+    if (shown.length === 0) return null;
+    return (
+        <nav className="dk-page-numbers" aria-label="Article pages">
+            {shown.map((item) =>
+                typeof item === 'number' ? (
+                    <a
+                        key={item}
+                        className="dk-button"
+                        href={addressOf(item)}
+                        aria-label={`Page ${item}`}
+                        aria-current={item === current ? 'page' : undefined}
+                    >
+                        {item}
+                    </a>
+                ) : (
+                    <span key={item[0]} className="dk-page-gap">
+                        <span className="dk-visually-hidden">{skipped(...item)}</span>
+                    </span>
+                )
+            )}
+        </nav>
+    );
+};
+```
+
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
 `dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
-keep one width per digit with the least padding beside them. `pageWindow(current, total)` from
-`./controls` gives the numbers to write, in order: up to six pages every one, and from seven the
-first, the last, the current page and one either side, with a pair, the first and the last page of
-the run, for each run of pages left out between them, a run of one page included. A list of one
-page, or none, gives nothing, and draws no row, since a row of one number leads nowhere. A total
-that is not a whole number of zero or more, or a current page outside it, throws a `RangeError`
-naming both. It reads no page and keeps no state, so it runs where the page writes its HTML, at
-build time, in a server render or in the browser, and the row needs no script to work. It works from
-the numbers it shows, so a total of a million pages costs what seven do.
+keep one width per digit with the least padding beside them.
+
+`pageWindow(current, total)` from `./controls` gives the numbers to write, in order: up to six pages
+every one, and from seven the first, the last, the current page and one either side, with a pair,
+the first and the last page of the run, for each run of pages left out between them, a run of one
+page included. A list of one page, or none, gives nothing, and draws no row, since a row of one
+number leads nowhere. A total that is not a whole number of zero or more, or a current page outside
+it, throws a `RangeError` naming both. It reads no page and keeps no state, so it runs where the
+page writes its HTML, at build time, in a server render or in the browser, and the row needs no
+script to work. It works from the numbers it shows, so a total of a million pages costs what seven
+do.
 
 Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
 over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
 page and "Pages 2 to 5 skipped" for more, in the page's own language. The keyboard never stops on a
-gap. Name the `nav` for what it pages, such as "Article pages", without the word "navigation",
-which a screen reader already says, and give two rows on one page, such as one above a list and one
-below it, two names. Each number keeps the link and the `aria-label` of a button for the current
-page, so voice control finds it by the number it shows.
+gap.
 
-The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
-pages. Past that a row can take four or five lines there, since a number of five digits beside a
-gap and another number is wider than the column in a face as wide as DejaVu Sans. Firefox before
-128 reads no alternative text in `content`, so there it draws the ellipsis and a screen reader may
-say it beside the gap's words.
+Name the `nav` for what it pages, such as "Article pages", without the word "navigation", which a
+screen reader already says, and give two rows on one page, such as one above a list and one below
+it, two names. Each number keeps the link and the `aria-label` of a button for the current page, so
+voice control finds it by the number it shows.
 
 #### A busy button
+
+A button whose press has started something still running, such as a save, is busy. It is marked
+`data-busy`, with the words to say as its value, and `aria-disabled="true"`, as `Button` writes them
+with `busy`.
 
 <!-- example: busyButton -->
 
@@ -1808,54 +1962,19 @@ say it beside the gap's words.
 </button>
 ```
 
-A button whose press has started something still running, such as a save, is busy: marked
-`data-busy`, with the words to say as its value, and `aria-disabled="true"`, as `Button` writes them
-with `busy`. It is off at once, so a second press does nothing, but it keeps its look for
-`--dk-wait` before it is drawn off, so a fast save does not flash it gray, and the pointer shows the
-wait at once. The wait is a delay rather than a motion, so it stands under reduced motion and in
-forced colors, where the button then takes `GrayText` as an off one does. Drawn off, it also shows a
-row of three dots centered at its foot, so a visitor who sees it can tell a button at work from one
-that cannot be pressed. The dots pulse, never fainter than 3:1 on design-kit's grounds, and stand
-still under reduced motion and in forced colors. They take `--dk-fg`, the system's gray in forced
-colors, so a page that recolors a busy button's words, as on a dark band, sets `--dk-fg` there too.
-They sit in the band every button keeps below its words, so they never meet words that wrap or grow.
-They take no place in the row, so the button keeps its size, an icon alone or a text button
-included, and they hold no words, so its name stays as it was. Only a busy button marked off draws
-them, so markup that marks a button busy before an attach runs, or with no script, draws no dots on
-the accent's fill. A screen reader hears the off state at once, as it must for the press to be
-stopped.
+At rest the button has neither attribute. A page that writes the markup attaches the button once
+with `attachBusy(button, { status })` from `./controls`, which stops a press while the button is
+busy, and sets `data-busy` as the work starts. Only the page ends the wait. When the work ends,
+whether it went through or failed, the page takes `data-busy` away, and `aria-disabled` with it
+where the page wrote that itself, as here.
 
-`attachBusy(button, { status, signal })` from `./controls`, or `useBusy()` in React, which speaks on
-the screen's `StatusProvider`, marks a busy button `aria-disabled` where the page has not, and takes
-away only that mark once the work is done. A press by pointer, Enter or Space, or by Enter in a
-field of the form it submits, is stopped before the button's own handlers and React's `onClick` hear
-it, though a capture listener further up still does. Once the wait the sheet holds the look back by
-has passed, the button's words are said once on the status line, politely, so they wait for words
-already there and the end of a progress beside them takes their place. `busy` set to true says
-"Saving.", which fits a save alone, so any other action, such as a delete or a send, gives its own
-words. A page that has a function for its line already, as `attachStatus` returns, gives it as
-`say`, which is the one used where both are given. Words not yet said when the work is done are
-dropped, so a result a toast says is never followed by a late "Saving." Taken down, by the function
-it returns or by its `signal`, as [Taking a control down](#taking-a-control-down) has it, it no
-longer stops a press, takes away the mark it set and drops words not yet said. A page that sets a
-transition of its own on a busy button replaces the wait, and the button is drawn off at once,
-though its dots still wait.
-
-The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
-They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
-`height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
-page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
-itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
-page places absolutely inside it sits against the button while it is busy.
-
-Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
-place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
-reason beside it. Busy is a button whose press is still being carried out, and it goes back to
-resting on its own once the work is done.
+In React the page passes `busy` while the work runs and sets it to false when the work ends, as
+`saving` does here, and the ref `useBusy` returns has the words said:
 
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
 
+/** Drawn under a `StatusProvider`. The page sets `saving` to true while the save runs. */
 export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void }) => {
     const busy = useBusy<HTMLButtonElement>();
     return (
@@ -1866,53 +1985,116 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 };
 ```
 
-<details>
-<summary>How a button is drawn</summary>
+**Attaching**
 
-A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
-48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
-dialog inside or beside either and in a toast, and it is never narrower than it is tall. It keeps a
-band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line fits
-inside its height, so only words that wrap stand it taller. A text button keeps only what the
-leading around it leaves short of that band, so a line of it in ordinary text keeps the button's
-height. It takes a tap at once, with no wait for a second tap that would zoom the page. It has no
-ground of its own, so it takes the ground of whatever it sits on, a callout included. A large button
-is 2.75rem tall at every width, with wider inline padding and the body text size. A tall button is
-3.5rem tall at every width and never narrower than that, and changes nothing else. A text button has
-no edge, no inline padding and no minimum width, in the accent and underlined at the size of the
-text around it, and keeps the button's height, so its target holds, which is why it sits beside a
-block rather than in running text, whose line it would push taller. Pointed at, its underline
-thickens, since it has no edge to color. Open, it keeps that thicker underline and nothing else.
-Off, it keeps its underline, in the muted text and still with no edge. Where a pointer can hover,
-the edge turns to the focus color under it, and the accent button, or a link drawn as one,
-underlines its words instead, its one cue under a pointer since its edge is already the accent.
-Pressed is the highlight with an edge twice as thick in the accent, and its words in the page's
-text, an accent button's included. Current is the highlight with the page's text at the strong
-weight, its edge in the control color and an accent line twice as thick at its foot, with its bottom
-padding a pixel less so it keeps its height. Off is the muted text on no ground with an edge in the
-line color, rather than a fade, so its words keep a ratio the palette measures. An off toggle that
-is on keeps the thicker edge, in the line color. In forced colors a pressed button takes the
-system's `Highlight`, and a current one the same, with its foot line in `HighlightText`, and an off
-one takes `GrayText` on the page's ground, accent or not. An off toggle that is on keeps an edge in
-`Highlight`. A quiet button has no edge and no underline, in the muted text at rest and the page's
-text under a pointer and while held, open or off alike. It keeps a button's least width, so a ×
-alone is as wide as the button is tall, and in forced colors its words take `ButtonText`, underlined
-under a pointer and while held.
+A page that writes the markup itself attaches the button with `attachBusy(button, { status })` from
+`./controls`. In React `useBusy()` does so, and speaks on the nearest
+[`StatusProvider`](#status-line), or through a `say` the page gives it. With neither it throws.
+Attached, a busy button is marked `aria-disabled` where the page has not marked it, and only that
+mark is taken away again once the page takes `data-busy` away.
 
-A page with a look of its own for a button sets two custom properties and writes no rule over the
-`dk-` class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge that
-reads as something to press. `--dk-button-press` is how a button moves while it is held, as a whole
-`translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its shadow
-was. Neither is set by default, so a button has no shadow and is never moved. Set on a button's
-class, such as the accent's, a property gives that button a shadow of its own. The shadow takes no
-room, so a page leaves the gap under a row of buttons that it fills.
+**`attachBusy` options**
 
-A toggle that is on, and a button whose panel is open, rests where a held button lands, with its
-own inner edge in place of the shadow, and holding it down moves it no further. An off button and
-a text button take neither property. In forced colors the browser draws no shadow, so a button is
-not moved there.
+| Option   | Default | What it does                                                                                                                                   |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status` | none    | The status line the words are said on                                                                                                          |
+| `say`    | none    | A function that says the words, for a page that has one for its line already, as `attachStatus` returns, and the one used where both are given |
+| `signal` | none    | An `AbortSignal` that takes the button down when it aborts                                                                                     |
 
-</details>
+Taken down, by the function `attachBusy` returns or by its `signal`, as [Taking a control
+down](#taking-a-control-down) has it, the button no longer stops a press, loses the mark the attach
+set and drops words not yet said.
+
+**What a press does**
+
+A busy button is off at once, so a second press does nothing. It keeps its look for `--dk-wait`,
+400ms, before it is drawn off, so a fast save does not flash it gray, and the pointer shows the wait
+at once.
+
+A press by pointer, Enter or Space, or by Enter in a field of the form it submits, is stopped before
+the button's own handlers and React's `onClick` hear it, though a capture listener further up still
+does. A screen reader hears the off state at once, as it must for the press to be stopped.
+
+**What is said**
+
+Once `--dk-wait` has passed, the button's words are said once on the status line. They are said
+politely, so they wait for words already there, and the end of a progress beside them takes their
+place. `busy` set to true says "Saving.", which fits a save alone, so any other action, such as a
+delete or a send, gives its own words. Words not yet said when the page takes `data-busy` away are
+dropped, so a result a toast says is never followed by a late "Saving."
+
+**How the wait looks**
+
+`--dk-wait` is a delay rather than a motion, so it stands under reduced motion and in forced colors,
+where the button then takes `GrayText` as an off one does.
+
+Drawn off, the button also shows a row of three dots centered at its foot, so a visitor who sees it
+can tell a button at work from one that cannot be pressed. The dots pulse, never fainter than 3:1 on
+design-kit's grounds, and stand still under reduced motion and in forced colors. They sit in the
+band every button keeps below its words, so they never meet words that wrap or grow. They take no
+place in the row, so the button keeps its size, an icon alone or a text button included, and they
+hold no words, so its name stays as it was.
+
+#### Edge cases of a button
+
+**A disabled button**
+
+The sheet draws a `disabled` button, and one inside a disabled fieldset, the same as an off one.
+
+**A button in a narrow place**
+
+A frame that sizes the button by its content, such as a table's cell, a float or an inline block,
+keeps a short word such as Remove whole. A track the page makes narrower than a short word, such as
+a `minmax(0, 1fr)` column beside others or in a table's cell, squeezes the button, and the word
+breaks inside it rather than running past its track.
+
+**A page without the base sheet**
+
+The label breaks the word on a page without the base sheet too. Such a page sets
+`box-sizing: border-box` itself, as the base sheet does, or a link drawn as a button runs past its
+place by its padding and its edge.
+
+**The pointer over a current button**
+
+A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
+default arrow under a pointer and drops the cues of a press, as an off one does, since the place the
+visitor is in offers nothing new to press: it does not move or lose its shadow when held, and a
+current accent button takes no underline under a pointer. A busy current button still shows the
+wait. A button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand and the cues,
+since it can still be pressed to do something, such as picking today in a calendar.
+
+A selected tab and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps
+the hand, since a press turns it off. Pills, the tab bar and the strip's and footer's links keep the
+browser's link pointer.
+
+**A long row of page numbers**
+
+The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
+pages. Past that a row can take four or five lines there, since a number of five digits beside a gap
+and another number is wider than the column in a wide face.
+
+Firefox before 128 reads no alternative text in `content`, so there it draws the ellipsis and a
+screen reader may say it beside the gap's words.
+
+**What a page's own style does to a busy button**
+
+A busy button's dots take `--dk-fg`, the system's gray in forced colors, so a page that recolors a
+busy button's words, as on a dark band, sets `--dk-fg` there too.
+
+A page that sets a transition of its own on a busy button replaces the wait, and the button is drawn
+off at once, though its dots still wait.
+
+The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
+They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
+`height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
+page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
+itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
+page places absolutely inside it sits against the button while it is busy.
+
+**A busy button before its script runs**
+
+Only a busy button marked off draws its dots, so markup that marks a button busy before an attach
+runs, or with no script, draws no dots on the accent's fill.
 
 ### Fields
 
@@ -2184,13 +2366,13 @@ buttons changes its row.
 
 A button that can do nothing for now is off, `aria-disabled`, kept in the tab order with the reason
 beside it. `aria-disabled` does not stop typing in a field, so a field held for a moment is read
-only, or the button that saves it is busy. A button whose press is still being carried out is busy.
-A field is `disabled` only where the form must not send it, since Tab passes over a disabled field
-and a screen reader reads it only while browsing, as unavailable, and its hint says why. A stepper
-whose field turns read only while a button has focus keeps that button, marked off, and its value
-where it stood, the other button keeping its room out of sight in a browser with `:has()`, until
-focus leaves it, so focus is never dropped and nothing moves under it. A stepper in the middle of a
-save is busy, not read only.
+only, or the button that saves it is busy. A button whose press is still being carried out is
+[busy](#a-busy-button). A field is `disabled` only where the form must not send it, since Tab passes
+over a disabled field and a screen reader reads it only while browsing, as unavailable, and its hint
+says why. A stepper whose field turns read only while a button has focus keeps that button, marked
+off, and its value where it stood, the other button keeping its room out of sight in a browser with
+`:has()`, until focus leaves it, so focus is never dropped and nothing moves under it. A stepper in
+the middle of a save is busy, not read only.
 
 #### A value of words
 
@@ -2904,6 +3086,14 @@ does on the page, and focus moves to the summary or the field in error in the fr
 
 ### Choice fields
 
+A choice field asks a visitor to choose from a set under one label: one of its radios, or any number
+of its checkboxes.
+
+A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
+one, which would name the setting twice, once in its legend and once on its box.
+
+The first set here is radios, with a hint and an error, and the second is checkboxes in a row:
+
 <!-- example: choiceField -->
 
 ```html
@@ -2949,66 +3139,27 @@ does on the page, and focus moves to the summary or the field in error in the fr
 </fieldset>
 ```
 
-A set of radios or checkboxes is a `fieldset` with the field's class and `.dk-choice-field`, whose
-legend is the field's label, then the hint and the error as a field has them, then the choices in
-`.dk-choices`, one under the other, or `.dk-choices-row` for a row that wraps. Each choice is a
-`label.dk-choice` holding a native radio or checkbox and its word in `span.dk-choice-words` right
-after the control, with a gloss in `.dk-choice-hint` after the word, inside that span, which is read
-as part of the choice's name. The hint and the error describe the set, through `aria-describedby` on
-the fieldset. A set of radios carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset
-while an error is drawn, since the keyboard enters a radio group at the chosen radio, wherever that
-is, and a radio takes no invalid state of its own. Each radio is described by the error as well,
-since a screen reader that lands on a radio may read nothing of its group. Checkboxes are each a
-stop of their own, so each carries `aria-invalid="true"` instead. The arrow keys move and check
-among radios, as the browser has them, and a choice a visitor cannot make uses `disabled` on its
-control.
+In React, `ChoiceField` draws the set from its `choices`:
 
-<details>
-<summary>How a choice is drawn</summary>
+```tsx
+import { ChoiceField } from '@jasonsdevspace/design-kit/react';
 
-A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
-and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
-keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
-choice that holds its words in `.dk-choice-words`, as the components and the markup above write
-them, sets its box beside the first line of its words instead: its control comes first, then its
-words, which keep the label's font family and size, then anything a page adds after them, such as a
-mark. A page that writes a choice by hand marks its words the same way to have its box set so. Words
-of one line sit in the middle of the choice with the control beside them, and words that wrap run
-down from beside the control, which stays in the middle of their first line whatever line height the
-words take. The box and the line it is set by take the label's type, so words given a font size of
-their own move the box off their line. The control, the words and anything after them stand on the
-first line's baseline, each a gap past the last however wide a field stretches the choice, so a mark
-taller than a line keeps the words and the box on its line. Such a choice's `::before` is
-design-kit's, where it draws a space of no width that holds the box on the words' first line, so a
-page sets no content there, and its display is design-kit's too, so a page sets none of its own on
-it. A choice written without `.dk-choice-words` keeps the box in the middle of everything it holds,
-and holds its words in the span right after its control. A word with no place to break, such as a
-column name from a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a
-row of choices or a column of them, without `:has()` too, so the choice never reaches past its
-field. A frame that sizes the field by its content still makes the choice as wide as its longest
-word, so a short word stays whole there, and a count a page adds after the words keeps its own size,
-though a choice with a count or another piece after its words may then break a short word there, as
-below. A mark a page draws as the choice's own `::after` stands after the words too, but design-kit
-cannot see it to have the words give way, so a word too long for the choice runs past it by the
-mark's width, and a page whose words may hold one writes the mark as an element after the words. The
-highlight reaches past the control by the choice's own padding, so the control stays in line with
-the legend, into the room around the field, which a container that clips must leave. A gloss is in
-the muted text at the caption size, and a choice whose control is disabled is in the muted text with
-no highlight. Every control of an invalid set draws a thin line in the danger color around it, and a
-dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's choice
-is the same label of a radio and its word, drawn by rules of its own as a pill word with the radio
-under it, as the Theme switch section says.
+export const RuleKind = ({ error }: { error?: string | undefined }) => (
+    <ChoiceField
+        label="What the rule does"
+        name="rule"
+        hint="A rule applies to every search"
+        error={error}
+        choices={[
+            { value: 'pin', label: 'Pin', hint: 'to the top of the results' },
+            { value: 'hide', label: 'Hide' },
+        ]}
+    />
+);
+```
 
-</details>
-
-A choice that holds a count, an icon or anything else after its words is left out of a field's
-promise to keep a short word whole where a frame sizes the field by its content. Its words may break
-a short word in such a frame, while a long code still fits, so a page that draws one there gives the
-frame a width.
-
-A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
-one, which would name the setting twice, once in its legend and once on its box.
+Each choice takes `defaultChecked` to start chosen, or `checked` and `onChange` where the page holds
+the value.
 
 **`ChoiceField` props**
 
@@ -3024,12 +3175,71 @@ one, which would name the setting twice, once in its legend and once on its box.
 | `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required    |
 | `measure`             | as a field's | The named measure, on the fieldset                                                                 |
 
-Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
-`aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,
-`className` and `aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the
-choices apart.
+Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style`,
+`children`, `aria-invalid` and `role`, which follows the set's `type`.
+
+A choice's own props go to its control, `ref` among them, except `style`, `className` and
+`aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the choices apart.
+
+**The markup**
+
+A set of radios or checkboxes is a `fieldset` with the field's class and `.dk-choice-field`, whose
+legend is the field's label, then the hint and the error as a field has them, then the choices in
+`.dk-choices`, one under the other, or `.dk-choices-row` for a row that wraps. Each choice is a
+`label.dk-choice` holding a native radio or checkbox and its word in `span.dk-choice-words` right
+after the control, with a gloss in `.dk-choice-hint` after the word, inside that span, which is read
+as part of the choice's name.
+
+**What a screen reader is told**
+
+The hint and the error describe the set, through `aria-describedby` on the fieldset. A set of radios
+carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset while an error is drawn,
+since the keyboard enters a radio group at the chosen radio, wherever that is, and a radio takes no
+invalid state of its own. Each radio is described by the error as well, since a screen reader that
+lands on a radio may read nothing of its group. Checkboxes are each a stop of their own, so each
+carries `aria-invalid="true"` instead, and is described by the error too.
+
+The arrow keys move and check among radios, as the browser has them, and a choice a visitor cannot
+make uses `disabled` on its control.
+
+<details>
+<summary>How a choice is drawn</summary>
+
+A choice is the field's height, and a thumb's target on a phone and at every width in an app's
+frame, on a page that ends in a tab bar and in a dialog inside or beside either or marked
+`dk-dialog-app`. It takes the highlight under a pointer and after the keyboard, as the ring does, so
+the whole word reads as one target with the ring on the control itself, and a tap leaves no choice
+lit once it is done. A choice centers its control on its words. A choice that holds its words in
+`.dk-choice-words`, as the components and the markup above write them, sets its box beside the first
+line of its words instead: its control comes first, then its words, which keep the label's font
+family and size, then anything a page adds after them, such as a mark. A page that writes a choice
+by hand marks its words the same way to have its box set so. Words of one line sit in the middle of
+the choice with the control beside them, and words that wrap run down from beside the control, which
+stays in the middle of their first line whatever line height the words take. The control, the words
+and anything after them stand on the first line's baseline, each a gap past the last however wide a
+field stretches the choice, so a mark taller than a line keeps the words and the box on its line.
+
+A word with no place to break, such as a column name from a spreadsheet, breaks inside the choice
+where it reaches the choice's edge, in a row of choices or a column of them, without `:has()` too,
+so the choice never reaches past its field. A frame that sizes the field by its content still makes
+the choice as wide as its longest word, so a short word stays whole there, and a count a page adds
+after the words keeps its own size, though a choice with a count or another piece after its words
+may then break a short word there, as [the edge cases](#edge-cases-of-a-choice-field) have it.
+
+The highlight reaches past the control by the choice's own padding, so the control stays in line
+with the legend, into the room around the field, which a container that clips must leave. A gloss is
+in the muted text at the caption size, and a choice whose control is disabled is in the muted text
+with no highlight. Every control of an invalid set draws a thin line in the danger color around it,
+and a dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's
+choice is the same label of a radio and its word, drawn by rules of its own as a pill word with the
+radio under it, as the Theme switch section says.
+
+</details>
 
 #### Choices as cards
+
+A set of choices a visitor picks between by a figure, such as the stock left of each product, draws
+its choices as cards with `.dk-choices-cards` beside `.dk-choices`.
 
 <!-- example: choiceCards -->
 
@@ -3068,18 +3278,21 @@ choices apart.
 </fieldset>
 ```
 
-A set of choices a visitor picks between by a figure, such as the stock left of each product, draws
-its choices as cards with `.dk-choices-cards` beside `.dk-choices`. The cards stand in columns that
-wrap, as many as fit at a tile's least width and one on a phone. Each card is the choice's own
-`label.dk-choice`, holding its title, then a figure in `span.dk-choice-figure`, then its hint in
-`.dk-choice-hint`, one under another inside `span.dk-choice-words`, in the order they are read. A
-hidden comma after the title keeps the title and the figure apart when read, and none comes between
-the figure and the hint, which read as one phrase, so the first card above is read as "DEMO-1, 5
-available of 5". The figure is in the mono face with figures of one width, so figures line up from
-card to card. A press anywhere on a card chooses it, and the arrow keys move among the cards as
-among any radios. The chosen card stands on the highlight with an edge twice as thick in the accent
-beside its filled dot, and the ring goes around the card in place of the control's. Under a pointer
-a card's edge turns to the text color and its ground stays clear, so only the chosen card is lit.
+In React, `ChoiceField` draws them with `cards`, each choice's figure given as its `figure`.
+
+The cards stand in columns that wrap, as many as fit at a tile's least width, which is one on a
+phone held upright. Each card is the choice's own `label.dk-choice`, holding its title, then a
+figure in `span.dk-choice-figure`, then its hint in `.dk-choice-hint`, one under another inside
+`span.dk-choice-words`, in the order they are read. A hidden comma after the title keeps the title
+and the figure apart when read, and none comes between the figure and the hint, which read as one
+phrase, so the first card above is read as "DEMO-1, 5 available of 5". The figure is in the mono
+face with figures of one width, so figures line up from card to card.
+
+A press anywhere on a card chooses it, and the arrow keys move among the cards as among any radios.
+The chosen card stands on the highlight with an edge twice as thick in the accent beside its filled
+dot, and the ring goes around the card in place of the control's. Under a pointer a card's edge
+turns to the text color and its ground stays clear, so only the chosen card is lit.
+
 Checkboxes take the same cards, with no `role="radiogroup"` on their fieldset. The group's hint and
 error, and a choice that is off, work as in any set of choices.
 
@@ -3087,6 +3300,32 @@ A plain list of choices fits better for choices of a word or two with no figure 
 choices than fit on a phone's screen as cards, and for choices in a narrow column. Cards and a plain
 list both hold a value a form keeps. Where picking goes somewhere or does something at once, with no
 value held, [a list of options](#a-list-of-options) fits instead.
+
+#### Edge cases of a choice field
+
+**A count, an icon or a mark after the words**
+
+A choice that holds a count, an icon or anything else after its words is left out of a field's
+promise to keep a short word whole where a frame sizes the field by its content. Its words may break
+a short word in such a frame, while a long code still fits, so a page that draws one there gives the
+frame a width.
+
+A mark a page draws as the choice's own `::after` stands after the words too, but design-kit cannot
+see it to have the words give way, so a word too long for the choice runs past it by the mark's
+width, and a page whose words may hold one writes the mark as an element after the words.
+
+**A page's own style on a choice**
+
+In a choice that holds its words in `.dk-choice-words`, the box and the line it is set by take the
+label's type, so words given a font size of their own move the box off their line. Such a choice's
+`::before` is design-kit's, where it draws a space of no width that holds the box on the words'
+first line, so a page sets no content there, and its display is design-kit's too, so a page sets
+none of its own on it.
+
+**A choice written without `dk-choice-words`**
+
+A choice written without `.dk-choice-words` keeps the box in the middle of everything it holds, and
+holds its words in the span right after its control.
 
 ### A checkbox field
 
@@ -6642,44 +6881,160 @@ const Results = ({ count }: { count: number }) => {
 
 When a change takes away the control that had focus or brings a visitor somewhere new, focus goes
 where they can carry on, so a keyboard and a screen reader never fall back to the top of the page,
-as WCAG 2.4.3 asks. `moveFocus(target, { fallbacks })` from `./controls` moves focus to a control,
-given as an element or an id, once the change is drawn, a frame later, so a control the page draws
-in answer to the same press or key is there. Ask in the handler of the press or key that makes the
-change, or, for a change React draws later, in a transition or behind a suspense, in an effect once
-it is drawn. A page in React asks through `useFocusAfterDraw`, below, which waits for the render
-that draws the change rather than a frame alone, so a change set after an await is drawn too.
+as WCAG 2.4.3 asks.
 
-Where the target is gone, hidden, inert, disabled or marked off, focus goes to the first of the
-fallbacks that takes it, and then to the app frame's body or the page's main content, by the walk a
-closing panel hands focus back by. A target or a fallback, here and for `focusOnArrival` below, can
-be any HTML or SVG element that takes focus, such as a link in an inline chart.
+**Which case calls for it**
+
+| What happens                                                                                            | What moves focus                                           | In React                                      |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| A press or a key takes away the control it was made on, or draws the control the visitor goes on to     | `moveFocus`                                                | [`useFocusAfterDraw`](#moving-focus-in-react) |
+| A press brings a new view, such as the next step                                                        | [`focusOnArrival`](#focus-on-arrival)                      | `useArrivalFocus`                             |
+| A change no handler asked for, such as an answer that lands late, takes away the control that had focus | [`keepFocus`](#when-a-later-change-takes-the-control-away) | `useKeptFocus`                                |
+
+Leave focus alone where the control that had it stays and only something beside it changes, and say
+the change on the [status line](#status-line). Leave it alone as a visitor chooses in a list, a set
+of radios or a row of tabs too. An attached dialog, toast or panel hands focus back itself as it
+closes.
+
+**After a press**
+
+`moveFocus(target, { fallbacks })` from `./controls` moves focus to a control, given as an element
+or an id, once the change is drawn, one animation frame later, so a control the page draws in answer
+to the same press or key is there. Ask in the handler of the press or key that makes the change, or,
+where the change waits for an answer, once it is made. Then read `activeOf()` in the press and pass
+it as `from`, so focus a visitor has moved while they waited stays where they put it. A heading
+takes focus only where it carries `tabindex="-1"`, so the page writes it on `players-heading` here:
 
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
 // Ben's row and its Remove button go, so focus goes to the next player's, then the one before,
 // or else the list's heading.
-moveFocus('remove-cy', { fallbacks: ['remove-ana', 'players-heading'] });
+document.querySelector('#remove-ben').addEventListener('click', () => {
+    document.querySelector('#ben').remove();
+    moveFocus('remove-cy', { fallbacks: ['remove-ana', 'players-heading'] });
+});
 ```
+
+In React, `useFocusAfterDraw` gives the function that asks. The page's `remove` here takes the
+player out of its state at once:
+
+```tsx
+import { Button, useFocusAfterDraw } from '@jasonsdevspace/design-kit/react';
+
+type Player = { readonly id: string; readonly name: string };
+
+type PlayersProps = {
+    readonly players: readonly Player[];
+    readonly remove: (id: string) => void;
+};
+
+export const Players = ({ players, remove }: PlayersProps) => {
+    const focusNext = useFocusAfterDraw();
+    return (
+        <section aria-labelledby="players-heading">
+            <h2 id="players-heading" tabIndex={-1}>
+                Players
+            </h2>
+            <ul className="dk-rows" role="list">
+                {players.map(({ id, name }, index) => {
+                    const next = players[index + 1];
+                    const before = players[index - 1];
+                    return (
+                        <li key={id} className="dk-row">
+                            <span className="dk-row-text">{name}</span>
+                            <Button
+                                id={`remove-${id}`}
+                                aria-label={`Remove ${name}`}
+                                onClick={() => {
+                                    remove(id);
+                                    focusNext(next && `remove-${next.id}`, {
+                                        fallbacks: [
+                                            before && `remove-${before.id}`,
+                                            'players-heading',
+                                        ],
+                                    });
+                                }}
+                            >
+                                Remove
+                            </Button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+};
+```
+
+**`moveFocus` options**
+
+The function `useFocusAfterDraw` gives takes the same ones.
+
+| Option          | Default                       | What it does                                                                                                                                                                   |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fallbacks`     | none                          | Where focus goes, in order, when the target is gone, hidden, inert, disabled or marked off                                                                                     |
+| `preventScroll` | `false`                       | Whether focus lands without scrolling the page, `true` for every place and `'fallbacks'` for all but the target, as [Focus without scrolling](#focus-without-scrolling) has it |
+| `from`          | what has focus as it is asked | Where focus was when the change was asked for, for a request made later, such as from an effect                                                                                |
+| `signal`        | none                          | An `AbortSignal` that calls the request off before it lands                                                                                                                    |
+
+Where the target is gone, hidden, inert, disabled or marked off, focus goes to the first of the
+fallbacks that takes it, and then to the app frame's body or the page's main content, where that
+takes focus, as the skip link's `tabindex="-1"` lets it. The target and each fallback are given as
+an element, an id or a function that returns the element as focus moves. Each, here and for
+`focusOnArrival` below, can be any HTML or SVG element that takes focus, such as a link in an inline
+chart.
+
+#### Moving focus in React
+
+`useFocusAfterDraw()` returns a function that moves focus as `moveFocus` does, the same function
+across renders. It makes each request once the render it was asked in commits, rather than after an
+animation frame alone, so it lands in the animation frame that paints the change.
+
+A page that sets its state after an await, as a save to the browser's storage does, and then asks
+finds the control drawn and on, though React draws that state in a task of its own and an animation
+frame can come before it. So does a page whose change is drawn by another component.
+
+Ask in a handler, or in an effect with dependencies. After an await in the handler, pass as `from`
+what `activeOf()` gave before it. Never ask as the component renders nor in an effect that runs on
+every render, since asking renders the component again. Where focus was is read as the request is
+asked, inside a shadow root too. A change made in a transition is asked for inside the same
+`startTransition`. A change React draws later, in a transition or behind a suspense, can also be
+asked for in an effect once it is drawn. A change drawn in another React root is not waited for.
+
+A request takes the place of one the same `useFocusAfterDraw` has not yet landed, so the last asked
+for wins, and what it returns calls off that request alone. Between two components that each call
+the hook, the first request to land takes focus and the other is dropped, whichever was asked last.
+Where both may ask for one change, call the hook once in a component around them and pass both the
+function it returns, so the last asked for wins.
+
+One asked as the component first draws, from a ref on its own markup, waits for its render as any
+other does.
+
+A request still waiting as its component unmounts is made then, so a row that is removed can send
+focus to the next, as [A request as its component unmounts](#a-request-as-its-component-unmounts)
+has it.
 
 #### Focus without scrolling
 
 Focus lands where the visitor can see it by default, as the browser scrolls to what takes it.
 `moveFocus(target, { preventScroll })` takes `true` to focus the target and every fallback without
-scrolling the page, or `'fallbacks'` to spare the fallbacks and the walk to the app frame's body or
-the main content while the target still scrolls into view. An app frame's body is focused without
-scrolling either way, since it scrolls itself. `focusOnArrival` takes no such option, since an
-arrival is a new view, and focus landed out of view there leaves a keyboard visitor lost.
+scrolling the page. It takes `'fallbacks'` to spare the fallbacks and the walk to the app frame's
+body or the main content while the target still scrolls into view. An app frame's body is focused
+without scrolling either way, since it scrolls itself. `focusOnArrival` takes no such option, since
+an arrival is a new view, and focus landed out of view there leaves a keyboard visitor lost.
 
 Pass `preventScroll: 'fallbacks'` where the target is where the visitor is working but a fallback
 may sit far from it, as a closed product hands focus back to its row, or else to the results
 heading. The row comes into view, and the heading takes focus without moving the page, so the next
-Tab starts from the results. The trade is that focus on a far fallback sits out of view until that
-Tab, which then scrolls to the next stop. Pass `true` only where the target is in view already or
-the page scrolls to it itself, since focus out of view shows a keyboard visitor no focus at all, and
-a magnifier that follows focus has nothing on screen to follow. Name the nearer places first, the
-next item, then the previous, then the heading, as the players above do, so a fallback taken without
-scrolling is most often in view anyway:
+Tab starts from the results. The cost is that focus on a far fallback sits out of view until that
+Tab, which then scrolls to the next stop.
+
+Pass `true` only where the target is in view already or the page scrolls to it itself, since focus
+out of view shows a keyboard visitor no focus at all, and a magnifier that follows focus has nothing
+on screen to follow. Name the nearer places first, the next item, then the previous, then the
+heading, as the players above do, so a fallback taken without scrolling is most often in view
+anyway:
 
 <!-- source: results -->
 
@@ -6741,217 +7096,11 @@ export const Results = ({
 };
 ```
 
-#### When a request lands
-
-Focus a visitor has moved since the request is left where they put it: focus is free only while it
-is where it was when asked, inside a frame of the page's own origin too, or on the page's body, as
-it is once the control that had it is removed, or on the body of a frame focus was in, or on the
-page's body where Chromium drops focus from a frame the page hides while a request asked inside it
-waits, or where design-kit has handed it back since, as a toast, a dialog or a panel does as it
-closes and a stepper as it is taken down, or on what the browser hands it to as a dialog closes,
-until the dialog's close is handled, or where a watched part moved it, until the visitor's next key
-or pointer press or for one second, as [When a later change takes the control
-away](#when-a-later-change-takes-the-control-away) has it.
-
-A request made while the page is out of sight, or before it goes, is dropped, so focus does not jump
-when the visitor comes back, and so is one whose frame comes more than ten seconds late, as a frame
-the browser holds back out of view can, while one a long render holds on a page in sight for less
-still lands.
-
-Each request is new, so the same control asked for twice is focused twice, and the function
-`moveFocus` returns calls a request off before it lands, as aborting the `signal` it is given does.
-
-#### An id inside a shadow root
-
-An id is looked for in the root where focus was when the request was made, then in each root around
-it, out through the hosts to the page, so a widget drawn inside a shadow root finds its own control
-before an element of the page around it that shares the id, and a widget's own button that asks for
-a heading in the page's markup finds that heading. An id the widget's root does not hold as the
-request lands is looked for in the page ahead of the fallbacks, so a widget asks for a control it
-may not have drawn yet by passing the element or a function that returns it, not its id. Focus
-inside a closed shadow root reads as its host, so a request asked there with no `from` looks from
-the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw` given
-its target as an element inside the root reads where focus was through it, so its fallbacks given as
-ids are found there. A widget in a closed root passes its own control as an element, not as an id,
-and may give its own control as `from`, which the request reads inside the closed root, so it lands
-while focus stays on that control. The form's refusal, a stepper and progress find the errors, hints
-and labels they read in their own element's root alone. A panel is found from its button's root
-outward, as an id is here, and listens on the document the button sits in. `activeOf()` from
-`./controls` returns what has focus, followed into each shadow root that holds it, for a page that
-asks later and passes `from` itself.
-
-A request keeps where focus was inside a frame of the page's own origin as well, and compares where
-focus is as the document it was in sees it, while that document is still the one its frame shows: a
-move between two controls of that frame counts as the visitor's, a body no one can type in, of that
-document or of the page around it, counts as free, and focus elsewhere counts as moved, so focus a
-visitor put in another frame's blank space or an editor's body stays theirs. Where the frame has
-left the page or loaded another page since, the request compares as the page sees it, with focus in
-the frame read as the frame. A request's id and the home it falls back to are looked for from the
-page's view of where focus was, the frame where focus was in one, whether the page passes `from` or
-not, so a request asked with focus in a frame finds its id on the page, from the root the frame sits
-in outward, a shadow root around the frame first.
-
-#### Moving focus in React
-
-In React, `useFocusAfterDraw()` returns the same function as `moveFocus`, the same across renders,
-and makes each request once the render it was asked in commits, so it lands in the frame that paints
-the change. A page that sets its state after an await, as a save to the browser's storage does, and
-then asks finds the control drawn and on, though React draws that state in a task of its own and a
-frame can come before it, and so does a page whose change is drawn by another component.
-
-Where focus was is read as the request is asked, inside a shadow root too. Ask in a handler, after
-an await in it too, or in an effect with dependencies, never as the component renders nor in an
-effect that runs on every render, since asking renders the component again. A change made in a
-transition is asked for inside the same `startTransition`, and a change drawn in another React root
-is not waited for.
-
-A request takes the place of one not yet landed, so the last asked for wins, and what it returns
-calls off that request alone. One asked as the component first draws, from a ref on its own markup,
-waits for its render as any other does.
-
-#### A request as its component unmounts
-
-A request asked as its component unmounts is given no signal that unmount aborts, so it still lands.
-A request still waiting when the component unmounts, or when an `Activity` hides it, is made then,
-with where focus was read as it was asked, so a row that asks for focus on the next as its press
-removes it moves focus there, at once, after an await, from a timer or in a transition. Nothing at
-unmount calls a request off, only what it returned or a newer request, and it lands only where focus
-is still where it was or has fallen to the page's body, so a visitor who moved on keeps their place.
-React tells the hook nothing of which update unmounted the component, so a request in a transition
-an urgent update overtook lands before the transition draws, and goes to its fallbacks where the
-transition draws its target.
-
-A request asked after the component has gone, as a panel that closes itself and then asks after an
-await, waits a frame and is made then, taking focus only from the page's body, whatever `from` it
-was given, and only where its target is in sight, so a visitor already on the next screen is left
-where they are. It still finds an id in the root where focus was as it was asked, or where the
-`from` it was given is, then in each root around it out to the page. Focus has most often fallen to
-the page's body by then, so a widget drawn inside a shadow root passes `from`, an element still in
-that root, to find its own control, and with no `from` an id is found there only while focus is
-still in that root. One whose target an `Activity` hides with the component is held until the
-component shows, and is made then.
-
 #### Focus on arrival
 
-`useArrivalFocus(key)` returns a ref for a view's heading, gives the heading a tabindex of -1 where
-it has none, and focuses it when the key changes, such as the round on screen, and when the view is
-first drawn, for a visitor's press on a button or a link, a submit, a file chosen in a field the
-view removes or files dropped, as a tab bar's view is. A view takes nothing as the page first draws,
-after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press on
-nothing or on a control that is off, or more than five seconds after the press with focus still on
-the control pressed, as a view a poll brings. A row of tabs' panels take no focus on arrival, since
-a tab keeps focus as its panel changes, so they leave the hook out.
-
-A view that loads after a press compares focus with where it was at the press. Focus still on the
-control pressed moves to the new view's heading, and so does focus that fell to the page's body as
-the heading that took focus for that press left the page. Focus still on that heading, and focus the
-visitor or a script moved since, stays where it is. A view already drawn takes focus as its key
-changes only for a press still standing, so a poll or a timer that changes the key after the
-visitor's next input, or more than five seconds after the press, moves nothing. A loading view that
-took focus hands it to the view drawn in its place. One that stays on the page keeps it as the
-results arrive beside it, so draw the results in its place, or keep the heading and say the result
-on the status line.
-
-In a browser with the Navigation API, Back and Forward count as a press for a view whose key
-changes, so a view keyed on the address takes focus as the visitor goes back to it, including one a
-router draws in a transition or once its data loads. The first views Back or Forward draws spend
-that press. A view drawn for the first time takes no focus, so focus and scrolling stay where the
-browser put them, and a view whose key changes later, as what the page fetches arrives, takes none
-either. Where Back draws no view that asks, the press stands as any press does, until the visitor's
-next input or for five seconds with focus still where it was, so a view whose key changes in that
-time takes focus. A link or a button that changes the fragment stays its own press, so the view a
-hash router draws for it takes focus, and Back and Forward between fragments count as Back and
-Forward. A fragment or an address a script sets with no input brings no focus. A Back control on the
-page that goes back as it is pressed stays its own press, so the view it draws takes focus as for
-any press, while one that goes back after a moment, as after a save, brings no focus to a view drawn
-for the first time, so the page moves focus itself there. In a browser without the Navigation API,
-Back and Forward bring no focus, as the accessibility notes say.
-
-Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
-removes the control pressed, or the heading that took focus for that press. A control that leaves
-first, as a button a status line replaces at once, keeps the five-second limit, since a view a poll
-draws later looks the same to design-kit. Once that heading leaves with no view drawn in its place,
-no later view takes focus. Give the status line a heading with `useArrivalFocus`, so the view drawn
-in its place takes focus at any delay, or say the result on the status line. A page without React
-that removes the control before it calls `focusOnArrival` passes that control as `from`.
-
-A view that can take longer than five seconds to arrive also says its arrival on the status line,
-since after that it takes focus only where its own drawing removes the control pressed, or the
-heading that took focus for that press.
-
-Choosing a file brings focus only where the view it brings removes the field, since a field that
-stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
-brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
-the result is drawn. A drop that carries files counts as a press, but not one into a text field or
-an editable area, which is typing, nor one on a zone that is off, and a drop zone also offers a file
-field or a button.
-
-Views first drawn by one press land together, and the first in the page takes focus, so a view's
-title is heard before a section of it. They are ordered as the page draws them, through shadow
-roots, so where one of them sits inside a shadow root and another outside it, the first in the page
-takes focus in every engine. Focus a view placed itself as it drew, as a field with autofocus does,
-is never taken. Where focus was is read inside an open shadow root too, so a press on a widget's own
-button there brings focus to the heading, and a press inside a closed one does once design-kit has
-read focus there, as [Where focus can be](#where-focus-can-be) has it.
-
-The presses and keys heard are the page's, those inside each closed shadow root design-kit has read
-focus in, a submit or a file chosen inside each open shadow root focus has entered, a key or a click
-has passed through or design-kit reads focus through a node in, and those inside each frame of the
-page's own origin that holds a piece, and each frame around it out to the page, for as long as the
-piece is attached, as React Aria hears a frame only once a component asks from it. A piece holds its
-frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control
-inside such a frame brings focus to the heading of the view it opens, and a key that moves or types
-inside one leaves no press standing, as on the page. Focus going on from such a frame into a frame
-of another origin or a frame holding no piece clears the press, and so does the frame going on to
-another page, since the visitor is there now. A frame of the page's origin inside a frame of another
-origin is not heard even with a piece attached in it. A piece's element moved into another document
-after its attach is taken down and attached again, since it is heard in the documents it sat in as
-it was attached.
-
-A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
-are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
-focus there reads as the root's host to the page, so where focus enters it from the page a standing
-press is cleared as for an unheard frame. Where focus enters one from the page after a press there,
-by a click, a key, the page's script or the frame's own, the press is cleared, so a view that
-arrives leaves focus in the field the visitor moved to inside the frame, and a press inside such a
-frame brings no focus to the view it opens, as a click in an iframe editor's content does not. The
-visitor stays where they were, and the view is there when they read on. A `moveFocus` the page calls
-for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
-it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
-next input there is heard, though the view leaves focus there, as it leaves focus a script moved
-anywhere. Once the last piece in a frame is taken down, a press made there, or standing while focus
-is there, is cleared, since an input there goes unheard from then on. A press in a frame the press
-itself takes from the page, as an overlay's Continue does, still brings focus to the view it opens.
-In Firefox, a page script that moves focus to the page just after focus enters a frame clears the
-press.
-
-A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
-WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
-it as a click in the frame and clear the press. Since a heading that takes no focus is not read out,
-a page whose views can arrive while focus is in a frame says each view's arrival on the [status
-line](#status-line) as well.
-
-What decides an arrival is `focusOnArrival(heading, { from })` from `./controls`, which a page
-without React calls as each view draws, and with `changed` as a view already drawn changes its key,
-which a press, Back or Forward brings, and which then lands with any view first drawn for that
-press, so the first in the page still takes focus. A view is dropped as a request to `moveFocus` is,
-and one asked once the page is back in sight lands without the views asked before it went. It takes
-a `signal` as `moveFocus` does: an abort calls off a request not yet landed, as the function it
-returns does, and a signal already aborted asks for nothing and leaves the press for another view.
-
-The listeners that note the visitor's last press for `focusOnArrival`, for keys, clicks and submits
-on the document and on that of each frame of the page's own origin a piece is attached in, and on
-the window for focus entering a frame, start only once `focusOnArrival`, `useArrivalFocus` or the
-`./arrival-presses` entry loads, and then hear the frames the pieces attached before them sit in. A
-press made before then is not heard, so a page whose arrival views load in a later chunk, as a lazy
-route's do, writes `import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup
-and in React alike, or the press that loads them brings no focus. A development server, and a
-bundler that keeps every module an entry gathers, as Parcel does, load them on any import, so check
-focus on arrival in a production build.
-
-The hook's key is a string, a number or a boolean, compared by value, and changes on a press or a
-submit, never as a visitor chooses in a list or a set of radios, which would move them as they
-choose, as WCAG 3.2.2 has it.
+A view a press brings, such as the next round or the one a tab bar opens, takes focus on its
+heading, so a screen reader says where the visitor is. In React, `useArrivalFocus(key)` returns a
+ref for that heading:
 
 ```tsx
 import { useArrivalFocus } from '@jasonsdevspace/design-kit/react';
@@ -6962,43 +7111,122 @@ export const Round = ({ round }: { readonly round: number }) => {
 };
 ```
 
+The hook gives the heading a tabindex of -1 where it has none. It focuses the heading when the view
+is first drawn and when the key changes, such as the round on screen. It does so for a visitor's
+press on a button or a link, a submit, a file chosen in a field the view removes or files dropped.
+
+A view takes no focus:
+
+- as the page first draws
+- after a key that moves or types, such as Tab or an arrow along a row of tabs
+- after a press on nothing or on a control that is off
+- more than five seconds after the press with focus still on the control pressed, as a view a poll
+  brings
+
+The hook's key is a string, a number, a boolean, `null` or `undefined`, compared by value. Change it
+on a press or a submit, never as a visitor chooses in a list or a set of radios, which would move
+them as they choose, as WCAG 3.2.2 has it.
+
+A row of tabs' panels take no focus on arrival, since a tab keeps focus as its panel changes, so
+they leave the hook out.
+
+**Without React**
+
+A page without React calls `focusOnArrival(heading, { from })` from `./controls` as each view draws.
+The hook calls it too. The page writes the heading's `tabindex="-1"` itself, and a press made before
+this script loads is not heard:
+
+```js
+import { focusOnArrival } from '@jasonsdevspace/design-kit/controls';
+
+document.querySelector('#continue').addEventListener('click', () => {
+    document.querySelector('#payment').hidden = false;
+    focusOnArrival('payment-heading');
+});
+```
+
+**`focusOnArrival` options**
+
+| Option      | Default                       | What it does                                                                                                                                                    |
+| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fallbacks` | none                          | Where focus goes, in order, when the heading cannot take it                                                                                                     |
+| `from`      | what has focus as it is asked | Where focus was. A page that removes the control before it calls gives that control, or a view that comes more than five seconds after the press takes no focus |
+| `changed`   | `false`                       | Whether the view was already drawn and its key changed, as a press, Back or Forward changes it                                                                  |
+| `signal`    | none                          | An `AbortSignal` that calls the request off before it lands                                                                                                     |
+
+A view given `changed` lands with any view first drawn for that press, so the first in the page
+still takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is
+back in sight lands without the views asked before it went. An abort calls off a request not yet
+landed, as the function `focusOnArrival` returns does, and a signal already aborted asks for nothing
+and leaves the press for another view.
+
+**When a view takes focus**
+
+A view that loads after a press compares focus with where it was at the press. Focus still on the
+control pressed moves to the new view's heading. So does focus that fell to the page's body as the
+heading that took focus for that press left the page. Focus still on that heading, and focus the
+visitor or a script moved since, stays where it is.
+
+A view already drawn takes focus as its key changes only for a press still standing, so a poll or a
+timer that changes the key after the visitor's next input, or more than five seconds after the
+press, moves nothing.
+
+A loading view that took focus hands it to the view drawn in its place. One that stays on the page
+keeps it as the results arrive beside it. So draw the results in its place, or keep the heading and
+say the result on the status line.
+
+Views first drawn by one press land together, and the first in the page takes focus, so a view's
+title is heard before a section of it. Focus a view placed itself as it drew, as a field with
+autofocus does, is never taken.
+
+In a browser with the Navigation API, Back and Forward count as a press for a view whose key
+changes, so a view keyed on the address takes focus as the visitor goes back to it, including one a
+router draws in a transition or once its data loads. A view they draw for the first time takes no
+focus, so focus and scrolling stay where the browser put them. A view whose key changes later, as
+what the page fetches arrives, takes none either. In a browser without the Navigation API, Back and
+Forward bring no focus, as the accessibility notes say. [The edge
+cases](#edge-cases-of-moving-focus) cover fragments and a page's own Back control.
+
+**Files chosen or dropped**
+
+Choosing a file brings focus only where the view it brings removes the field, since a field that
+stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
+brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
+the result is drawn.
+
+A drop that carries files counts as a press, but not one into a text field or an editable area,
+which is typing, nor one on a zone that is off. A drop zone also offers a file field or a button.
+
+**A view that is slow to arrive**
+
+A view that can take longer than five seconds to arrive also says its arrival on the status line.
+After that it takes focus only where its own drawing removes the control pressed, or the heading
+that took focus for that press.
+
+A control that leaves first, as a button a status line replaces at once, keeps the five-second
+limit, since a view a poll draws later looks the same to design-kit. Give the status line a heading
+with `useArrivalFocus`, so the view drawn in its place takes focus at any delay, or say the result
+on the status line. Once that heading leaves with no view drawn in its place, no later view takes
+focus.
+
+**A view that loads in a later chunk**
+
+A page whose arrival views load in a later chunk, as a lazy route's do, writes
+`import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup and in React alike.
+The listeners that note the visitor's last press start only once `focusOnArrival`, `useArrivalFocus`
+or the `./arrival-presses` entry loads. A press made before then is not heard, so without the import
+the press that loads the views brings no focus.
+
+A development server, and a bundler that keeps every module an entry gathers, as Parcel does, load
+the listeners on any import, so check focus on arrival in a production build.
+
 #### When a later change takes the control away
 
 `keepFocus(part, target, { fallbacks, preventScroll })` from `./controls` moves focus to the target
 once a change no handler asked for takes away the control that had focus inside the part, such as a
 filter that an answer landing late removes from the results. It acts where the focused control is
-removed, or made `hidden`, `inert` or disabled, or the part itself, or an element around it, is
-taken away, hidden or made inert. A control that already has focus as the part is watched, by
-autofocus or a script, counts as one focused later does, and a part inside a frame of the page's own
-origin lands in that frame. Focus then goes to the target, or else the first fallback that takes it,
-then the app frame's body or the main content inside the part's own root, so a widget never sends
-focus out to its host page. Where none of them takes focus, focus stays on the page's body.
-
-Name as the target the nearest container or control that outlives the change, such as the filter
-group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
-the body goes on near where the control was, and a far heading costs them their place. Where the
-same answer says something on the status line, let the target's name carry what changed, as a
-heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
-target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
-
-It reads the page once, a task after the second frame that follows the change, and lands only where
-focus is still on the page's body, with no focus moved, no pointer pressed and the page never out of
-sight since the change. So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the
-same change lands first, an arrival asked from the effect of a transition's render among them. A
-visitor who moved focus keeps it where they put it, whether they left the part before the change or
-moved during the wait, and one who clicks a blank area during the wait stays on the body. The focus
-it lands stands in for a later request until the visitor's next key or pointer press, or for one
-second. A design-kit request asked by then still takes it, so an arrival whose effect comes later
-still reaches its heading, and a reader who reads on without moving focus, in browse mode or by
-swiping, is never pulled back by a request that comes long after.
-
-The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
-the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
-own heading. Where watched parts nest, the innermost one around the control keeps it, and the walk
-goes on from the inner part's places to the target and fallbacks of each part around it, then to the
-homes. The function `keepFocus` returns takes the watch down, as aborting its `signal` does, and a
-part watched again joins its watch and runs on the newest holder's target and options, as the other
-controls do.
+removed, or made `hidden`, `inert` or disabled, by a disabled `<fieldset>` around it too. It acts
+too where the part itself, or an element around it, is taken away, hidden or made inert.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
@@ -7008,16 +7236,12 @@ const filters = document.querySelector('.filters');
 keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 ```
 
-In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
-from its last committed render as focus lands, so a function written inline on every render is never
-attached again, and takes the part down as it unmounts. As its component unmounts with focus inside
-the part, or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first of those
-places that outlives the part, read as focus lands. Name a fallback outside the part, such as the
-place that takes its role in the new layout or the page's heading. A move the page, a dialog or a
-view's arrival makes for the same change lands first, and the part's own then moves nothing. Inside
-a view transition held for fonts or images, a ref made afresh on each render, such as one merged
-inline, is decided by whether the part is still drawn, so a render that hides an element around it
-by a class or a style with focus inside moves focus off the blank body, where a stable ref does not.
+The page writes `tabindex="-1"` on both headings, and runs this once the part is on the page.
+
+In React, `useKeptFocus(target, options)` returns a ref for the part and takes the part down as it
+unmounts. It reads its target and options from its last committed render as focus lands, so a
+function written inline on every render is never attached again. The page draws `results-heading`,
+with a `tabIndex` of -1, outside the part:
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -7039,33 +7263,94 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 };
 ```
 
-Where the page takes the whole part away with focus inside, or an element around it, focus goes to
-the first place that outlives the part, from its target and fallbacks and then those of each watched
-part around it, as they were read the last time focus was inside the part on the page, and then to
-the main content as it is when focus moves. Name a fallback outside the part. A move the page or a
-dialog makes for the same change lands first, and the part's own then moves nothing. A loss while
-the visitor is in another window, with the page still in sight, lands as the window comes back.
+**`keepFocus` options**
 
-Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
-root, a move of focus inside an open shadow root between two controls outside every watched part in
-that root, a part or frame moved to another document, a change inside a host's shadow tree the part
-is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root
-the control is in, and a move that takes the control out and puts it back are not watched, and
-focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the
-window comes back. A page most often meets two cases.
+`useKeptFocus` takes all but `signal`.
+
+| Option          | Default | What it does                                                            |
+| --------------- | ------- | ----------------------------------------------------------------------- |
+| `fallbacks`     | none    | Where focus goes, in order, when the target cannot take it              |
+| `preventScroll` | `false` | Whether focus lands without scrolling the page, as `moveFocus` takes it |
+| `signal`        | none    | An `AbortSignal` that ends the watch                                    |
+
+**Where focus goes**
+
+Once the control goes, focus goes to the target, or else the first fallback that takes it, then the
+app frame's body or the main content inside the part's own root, so a widget never sends focus out
+to its host page. Where none of them takes focus, focus stays on the page's body.
+
+The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
+focus lands. An id is looked for from the part outward, so a widget in a shadow root finds its own
+heading.
+
+The function `keepFocus` returns takes the watch down, as aborting its `signal` does, and a part
+watched again joins its watch and runs on the newest holder's target and options, as the other
+controls do.
+
+**Which place to name**
+
+Name as the target the nearest container or control that outlives the change, such as the filter
+group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
+the body goes on near where the control was, and a far heading costs them their place. Where the
+same answer says something on the status line, let the target's name carry what changed, as a
+heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
+target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
+
+**When it lands**
+
+`keepFocus` reads the page once, a task after the second animation frame that follows the change,
+and lands only where focus is still free: on the page's body, or on the place its last landing put
+it while that stands in, as below. It lands nothing where focus has moved, a pointer has been
+pressed or the page has been out of sight since the change.
+
+So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change lands first,
+an arrival asked from the effect of a transition's render among them. A visitor who moved focus
+keeps it where they put it, whether they left the part before the change or moved during the wait,
+and one who clicks a blank area during the wait stays on the body.
+
+The focus it lands stands in for a later request until the visitor's next key or pointer press, or
+for one second. A design-kit request asked by then still takes it, so an arrival whose effect comes
+later still reaches its heading, and a reader who reads on without moving focus, in browse mode or
+by swiping, is never pulled back by a request that comes long after.
+
+Where the control goes while the visitor is in another window, with the page still in sight, focus
+lands as the window comes back.
+
+**When the whole part goes**
+
+Name a fallback outside the part, such as the place that takes its role in the new layout or the
+page's heading, since the places inside it go with it. A move the page, a dialog or a view's arrival
+makes for the same change lands first, and the part's own then moves nothing.
+
+In React, as its component unmounts with focus inside the part, or a Suspense boundary or a hidden
+`Activity` hides it, focus goes to the first of the target and fallbacks that outlives the part,
+read as focus lands.
+
+Where the page takes the whole part away with focus inside, or an element around it, focus goes to
+the first place that outlives the part: its target and fallbacks, then those of each watched part
+around it, then the app frame's body or the main content. The parts around it are those it sat in
+the last time focus was inside it on the page. Their targets and fallbacks are read as focus lands,
+and so is a main content drawn anew.
+
+**What is not watched**
+
+Some changes are not watched. A page most often meets two cases, and [the edge
+cases](#edge-cases-of-moving-focus) list the rest.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
 body as it stops being drawn, and the watch lets it go, so nothing moves then or on a later change.
-A page that hides one that way moves focus itself, with `moveFocus` as below.
+A page that hides one that way moves focus itself. Where focus is inside, it calls
+`moveFocus('results-heading')` in the task that adds the class, and leaves out the `from: null` of
+the example here, since focus is still on the control as that request lands.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
 before. So a page whose components stop their watches as they go, in a custom element's
 `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the removal, while
-focus is still inside. It tries its place and fallbacks, then the homes around that place, and does
-not walk the watched parts around. A React page uses `useKeptFocus`. An inner watch the page stopped
-before a later change leaves that change to the watched part around it, which lands on its own
-places.
+focus is still inside. It tries its target and fallbacks, then the app frame's body or the main
+content around the target, and does not walk the watched parts around. The example's `from: null`
+has it land only once focus has fallen to the page's body, and `results-heading` carries
+`tabindex="-1"`. A React page uses `useKeptFocus` instead, which lands as its component unmounts.
 
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
@@ -7075,7 +7360,134 @@ if (filters.contains(document.activeElement)) moveFocus('results-heading', { fro
 filters.remove();
 ```
 
-The rest are rarer:
+#### When a request lands
+
+Focus a visitor has moved since the request is left where they put it. A request takes focus only
+while focus is free, which is while it is:
+
+- where it was when asked, inside a frame, an `<iframe>`, of the page's own origin too
+- on the page's body, as it is once the control that had it is removed, or where Chromium drops
+  focus from a frame the page hides while a request asked inside it waits
+- on the body of a frame focus was in
+- where design-kit has handed it back since, as a toast, a dialog or a panel does as it closes and a
+  stepper as it is taken down
+- on what the browser hands it to as a dialog closes, until the dialog's close is handled
+- where a watched part moved it, until the visitor's next key or pointer press or for one second, as
+  [When a later change takes the control away](#when-a-later-change-takes-the-control-away) has it
+
+A request made while the page is out of sight, or before it goes, is dropped, so focus does not jump
+when the visitor comes back. So is one whose animation frame comes more than ten seconds late, as
+one the browser holds back out of view can. One a long render holds on a page in sight for less
+still lands.
+
+Each request is new, so the same control asked for twice is focused twice. Where two `moveFocus`
+requests wait at once, the first to land takes focus and the other is dropped, so a page calls off
+the one it no longer wants. The function `moveFocus` returns calls a request off before it lands, as
+aborting the `signal` it is given does.
+
+#### Edge cases of moving focus
+
+Most pages meet none of these. They are for a router, a widget in a shadow root, a page with frames
+and a part whose places nest.
+
+**Back, Forward and fragments**
+
+Back and Forward count as a press in a browser with the Navigation API, and the first views they
+draw spend that press. Where Back draws no view that asks, the press stands as any press does, until
+the visitor's next input or for five seconds with focus still where it was, so a view whose key
+changes in that time takes focus.
+
+A link or a button that changes the fragment stays its own press, so the view a hash router draws
+for it takes focus, and Back and Forward between fragments count as Back and Forward. A fragment or
+an address a script sets with no input brings no focus.
+
+A Back control on the page that goes back as it is pressed stays its own press, so the view it draws
+takes focus as for any press. One that goes back after a moment, as after a save, brings no focus to
+a view drawn for the first time, so the page moves focus itself there.
+
+**Arrivals inside shadow roots and frames**
+
+Views one press draws are ordered as the page draws them, through shadow roots, so where one of them
+sits inside a shadow root and another outside it, the first in the page takes focus in every engine.
+Where focus was is read inside an open shadow root too, so a press on a widget's own button there
+brings focus to the heading. So does a press inside a closed one once design-kit has read focus
+there, as [Where focus can be](#where-focus-can-be) has it.
+
+The presses and keys heard are:
+
+- the page's
+- those inside each closed shadow root design-kit has read focus in
+- a submit or a file chosen inside each open shadow root focus has entered, a key or a click has
+  passed through or design-kit reads focus through a node in
+- those inside each frame of the page's own origin that holds a piece, and each frame around it out
+  to the page, for as long as the piece is attached, as React Aria hears a frame only once a
+  component asks from it
+
+The listeners are for keys, clicks, submits, changes and drops on the document and on that of each
+frame of the page's own origin a piece is attached in, and on the window for focus entering a frame.
+They are for Back and Forward too, where the browser has the Navigation API. A change counts only as
+a file is chosen, and a drop only where it carries files. Once they start, they hear the frames the
+pieces attached before them sit in.
+
+A piece holds its frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a
+press on a control inside such a frame brings focus to the heading of the view it opens, and a key
+that moves or types inside one leaves no press standing, as on the page.
+
+Focus going on from such a frame into a frame of another origin or a frame holding no piece clears
+the press, and so does the frame going on to another page, since the visitor is there now. A frame
+of the page's origin inside a frame of another origin is not heard even with a piece attached in it.
+A piece's element moved into another document after its attach is taken down and attached again,
+since it is heard in the documents it sat in as it was attached.
+
+A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
+are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
+focus there reads as the root's host to the page, so where focus enters it from the page a standing
+press is cleared as for an unheard frame.
+
+Where focus enters an unheard frame from the page after a press there, by a click, a key, the page's
+script or the frame's own, the press is cleared, so a view that arrives leaves focus in the field
+the visitor moved to inside the frame, and a press inside such a frame brings no focus to the view
+it opens, as a click in an iframe editor's content does not. The visitor stays where they were, and
+the view is there when they read on. A `moveFocus` the page calls for a press inside such a frame
+still moves focus, since the page cannot see the visitor move inside it.
+
+Focus a page script moves into a frame that holds a piece leaves the press standing, since the next
+input there is heard, though the view leaves focus there, as it leaves focus a script moved
+anywhere. Once the last piece in a frame is taken down, a press made there, or standing while focus
+is there, is cleared, since an input there goes unheard from then on. A press in a frame the press
+itself takes from the page, as an overlay's Continue does, still brings focus to the view it opens.
+In Firefox, a page script that moves focus to the page just after focus enters a frame clears the
+press.
+
+A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
+WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
+it as a click in the frame and clear the press. Since a heading that takes no focus is not read out,
+a page whose views can arrive while focus is in a frame says each view's arrival on the [status
+line](#status-line) as well.
+
+**Kept focus in nested parts and unwatched changes**
+
+A control that already has focus as the part is watched, by autofocus or a script, counts as one
+focused later does, and a part inside a frame of the page's own origin lands in that frame.
+
+Where watched parts nest, the innermost one around the control keeps it, and the walk goes on from
+the inner part's places to the target and fallbacks of each part around it, then to the app frame's
+body or the main content. An inner watch the page stopped before a later change leaves that change
+to the watched part around it, which lands on its own places.
+
+Inside a view transition held for fonts or images, a ref made afresh on each render, such as one
+merged inline, is decided by whether the part is still drawn, so a render that hides an element
+around it by a class or a style with focus inside moves focus off the blank body, where a stable ref
+does not.
+
+Focus inside a closed shadow root outside every watched part in that root, a move of focus inside an
+open shadow root between two controls outside every watched part in that root, a part or frame moved
+to another document, a change inside a host's shadow tree the part is slotted through, a control
+hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move
+that takes the control out and puts it back are not watched, and focus stays where the browser
+leaves it. A loss while the window lacks focus moves focus as the window comes back.
+
+In more detail, with other cases as rare:
 
 - A control a click leaves without focus, as Safari and Firefox on macOS leave a button, was never
   kept, so nothing moves for it.
@@ -7098,9 +7510,67 @@ The rest are rarer:
   the frame.
 - A script that moves focus while the window lacks focus fires no event in Chromium, so the watch
   reads focus again as the window comes back, and a loss read then lands only where focus is still
-  on the body.
+  free.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without design-kit on it.
+
+##### An id inside a shadow root
+
+An id is looked for in the root where focus was when the request was made, then in each root around
+it, out through the hosts to the page, so a widget drawn inside a shadow root finds its own control
+before an element of the page around it that shares the id, and a widget's own button that asks for
+a heading in the page's markup finds that heading.
+
+An id the widget's root does not hold as the request lands is looked for in the page ahead of the
+fallbacks, so a widget asks for a control it may not have drawn yet by passing the element or a
+function that returns it, not its id.
+
+Focus inside a closed shadow root reads as its host, so a request asked there with no `from` looks
+from the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw`
+given its target as an element inside the root reads where focus was through it, so its fallbacks
+given as ids are found there. A widget in a closed root passes its own control as an element, not as
+an id, and may give its own control as `from`, which the request reads inside the closed root, so it
+lands while focus stays on that control.
+
+The form's refusal, a stepper and progress find the errors, hints and labels they read in their own
+element's root alone. A panel is found from its button's root outward, as an id is here, and listens
+on the document the button sits in. `activeOf()` from `./controls` returns what has focus, for a
+page that asks later and passes `from` itself. It follows focus into each open shadow root that
+holds it, and gives the host of a closed one.
+
+A request keeps where focus was inside a frame of the page's own origin as well, and compares where
+focus is as the document it was in sees it, while that document is still the one its frame shows: a
+move between two controls of that frame counts as the visitor's, a body no one can type in, of that
+document or of the page around it, counts as free, and focus elsewhere counts as moved, so focus a
+visitor put in another frame's blank space or an editor's body stays theirs. Where the frame has
+left the page or loaded another page since, the request compares as the page sees it, with focus in
+the frame read as the frame. A request's id and the app frame's body or main content it falls back
+to are looked for from the page's view of where focus was, the frame where focus was in one, whether
+the page passes `from` or not, so a request asked with focus in a frame finds its id on the page,
+from the root the frame sits in outward, a shadow root around the frame first.
+
+##### A request as its component unmounts
+
+Give a request asked as its component unmounts no signal that the unmount aborts, so it still lands.
+A request still waiting when the component unmounts, or when an `Activity` hides it, is made then,
+with where focus was read as it was asked, so a row that asks for focus on the next as its press
+removes it moves focus there, at once, after an await, from a timer or in a transition. Nothing at
+unmount calls a request off, only what it returned or a newer request. It lands only where focus is
+still where it was or has fallen to the page's body, so a visitor who moved on keeps their place.
+
+React tells the hook nothing of which update unmounted the component, so a request in a transition
+an urgent update overtook lands before the transition draws, and goes to its fallbacks where the
+transition draws its target.
+
+A request asked after the component has gone, as a panel that closes itself and then asks after an
+await, waits an animation frame and is made then, taking focus only from the page's body, whatever
+`from` it was given, and only where its target is in sight, so a visitor already on the next screen
+is left where they are. It still finds an id in the root where focus was as it was asked, or where
+the `from` it was given is, then in each root around it out to the page. Focus has most often fallen
+to the page's body by then, so a widget drawn inside a shadow root passes `from`, an element still
+in that root, to find its own control, and with no `from` an id is found there only while focus is
+still in that root. One whose target an `Activity` hides with the component is held until the
+component shows, and is made then.
 
 ### Where focus can be
 
@@ -7251,7 +7721,8 @@ export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<
 ```
 
 A region that loads as the page opens says nothing, since a visitor arriving finds it as they read.
-A button that starts the wait is busy, not loading, and a wait with a known amount is progress.
+A button that starts the wait is [busy](#a-busy-button), not loading, and a wait with a known amount
+is progress.
 
 A part that focus lands on while it waits, such as a product view a link has just opened, is named,
 since its line is out of the tree for the wait and some screen readers hold back a busy part's
@@ -8788,14 +9259,17 @@ frame or a tab bar, the band insets take the same held step, so the skip link an
 start where the frame's words do.
 
 The bar is `--dk-app-bar` tall, 4rem, or taller where a long title wraps, which it does within the
-room the mark and the action leave. On a phone at a large text size, under 16rem wide, the title
-takes a row of its own under the mark and the action, across the bar's whole width, keeping its size
-and every word, and it stays first in the markup. On a wide screen the frame stays within
-`--dk-app-column`, 28rem, in the middle. Where the rows come to more than the screen and the page
-scrolls whole, a swipe that reaches the body's end carries on to the page, so the dock and the tab
-bar below are reached the same way. The page under the frame neither reloads on a pull past the top
-of the body nor bounces. The body is the containing block for what it holds, so a menu that should
-draw over the frame is drawn in the top layer, as a `popover` is, not by `position: absolute` alone.
+room the mark and the action leave. An action takes a row of its own under the title where the
+title's longest word would not fit beside it, except in a picture or where the title is in an
+element of the page's own. On a phone at a large text size in the browser's settings, under 16rem
+wide, the title takes a row of its own under the mark and the action, across the bar's whole width,
+keeping its size and every word, and it stays first in the markup. On a wide screen the frame stays
+within `--dk-app-column`, 28rem, in the middle. Where the rows come to more than the screen and the
+page scrolls whole, a swipe that reaches the body's end carries on to the page, so the dock and the
+tab bar below are reached the same way. The page under the frame neither reloads on a pull past the
+top of the body nor bounces. The body is the containing block for what it holds, so a menu that
+should draw over the frame is drawn in the top layer, as a `popover` is, not by `position: absolute`
+alone.
 
 On a screen less than 24rem tall, a phone on its side or a page zoomed until its window is a few
 lines tall, the frame is as long as what it holds and the page scrolls whole, so the bar and the
@@ -10118,8 +10592,8 @@ under its own heading in [the contents](#contents).
 `attachThemeSwitch()`, `attachCopyButton()`, `attachStepper()`, `attachToast()`, `attachDialog()`,
 `attachPanel()`, `attachTable()`, `attachStatus()` and `chooseTheme()`, which make the controls
 work, `attachPopover()`, which closes a panel under its button as focus leaves both, `moveFocus()`,
-which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside a shadow
-root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
+which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside an open
+shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
 `keepFocus()`, which moves focus once a later change takes away the control that had it inside a
 part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
 which marks the section in view in a page's contents, `attachForm()`, which checks a form against

@@ -4208,6 +4208,41 @@
     }
 
     /*
+     * The title asks for the room of its longest word, and the bar wraps, so an action that would
+     * break that word moves to a row under it, whether the words, the browser or the page made the
+     * room short. The gap between the rows holds the focus ring of a control on the first, which
+     * the row under it would cover. A word longer than the bar still breaks. A picture is left out,
+     * so a page that shows one keeps the bar it drew. So is a title in an element of the page's
+     * own, which a bar that wraps would measure with all its words on one line, and move the action
+     * down from a row the two share.
+     */
+    :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
+        flex-wrap: wrap;
+        gap: var(--dk-space-2) var(--dk-space-3);
+    }
+
+    :where(.dk-app-bar:not(.dk-picture, .dk-picture *) > .dk-app-title) {
+        flex-basis: min-content;
+        overflow-wrap: break-word;
+    }
+
+    /*
+     * Where that bar has two rows, a control on the first would have its focus ring cut by the
+     * screen's edge, so the bar keeps the ring's reach above and below its rows, and takes it off
+     * its least height, which leaves a bar of one row as tall as its token says. On a narrower
+     * screen the rule after this one sets the bar's room, and the bar draws there as it did.
+     */
+    @media (width >= 16rem) {
+        :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
+            min-height: calc(
+                var(--dk-app-bar) - 2 * (var(--dk-ring-width) + var(--dk-ring-offset))
+            );
+            padding-top: calc(var(--dk-safe-top) + var(--dk-ring-width) + var(--dk-ring-offset));
+            padding-bottom: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+        }
+    }
+
+    /*
      * On a phone at a large text size, under 16rem wide, the title takes the bar's whole width on a
      * row of its own, under the mark and the action, as a phone's large title does, rather than
      * wrapping word by word in the room they leave. It keeps its size and every word, and stays
