@@ -714,9 +714,9 @@ const sort = ({ around = '', own = '' } = {}): string =>
     `<main class="dk-page"${around}><h1>Rounds</h1><div class="dk-field"><label class="dk-field-label" for="sort">Sort</label><select class="dk-select" id="sort"${own}><option>The newest round first, then by the name of the player who dealt it</option></select></div></main>`;
 
 /**
- * The first and last columns a select's arrow is drawn in, from the select's left edge, read from
- * what changes on the screen once the arrow is taken away. The words are out of sight in both
- * pictures, since a select's words can be drawn a shade apart from one picture to the next.
+ * Where a select's arrow starts and ends across the screen, in pixels from the select's left edge,
+ * read from what changes once the arrow is taken away. The words are out of sight in both pictures,
+ * since a select's words can be drawn a shade apart from one picture to the next.
  */
 const arrowOf = async (select: Locator): Promise<{ left: number; right: number }> => {
     const shot = async (css: string) => {
