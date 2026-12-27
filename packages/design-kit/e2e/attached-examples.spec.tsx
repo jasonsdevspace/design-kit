@@ -11,11 +11,11 @@ import { box, ORIGIN, servePage, tabKey } from './page.js';
 /*
  * The code a reader copies for a piece that needs script, run as it is written: each of the site's
  * dialog states, and the reference's dialogs, toast, tabs, copy button, table, the stepper that
- * waits for a save and the load said on the status line. The React is bundled from its own text in
- * React's development build and drawn under `StrictMode`, which attaches it twice, and the plain
- * JavaScript runs over the markup shown beside it. The dialogs run in WebKit as well, since Safari
- * gives a pressed button no focus to hand back to, so the press itself has to reach what opens the
- * dialog.
+ * waits for a save, the error summary and the load said on the status line. The React is bundled
+ * from its own text in React's development build and drawn under `StrictMode`, which attaches it
+ * twice, and the plain JavaScript runs over the markup shown beside it. The dialogs run in WebKit
+ * as well, since Safari gives a pressed button no focus to hand back to, so the press itself has to
+ * reach what opens the dialog.
  */
 
 /** An example as a reader copies it, in React and as markup with its plain JavaScript. */
@@ -385,6 +385,36 @@ test.describe("the reference's stepper that waits for a save", () => {
             await expect(bid).toHaveValue('3');
         }
     );
+});
+
+test.describe("the reference's error summary", () => {
+    let drawn = '';
+    test.beforeAll(async () => {
+        test.setTimeout(120_000);
+        drawn = await drawnUnderStatus('InviteForm', '');
+    });
+    for (const way of WAYS)
+        test(
+            `takes focus on its heading, and a line in it moves focus to its field, in ${way}`,
+            { tag: '@no-webkit' },
+            async ({ page }) => {
+                const { html, js } = plainOf('errorSummary');
+                await servePage(page, {
+                    title: 'Invite a player',
+                    body: way === 'React' ? '<div id="root"></div>' : html,
+                    script:
+                        way === 'React'
+                            ? drawn
+                            : js.replace('@jasonsdevspace/design-kit/controls', './controls.js'),
+                });
+                await page.getByRole('button', { name: 'Send the invitation' }).click();
+                await expect(
+                    page.getByRole('heading', { name: 'Error: 2 fields need attention' })
+                ).toBeFocused();
+                await page.getByRole('link', { name: 'Email address: Enter a value.' }).click();
+                await expect(page.getByLabel('Email address')).toBeFocused();
+            }
+        );
 });
 
 test.describe("the reference's load said on the status line", () => {

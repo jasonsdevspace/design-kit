@@ -13,6 +13,7 @@ export const VALUE_EXPORTS = {
         'CopyButton',
         'CopyStatus',
         'DemoFooter',
+        'ErrorSummary',
         'GITHUB_PROFILE_URL',
         'InputField',
         'PORTFOLIO_URL',

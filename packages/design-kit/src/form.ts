@@ -7,9 +7,10 @@ import {
     isChecked,
     isHtml,
     namedText,
+    parentElementOf,
     takesFocus,
 } from './find.js';
-import { isFocused, type MoveFocusOptions } from './focus.js';
+import { focusWalk, isFocused, type MoveFocusOptions } from './focus.js';
 import { speakOn } from './line.js';
 import { restore, unmark } from './marks.js';
 import { askedNow, land } from './request.js';
@@ -19,10 +20,10 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 import { type Checked, type Failure, FAILURES, KIT_WORDS } from './words.js';
 
 /*
- * The form's check of the browser's constraints, its errors and its refusal, and the check each
- * form keeps once however many of its parts are attached, which the steppers in it read from the
- * shared state. No entry of the package names this module, so a page imports it only through
- * `./controls`.
+ * The form's check of the browser's constraints, its errors, its error summary and its refusal, and
+ * the check each form keeps once however many of its parts are attached, which the steppers in it
+ * read from the shared state. No entry of the package names this module, so a page imports it only
+ * through `./controls`.
  */
 
 /**
@@ -38,10 +39,12 @@ export type FormOptions = AttachOptions & {
     /** What says the refusal, for a page that has one already, such as React's `useStatus`. */
     readonly say?: Say | undefined;
     /**
-     * Gives an error summary the page draws over the form, which takes focus where it can in place
-     * of the first field in error, on a refusal the page calls, as `useFormRefusal` does for it.
-     * Where `attachForm` draws the errors itself, focus goes to the first field, since the page's
-     * summary does not hold them.
+     * Gives the form's error summary. One with the class `dk-error-summary` stands inside the form,
+     * or the part of one attached, takes focus on its heading on any refusal it is shown for, and
+     * has its links followed to their fields. Unless the page gives `onInvalid`, it is
+     * design-kit's, filled from two fields in error up and emptied under two, whoever wrote what it
+     * held. One the page draws without the class takes focus itself, only on a refusal the page
+     * calls, as `useFormRefusal` does for it, since it does not hold the errors `attachForm` draws.
      */
     readonly summary?: (() => Element | null) | undefined;
     /**
@@ -53,7 +56,7 @@ export type FormOptions = AttachOptions & {
      * Called on a submit that fails, for a page that draws its errors itself and then refuses. The
      * first list holds the failures to draw, and is empty where every field that fails is an
      * attached stepper showing its own error. The second holds every failure with the words its
-     * field shows, for an error summary.
+     * field shows, for an error summary, as `ErrorSummary` takes it.
      */
     readonly onInvalid?:
         ((failures: readonly FieldFailure[], shown: readonly FieldFailure[]) => void) | undefined;
@@ -69,8 +72,8 @@ export type FormOptions = AttachOptions & {
 export type FailureWords = Partial<Record<Failure, string | ((control: HTMLElement) => string)>>;
 
 /**
- * A field that fails the browser's constraints, with the control that fails, the way it fails and
- * the words for it.
+ * A field that fails the browser's constraints, with the control that fails, the field's name, the
+ * way it fails and the words for it.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-refused-form
  */
@@ -79,6 +82,8 @@ export type FieldFailure = {
     readonly field: Element;
     /** The control that fails. */
     readonly control: HTMLElement;
+    /** The words of the field's label or its set's legend, empty where it has none. */
+    readonly name: string;
     readonly failure: Failure;
     readonly words: string;
 };
@@ -122,7 +127,8 @@ const failuresOf = (form: HTMLFormElement, given: FailureWords | undefined): Fie
         if (seen.has(key)) return [];
         seen.add(key);
         const failure = FAILURES.find((one) => control.validity[one]) ?? 'customError';
-        return [{ field, control, failure, words: failureWords(control, field, failure, given) }];
+        const words = failureWords(control, field, failure, given);
+        return [{ field, control, name: fieldName(field), failure, words }];
     });
 };
 
@@ -181,21 +187,26 @@ const shownRange = (control: Element): HTMLElement | undefined =>
     shownError(control, '.dk-stepper-range');
 
 /**
+ * Brings each part given into view, in turn, by the least scroll that shows it, so where the screen
+ * cannot hold them all the last wins. Each is a jump, on a page that scrolls smoothly too, since
+ * the next measures from where the last left the page, which a smooth scroll has not reached yet.
+ * The scroll stops short of each scroller's `scroll-padding`, so the words clear a pinned header.
+ * Where there is no `scrollIntoView`, as in jsdom, nothing is scrolled.
+ */
+const scrollTo = (...parts: (Partial<Element> | null | undefined)[]) => {
+    for (const part of parts) part?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+};
+
+/**
  * Brings a field in error into view before focus lands on it: its legend or label, then its error,
- * then the control, or the label a choice stands in, so its words come with it, each by the least
- * scroll that shows it, so where the screen cannot hold all three the control wins and the error
- * comes second. Each is a jump, on a page that scrolls
- * smoothly too, since the next measures from where the last left the page, which a smooth scroll
- * has not reached yet. The scroll stops short of each scroller's `scroll-padding`, so the words
- * clear a pinned header. Where there is no `scrollIntoView`, as in jsdom, nothing is scrolled.
+ * then the control, or the label a choice stands in, so its words come with it.
  */
 const bringIn = (field: Element, control: HTMLElement) => {
-    for (const part of [
+    scrollTo(
         field.querySelector(':scope > legend') ?? (isChecked(field) ? field.labels?.[0] : null),
         shownError(field, '.dk-field-error'),
-        control.closest('label') ?? control,
-    ] as (Partial<Element> | null | undefined)[])
-        part?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+        control.closest('label') ?? control
+    );
 };
 
 /** An error's words, without the word a screen reader alone is given to start it. */
@@ -381,13 +392,64 @@ const focusIn = (field: Element): HTMLElement | null => {
     return [...field.querySelectorAll('input, select, textarea, button')].find(reachable) ?? null;
 };
 
+/**
+ * Follows a line of an error summary to its field, in place of the browser, which would put the
+ * control alone at the top of the screen, with its label and its error above the edge, and change
+ * the address. Each closed `details` around the field is opened first. A click held with a key that
+ * opens a tab or a window or saves the link, a line to a field still hidden and one to anything
+ * that takes no focus are left to the browser.
+ */
+const follow = (event: MouseEvent) => {
+    const link = (event.target as Element).closest('a[href^="#"]');
+    const { ctrlKey, metaKey, shiftKey, altKey } = event;
+    if (!link || event.defaultPrevented || ctrlKey || metaKey || shiftKey || altKey) return;
+    const named = byId(link, link.getAttribute('href')?.slice(1) ?? '');
+    if (!named) return;
+    const field = fieldOf(named);
+    // Each section once, since opening one closes any other of its name, one around it among them.
+    for (
+        let near = field.closest('details');
+        near;
+        near = parentElementOf(near)?.closest('details') ?? null
+    )
+        near.open = true;
+    const to = focusIn(field);
+    if (!to) return;
+    bringIn(field, to);
+    if (focusWalk([to], 0)) event.preventDefault();
+};
+
 /** The words of the errors a field is described by, as a screen reader reads them. */
 const errorWords = (field: Element): string =>
     namedText(field, 'aria-describedby', (part) => part.matches('.dk-field-error'));
 
-/** How many fields a refused form has in error. */
+/** How many fields a refused form has in error, as a refusal says it and a summary shows it. */
 const countWords = (count: number): string =>
-    count === 1 ? '1 field needs attention.' : `${String(count)} fields need attention.`;
+    count === 1 ? '1 field needs attention' : `${String(count)} fields need attention`;
+
+/** Whether a refusal can hand a summary, or its heading, focus. */
+const landsOn = (place: Element): place is HTMLElement =>
+    takesFocus(place) && (place.hasAttribute('tabindex') || place.tabIndex >= 0);
+
+/**
+ * A line of an error summary: a field's name and its error, in a link to its id or its first
+ * choice's, or the words alone where it has neither, since `attachForm` gives a field no id.
+ */
+const lineFor = (field: Element): HTMLElement => {
+    const error = shownError(field, '.dk-field-error');
+    const words = breakable(
+        [fieldName(field), error && ownWords(error)].filter(Boolean).join(': ')
+    );
+    const line = document.createElement('li');
+    const id = field.id || field.querySelector(CHOICE)?.id;
+    if (id) {
+        const link = document.createElement('a');
+        link.href = `#${id}`;
+        link.append(...words);
+        line.append(link);
+    } else line.append(...words);
+    return line;
+};
 
 /**
  * What a refusal says. Where focus moves to a summary, which reads its own words, it says nothing.
@@ -420,9 +482,9 @@ const refusalWords = (
 const unreachedWords = (field: Element, words: string, count: number): string => {
     const name = fieldName(field);
     // A field with no words of error shown is named with the count, which says it needs attention.
-    const said = words === '' ? countWords(count) : words;
+    const said = words === '' ? `${countWords(count)}.` : words;
     const named = name === '' ? said : `${name}: ${said}`;
-    return count > 1 && words !== '' ? `${named} ${countWords(count)}` : named;
+    return count > 1 && words !== '' ? `${named} ${countWords(count)}.` : named;
 };
 
 /**
@@ -461,9 +523,11 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
 /**
  * Checks a form against the browser's constraints on submit, and where a field fails, stops the
  * submit, draws the errors, moves focus to the first and says it on the `status` line or through
- * the `say` given. With neither, nothing is said. Attach it as the form is drawn, never from its
- * submit handler. It returns the function that refuses a submit, for a check of the page's own once
- * its errors are drawn.
+ * the `say` given. With neither, nothing is said. Given a summary with the class
+ * `dk-error-summary`, it moves focus there where two fields or more fail, and fills it first where
+ * the page gives no `onInvalid`. Attach it as the form is drawn, never from its submit
+ * handler. It returns the function that refuses a submit, for a check of the page's own once its
+ * errors are drawn.
  *
  * It writes into the form's markup, so a form React draws uses `useFormRefusal`. Only its `signal`
  * takes it down.
@@ -528,13 +592,58 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
             }
         });
     };
+    /** The summary the page names, where it has the class and stands in the form. */
+    const classed = (given = chosen.summary?.()): HTMLElement | null =>
+        given?.matches('.dk-error-summary') && form.contains(given) ? (given as HTMLElement) : null;
+    /** The heading design-kit wrote its count in. */
+    let counted: Element | null = null;
+    /**
+     * Fills the summary for two fields up, and empties and hides it under two, whoever wrote what
+     * it held, since it is design-kit's where design-kit draws the errors, and the page's
+     * elsewhere.
+     */
+    const refill = (fields: readonly Element[] = []) => {
+        const box = chosen.onInvalid || chosen.invalid ? null : classed();
+        if (!box) return;
+        counted?.replaceChildren();
+        counted = null;
+        box.hidden = fields.length < 2;
+        box.querySelector('ul')?.replaceChildren(...(box.hidden ? [] : fields.map(lineFor)));
+        const title = box.querySelector('.dk-callout-title');
+        if (box.hidden || title?.textContent.trim() !== '') return;
+        title.replaceChildren(...errorStart(), countWords(fields.length));
+        counted = title;
+    };
+    form.addEventListener(
+        'click',
+        (event) => {
+            const box = (event.target as Element).closest('.dk-error-summary');
+            if (box && box === classed()) follow(event);
+        },
+        { signal: down.signal }
+    );
+    /**
+     * The summary a refusal moves focus to, and the box to bring in with it: the one the page
+     * names, on a refusal it calls, or the heading of one with the class, filled or emptied first.
+     * One that cannot take focus is passed over, as one the page does not name.
+     */
+    const summaryFor = (
+        fields: readonly Element[],
+        summed: boolean
+    ): readonly [HTMLElement | null, Element | null] => {
+        refill(fields);
+        const given = chosen.summary?.();
+        const box = classed(given);
+        const place = box ? box.querySelector('.dk-callout-title') : summed ? given : null;
+        return place && landsOn(place) ? [place, box] : [null, null];
+    };
     const speak = (words: string) => {
         if (words !== '') speakOn(chosen, part, words);
     };
     /**
      * Refuses in a part of the page: the part attached where the page refuses, with its summary,
-     * and the whole form where the kit refuses its own failures, which the page's summary does not
-     * hold.
+     * and the whole form where design-kit refuses its own failures, which only a summary with the
+     * class `dk-error-summary` holds.
      */
     const refuseIn = (within: HTMLElement, summed: boolean, from?: Element | null) => {
         standing = true;
@@ -547,16 +656,8 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         // What a refusal says is read in the same frame as focus moves, before it moves, so it
         // follows where focus was.
         const frame = window.requestAnimationFrame(() => {
-            // A summary that cannot take focus, hidden, inert, out of sight or not focusable, is
-            // passed over, as one the page does not name.
-            const named = summed ? chosen.summary?.() : null;
-            const summary =
-                named &&
-                takesFocus(named) &&
-                (named.hasAttribute('tabindex') || named.tabIndex >= 0)
-                    ? named
-                    : null;
             const fields = wrongFields(within);
+            const [summary, box] = summaryFor(fields, summed);
             const field = fields.map(focusIn).find((one) => one !== null) ?? null;
             const target = summary ?? field;
             // Nothing in error and no summary leaves focus where it is. So do fields in error that
@@ -573,18 +674,19 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
             const focused = isFocused(target);
             const wrong = fields.find((one) => focusIn(one) === field) ?? null;
             speak(refusalWords({ summary, wrong }, focused, fields.length));
-            // A summary is focused with the browser's own scroll. A field is brought in with its
-            // words and then focused without the browser's scroll. The field is read only once
-            // the request is live and focus still free, so a visitor who moved focus is not
-            // scrolled.
+            // A summary the page draws without the class is focused with the browser's own scroll.
+            // A summary's heading, with its lines, and a field, with its words, are brought in and
+            // then focused without the browser's scroll. Either is read only once the request is
+            // live and focus still free, so a visitor who moved focus is not scrolled.
             land(
                 () => {
-                    if (!summary && wrong) bringIn(wrong, target);
+                    if (box) scrollTo(box, summary);
+                    else if (!summary && wrong) bringIn(wrong, target);
                     return target;
                 },
                 undefined,
                 asked,
-                summary ? undefined : 0
+                summary && !box ? undefined : 0
             );
         });
         pending = () => {
@@ -606,6 +708,7 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         for (const field of [...drawn.keys()]) if (!failing.has(field)) undraw(field);
         if (failures.length === 0) {
             standing = false;
+            refill();
             return;
         }
         event.preventDefault();
@@ -638,12 +741,14 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         for (const failure of own) draw(failure);
         refuseIn(whole, false);
     };
-    // Takes away the errors the kit drew, and says whether a refusal stood. A refusal still due is
-    // called off with them, since it would say errors no longer shown in place of what follows.
+    // Takes away the errors design-kit drew, and its summary, and says whether a refusal stood. A
+    // refusal still due is called off with them, since it would say errors no longer shown in place
+    // of what follows.
     const clear = () => {
         pending?.();
         const had = standing;
         standing = false;
+        refill();
         for (const field of [...drawn.keys()]) undraw(field);
         return had;
     };

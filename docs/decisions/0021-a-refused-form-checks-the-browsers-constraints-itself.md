@@ -1,6 +1,6 @@
 # 21. A refused form checks the browser's constraints itself
 
-**Status:** accepted, amended in 0.9.19
+**Status:** accepted, amended in 0.9.24
 
 ## Context
 
@@ -204,13 +204,53 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   `scroll-margin` set on the control for one call, which would follow the page's own behavior, was
   turned down, since it writes a style attribute, which design-kit never asks a page to allow. The
   scroll runs in the frame the refusal lands in, after the errors are drawn, and only once focus is
-  found still free, so a visitor who moved focus is not scrolled, and a summary is focused with the
-  browser's scroll as before. The form lands through the landing a focus request shares, not through
+  found still free, so a visitor who moved focus is not scrolled. A summary with the class
+  `dk-error-summary` is brought in as a field is, and one without it is focused with the browser's
+  scroll as before. The form lands through the landing a focus request shares, not through
   `moveFocus`, which reads whether to scroll a frame before the form knows whether a summary or a
   field takes focus. Where an element has no `scrollIntoView`, as in jsdom, nothing is scrolled and
   focus still moves. GOV.UK's error summary scrolls the legend or label into view as a link in it is
   pressed, and then focuses the input without scrolling. It asks for no `nearest`, so the label goes
   to the top of the screen wherever the page can scroll. React Aria and Radix only focus.
+- **A form names an error summary by a class, and design-kit runs it.** Each page built its own
+  before, which `attachForm` never focused where it drew the errors itself, whose heading said no
+  count, and whose links put the control at the top of the screen with its label and its error above
+  the edge. The element `summary` gives opts in with `dk-error-summary`, on a danger callout first
+  inside the form, and one without the class does what it did, so a page written before keeps
+  working. From two fields in error up `attachForm` fills it, unless the page gives `onInvalid`, and
+  focus goes to its heading, which counts the fields, while the status line stays quiet. With one,
+  focus goes to the field, whose label, error and control come in one move, where a summary would be
+  one more step. A field alone in error inside a closed `details` cannot take focus, so the section
+  stays closed, focus stays where it is, and the status line says the field's name and error. The
+  lines are read from the fields marked invalid as the refusal lands, so a check of the page's own
+  is listed too, and each is the field's label and its error, since several fields can share an
+  error. They stay whole until the next submit, as each error does. A line opens each closed
+  `details` around its field, each once, since opening one closes any other that shares its name. It
+  brings the field in as a refusal does and leaves the address alone. A click held with a modifier
+  key, or on a line to a field still hidden, is the browser's. In React `ErrorSummary` draws the
+  same markup from the second list `onInvalid` is handed, and `attachForm` still moves focus and
+  follows the lines, so neither is written twice. The form hears the lines from the attach on, so
+  those a server drew are followed before any refusal.
+- **A summary stands in its form and has one writer.** Where `attachForm` draws the errors, the
+  summary is design-kit's, and each refusal, passing submit, reset and takedown replaces or empties
+  what it holds, whoever wrote it. Only the page's own words in its heading stay, and a message
+  about the whole form goes in a callout of its own. Where the page gives `onInvalid`, the page
+  draws the summary, and design-kit only moves focus and follows its links. `attachForm` gives no
+  field an id, so a field with none is listed without a link, and a field's name comes from its
+  label, its legend or its `aria-label`.
+- **Three wider rules were built and turned down.** Inventing an id for a field meant keeping it and
+  taking it back, since an error is found by its field's id, and an id passed from one field to
+  another took the error with it. Two writers for one box meant telling the page's lines from
+  design-kit's at every refusal, submit and reset. A summary outside the form needed a listener of
+  its own, and a check for an open modal dialog around the form, which some versions of jsdom's
+  selector package refuse with an error.
+- **The summary has no role, no edge of its own and nothing live.** Filling any element `summary`
+  names was turned down, since it would write into a summary a page draws itself. A live region or
+  an alert on the box was turned down, since focus reads the heading and a reader would hear it
+  twice. Focus on the box was turned down, since a reader can read a focused group's whole content
+  at once. An edge in the danger color was drawn and turned down, since it is the edge a field in
+  error wears. A count on the screen beside the button of a form with no summary was turned down
+  too, since focus has left the button by then and the words would be out of sight.
 - **A field in error that cannot take focus is named,** as one out of sight or marked off, so the
   refusal says which field it is and what is wrong with it.
 - **A reset after a refusal says so,** as "Form cleared.", where the form has refused since its last
@@ -267,6 +307,10 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
 - A check of the page's own, such as two fields that must match, is drawn only once the constraints
   pass, so a visitor can meet its error on a second submit, unless the page sets it with
   `setCustomValidity` as the field changes.
+- A field with no id, nor a choice with one, is listed in a summary with no link, so a page that
+  wants the link writes the id.
+- A summary outside its form, or outside the part of one a page attached, is never filled, focused
+  or followed, so a form in a dialog has its summary in the dialog.
 - Attaching a part of a form checks the whole of it, since the browser's check is off for the whole
   of it.
 
@@ -350,12 +394,31 @@ The paths are in `packages/design-kit`.
   inside a modal dialog that scrolls with the page behind it left alone, and the page left where it
   is for a field already in view and where the visitor moved focus before the refusal landed. It
   runs in Chromium, WebKit and Firefox.
-- `src/form.test.ts` refuses a form in jsdom, where an element has no `scrollIntoView`, and finds
-  focus on the field. It hands a page the failures by either name of the callback. It focuses and
-  counts a field tied to the form from outside, in the page's order, a set among them, marks it
-  until the form is taken down, passes it over once it leaves before the refusal lands, and leaves
-  it out of a refusal for a part. A field or a set inside one form and tied to another is left to
-  the other, whose mark it keeps as the form around it is taken down.
+- `e2e/error-summary.spec.tsx` refuses a form with a summary and finds focus on its heading, a line
+  for each field in the form's order, nothing on the status line and no accessibility violation in
+  either theme, one field in error left to the field, the first field and the count said on a submit
+  made again from the heading, and the lines kept until the next submit. It follows a line to a text
+  field, a select, a checkbox field, a set's checked radio, first radio and first checkbox, a
+  stepper's value, a field in a closed section inside another and one tied to the form from outside,
+  and leaves one to the browser where the sections close each other, and finds the label, the error
+  and the control on the screen below a pinned header with the address unchanged. It lists a check
+  of the page's own, holds the summary in a modal dialog, passes over one outside the form, fits it
+  at 320 pixels and at twice the text size, draws it with `ErrorSummary`, and finds a summary built
+  by hand as the 0.9.23 reference had it working as before. It runs in Chromium, WebKit and Firefox.
+- `src/form.test.ts` empties a summary on a submit that passes, one marked `formnovalidate`, a reset
+  and a takedown, and keeps it through a reset the page calls off. It gives no field an id, keeps
+  each field's error its own as others join them, links a set by its first choice and lists a field
+  with no id unlinked. It empties what a server or the page wrote in a summary, passes over one
+  outside the form, follows its lines before any refusal and once the form is attached again, and
+  leaves the words of a select, a text area or a list inside a label out of the field's name. It
+  keeps the page's own words in the heading and the lines a page draws itself, leaves a click with a
+  modifier key held and a line to a hidden field to the browser, and never fills or follows a
+  summary without the class. It also refuses a form in jsdom, where an element has no
+  `scrollIntoView`, and finds focus on the field. It hands a page the failures by either name of the
+  callback. It focuses and counts a field tied to the form from outside, in the page's order, a set
+  among them, marks it until the form is taken down, passes it over once it leaves before the
+  refusal lands, and leaves it out of a refusal for a part. A field or a set inside one form and
+  tied to another is left to the other, whose mark it keeps as the form around it is taken down.
 - `src/form-hook.test.tsx` hands a page in React the failures by either name of the callback, says
   what is missing where neither is given, and marks, focuses and counts a field tied to the form
   from outside.
@@ -410,3 +473,5 @@ The paths are in `packages/design-kit`.
 - 0.9.19: for an error held while a press is down anywhere in the page, the stepper's own buttons,
   hint and label included, by one wait a change and letters share, so a press on a step button after
   a wrong value lands.
+- 0.9.24: for an error summary the form fills, moves focus to and follows the links of, named by the
+  class `dk-error-summary`, and for `ErrorSummary` in React.
