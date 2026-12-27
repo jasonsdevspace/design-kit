@@ -14,6 +14,7 @@ both themes.
     - [A widget in a shadow root](#a-widget-in-a-shadow-root)
 - [Layers and palettes](#layers-and-palettes)
 - [Page chrome](#page-chrome)
+    - [Edge cases of the page chrome](#edge-cases-of-the-page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
         - [A site header that folds](#a-site-header-that-folds)
@@ -666,20 +667,63 @@ lists. A page that sets its own palette answers for its own pairings.
 ## Page chrome
 
 The page chrome a demo draws around its page is a skip link, a strip above the page that says whose
-demo it is, and a footer below it, each shown live on
-[the page chrome page](https://design-kit.dev/page-chrome/). A site's own pages also draw a [site
-header](#site-header) under the strip. `components.css` styles
-the markup below, which a page without React writes by hand and the components in
-`@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page loads
-`components.css` itself.
+demo it is, and a footer below it, each shown live on [the page chrome
+page](https://design-kit.dev/page-chrome/). A site's own pages also draw a [site
+header](#site-header) under the strip.
+
+`components.css` styles the markup below, which a page without React writes by hand and the
+components in `@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page
+loads `components.css` itself.
+
+**The parts on a page**
+
+A page with React draws the same markup from the components, and attaches the theme switch once it
+is drawn.
+
+```tsx
+import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+import {
+    DemoFooter,
+    PortfolioStrip,
+    SkipLink,
+    ThemeSwitch,
+} from '@jasonsdevspace/design-kit/react';
+import { useEffect, useRef } from 'react';
+
+const source = 'https://github.com/jasonsdevspace/example';
+
+export const Page = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <>
+            <SkipLink />
+            <PortfolioStrip
+                about="./about/"
+                source={source}
+                tools={<ThemeSwitch ref={theme} />}
+                toolsLabel="Settings"
+            />
+            <main id="main-content" tabIndex={-1}>
+                <h1>Example</h1>
+            </main>
+            <DemoFooter
+                about="./about/"
+                source={source}
+                privacy="./privacy/"
+                notice="The demo counts visits without a cookie."
+            />
+        </>
+    );
+};
+```
+
+**The skip link**
 
 The skip link is the keyboard's first stop, out of sight until it takes focus, and then within the
 strip's first row at the column's inset, where the strip's links start, its ring clear of the rule,
 and wraps where its row is too narrow for its words. Following it moves focus to the page's main
-content, which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which
-forced colors draw in the link's color, so a page that resets the link's border loses its box there.
-In Chrome, a click on plain text in the main content gives it focus too, and the next Tab goes to
-its first control, where Firefox and Safari go on from the click.
+content, which has a tabindex of -1 so it can take focus.
 
 <!-- example: skipLink -->
 
@@ -688,39 +732,17 @@ its first control, where Firefox and Safari go on from the click.
 <main id="main-content" tabindex="-1">...</main>
 ```
 
-<details>
-<summary>A skip link inside a box of the page's own</summary>
-
-A skip link can also sit inside a box on the page, such as one at the top of a column of filters
-that leads past them to the results. It stays hidden and takes no clicks until the keyboard reaches
-it. Give the box a position, and the link shows at the top of that box when it takes focus.
-
-</details>
-
-<details>
-<summary>A page that answers the skip link itself</summary>
-
-Following the skip link puts `#main-content` in the page's address and adds a step to its history. A
-router that keeps the route in the fragment, the part of the address after the `#`, would read that
-as a route. A page with one answers the link itself, so its address and history stay as they were:
-
-```js
-document.addEventListener('click', (event) => {
-    const link = event.target instanceof Element && event.target.closest('.dk-skip');
-    const target = link && document.getElementById(link.getAttribute('href').slice(1));
-    if (!target) return;
-    event.preventDefault();
-    target.focus({ preventScroll: true });
-    target.scrollIntoView();
-});
-```
-
 Each skip link's target needs a `tabindex` of -1, as the main content has, or focus stays on the
-link. The handler listens on the document, so it answers every skip link on the page, one drawn
-later included. Its own scroll puts the start of the target at the top of the screen, as the link
-does, where focus alone can leave a long one partway down.
+link.
 
-</details>
+**`SkipLink` props**
+
+| `SkipLink` | Default             | What it does                      |
+| ---------- | ------------------- | --------------------------------- |
+| `target`   | `'main-content'`    | The id of the element it leads to |
+| `children` | `'Skip to content'` | The link's words                  |
+
+**The strip**
 
 The strip holds a navigation landmark named Portfolio, with the author's name linking to the
 portfolio, as in the footer, then "How it works" and "Source on GitHub". On the demo's explainer,
@@ -780,52 +802,33 @@ section after the links, named for them, and a demo with none leaves the section
 </div>
 ```
 
-<details>
-<summary>Switches that arrive after the page</summary>
+**`PortfolioStrip` props**
 
-A demo whose switches are drawn by a script that has not run yet keeps their room, so nothing below
-the strip moves when they come. The section has no name and holds only the room, so it is no
-landmark and a screen reader finds nothing in it. When the switches come they take the room's place,
-and the section takes its name.
+| `PortfolioStrip` | Default                       | What it does                                                          |
+| ---------------- | ----------------------------- | --------------------------------------------------------------------- |
+| `about`          | required                      | The demo's explainer, relative or absolute                            |
+| `source`         | required                      | The demo's repository                                                 |
+| `current`        | none                          | `'about'` marks the explainer's link as the current page              |
+| `tools`          | none                          | The demo's own switches, in a section after the links                 |
+| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                  |
+| `toolsWaiting`   | `false`                       | Keeps one row of room, unnamed, while `tools` draws nothing           |
+| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room   |
+| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in the room. Empty draws none |
 
-<!-- example: stripWaiting -->
+With `tools` undefined, null, false, an empty string, or a list or a fragment of only those, the
+strip draws no section for them, so a demo can pass `hasTour && <Tour />`. Whenever `tools` is
+given, `toolsLabel` is too, since the name a screen reader hears has to say what the section holds,
+and TypeScript refuses the one without the other. A blank name, as plain JavaScript can pass, names
+nothing, so the section goes unnamed and is no landmark, as the room is.
 
-```html
-<section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
-```
-
-The room is the height of one row of design-kit's buttons or fields, beside the links where they fit
-and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
-a larger text size on a phone, would still move what is below them, so a demo hands the room the
-switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
-and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, as
-[Keeping a part's room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap
-the ones that come, at any width and text size. React still mounts them and runs their effects, so
-`toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
-own. A theme switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does
-with System. An empty room holds one row, so a collapsed theme switch whose button drops under its
-name, as at twice the text size with the wider text spacing in a wide font, moves what is below it
-unless the room holds a copy of its name and button. Their words stay in the strip's text, though no screen reader reads them. Without
-script the switches never come, so the room holds nothing, whatever it was handed, and the line for
-that visitor takes its place. On a wide screen the room has no width of its own, so a demo whose
-switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text
-size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches
-come as after. Under 40rem they take a row of their own and the width is left aside.
-
-</details>
+**The footer**
 
 The footer is two lines. The first is a line of links: "How it works", the demo's source as "Source
-on GitHub", its license, then any links of the demo's own. A dot sits between each pair, hidden from
-a screen reader, which hears the links alone, and held to the link before it by a space that does
-not break, written `&nbsp;` in a page written by hand, so a wrapped line never starts with one. The
-links' paragraph takes `dk-footer-links`, which sets its wrapped rows at least 24 pixels apart. The
-second line holds the demo's notice of what it counts of a visit, then a link to its privacy notice,
-"Privacy". The notice is a whole sentence ending in its stop, so a screen reader does not run it
-into the link. Any of the footer's links can be marked as the current page with
-`aria-current="page"`, as the strip marks "How it works" on the explainer. A line of the demo's own
-that is neither, such as the version and commit the page was built from, is a paragraph after them,
-`.dk-footer-aside`. It sits beside the links on a wide screen when no second line follows them, and
-under the second line otherwise, and under the links on a phone or wherever the row has no room.
+on GitHub", its license, then any links of the demo's own. The second line holds the demo's notice
+of what it counts of a visit, then a link to its privacy notice, "Privacy". The notice is a whole
+sentence ending in its stop, so a screen reader does not run it into the link. Any of the footer's
+links can be marked as the current page with `aria-current="page"`, as the strip marks "How it
+works" on the explainer.
 
 <!-- example: footer -->
 
@@ -842,6 +845,52 @@ under the second line otherwise, and under the links on a phone or wherever the 
     <p class="dk-footer-aside">Built at commit abc1234.</p>
 </footer>
 ```
+
+**`DemoFooter` props**
+
+| `DemoFooter`  | Default               | What it does                                                                  |
+| ------------- | --------------------- | ----------------------------------------------------------------------------- |
+| `about`       | required              | As on the strip                                                               |
+| `source`      | required              | As on the strip                                                               |
+| `current`     | none                  | `'about'`, or `'privacy'` with `privacy`, marks that link as the current page |
+| `license`     | `LICENSE` in `source` | The link to the license                                                       |
+| `licenseName` | `'MIT license'`       | The license link's words                                                      |
+| `links`       | none                  | The demo's own links, after the license                                       |
+| `privacy`     | none                  | The demo's privacy notice, which the second line links to                     |
+| `notice`      | none                  | What the demo counts of a visit, before the Privacy link                      |
+| `aside`       | none                  | A line of the demo's own after the footer's lines                             |
+| `tools`       | none                  | The demo's theme switch, drawn last on a row of its own                       |
+
+**`DemoFooterLink` fields**
+
+| `DemoFooterLink` | Default  | What it does                       |
+| ---------------- | -------- | ---------------------------------- |
+| `href`           | required | Where the link leads               |
+| `children`       | required | The link's words                   |
+| `current`        | `false`  | Marks the link as the current page |
+
+The default `license` is `LICENSE` on the main branch of `source`, with any trailing slash on
+`source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
+TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
+alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
+second line.
+
+A `notice`, an `aside` or a footer's `tools` that draws nothing, as for the strip's `tools`, adds
+nothing, and a link of the demo's own whose `children` draw nothing is left out with its dot. The
+links from design-kit are marked through `current`, and a demo's own through its link's `current`,
+and the footer marks every link it is told to, so a page names one at most.
+
+A dot sits between each pair, hidden from a screen reader, which hears the links alone, and held to
+the link before it by a space that does not break, written `&nbsp;` in a page written by hand, so a
+wrapped line never starts with one. The links' paragraph takes `dk-footer-links`, which sets its
+wrapped rows at least 24 pixels apart.
+
+A line of the demo's own that is neither, such as the version and commit the page was built from, is
+a paragraph after them, `.dk-footer-aside`. It sits beside the links on a wide screen when no second
+line follows them, and under the second line otherwise, and under the links on a phone or wherever
+the row has no room.
+
+**A theme switch in the footer**
 
 A demo's theme switch can go in its footer, since a visitor seldom changes it once it is set.
 Written after the footer's text, with no element around it, it takes a row of its own under that
@@ -924,6 +973,21 @@ export const Footer = () => {
 };
 ```
 
+The footer's `tools` holds the switch, or another part that takes a row of its own, and several
+controls go in one element of the page's. It takes no label, unlike the strip's.
+
+**The addresses in the links**
+
+The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
+their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
+address or a visitor's input, which could send a visitor anywhere.
+
+**The page's column**
+
+The strip and the footer run their rules the width of the page and line their content up with the
+page's column, `--dk-column`, 72rem wide by default and centered, inset by 1rem. A page whose column
+is another width sets `--dk-column` to it on `:root`, as it sets a color role.
+
 <details>
 <summary>How the strip and footer are drawn</summary>
 
@@ -946,9 +1010,92 @@ a link.
 
 </details>
 
-The strip and the footer run their rules the width of the page and line their content up with the
-page's column, `--dk-column`, 72rem wide by default and centered, inset by 1rem. A page whose column
-is another width sets `--dk-column` to it on `:root`, as it sets a color role.
+### Edge cases of the page chrome
+
+**The skip link**
+
+Shown, it has a transparent edge, which forced colors draw in the link's color, so a page that
+resets the link's border loses its box there.
+
+In Chrome, a click on plain text in the main content gives it focus too, and the next Tab goes to
+its first control, where Firefox and Safari go on from the click.
+
+<details>
+<summary>A skip link inside a box of the page's own</summary>
+
+A skip link can also sit inside a box on the page, such as one at the top of a column of filters
+that leads past them to the results. It stays hidden and takes no clicks until the keyboard reaches
+it. Give the box a position, and the link shows at the top of that box when it takes focus.
+
+</details>
+
+<details>
+<summary>A page that answers the skip link itself</summary>
+
+Following the skip link puts `#main-content` in the page's address and adds a step to its history. A
+router that keeps the route in the fragment, the part of the address after the `#`, would read that
+as a route. A page with one answers the link itself, so its address and history stay as they were:
+
+```js
+document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element && event.target.closest('.dk-skip');
+    const target = link && document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    target.scrollIntoView();
+});
+```
+
+The handler listens on the document, so it answers every skip link on the page, one drawn later
+included. Its own scroll puts the start of the target at the top of the screen, as the link does,
+where focus alone can leave a long one partway down.
+
+</details>
+
+**The strip**
+
+<details>
+<summary>Switches that arrive after the page</summary>
+
+A demo whose switches are drawn by a script that has not run yet keeps their room, so nothing below
+the strip moves when they come. The section has no name and holds only the room, so it is no
+landmark and a screen reader finds nothing in it. When the switches come they take the room's place,
+and the section takes its name.
+
+<!-- example: stripWaiting -->
+
+```html
+<section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
+```
+
+The room is the height of one row of design-kit's buttons or fields, beside the links where they fit
+and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
+a larger text size on a phone, would still move what is below them, so a demo hands the room the
+switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
+and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, as
+[Keeping a part's room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap
+the ones that come, at any width and text size. React still mounts them and runs their effects, so
+`toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
+own. A theme switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does
+with System. An empty room holds one row, so a collapsed theme switch whose button drops under its
+name, as at twice the text size with the wider text spacing in a wide font, moves what is below it
+unless the room holds a copy of its name and button. Their words stay in the strip's text, though no
+screen reader reads them. Without script the switches never come, so the room holds nothing,
+whatever it was handed, and the line for that visitor takes its place. On a wide screen the room has
+no width of its own, so a demo whose switches would make the strip wrap names their width in
+`--dk-strip-tools`, in the strip's own text size, such as `:root { --dk-strip-tools: 20em; }`. The
+strip then wraps the same before the switches come as after. Under 40rem they take a row of their
+own and the width is left aside.
+
+The room carries a line inside `noscript`, "With scripts on, the demo's switches sit here.", for the
+visitor the switches never come for, which a page words for itself or turns off with an empty
+`toolsNoscript`. A switch drawn into a template and copied out by the page's script leaves its own
+such line behind, which is why the room has one.
+
+</details>
+
+**A phone's edges and a band of the page's own**
 
 On a page that says `viewport-fit=cover`, the strip starts its links below what a phone held upright
 keeps at its top, and on a phone held on its side the strip, the footer, an explainer and its header
@@ -956,120 +1103,13 @@ start their content past what the phone keeps at each side, where that is more t
 inset. Unless a tab bar follows the footer, its last line ends a step above what the phone keeps at
 its foot, whether a toast, a dialog or a script comes after it or nothing does. On a page that ends
 in a tab bar, whose column already clears the phone's sides and whose bar clears its foot, the
-chrome pads for neither again. `--dk-band-left` and `--dk-band-right` hold where that content
-starts, so a page's own band that runs the width of the page, such as a colored section, lines its
-content up with the strip by padding its sides with them. Each takes its percentage from the width
-of the box that holds the element it pads, so a band that fills the page reads the page's width, and
-reads `--dk-column` from the root, or from a [look](#a-look-of-its-own) that holds it.
+chrome pads for neither again.
 
-A page with React draws the same markup from the components, and attaches the theme switch once it
-is drawn.
-
-```tsx
-import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
-import {
-    DemoFooter,
-    PortfolioStrip,
-    SkipLink,
-    ThemeSwitch,
-} from '@jasonsdevspace/design-kit/react';
-import { useEffect, useRef } from 'react';
-
-const source = 'https://github.com/jasonsdevspace/example';
-
-export const Page = () => {
-    const theme = useRef<HTMLDivElement>(null);
-    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
-    return (
-        <>
-            <SkipLink />
-            <PortfolioStrip
-                about="./about/"
-                source={source}
-                tools={<ThemeSwitch ref={theme} />}
-                toolsLabel="Settings"
-            />
-            <main id="main-content" tabIndex={-1}>
-                <h1>Example</h1>
-            </main>
-            <DemoFooter
-                about="./about/"
-                source={source}
-                privacy="./privacy/"
-                notice="The demo counts visits without a cookie."
-            />
-        </>
-    );
-};
-```
-
-**`SkipLink` props**
-
-| `SkipLink` | Default             | What it does                      |
-| ---------- | ------------------- | --------------------------------- |
-| `target`   | `'main-content'`    | The id of the element it leads to |
-| `children` | `'Skip to content'` | The link's words                  |
-
-**`PortfolioStrip` props**
-
-| `PortfolioStrip` | Default                       | What it does                                                          |
-| ---------------- | ----------------------------- | --------------------------------------------------------------------- |
-| `about`          | required                      | The demo's explainer, relative or absolute                            |
-| `source`         | required                      | The demo's repository                                                 |
-| `current`        | none                          | `'about'` marks the explainer's link as the current page              |
-| `tools`          | none                          | The demo's own switches, in a section after the links                 |
-| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                  |
-| `toolsWaiting`   | `false`                       | Keeps one row of room, unnamed, while `tools` draws nothing           |
-| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room   |
-| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in the room. Empty draws none |
-
-With `tools` undefined, null, false, an empty string, or a list or a fragment of only those, the
-strip draws no section for them, so a demo can pass `hasTour && <Tour />`. Whenever `tools` is
-given, `toolsLabel` is too, since the name a screen reader hears has to say what the section holds,
-and TypeScript refuses the one without the other. A blank name, as plain JavaScript can pass,
-names nothing, so the section goes unnamed and is no landmark, as the room is. The room carries a
-line inside `noscript`, "With scripts on, the demo's switches sit here.", for the visitor the
-switches never come for, which a page words for itself or turns off with an empty `toolsNoscript`.
-A switch drawn into a template and copied out by the page's script leaves its own such line behind,
-which is why the room has one.
-
-**`DemoFooter` props**
-
-| `DemoFooter`  | Default               | What it does                                                                  |
-| ------------- | --------------------- | ----------------------------------------------------------------------------- |
-| `about`       | required              | As on the strip                                                               |
-| `source`      | required              | As on the strip                                                               |
-| `current`     | none                  | `'about'`, or `'privacy'` with `privacy`, marks that link as the current page |
-| `license`     | `LICENSE` in `source` | The link to the license                                                       |
-| `licenseName` | `'MIT license'`       | The license link's words                                                      |
-| `links`       | none                  | The demo's own links, after the license                                       |
-| `privacy`     | none                  | The demo's privacy notice, which the second line links to                     |
-| `notice`      | none                  | What the demo counts of a visit, before the Privacy link                      |
-| `aside`       | none                  | A line of the demo's own after the footer's lines                             |
-| `tools`       | none                  | The demo's theme switch, drawn last on a row of its own                       |
-
-**`DemoFooterLink` fields**
-
-| `DemoFooterLink` | Default  | What it does                       |
-| ---------------- | -------- | ---------------------------------- |
-| `href`           | required | Where the link leads               |
-| `children`       | required | The link's words                   |
-| `current`        | `false`  | Marks the link as the current page |
-
-The default `license` is `LICENSE` on the main branch of `source`, with any trailing slash on
-`source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
-TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
-alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
-second line. The footer's `tools` holds the switch, or another part that takes a row of its own, and
-several controls go in one element of the page's. It takes no label, unlike the strip's. A `notice`,
-an `aside` or a footer's `tools` that draws nothing, as for the strip's `tools`, adds nothing, and a
-link of the demo's own whose `children` draw nothing is left out with its dot. The links from
-design-kit are marked through `current`, and a demo's own through its link's `current`, and the
-footer marks every link it is told to, so a page names one at most.
-
-The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
-their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
-address or a visitor's input, which could send a visitor anywhere.
+`--dk-band-left` and `--dk-band-right` hold where that content starts, so a page's own band that
+runs the width of the page, such as a colored section, lines its content up with the strip by
+padding its sides with them. Each takes its percentage from the width of the box that holds the
+element it pads, so a band that fills the page reads the page's width, and reads `--dk-column` from
+the root, or from a [look](#a-look-of-its-own) that holds it.
 
 ### A footer at the foot of a short page
 
