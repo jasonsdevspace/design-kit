@@ -3553,9 +3553,11 @@ The box sits at the field's edge, in line with the labels and controls above it,
 its words, so its highlight under a pointer and after the keyboard never reads as a row of a list.
 Its words are in the choice's look, as a box in a set is. The hint starts under the words, past the
 box and the gap, so it reads as a note on the setting, while the error stays in line with the box.
-The label is the field's height, and a thumb's target on a phone and in an app's frame, as a choice
-is. In a row of fields it takes a line of its own, so its hint never pushes the box out of line with
-the controls beside it. A box that is off is in the muted text, and in `GrayText` in forced colors.
+The label is the field's height, and a thumb's target wherever a choice is one: on a phone, and at
+every width in an app's frame, on a page that ends in a tab bar and in a dialog inside or beside
+either or marked `dk-dialog-app`. In a row of fields it takes a line of its own, so its hint never
+pushes the box out of line with the controls beside it. A box that is off is in the muted text, and
+in `GrayText` in forced colors.
 
 </details>
 
@@ -9088,13 +9090,15 @@ has, which design-kit neither specifies nor extends.
 <details>
 <summary>How a table is drawn</summary>
 
-A frame holds to the measure as the prose does, so a table wider than 34rem scrolls on a wide screen
-too. A table is in the small text, with each row ruled in the line color. Its column headers are the
-muted text at medium weight, and a row's header is at medium weight too. The outer cells keep no
-padding on their outer side, so the table's text lines up with the prose around it. Which side is
-outer follows the `dir` on the frame or above it. A table turned by CSS `direction` alone, with no
-`dir`, is not followed. It keeps its outer padding on the wrong side, its pinned column unpinned and
-its frame's room for that column where nothing covers it, as [Decision
+A frame is as wide as what holds it, so a table wider than that scrolls inside it. On a content page
+it takes the page's column, past the measure its prose holds to, and in an explainer's section it
+holds to the measure, as the section does. A table is in the small text, with each row ruled in the
+line color. Its column headers are the muted text at medium weight, and a row's header is at medium
+weight too. The outer cells keep no padding on their outer side, so the table's text lines up with
+the prose around it. Which side is outer follows the `dir` on the frame or above it. A table turned
+by CSS `direction` alone, with no `dir`, is not followed. It keeps its outer padding on the wrong
+side, its pinned column unpinned and its frame's room for that column where nothing covers it, as
+[Decision
 0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md)
 says. At 48rem wide or less the cells keep a step closer to each other, so a table of a word and
 four figures of up to three digits, with headers as long as "Average", fits a 320px phone at the

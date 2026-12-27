@@ -2842,15 +2842,15 @@
     }
 
     /*
-     * A table scrolls inside its frame when it is wider than the measure, so the page never does.
-     * The frame is a named region with a tabindex of 0, so a keyboard can reach it and scroll it.
-     * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
-     * padding, so its text lines up with the prose around it. Figures sit to the right, never
-     * wrapping, while the text in a row, their heads too, wraps and keeps each cell's first line
-     * level. The frame keeps a target's room at its end edge, or at the table's end where it pins a
-     * column, so a link the keyboard reaches with no more than that showing is scrolled into view,
-     * which Chromium does for nothing that is partly in view, and `attachTable` brings the rest the
-     * whole way.
+     * A table scrolls inside its frame when it is wider than what holds the frame, so the page
+     * never does. The frame is a named region with a tabindex of 0, so a keyboard can reach it and
+     * scroll it. Its rows are ruled, its headers step back in the muted text, and its outer cells
+     * keep no padding, so its text lines up with the prose around it. Figures sit to the right,
+     * never wrapping, while the text in a row, their heads too, wraps and keeps each cell's first
+     * line level. The frame keeps a target's room at its end edge, or at the table's end where it
+     * pins a column, so a link the keyboard reaches with no more than that showing is scrolled into
+     * view, which Chromium does for nothing that is partly in view, and `attachTable` brings the
+     * rest the whole way.
      */
     :where(.dk-table-scroll) {
         max-width: 100%;
