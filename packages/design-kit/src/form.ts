@@ -338,19 +338,29 @@ const isForm = (node: Element): node is HTMLFormElement =>
     isHtml(node) && node.localName === 'form';
 
 /**
- * What a selector finds in a form, in the page's order: what is inside it and the fields its own
- * list ties to it from outside, each with the set it stands in, since a set's error marks the
- * fieldset, which may not be tied itself. A part of a form has only what is inside it. The list
- * alone would leave out what is no control, or a part's. The search starts from the top of the tree
- * the form is in, which holds every field tied to it, on the page or not yet drawn there.
+ * What a selector finds that is a form's own, or that of a part of one, in the page's order. It goes
+ * by the form a field belongs to, not by where the field stands, so a form takes the fields tied to
+ * it from outside and leaves one inside it that is tied to another form. A part takes only what is
+ * inside it. A set outside is found by its choices, since its error marks its fieldset, which may
+ * not be tied itself, and whatever holds fields belongs where they do. What has no form and holds
+ * no field, such as a group a page marks, belongs to the form it stands in. The search starts from
+ * the top of the tree the form is in, which is the form itself before it is on the page.
  */
 const findIn = (form: HTMLElement, selector: string): Element[] => {
+    const own = isForm(form) ? form : form.closest('form');
     const tied = new Set(
-        isForm(form) ? [...form.elements].flatMap((one) => [one, fieldOf(one)]) : []
+        own === form ? [...own.elements].flatMap((one) => [one, fieldOf(one)]) : []
     );
-    return [...(form.getRootNode() as ParentNode).querySelectorAll(selector)].filter(
-        (one) => one !== form && (form.contains(one) || tied.has(one))
-    );
+    return [...(form.getRootNode() as ParentNode).querySelectorAll(selector)].filter((one) => {
+        if (one === form || !(form.contains(one) || tied.has(one))) return false;
+        const held = [...one.querySelectorAll('input, select, textarea')];
+        return (
+            !own ||
+            (held.length > 0 ? held : [one]).some(
+                (field) => ((field as Partial<HTMLInputElement>).form ?? own) === own
+            )
+        );
+    });
 };
 
 /** The fields of a refused form in error, each once, in order. */

@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.22
+**Status:** accepted, amended in 0.9.23
 
 ## Context
 
@@ -1085,6 +1085,13 @@ As released in 0.9.22, which holds the code of 0.9.22-rc.0, every figure size-li
 0.9.22-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 15,909 with
 475, `tokens.css` 2,716 with 356 and every function of the controls 22,971 with 69.
 
+In 0.9.23 a refused form takes the fields that belong to it, one tied to it from outside among them
+and one inside it tied to another form left out ([#1668]). Measured by size-limit over 0.9.22's
+build and over this change, every function of the controls goes from 22,971 bytes to 23,066, 26 over
+22.5 KiB, and `attachForm` alone from 7,364 to 7,463, with 729 to spare. On Jason's call the limit
+on every function rose to the first step that holds it, 22.75 KiB, 23,296 bytes, leaving 230 to
+spare. No other limit moves.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1195,6 +1202,7 @@ As released in 0.9.22, which holds the code of 0.9.22-rc.0, every figure size-li
 [#1641]: https://github.com/jasonsdevspace/design-kit/issues/1641
 [#1656]: https://github.com/jasonsdevspace/design-kit/issues/1656
 [#1657]: https://github.com/jasonsdevspace/design-kit/issues/1657
+[#1668]: https://github.com/jasonsdevspace/design-kit/issues/1668
 
 ## The sheets beside other systems
 
@@ -1393,3 +1401,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   0.9.21-rc.0 and 0.9.21 released them.
 - 0.9.22: for a theme switch marked `data-waits`, which keeps its room until it is attached
   ([#1656]), with no limit moved and the figures as 0.9.22-rc.0 and 0.9.22 released them.
+- 0.9.23: for the limit of every function of the controls, raised to 22.75 KiB for a refused form
+  that takes the fields that belong to it ([#1668]).

@@ -2631,11 +2631,17 @@ Once the errors are drawn, a refusal the page calls moves focus to an error summ
 names one that can take focus, else to the first field in error that can. `useFormRefusal` calls
 that refusal for the page after `onInvalid`. Where `attachForm` draws the errors itself, focus goes
 to the first field even where the page names a summary, since the page's summary does not hold those
-errors. In a set focus moves to the checked radio or the first control that can take focus, since
-the set's fieldset takes none. It moves a frame after the call in a page without React. In React it
-moves a frame after the render that draws the errors commits, even where the page set them after an
-await, as a page that saves to the browser's storage first does. Focus a visitor moved after the
-refusal was asked for stays where they put it.
+errors.
+
+Fields are taken in the page's order, one tied to the form from outside with those inside, so one
+that stands before the form comes first. A field tied to another form is that form's, wherever it
+stands, and a refusal of the form around it passes it over.
+
+In a set focus moves to the checked radio or the first control that can take focus, since the set's
+fieldset takes none. It moves a frame after the call in a page without React. In React it moves a
+frame after the render that draws the errors commits, even where the page set them after an await,
+as a page that saves to the browser's storage first does. Focus a visitor moved after the refusal
+was asked for stays where they put it.
 
 A field is scrolled into view before focus lands on it: its legend or label, then its error, then
 the control, or the label a choice stands in. Each takes the least scroll that shows it, so all
@@ -2683,14 +2689,14 @@ design-kit drew stay, and so does a stepper's own.
 **A stepper in the form**
 
 An attached stepper owns its error, so the form draws nothing on it and never marks it, except at
-two times: where the page shows an error of its own in the stepper, and where the page refuses the
-value with `setCustomValidity` and the stepper finds nothing else wrong with it. As the form
-refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
-range. It takes back its own words not yet said, on its own line, on a page's and through a page's
-`say`, so the refusal is the one message said for a value typed past the range and submitted at
-once, by Enter or a press on the button. An error the stepper said before that, as focus left it,
-has been heard, and the refusal follows it. A form design-kit does not check, and a stepper the
-check passes over, as one marked off, leave the stepper's own words said.
+two times: where the page shows an error of its own in the stepper's field, and where the page
+refuses the value with `setCustomValidity` and the stepper finds nothing else wrong with it. At any
+other time, a stepper that fails shows its own error as the form refuses, for a blank or letters as
+for a value past its range. It takes back its own words not yet said, on its own line, on a page's
+and through a page's `say`, so the refusal is the one message said for a value typed past the range
+and submitted at once, by Enter or a press on the button. An error the stepper said before that, as
+focus left it, has been heard, and the refusal follows it. A form design-kit does not check, and a
+stepper the check passes over, as one marked off, leave the stepper's own words said.
 
 An attached stepper whose own error shows is left out of the failures, whatever its failure, since
 the stepper owns that error, as in a form design-kit draws. So `onInvalid` can be handed an empty
@@ -2700,8 +2706,9 @@ does not take an empty list for a pass, nor read the first failure as present.
 **Which fields are checked**
 
 The check reads the whole form, even where a part of it is attached, and the fields tied to it from
-outside by `form`. It passes over a field marked off. In the number of fields said to need
-attention, a set counts once, however many of its choices are marked invalid.
+outside by `form`, and leaves a field inside it that is tied to another form to that form. It passes
+over a field marked off. In the number of fields said to need attention, a set counts once, however
+many of its choices are marked invalid.
 
 **A part of a form attached**
 
@@ -3280,7 +3287,8 @@ label's words without any part the label hides from a screen reader, so a requir
 A press says the value alone.
 
 The error's words are the markup's, which `rangeError` sets on `StepperField`, never `data-error-*`
-or a form's `errorWords`, which do not reach an attached stepper. They are shown for a blank
+or a form's `errorWords`. Those reach an attached stepper only at the two times its form draws on
+it, as [the edge cases](#edge-cases-of-a-stepper) say. The markup's words are shown for a blank
 required field and for letters too, so write them as an instruction. They need not name the field,
 which the status line names before them.
 
@@ -3509,10 +3517,12 @@ attach function puts its shown error back in both at once.
 
 An attached stepper owns its error for every failure it holds, at a submit and a reset as at a
 change, so a required one drawn blank and submitted untouched shows its own error, and its form
-draws no error on it, never marks it, and in React hands `onInvalid` nothing for it. A refusal the
-page sets of its own with `setCustomValidity` is left to the page, and a stepper that fails it and
-its range at once shows its range error alone, with the page's words at the next submit once the
-value is in range, since one error shows at a time and a value the field cannot hold comes first.
+draws no error on it, never marks it, and in React hands `onInvalid` nothing for it. The form draws
+on it, or hands the failure to a page that draws its own errors, at two times: where the page shows
+an error of its own in the field, and where the page refuses the value with `setCustomValidity` and
+the stepper finds nothing else wrong with it. A stepper that fails the page's refusal and its range
+at once shows its range error alone, with the page's words at the next submit once the value is in
+range, since one error shows at a time and a value the field cannot hold comes first.
 
 As its error clears, a stepper in a form design-kit checks is marked `aria-invalid="false"`, as
 every field not in error is there, and one outside such a form loses the mark. A stepper taken down

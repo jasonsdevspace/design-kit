@@ -136,7 +136,7 @@ describe('a field tied to a refused form from outside', () => {
             words: 'Seat: Error: Choose an option.',
         },
     ])
-        it(`is focused and counted in the form's order, ${where}`, async () => {
+        it(`is focused and counted in the page's order, ${where}`, async () => {
             document.body.innerHTML = html;
             attachForm(the('form'), { say });
             the('button').focus();
@@ -201,5 +201,55 @@ describe('a field tied to a refused form from outside', () => {
             'Before: 2 fields need attention.',
             'Inside: 1 field needs attention.',
         ]);
+    });
+});
+
+describe('a field inside one form tied to another', () => {
+    const COUPON = `${FIELD('coupon', 'form="promo"')}<button form="promo" id="apply">Apply</button>`;
+    const SET =
+        '<fieldset><legend>Gift</legend>' +
+        '<label><input type="radio" name="gift" id="card" required form="promo">Card</label>' +
+        '<label><input type="radio" name="gift" id="wrap" required form="promo">Wrap</label>' +
+        '</fieldset><button form="promo" id="apply">Apply</button>';
+
+    /** Draws a checkout holding the fields given, with the form they are tied to after it. */
+    const drawTwo = (inside: string) => {
+        document.body.innerHTML =
+            `<form id="checkout">${inside}${FIELD('name')}<button id="pay">Pay</button></form>` +
+            '<form id="promo"></form>';
+    };
+
+    for (const { what, inside, first, words } of [
+        { what: 'field', inside: COUPON, first: 'coupon', words: 'coupon: Error: Enter a value.' },
+        { what: 'set', inside: SET, first: 'card', words: 'Gift: Error: Choose an option.' },
+    ])
+        it(`leaves a ${what} the other form refused out of its own refusal`, async () => {
+            drawTwo(inside);
+            const said: string[] = [];
+            for (const id of ['#checkout', '#promo'])
+                attachForm(the(id), {
+                    say: (message) => {
+                        said.push(typeof message === 'function' ? (message() ?? '') : message);
+                    },
+                });
+            the('#apply').click();
+            await frame();
+            expect(document.activeElement?.id).toBe(first);
+            the('#pay').click();
+            await frame();
+            expect(said).toEqual([words, 'name: Error: Enter a value.']);
+            expect(document.activeElement?.id).toBe('name');
+        });
+
+    it('keeps the mark its own form sets as the form around it is taken down', async () => {
+        drawTwo(COUPON);
+        const down = new AbortController();
+        attachForm(the('#checkout'), { signal: down.signal });
+        attachForm(the('#promo'));
+        down.abort();
+        // A teardown runs a microtask after its signal aborts.
+        await Promise.resolve();
+        expect(the('#name').getAttribute('aria-invalid')).toBeNull();
+        expect(the('#coupon').getAttribute('aria-invalid')).toBe('false');
     });
 });
