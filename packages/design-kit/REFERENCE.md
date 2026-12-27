@@ -4314,8 +4314,10 @@ it loads is read in its place rather than over the page's title, as [decision
 0007](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0007-a-callout-takes-a-role-only-when-asked.md)
 explains.
 
-In React, `Callout` draws this markup from its props. A React example, with a detail and an action,
-follows the three steps below.
+In React, `Callout` draws this markup from its props, as `<Callout tone="danger" title="The products
+could not be loaded"><p>Check the file, then load it again.</p></Callout>`, with buttons in
+`actions`. An example with a detail and an action is below, under "A message that arrives after the
+page has loaded".
 
 **`Callout` props**
 
@@ -4715,7 +4717,9 @@ marked `data-empty`.
 A toast, also called a snackbar, is a short message that appears over the page, says what just
 happened and offers one action, such as Undo, in place of asking before a save or a delete. The
 markup holds its live region and its two buttons, empty and hidden, in the group that keeps them
-together, and draws nothing until a message is shown.
+together, and draws nothing until a message is shown. Write it once, on the page from the start:
+outside a [content page](#content-pages) or before its last piece, or inside `dk-app-toast` in an
+[app's frame](#app-frame).
 
 This page saves a round, and its toast offers Undo:
 
@@ -4853,8 +4857,8 @@ A toast missing a part is refused at its first attach even with a signal already
 
 A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
 next message replaces it. One with an action stays until then, since a timer would take the action
-away from anyone slower than it. One with no action also leaves after five seconds, a wait held
-while the pointer is over it or focus is in it.
+away from anyone slower than it. One with no action also leaves after five seconds. The pointer over
+it or focus in it holds that wait, and the five seconds start again once neither does.
 
 A message with no action replaces one with an action and its way back, so a page shows one after
 another only once the first is done with. More than one action is a dialog's job.
