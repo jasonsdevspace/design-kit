@@ -1548,8 +1548,9 @@ export const RuleActions = ({ members, setMembers, save }: RuleActionsProps) => 
 );
 ```
 
-A button is `type="button"` unless the page gives it another type, so it never submits a form by
-surprise.
+`Button` writes `type="button"` unless the page gives it another type, so it never submits a form by
+surprise. A page that writes the markup writes the type itself, since a `<button>` without one
+submits its form.
 
 **`Button` props**
 
@@ -1679,35 +1680,37 @@ there.
 
 A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
 48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
-dialog inside or beside either or marked `dk-dialog-app`, and in a toast. Its least width is its
-least height, so a short word or an icon alone leaves it at least square, but for a text button,
-which has none unless it is small or quiet. It keeps a band of `--dk-button-block`, 0.375rem, above
-and below its words, which a button of one line fits inside its height, so only words that wrap
-stand it taller. A text button keeps only what the leading around it leaves short of that band, so a
-line of it in ordinary text keeps the button's height. It takes a tap at once, with no wait for a
-second tap that would zoom the page. It has no ground of its own, so it takes the ground of whatever
-it sits on, a callout included. A large button is 2.75rem tall at every width, with wider inline
-padding and the body text size. A tall button is 3.5rem tall at every width, and at least as wide
-but in a `dk-app-dock-inline` row, where its least width is the target's 2.75rem, and changes
-nothing else. A text button has no edge and no inline padding, in the accent and underlined at the
-size of the text around it, and keeps the button's height, so its target holds, which is why it sits
-beside a block rather than in running text, whose line it would push taller. Pointed at, its
-underline thickens, since it has no edge to color. Open, it keeps that thicker underline and nothing
-else. Off, it keeps its underline, in the muted text and still with no edge. Where a pointer can
-hover, the edge turns to the focus color under it, and the accent button, or a link drawn as one,
-underlines its words instead, its one cue under a pointer since its edge is already the accent.
-Pressed is the highlight with an edge twice as thick in the accent, and its words in the page's
-text, an accent button's included. Current is the highlight with the page's text at the strong
-weight, its edge in the control color and an accent line twice as thick at its foot, with its bottom
-padding a pixel less so it keeps its height. Off is the muted text on no ground with an edge in the
-line color, rather than a fade, so its words keep a ratio the palette measures. An off toggle that
-is on keeps the thicker edge, in the line color. In forced colors a pressed button takes the
-system's `Highlight`, and a current one the same, with its foot line in `HighlightText`, and an off
-one takes `GrayText` on the page's ground, accent or not. An off toggle that is on keeps an edge in
-`Highlight`. A quiet button has no edge and no underline, in the muted text at rest and the page's
-text under a pointer and while held, open or off alike. It keeps a button's least width, so a ×
-alone is as wide as the button is tall, and in forced colors its words take `ButtonText`, underlined
-under a pointer and while held.
+dialog inside or beside either or marked `dk-dialog-app`, in a toast, in a [button
+grid](#button-grid) and as [a Close in the corner](#a-close-in-the-corner). Its least width is its
+least height, so a short word or an icon alone leaves it at least square, except in a button grid,
+where the column sets it, and for a text button, which has none unless it is small or quiet. It
+keeps a band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line
+fits inside its height, so only words that wrap stand it taller. A text button keeps only what the
+leading around it leaves short of that band, so a line of it in ordinary text keeps the button's
+height. It takes a tap at once, with no wait for a second tap that would zoom the page. It has no
+ground of its own, so it takes the ground of whatever it sits on, a callout included. A large button
+is 2.75rem tall at every width, with wider inline padding and the body text size. A tall button is
+3.5rem tall at every width, and at least as wide except in a button grid and in a
+`dk-app-dock-inline` row, where its least width is the target's 2.75rem, and changes nothing else. A
+text button has no edge and no inline padding, in the accent and underlined at the size of the text
+around it, and keeps the button's height, so its target holds, which is why it sits beside a block
+rather than in running text, whose line it would push taller. Pointed at, its underline thickens,
+since it has no edge to color. Open, it keeps that thicker underline and nothing else. Off, it keeps
+its underline, in the muted text and still with no edge. Where a pointer can hover, the edge turns
+to the focus color under it, and the accent button, or a link drawn as one, underlines its words
+instead, its one cue under a pointer since its edge is already the accent. Pressed is the highlight
+with an edge twice as thick in the accent, and its words in the page's text, an accent button's
+included. Current is the highlight with the page's text at the strong weight, its edge in the
+control color and an accent line twice as thick at its foot, with its bottom padding a pixel less so
+it keeps its height. Off is the muted text on no ground with an edge in the line color, rather than
+a fade, so its words keep a ratio the palette measures. An off toggle that is on keeps the thicker
+edge, in the line color. In forced colors a pressed button takes the system's `Highlight`, and a
+current one the same, with its foot line in `HighlightText`, and an off one takes `GrayText` on the
+page's ground, accent or not. An off toggle that is on keeps an edge in `Highlight`. A quiet button
+has no edge and no underline, in the muted text at rest and the page's text under a pointer and
+while held, open or off alike. It keeps a button's least width, so a × alone is as wide as the
+button is tall, and in forced colors its words take `ButtonText`, underlined under a pointer and
+while held.
 
 </details>
 
@@ -1839,8 +1842,11 @@ with `busy`.
 </button>
 ```
 
-Only the page ends the wait. When the work ends, whether it went through or failed, the page takes
-`data-busy` away, and `aria-disabled` with it where the page wrote that itself, as here.
+At rest the button has neither attribute. A page that writes the markup attaches the button once
+with `attachBusy(button, { status })` from `./controls`, which stops a press while the button is
+busy, and sets `data-busy` as the work starts. Only the page ends the wait. When the work ends,
+whether it went through or failed, the page takes `data-busy` away, and `aria-disabled` with it
+where the page wrote that itself, as here.
 
 In React the page passes `busy` while the work runs and sets it to false when the work ends, as
 `saving` does here, and the ref `useBusy` returns has the words said:
@@ -1848,6 +1854,7 @@ In React the page passes `busy` while the work runs and sets it to false when th
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
 
+/** Drawn under a `StatusProvider`. The page sets `saving` to true while the save runs. */
 export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void }) => {
     const busy = useBusy<HTMLButtonElement>();
     return (
@@ -1861,9 +1868,10 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 **Attaching**
 
 A page that writes the markup itself attaches the button with `attachBusy(button, { status })` from
-`./controls`. In React `useBusy()` does so, and speaks on the screen's `StatusProvider`. Attached, a
-busy button is marked `aria-disabled` where the page has not marked it, and only that mark is taken
-away again once the page takes `data-busy` away.
+`./controls`. In React `useBusy()` does so, and speaks on the nearest
+[`StatusProvider`](#status-line), or through a `say` the page gives it. With neither it throws.
+Attached, a busy button is marked `aria-disabled` where the page has not marked it, and only that
+mark is taken away again once the page takes `data-busy` away.
 
 **`attachBusy` options**
 
@@ -1879,9 +1887,9 @@ set and drops words not yet said.
 
 **What a press does**
 
-A busy button is off at once, so a second press does nothing. It keeps its look for `--dk-wait`
-before it is drawn off, so a fast save does not flash it gray, and the pointer shows the wait at
-once.
+A busy button is off at once, so a second press does nothing. It keeps its look for `--dk-wait`,
+400ms, before it is drawn off, so a fast save does not flash it gray, and the pointer shows the wait
+at once.
 
 A press by pointer, Enter or Space, or by Enter in a field of the form it submits, is stopped before
 the button's own handlers and React's `onClick` hear it, though a capture listener further up still
@@ -1889,15 +1897,15 @@ does. A screen reader hears the off state at once, as it must for the press to b
 
 **What is said**
 
-Once that wait has passed, the button's words are said once on the status line. They are said
+Once `--dk-wait` has passed, the button's words are said once on the status line. They are said
 politely, so they wait for words already there, and the end of a progress beside them takes their
 place. `busy` set to true says "Saving.", which fits a save alone, so any other action, such as a
-delete or a send, gives its own words. Words not yet said when the wait ends are dropped, so a
-result a toast says is never followed by a late "Saving."
+delete or a send, gives its own words. Words not yet said when the page takes `data-busy` away are
+dropped, so a result a toast says is never followed by a late "Saving."
 
 **How the wait looks**
 
-The wait is a delay rather than a motion, so it stands under reduced motion and in forced colors,
+`--dk-wait` is a delay rather than a motion, so it stands under reduced motion and in forced colors,
 where the button then takes `GrayText` as an off one does.
 
 Drawn off, the button also shows a row of three dots centered at its foot, so a visitor who sees it
@@ -3029,6 +3037,9 @@ export const RuleKind = ({ error }: { error?: string | undefined }) => (
     />
 );
 ```
+
+Each choice takes `defaultChecked` to start chosen, or `checked` and `onChange` where the page holds
+the value.
 
 **`ChoiceField` props**
 
