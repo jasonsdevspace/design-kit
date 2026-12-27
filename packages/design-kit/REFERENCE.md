@@ -739,10 +739,9 @@ until it takes focus. Following it moves focus to the page's main content, which
 <main id="main-content" tabindex="-1">...</main>
 ```
 
-Each skip link's target needs a `tabindex` of -1, as the main content has, or focus stays on the
-link. In React, `SkipLink` draws the link alone, so the page writes the target's id and `tabIndex`
-itself. One that leads elsewhere names it, as in
-`<SkipLink target="results">Skip to results</SkipLink>`.
+Each skip link's target needs a `tabindex` of -1, as the main content has, or it cannot take focus.
+In React, `SkipLink` draws the link alone, so the page writes the target's id and `tabIndex` itself.
+One that leads elsewhere names it, as in `<SkipLink target="results">Skip to results</SkipLink>`.
 
 **`SkipLink` props**
 
@@ -814,7 +813,9 @@ section after the links, named for them. A demo with none leaves the section out
 
 The theme switch here stays hidden until the page's script attaches it with
 `attachThemeSwitch(document.querySelector('.dk-strip'))`, from
-`@jasonsdevspace/design-kit/controls`, as [Theme switch](#theme-switch) has it.
+`@jasonsdevspace/design-kit/controls`, as [Theme switch](#theme-switch) has it. The page's head
+holds [the theme script](README.md#the-theme-script) too, or a saved theme is drawn only once the
+switch is attached.
 
 In React, `PortfolioStrip` draws the strip, with the switches in `tools`, as the page above does. It
 always writes the name Jason Poteet and the address of his portfolio, so a site of someone else's
@@ -831,16 +832,16 @@ export const ExplainerStrip = () => (
 
 **`PortfolioStrip` props**
 
-| `PortfolioStrip` | Default                       | What it does                                                                   |
-| ---------------- | ----------------------------- | ------------------------------------------------------------------------------ |
-| `about`          | required                      | The demo's explainer, relative or absolute                                     |
-| `source`         | required                      | The demo's repository                                                          |
-| `current`        | none                          | `'about'` marks the explainer's link as the current page                       |
-| `tools`          | none                          | The demo's own switches, in a section after the links                          |
-| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                           |
-| `toolsWaiting`   | `false`                       | Keeps the room of `toolsRoom`, or one row, while `tools` draws nothing         |
-| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room            |
-| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in place of the room. Empty draws none |
+| `PortfolioStrip` | Default                       | What it does                                                                     |
+| ---------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| `about`          | required                      | The demo's explainer, relative or absolute                                       |
+| `source`         | required                      | The demo's repository                                                            |
+| `current`        | none                          | `'about'` marks the explainer's link as the current page                         |
+| `tools`          | none                          | The demo's own switches, in a section after the links                            |
+| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                             |
+| `toolsWaiting`   | `false`                       | Keeps the room of `toolsRoom`, or one row, while `tools` draws nothing           |
+| `toolsRoom`      | none                          | With `toolsWaiting`, the switches as they will be drawn, held unseen as the room |
+| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in place of the room. Empty draws none   |
 
 With `tools` undefined, null, false, an empty string, or a list or a fragment of only those, the
 strip draws no section for them, so a demo can pass `hasTour && <Tour />`.
@@ -1100,9 +1101,10 @@ document.addEventListener('click', (event) => {
 });
 ```
 
-The handler listens on the document, so it answers every skip link on the page, one drawn later
-included. Its own scroll puts the start of the target at the top of the screen, as the link does,
-where focus alone can leave a long one partway down.
+A target with no `tabindex` of -1 leaves focus on the link here, since the handler stops the
+browser's own move. The handler listens on the document, so it answers every skip link on the page,
+one drawn later included. Its own scroll puts the start of the target at the top of the screen, as
+the link does, where focus alone can leave a long one partway down.
 
 </details>
 
@@ -1122,7 +1124,7 @@ its name.
 <section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
 ```
 
-In React, `toolsWaiting` keeps the room while `tools` is undefined:
+In React, `toolsWaiting` keeps the room while `tools` draws nothing:
 
 ```tsx
 import { PortfolioStrip } from '@jasonsdevspace/design-kit/react';
@@ -1145,16 +1147,17 @@ and on a row of its own under 40rem. Switches of another height, or more than fi
 a larger text size on a phone, would still move what is below them, so a demo hands the room the
 switches as they will be drawn, in `toolsRoom`.
 
-The room holds them unseen and out of reach, `inert` and hidden from a screen reader, in a
-`.dk-strip-room-copy` that draws no box of its own, as [Keeping a part's
-room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap the ones that
-come, at any width and text size. React still mounts them and runs their effects, so `toolsRoom` is
-plain markup drawn as the switches are, with no state, effects or handlers of its own. A theme
-switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does with System.
-An empty room holds one row, so a collapsed theme switch whose button drops under its name, as at
-twice the text size with the wider text spacing in a wide font, moves what is below it unless the
-room holds a copy of its name and button. The words of the switches in the room stay in the strip's
-text, though no screen reader reads them.
+The room holds them unseen and out of reach, `inert` and hidden from a screen reader, in an element
+that draws no box of its own, as [Keeping a part's room](#keeping-a-parts-room) describes, so the
+browser wraps them as it will wrap the ones that come, at any width and text size. A page that
+writes the markup gives that element both classes, `dk-strip-room dk-strip-room-copy`, with
+`aria-hidden="true"` and `inert`, in place of the empty `span`. React still mounts them and runs
+their effects, so `toolsRoom` is plain markup drawn as the switches are, with no state, effects or
+handlers of its own. A theme switch in the room puts the word that draws widest on its button, as
+`ThemeSwitch` does with System. An empty room holds one row, so a collapsed theme switch whose
+button drops under its name, as at twice the text size with the wider text spacing in a wide font,
+moves what is below it unless the room holds a copy of its name and button. The words of the
+switches in the room stay in the strip's text, though no screen reader reads them.
 
 Without script the switches never come, so the room is not drawn, whatever it was handed. In the
 room's place `PortfolioStrip` draws a line inside `noscript`, "With scripts on, the demo's switches
@@ -1542,10 +1545,10 @@ does. Written as one of the pieces of a page, a band, a stack or a panel, a copy
 in one box stands one flow step short of the part, since the step lands on the part's box and the
 copy has none. As the first piece it stands none short, since the first piece takes no step. One
 that holds several pieces stands a step shorter for each piece after the first, so the part is best
-written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page
-chrome](#page-chrome) shows. In a [site's header](#site-header) the copy, its button holding the
-word that draws widest, stays beside the switch it sizes, once the switch shows, so the tools keep
-one width whatever word the switch's button names.
+written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Edge cases
+of the page chrome](#edge-cases-of-the-page-chrome) describes. In a [site's header](#site-header)
+the copy, its button holding the word that draws widest, stays beside the switch it sizes, once the
+switch shows, so the tools keep one width whatever word the switch's button names.
 
 A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
 own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside
