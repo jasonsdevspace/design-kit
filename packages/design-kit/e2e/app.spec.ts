@@ -431,7 +431,7 @@ test(
 );
 
 test(
-    "centers a title alone in the bar's least height at a large text size, with a step under it",
+    "centers a title alone in the bar's least height at a large text size, a ring's reach down, in a bar a step taller",
     { tag: '@no-webkit' },
     async ({ page }) => {
         await writePage(page, { width: 320, title: 'Round 3', body: barred(heading('Round 3')) });
@@ -440,7 +440,9 @@ test(
         const top = await box(bar(page), 'the bar');
         const least = await lengthOf(page, 'var(--dk-app-bar)');
         const step = await lengthOf(page, 'var(--dk-space-3)');
-        expect(Math.abs(title.y + title.height / 2 - (top.y + least / 2))).toBeLessThan(1);
+        const reach = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        const middle = top.y + reach + least / 2;
+        expect(Math.abs(title.y + title.height / 2 - middle)).toBeLessThan(1);
         // Its least height, the step and the rule under it.
         expect(Math.abs(top.height - (least + step))).toBeLessThan(2);
     }
@@ -475,6 +477,82 @@ test('draws a picture in a flex row as wide as its bar asks for', async ({ page 
         (await style(page.locator('.dk-app-title'), 'line-height'))['line-height'] ?? ''
     );
     expect(title.height).toBeLessThan(line * 1.5);
+});
+
+test('draws a pictured bar in a flex row as wide as it asks for', async ({ page }) => {
+    await writePage(page, {
+        title: 'Pieces',
+        body: `<div style="display: flex"><header class="dk-app-bar dk-picture" inert>${heading('Previous games')}${action('Scores')}</header></div>`,
+    });
+    const { title, after } = await barParts(page);
+    expect(await brokenWords(page, '.dk-app-title')).toEqual([]);
+    expect(title.y, 'on one row').toBeLessThan(bottom(after));
+    expect(bottom(title)).toBeGreaterThan(after.y);
+});
+
+test('keeps an action beside a title the page wraps with a line of its own', async ({ page }) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Previous games',
+        body: barred(
+            `<div class="named">${heading('Previous games')}<p>Round 3 of the game at the cabin</p></div>${action('Scores')}`
+        ),
+    });
+    const named = await box(page.locator('.named'), 'the title and its line');
+    const after = await box(page.locator('.named + *'), 'the action');
+    expect(after.x).toBeGreaterThanOrEqual(named.x + named.width);
+    expect(after.y).toBeLessThan(bottom(named));
+});
+
+for (const { width, size, held } of [
+    { width: 320, size: 100, held: MARK + heading('Tournament') + action('Start a new game') },
+    {
+        width: 390,
+        size: 125,
+        held: heading('Round 3 today') + action('See every score and all the past games'),
+    },
+])
+    test(`moves an action that leaves less than the title's longest word, ${String(width)} wide at ${String(size)}%`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width,
+            title: 'Round 3',
+            css: `html { font-size: ${String(size)}%; }`,
+            body: barred(held),
+        });
+        expect(await brokenWords(page, '.dk-app-title')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+    });
+
+test('breaks a title of one word longer than a bar over the limit', async ({ page }) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Round 3',
+        body: barred(heading('Scorekeepingchampionshipfinalroundtonight') + action('Scores')),
+    });
+    expect(await cutOff(page, '.dk-app-title')).toEqual([]);
+    expect(await sideways(page)).toBe(0);
+});
+
+test("keeps the ring of a control on the bar's first row within the screen, where the page sets twice the text size", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Previous games',
+        css: 'html { font-size: 200%; }',
+        body: barred(heading('Previous games') + action('Scores')),
+    });
+    await page.keyboard.press(tabKey(browserName));
+    const button = page.getByRole('button', { name: 'Scores' });
+    await expect(button).toBeFocused();
+    const ring = await style(button, 'outline-width', 'outline-offset');
+    const reach =
+        parseFloat(ring['outline-width'] ?? '') + parseFloat(ring['outline-offset'] ?? '');
+    expect(reach).toBeGreaterThan(0);
+    expect((await box(button, 'the action')).y).toBeGreaterThanOrEqual(reach);
 });
 
 test("gives an action too long to share a row one of its own, and leaves the title's words whole", async ({
