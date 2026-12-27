@@ -1608,8 +1608,8 @@ does, and it is never off, since a Close always closes.
 Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
 place the visitor is in, such as the open page, as [a button for the current
 page](#a-button-for-the-current-page) has it. Off is a button that can do nothing now, with the
-reason beside it. [Busy](#a-busy-button) is a button whose press is still being carried out, and it
-goes back to resting on its own once the work is done.
+reason beside it. [Busy](#a-busy-button) is a button whose press is still being carried out, until
+the page ends the wait.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
@@ -1679,20 +1679,22 @@ there.
 
 A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
 48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
-dialog inside or beside either and in a toast, and it is never narrower than it is tall. It keeps a
-band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line fits
-inside its height, so only words that wrap stand it taller. A text button keeps only what the
-leading around it leaves short of that band, so a line of it in ordinary text keeps the button's
-height. It takes a tap at once, with no wait for a second tap that would zoom the page. It has no
-ground of its own, so it takes the ground of whatever it sits on, a callout included. A large button
-is 2.75rem tall at every width, with wider inline padding and the body text size. A tall button is
-3.5rem tall at every width and never narrower than that, and changes nothing else. A text button has
-no edge, no inline padding and no minimum width, in the accent and underlined at the size of the
-text around it, and keeps the button's height, so its target holds, which is why it sits beside a
-block rather than in running text, whose line it would push taller. Pointed at, its underline
-thickens, since it has no edge to color. Open, it keeps that thicker underline and nothing else.
-Off, it keeps its underline, in the muted text and still with no edge. Where a pointer can hover,
-the edge turns to the focus color under it, and the accent button, or a link drawn as one,
+dialog inside or beside either or marked `dk-dialog-app`, and in a toast. Its least width is its
+least height, so a short word or an icon alone leaves it at least square, but for a text button,
+which has none unless it is small or quiet. It keeps a band of `--dk-button-block`, 0.375rem, above
+and below its words, which a button of one line fits inside its height, so only words that wrap
+stand it taller. A text button keeps only what the leading around it leaves short of that band, so a
+line of it in ordinary text keeps the button's height. It takes a tap at once, with no wait for a
+second tap that would zoom the page. It has no ground of its own, so it takes the ground of whatever
+it sits on, a callout included. A large button is 2.75rem tall at every width, with wider inline
+padding and the body text size. A tall button is 3.5rem tall at every width, and at least as wide
+but in a `dk-app-dock-inline` row, where its least width is the target's 2.75rem, and changes
+nothing else. A text button has no edge and no inline padding, in the accent and underlined at the
+size of the text around it, and keeps the button's height, so its target holds, which is why it sits
+beside a block rather than in running text, whose line it would push taller. Pointed at, its
+underline thickens, since it has no edge to color. Open, it keeps that thicker underline and nothing
+else. Off, it keeps its underline, in the muted text and still with no edge. Where a pointer can
+hover, the edge turns to the focus color under it, and the accent button, or a link drawn as one,
 underlines its words instead, its one cue under a pointer since its edge is already the accent.
 Pressed is the highlight with an edge twice as thick in the accent, and its words in the page's
 text, an accent button's included. Current is the highlight with the page's text at the strong
@@ -1837,8 +1839,11 @@ with `busy`.
 </button>
 ```
 
-In React the page passes `busy` while the work runs, and the ref `useBusy` returns has the words
-said:
+Only the page ends the wait. When the work ends, whether it went through or failed, the page takes
+`data-busy` away, and `aria-disabled` with it where the page wrote that itself, as here.
+
+In React the page passes `busy` while the work runs and sets it to false when the work ends, as
+`saving` does here, and the ref `useBusy` returns has the words said:
 
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
@@ -1858,7 +1863,7 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 A page that writes the markup itself attaches the button with `attachBusy(button, { status })` from
 `./controls`. In React `useBusy()` does so, and speaks on the screen's `StatusProvider`. Attached, a
 busy button is marked `aria-disabled` where the page has not marked it, and only that mark is taken
-away once the work is done.
+away again once the page takes `data-busy` away.
 
 **`attachBusy` options**
 
@@ -1887,7 +1892,7 @@ does. A screen reader hears the off state at once, as it must for the press to b
 Once that wait has passed, the button's words are said once on the status line. They are said
 politely, so they wait for words already there, and the end of a progress beside them takes their
 place. `busy` set to true says "Saving.", which fits a save alone, so any other action, such as a
-delete or a send, gives its own words. Words not yet said when the work is done are dropped, so a
+delete or a send, gives its own words. Words not yet said when the wait ends are dropped, so a
 result a toast says is never followed by a late "Saving."
 
 **How the wait looks**
@@ -3039,8 +3044,8 @@ export const RuleKind = ({ error }: { error?: string | undefined }) => (
 | `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required    |
 | `measure`             | as a field's | The named measure, on the fieldset                                                                 |
 
-Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
-`aria-invalid`.
+Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style`,
+`children`, `aria-invalid` and `role`, which follows the set's `type`.
 
 A choice's own props go to its control, `ref` among them, except `style`, `className` and
 `aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the choices apart.
@@ -3061,7 +3066,7 @@ carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset while an 
 since the keyboard enters a radio group at the chosen radio, wherever that is, and a radio takes no
 invalid state of its own. Each radio is described by the error as well, since a screen reader that
 lands on a radio may read nothing of its group. Checkboxes are each a stop of their own, so each
-carries `aria-invalid="true"` instead.
+carries `aria-invalid="true"` instead, and is described by the error too.
 
 The arrow keys move and check among radios, as the browser has them, and a choice a visitor cannot
 make uses `disabled` on its control.
@@ -3069,19 +3074,19 @@ make uses `disabled` on its control.
 <details>
 <summary>How a choice is drawn</summary>
 
-A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
-and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
-keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
-choice that holds its words in `.dk-choice-words`, as the components and the markup above write
-them, sets its box beside the first line of its words instead: its control comes first, then its
-words, which keep the label's font family and size, then anything a page adds after them, such as a
-mark. A page that writes a choice by hand marks its words the same way to have its box set so. Words
-of one line sit in the middle of the choice with the control beside them, and words that wrap run
-down from beside the control, which stays in the middle of their first line whatever line height the
-words take. The control, the words and anything after them stand on the first line's baseline, each
-a gap past the last however wide a field stretches the choice, so a mark taller than a line keeps
-the words and the box on its line.
+A choice is the field's height, and a thumb's target on a phone and at every width in an app's
+frame, on a page that ends in a tab bar and in a dialog inside or beside either or marked
+`dk-dialog-app`. It takes the highlight under a pointer and after the keyboard, as the ring does, so
+the whole word reads as one target with the ring on the control itself, and a tap leaves no choice
+lit once it is done. A choice centers its control on its words. A choice that holds its words in
+`.dk-choice-words`, as the components and the markup above write them, sets its box beside the first
+line of its words instead: its control comes first, then its words, which keep the label's font
+family and size, then anything a page adds after them, such as a mark. A page that writes a choice
+by hand marks its words the same way to have its box set so. Words of one line sit in the middle of
+the choice with the control beside them, and words that wrap run down from beside the control, which
+stays in the middle of their first line whatever line height the words take. The control, the words
+and anything after them stand on the first line's baseline, each a gap past the last however wide a
+field stretches the choice, so a mark taller than a line keeps the words and the box on its line.
 
 A word with no place to break, such as a column name from a spreadsheet, breaks inside the choice
 where it reaches the choice's edge, in a row of choices or a column of them, without `:has()` too,
@@ -3144,9 +3149,9 @@ its choices as cards with `.dk-choices-cards` beside `.dk-choices`.
 
 In React, `ChoiceField` draws them with `cards`, each choice's figure given as its `figure`.
 
-The cards stand in columns that wrap, as many as fit at a tile's least width and one on a phone.
-Each card is the choice's own `label.dk-choice`, holding its title, then a figure in
-`span.dk-choice-figure`, then its hint in `.dk-choice-hint`, one under another inside
+The cards stand in columns that wrap, as many as fit at a tile's least width, which is one on a
+phone held upright. Each card is the choice's own `label.dk-choice`, holding its title, then a
+figure in `span.dk-choice-figure`, then its hint in `.dk-choice-hint`, one under another inside
 `span.dk-choice-words`, in the order they are read. A hidden comma after the title keeps the title
 and the figure apart when read, and none comes between the figure and the hint, which read as one
 phrase, so the first card above is read as "DEMO-1, 5 available of 5". The figure is in the mono
