@@ -4229,8 +4229,8 @@
     /*
      * Where that bar has two rows, a control on the first would have its focus ring cut by the
      * screen's edge, so the bar keeps the ring's reach above and below its rows, and takes it off
-     * its least height, which leaves a bar of one row as tall as its token says. On a narrower
-     * screen the rule after this one sets the bar's room, and the bar draws there as it did.
+     * its least height, which leaves a bar of one row as tall as its token says. The rules for a
+     * narrower screen come after this one and set the bar's room there.
      */
     @media (width >= 16rem) {
         :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
@@ -4253,6 +4253,16 @@
             flex-wrap: wrap;
             row-gap: 0;
             padding-bottom: var(--dk-space-3);
+        }
+
+        /*
+         * A bar that holds more than its title keeps the reach of a control's focus ring above its
+         * first row and between its rows. The step under the title is room enough for the last. A
+         * title alone and a picture have no ring to keep, so this rule leaves them out.
+         */
+        :where(.dk-app-bar:has(> :not(.dk-app-title)):not(.dk-picture, .dk-picture *)) {
+            row-gap: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+            padding-top: calc(var(--dk-safe-top) + var(--dk-ring-width) + var(--dk-ring-offset));
         }
 
         :where(.dk-app-title) {
