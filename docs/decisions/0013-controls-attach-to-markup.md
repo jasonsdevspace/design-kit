@@ -1103,9 +1103,9 @@ As released in 0.9.23, which holds the code of 0.9.23-rc.0, every figure size-li
 
 After 0.9.23 the error summary of a refused form ([#1690]), measured by size-limit over a build of
 the change and over one of the code before it, takes every function of the controls from 23,077
-bytes to 23,621, 325 over 22.75 KiB, and `attachForm` alone from 7,474 to 8,065, with 127 to spare.
+bytes to 23,623, 327 over 22.75 KiB, and `attachForm` alone from 7,474 to 8,074, with 118 to spare.
 On Jason's call the limit on every function rose to the first step that holds it, 23.25 KiB, 23,808
-bytes, leaving 187 to spare. No sheet changes, since the summary is drawn by classes the sheets
+bytes, leaving 185 to spare. No sheet changes, since the summary is drawn by classes the sheets
 have. Every other entry keeps its figure, and no other limit moves.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406

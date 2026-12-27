@@ -2953,7 +2953,8 @@ design-kit drew stay, and so does a stepper's own.
 An error summary lists what is wrong over a refused form's fields, with a link to each. Give a form
 one where the first field and the submit button cannot both be seen on a phone's screen, or where a
 field stands in a closed section. A short form needs none, since focus goes to the first field in
-error and its error is beside it.
+error and its error is beside it. Keep a required field out of a closed section, or open the section
+while its field is in error, since a field alone in error there is not shown.
 
 It is a danger [callout](#callouts) with the class `dk-error-summary`, first inside the form, with
 an empty heading that takes focus from script and an empty list. It stands over the fields, so
@@ -3072,7 +3073,9 @@ none is listed with no link.
 **When it shows**
 
 A summary shows from two fields in error up. With one in error focus goes to that field, as in a
-form with no summary, since the field gives its label, its error and its control in one move.
+form with no summary, since the field gives its label, its error and its control in one move. A
+field alone in error inside a closed `<details>` cannot take focus, so the section stays closed,
+focus stays where it is, and the field's name and error are said on the status line.
 
 Focus goes to the summary's heading, which reads "Error: 3 fields need attention", and the status
 line says nothing, so nothing is heard twice. Reading on reaches the list. Where the page writes

@@ -220,20 +220,22 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   working. From two fields in error up `attachForm` fills it, unless the page gives `onInvalid`, and
   focus goes to its heading, which counts the fields, while the status line stays quiet. With one,
   focus goes to the field, whose label, error and control come in one move, where a summary would be
-  one more step. The lines are read from the fields marked invalid as the refusal lands, so a check
-  of the page's own is listed too, and each is the field's label and its error, since several fields
-  can share an error. They stay whole until the next submit, as each error does. A line opens each
-  closed `details` around its field and brings the field in as a refusal does, and leaves the
-  address alone. A click held with a modifier key, or on a line to a field still hidden, is the
-  browser's. In React `ErrorSummary` draws the same markup from the second list `onInvalid` is
-  handed, and `attachForm` still moves focus and follows the lines, so neither is written twice. A
-  summary outside the modal dialog its form is in is inert, which its own attributes do not tell, so
-  `attachForm` looks for the open modal dialog the form is in and passes over a summary outside it.
-  The form hears the lines of a summary inside it from the attach on, so those a server drew are
-  followed before any refusal. One outside the form is heard from its first refusal, since a
-  listener on the page would keep a form the page drops. Where `attachForm` draws the errors, a
-  summary a server left on show is hidden under two fields in error and emptied by a submit that
-  passes, as one it filled is.
+  one more step. A field alone in error inside a closed `details` cannot take focus, so the section
+  stays closed, focus stays where it is, and the status line says the field's name and error. The
+  lines are read from the fields marked invalid as the refusal lands, so a check of the page's own
+  is listed too, and each is the field's label and its error, since several fields can share an
+  error. They stay whole until the next submit, as each error does. A line opens each closed
+  `details` around its field, each once, since opening one closes any other that shares its name. It
+  brings the field in as a refusal does and leaves the address alone. A click held with a modifier
+  key, or on a line to a field still hidden, is the browser's. In React `ErrorSummary` draws the
+  same markup from the second list `onInvalid` is handed, and `attachForm` still moves focus and
+  follows the lines, so neither is written twice. A summary outside the modal dialog its form is in
+  is inert, which its own attributes do not tell, so `attachForm` looks for the open modal dialog
+  the form is in and passes over a summary outside it. The form hears the lines of a summary inside
+  it from the attach on, so those a server drew are followed before any refusal. One outside the
+  form is heard from its first refusal, since a listener on the page would keep a form the page
+  drops. Where `attachForm` draws the errors, a summary a server left on show is hidden under two
+  fields in error and emptied by a submit that passes, as one it filled is.
 - **The summary has no role, no edge of its own and nothing live.** Filling any element `summary`
   names was turned down, since it would write into a summary a page draws itself. A live region or
   an alert on the box was turned down, since focus reads the heading and a reader would hear it
@@ -390,11 +392,11 @@ The paths are in `packages/design-kit`.
   made again from the heading, and the lines kept until the next submit. It follows a line to a text
   field, a select, a checkbox field, a set's checked radio, first radio and first checkbox, a
   stepper's value, a field in a closed section inside another and one tied to the form from outside,
-  and finds the label, the error and the control on the screen below a pinned header with the
-  address unchanged. It lists a check of the page's own, holds the summary in a modal dialog, passes
-  over one outside it, fits it at 320 pixels and at twice the text size, draws it with
-  `ErrorSummary`, and finds a summary built by hand as the 0.9.23 reference had it working as
-  before. It runs in Chromium, WebKit and Firefox.
+  and leaves one to the browser where the sections close each other, and finds the label, the error
+  and the control on the screen below a pinned header with the address unchanged. It lists a check
+  of the page's own, holds the summary in a modal dialog, passes over one outside it, fits it at 320
+  pixels and at twice the text size, draws it with `ErrorSummary`, and finds a summary built by hand
+  as the 0.9.23 reference had it working as before. It runs in Chromium, WebKit and Firefox.
 - `src/form.test.ts` empties a summary on a submit that passes, one marked `formnovalidate`, a reset
   and a takedown, which takes back the id it gave a field, and keeps it through a reset the page
   calls off. It keeps each field's given id as others join the errors, hides or empties a summary a

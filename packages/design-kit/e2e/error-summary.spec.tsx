@@ -365,6 +365,35 @@ for (const { to, field, focus, before = '', line } of [
         expect(page.url()).toBe(address);
     });
 
+// Opening one of two sections that share a name closes the other, so where one stands inside the
+// other the field cannot be shown, and the page must still answer.
+test('leaves a line to the browser where the sections around its field close each other', async ({
+    page,
+}) => {
+    test.setTimeout(20_000);
+    await open(page);
+    await page.locator('#email').evaluate((field) => {
+        const [outer, inner] = ['More', 'Still more'].map((words) => {
+            const section = document.createElement('details');
+            section.name = 'one-open';
+            const title = document.createElement('summary');
+            title.textContent = words;
+            section.append(title);
+            return section;
+        });
+        const holder = field.closest('.dk-field');
+        if (!outer || !inner || !holder) throw new Error('the field should be drawn');
+        holder.before(outer);
+        outer.append(inner);
+        inner.append(holder);
+    });
+    await send(page);
+    await expect(heading(page)).toBeFocused();
+    await lines(page).filter({ hasText: 'Email address' }).click({ timeout: 5_000 });
+    // A page caught in the sections would never give its address.
+    await expect(page).toHaveURL(/#email$/, { timeout: 5_000 });
+});
+
 test("lists the errors a check of the page's own drew, and empties as that check runs again", async ({
     page,
 }) => {

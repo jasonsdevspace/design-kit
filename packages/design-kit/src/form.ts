@@ -7,6 +7,7 @@ import {
     isChecked,
     isHtml,
     namedText,
+    parentElementOf,
     takesFocus,
 } from './find.js';
 import { focusWalk, isFocused, type MoveFocusOptions } from './focus.js';
@@ -404,8 +405,13 @@ const follow = (event: MouseEvent) => {
     const named = byId(link, link.getAttribute('href')?.slice(1) ?? '');
     if (!named) return;
     const field = fieldOf(named);
-    for (let shut; (shut = field.closest<HTMLDetailsElement>('details:not([open])'));)
-        shut.open = true;
+    // Each section once, since opening one closes any other of its name, one around it among them.
+    for (
+        let near = field.closest('details');
+        near;
+        near = parentElementOf(near)?.closest('details') ?? null
+    )
+        near.open = true;
     const to = focusIn(field);
     if (!to) return;
     bringIn(field, to);
