@@ -1101,12 +1101,20 @@ As released in 0.9.23, which holds the code of 0.9.23-rc.0, every figure size-li
 0.9.23-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,052 with
 332, `tokens.css` 2,716 with 356 and every function of the controls 23,077 with 219.
 
-After 0.9.23 the error summary of a refused form ([#1690]), measured by size-limit over a build of
-the change and over one of the code before it, takes every function of the controls from 23,077
-bytes to 23,514, 218 over 22.75 KiB, and `attachForm` alone from 7,474 to 7,962, with 230 to spare.
-On Jason's call the limit on every function rose to the first step that holds it, 23 KiB, 23,552
-bytes, leaving 38 to spare. No sheet changes, since the summary is drawn by classes the sheets have.
-Every other entry keeps its figure, and no other limit moves.
+As released in 0.9.24-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.23` tag, every function of the controls goes from 23,077 bytes to 23,514, 218 over
+22.75 KiB, and `attachForm` alone from 7,474 to 7,962, with 230 to spare, for the error summary of a
+refused form ([#1690]). On Jason's call the limit on every function rose to the first step that
+holds it, 23 KiB, 23,552 bytes, leaving 38 to spare. `attachStepper` alone goes from 4,957 to 4,971,
+with 661, since it reads a field's name by the same rule, which now leaves out the words of a
+control inside the label. `components.css` goes from 16,052 to 16,236, with 148, for the closing of
+a side panel and a sheet ([#1689]), the focus ring in an app bar under 16rem wide ([#1691]), the
+whole words of a tab bar's labels ([#1699]), and the sides of a select's arrow ([#1695]), the skip
+link and a toast's message ([#1701]) on a page read right to left. The error summary adds nothing
+there, since it is drawn by classes the sheet has. `base.css` stays at 1,495 with 41 to spare and
+`tokens.css` at 2,716 with 356 to spare. Every other entry keeps the figure 0.9.23 released, and no
+other limit moves. The package packs to 123,655 bytes, where 0.9.23 packs to 121,352 by the same
+command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1223,7 +1231,12 @@ Every other entry keeps its figure, and no other limit moves.
 [#1668]: https://github.com/jasonsdevspace/design-kit/issues/1668
 [#1671]: https://github.com/jasonsdevspace/design-kit/issues/1671
 [#1672]: https://github.com/jasonsdevspace/design-kit/issues/1672
+[#1689]: https://github.com/jasonsdevspace/design-kit/issues/1689
 [#1690]: https://github.com/jasonsdevspace/design-kit/issues/1690
+[#1691]: https://github.com/jasonsdevspace/design-kit/issues/1691
+[#1695]: https://github.com/jasonsdevspace/design-kit/issues/1695
+[#1699]: https://github.com/jasonsdevspace/design-kit/issues/1699
+[#1701]: https://github.com/jasonsdevspace/design-kit/issues/1701
 
 ## The sheets beside other systems
 
@@ -1426,4 +1439,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   that takes the fields that belong to it ([#1668]), with no other limit moved and the figures as
   0.9.23-rc.0 and 0.9.23 released them.
 - 0.9.24: for the limit of every function of the controls, raised to 23 KiB for a refused form's
-  error summary ([#1690]), with no other limit moved.
+  error summary ([#1690]), with no other limit moved and the figures as 0.9.24-rc.0 released them.
