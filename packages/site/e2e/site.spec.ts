@@ -219,7 +219,7 @@ for (const path of PAGES) {
             'The rule was saved.',
             'The players are back.',
             'Product loaded.',
-            'fields need attention.',
+            'fields need attention',
             'Saving.',
         ]) {
             expect(code.includes(mark), mark).toBe(path === `${BASE}behavior/`);

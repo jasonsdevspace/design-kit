@@ -40,6 +40,7 @@ both themes.
         - [A drop zone](#a-drop-zone)
         - [Fields side by side](#fields-side-by-side)
         - [A refused form](#a-refused-form)
+        - [An error summary](#an-error-summary)
         - [Edge cases of a refused form](#edge-cases-of-a-refused-form)
     - [Choice fields](#choice-fields)
         - [Choices as cards](#choices-as-cards)
@@ -2750,53 +2751,28 @@ form.addEventListener('submit', (event) => {
 ```
 
 In React the page draws the errors in design-kit's place, from the failures `useFormRefusal` hands
-it. This form draws each field's error, and a summary of every failure over its fields:
+it:
 
 ```tsx
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 
 import { Button, InputField, useFormRefusal } from '@jasonsdevspace/design-kit/react';
 
-type Listed = { readonly key: string; readonly href: string; readonly words: string };
-
 /** A form that asks for a player's name, drawn under a `StatusProvider`. */
 export const PlayerForm = () => {
-    const summary = useRef<HTMLDivElement>(null);
     const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-    const [listed, setListed] = useState<readonly Listed[]>([]);
     const [form] = useFormRefusal<HTMLFormElement>({
         errorWords: { valueMissing: 'Enter your name.' },
-        // No summary while nothing is listed, so a refusal of the page's own goes to the field.
-        summary: () => (listed.length > 0 ? summary.current : null),
-        // Errors drawn in the fields, and a summary of every failure with the words its field shows.
-        onInvalid: (failures, shown) => {
+        onInvalid: (failures) => {
             setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
-            setListed(
-                shown.map(({ field, control, words }) => ({
-                    key: field.id,
-                    href: `#${control.id || field.id}`,
-                    words,
-                }))
-            );
         },
     });
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setErrors({});
-        setListed([]);
     };
     return (
         <form ref={form} onSubmit={submit}>
-            <div ref={summary} tabIndex={-1} hidden={listed.length === 0}>
-                <h2>There is a problem</h2>
-                <ul>
-                    {listed.map(({ key, href, words }) => (
-                        <li key={key}>
-                            <a href={href}>{words}</a>
-                        </li>
-                    ))}
-                </ul>
-            </div>
             <InputField id="player" label="Name" name="player" required error={errors['player']} />
             <Button type="submit">Add the player</Button>
         </form>
@@ -2804,17 +2780,19 @@ export const PlayerForm = () => {
 };
 ```
 
+A longer form lists its errors over its fields too, in [an error summary](#an-error-summary).
+
 **`attachForm` and `useFormRefusal` options**
 
-| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                                                |
-| ------------ | ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                                      |
-| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                                     |
-| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to on a refusal the page calls, which `useFormRefusal` makes for it. Where `attachForm` draws the errors itself, focus goes to the first field in error |
-| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's, each given as words or as a function of the control that returns them                                                                           |
-| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it                  |
-| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                                                |
-| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                                    |
+| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                               |
+| ------------ | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                     |
+| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                    |
+| `summary`    | both         | none                                                  | A function that gives the form's [error summary](#an-error-summary), which takes focus where two fields or more are in error                                                               |
+| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's, each given as words or as a function of the control that returns them                                                          |
+| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it |
+| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                               |
+| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                   |
 
 **What each returns**
 
@@ -2913,29 +2891,11 @@ name in kebab case after `data-error-`, such as `data-error-pattern-mismatch` or
 A field with a `pattern` gives words of its own, since a pattern cannot be put in words. Without
 words of its own it asks for the format its hint shows.
 
-**An error summary**
-
-An error summary is built from the second list `onInvalid` is handed, `onInvalid(failures, shown)`,
-which holds every failure in the form's order. Each has its `field`, its `control` and the words its
-field shows. Those are the form's words for a failure in the first list. For one left out of it, a
-stepper's, they are the words of the stepper's own error, without the "Error:" a screen reader alone
-is given. A summary built from the first list would leave such a stepper out, with nothing said for
-it, since the summary takes focus and reads its own words.
-
-A page that takes one argument reads the first list alone, and `attachForm` given `onInvalid` hands
-both lists the same way.
-
-Each failure's field always has an id, made with `useId` where the page gives none, so a summary
-keys its items by `field.id`. It links each to its control's id, or to its field's where the control
-has none, as a set's choices may.
-
 **Where focus goes**
 
-Once the errors are drawn, a refusal the page calls moves focus to an error summary where the page
-names one that can take focus, else to the first field in error that can. `useFormRefusal` calls
-that refusal for the page after `onInvalid`. Where `attachForm` draws the errors itself, focus goes
-to the first field even where the page names a summary, since the page's summary does not hold those
-errors.
+Once the errors are drawn, focus moves to the heading of [an error summary](#an-error-summary) where
+the form has one and two fields or more are in error, else to the first field in error that can take
+focus.
 
 Fields are taken in the page's order, one tied to the form from outside with those inside, so one
 that stands before the form comes first. A field tied to another form is that form's, wherever it
@@ -2962,13 +2922,15 @@ it does for links within the page, or the label and error land under it.
 One message is said. The errors themselves are not live, since a form that fails in several fields
 at once would speak over itself.
 
-Where focus moves to a summary, which reads its own words, nothing is said. Where focus moves to a
-field, or was already on it or on the summary, which a screen reader does not read again, the first
-field's name and error are said, with how many fields need attention where more are wrong. The name
-leaves out any part the label or legend hides from a screen reader, such as a required mark. A field
-that shows no error has its name and the count said. Where focus was already on the summary and no
-field is marked, as for an error the page draws only in the summary, the summary's own words are
-said.
+Where focus moves to a summary, whose heading reads its own words, nothing is said. Where focus
+moves to a field, or was already on it or on the summary, which a screen reader does not read again,
+the first field's name and error are said, with how many fields need attention where more are wrong.
+A field's name comes from its label, its legend or its `aria-label`. It leaves out any part the
+label or legend hides from a screen reader, such as a required mark, and the words of a control
+inside it, such as a select's options. A field that shows no error has its name and the count said.
+Where focus was already on the summary and no field is marked, as for an error the page draws only
+in the summary, the summary's own words are said, and for one with the class `dk-error-summary` its
+heading's, which are the count unless the page wrote its own.
 
 VoiceOver on iOS reads a field's error only as a hint, after a pause, which other speech cuts off
 and which a visitor who turns hints off never hears, and focus moved by script may not land, so the
@@ -2987,6 +2949,188 @@ also calls off a refusal not yet landed, since it would say errors no longer sho
 
 Errors a page drew are its own to clear on a reset. Where the page calls the reset off, the errors
 design-kit drew stay, and so does a stepper's own.
+
+#### An error summary
+
+An error summary lists what is wrong over a refused form's fields, with a link to each. Give a form
+one where the first field and the submit button cannot both be seen on a phone's screen, or where a
+field stands in a closed section. A short form needs none, since focus goes to the first field in
+error and its error is beside it. Keep a required field out of a closed section, or open the section
+while its field is in error, since a field alone in error there is not shown.
+
+It is a danger [callout](#callouts) with the class `dk-error-summary`, first inside the form, with
+an empty heading that takes focus from script and an empty list. It stands over the fields, so
+[fields side by side](#fields-side-by-side) go in a `dk-fields` row under it, never on the form
+itself. It stands inside the form it belongs to, so two forms on a page have one each. One outside
+the form is passed over, and focus goes to the first field in error. Where a page attaches a part of
+a form, the summary stands inside that part, and one outside it is passed over the same way. The
+page writes it hidden:
+
+<!-- example: errorSummary -->
+
+```html
+<form id="invite">
+    <div class="dk-callout dk-callout-danger dk-error-summary" id="invite-errors" hidden="">
+        <div class="dk-callout-body">
+            <h2 class="dk-callout-title" tabindex="-1"></h2>
+            <ul class="dk-stack dk-stack-pair" role="list"></ul>
+        </div>
+    </div>
+    <div class="dk-field">
+        <label class="dk-field-label" for="invite-name" id="invite-name-label">Name</label
+        ><input class="dk-input" required="" id="invite-name" name="name" />
+    </div>
+    <div class="dk-field">
+        <label class="dk-field-label" for="invite-email" id="invite-email-label"
+            >Email address</label
+        ><input class="dk-input" type="email" required="" id="invite-email" name="email" />
+    </div>
+    <div class="dk-actions">
+        <button type="submit" class="dk-button">
+            <span class="dk-button-label">Send the invitation</span>
+        </button>
+    </div>
+</form>
+```
+
+```js
+import { attachForm } from '@jasonsdevspace/design-kit/controls';
+
+const form = document.querySelector('#invite');
+attachForm(form, {
+    status: document.querySelector('.screen-status'),
+    summary: () => form.querySelector('.dk-error-summary'),
+});
+form.addEventListener('submit', (event) => {
+    // Only a submit whose fields pass the browser's constraints reaches the page.
+    event.preventDefault();
+});
+```
+
+In React, `ErrorSummary` draws it from the second list `onInvalid` is handed:
+
+```tsx
+import { type FormEvent, useRef, useState } from 'react';
+
+import {
+    Button,
+    ErrorSummary,
+    InputField,
+    type SummaryError,
+    useFormRefusal,
+} from '@jasonsdevspace/design-kit/react';
+
+/** A form that invites a player, with a summary of its errors, drawn under a `StatusProvider`. */
+export const InviteForm = () => {
+    const summary = useRef<HTMLDivElement>(null);
+    const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+    const [listed, setListed] = useState<readonly SummaryError[]>([]);
+    const [form] = useFormRefusal<HTMLFormElement>({
+        summary: () => summary.current,
+        // Errors drawn in the fields, and every failure listed with the words its field shows.
+        onInvalid: (failures, shown) => {
+            setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
+            setListed(shown);
+        },
+    });
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setErrors({});
+        setListed([]);
+    };
+    return (
+        <form ref={form} onSubmit={submit}>
+            <ErrorSummary ref={summary} errors={listed} />
+            <InputField id="name" label="Name" name="name" required error={errors['name']} />
+            <InputField
+                id="email"
+                label="Email address"
+                name="email"
+                type="email"
+                required
+                error={errors['email']}
+            />
+            <div className="dk-actions">
+                <Button type="submit">Send the invitation</Button>
+            </div>
+        </form>
+    );
+};
+```
+
+**`ErrorSummary` props**
+
+| `ErrorSummary` | Default                        | What it does                                               |
+| -------------- | ------------------------------ | ---------------------------------------------------------- |
+| `errors`       | required                       | Every field in error, as `onInvalid` hands its second list |
+| `title`        | how many fields need attention | The heading's words, after a hidden "Error:"               |
+| `headingLevel` | `2`                            | 2 to 6, the heading's level                                |
+
+Every other prop goes to the summary's `<div>`, `id`, `ref` and `className` included, except those
+[a callout](#callouts) refuses.
+
+Each error is a `SummaryError`: the `field`, as the element or its id, the `words` its field shows,
+the field's `name`, and the `control` that fails, which is linked to where the field has no id. A
+failure `onInvalid` hands has all four, and for a check of its own a page writes the first three.
+Give each field an id, as every field component does, since an error whose field and control have
+none is listed with no link.
+
+**When it shows**
+
+A summary shows from two fields in error up. With one in error focus goes to that field, as in a
+form with no summary, since the field gives its label, its error and its control in one move. A
+field alone in error inside a closed `<details>` cannot take focus, so the section stays closed,
+focus stays where it is, and the field's name and error are said on the status line.
+
+Focus goes to the summary's heading, which reads "Error: 3 fields need attention", and the status
+line says nothing, so nothing is heard twice. Reading on reaches the list. Where the page writes
+words of its own in the heading, or passes a `title`, they stay in place of the count. In markup the
+page writes them before the first refusal, since once `attachForm` has written the count there it
+takes the heading as its own and empties it. The page also writes the hidden "Error:" before its own
+words, as `<span class="dk-visually-hidden">Error:</span>`, which `ErrorSummary` does itself.
+
+**Its lines**
+
+Each line is a field's name and its error, as "Name: Enter a value.", in the form's order, since
+several fields can share the same error. The line links to the id of the field, or of a set's first
+choice. `attachForm` gives no field an id, so a field with none is listed without a link.
+
+Where `attachForm` draws the errors, the summary is design-kit's, and `attachForm` writes the lines
+from the fields marked invalid, so a check of the page's own that draws its errors and calls
+`refuse` is listed the same way. Each refusal, a submit that passes, one from a button marked
+`formnovalidate`, a reset that goes through and a takedown replace or empty what the summary holds,
+whoever wrote it, and only words the page wrote in its heading stay. Put a message about the whole
+form, such as a server's answer that it was not sent, in a [callout](#callouts) of its own.
+
+Where the page gives `onInvalid`, the page draws the summary, and design-kit only moves focus and
+follows its links. The lines come from the second list, `onInvalid(failures, shown)`, which holds
+every failure in the form's order with the words its field shows. The first list leaves out an
+attached stepper that shows its own error, so a summary built from it would never list that stepper.
+In the second its words are the stepper's own, without the "Error:" a screen reader alone is given.
+In React the page empties `errors` with its other errors.
+
+The lines stay as they are until the next submit, as each field's own error does, so nothing moves
+while a visitor types.
+
+A server can draw the summary filled and on show, and its lines are followed as the page loads.
+Leave a count out of a heading a server writes, since its words stay. A line a server or a page
+writes links to the field's id as it is, not percent-encoded.
+
+**Following a line**
+
+A line opens each closed `<details>` around its field, brings the field's label, its error and its
+control into view clear of a pinned header, and moves focus to the control. In a set that is the
+checked radio or the first control. The address does not change.
+
+A click with Ctrl, Cmd, Shift or Alt held is left to the browser, and so is a line to a field hidden
+by anything but a closed `<details>`.
+
+**A summary with no `dk-error-summary`**
+
+A summary a page draws without the class, as one written for an earlier release, works as it did. It
+takes focus itself, so it needs a `tabindex` of -1, on a refusal the page calls, as `useFormRefusal`
+does, and with one field in error too. Its links are the browser's to follow. `attachForm` never
+fills it, and moves focus to the first field where it draws the errors itself.
 
 #### Edge cases of a refused form
 
@@ -3053,8 +3197,10 @@ Safari and Firefox draw a month or week field as a text field, which has no limi
 **What cannot take focus**
 
 An error summary is passed over where it is hidden, inert, out of sight or not focusable as a field
-is. A field in error is passed over where it is disabled, inert, marked off, itself or by its set,
-or out of sight.
+is.
+
+A field in error is passed over where it is disabled, inert, marked off, itself or by its set, or
+out of sight.
 
 Refused with fields in error that none can take focus in, as one out of sight, focus stays where it
 is and the first field's name and error are said, with the count where more are wrong. Refused with
@@ -3076,8 +3222,10 @@ focus puts such a field in the middle of the screen, in Chrome, in Safari and in
 Inside a dialog, a panel or an app frame the scroll moves that box first, and the page around it
 where the box is itself out of view.
 
-The scroll is a jump, on a page with `scroll-behavior: smooth` too. A summary is scrolled to as the
-browser focuses it. Under jsdom, which has no `scrollIntoView`, focus moves and nothing scrolls.
+The scroll is a jump, on a page with `scroll-behavior: smooth` too. An error summary comes into view
+the same way, its heading last, so the heading is on the screen where the whole list does not fit.
+One without the class is scrolled to as the browser focuses it. Under jsdom, which has no
+`scrollIntoView`, focus moves and nothing scrolls.
 
 **Inside a frame**
 
@@ -10613,12 +10761,13 @@ shows, and the types `AttachOptions`, which carries the `signal` that holds a co
 
 It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `SelectField`,
 `TextareaField`, `ValueField`, `ChoiceField`, `CheckboxField`, `StepperField`, `Callout`,
-`ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names, `Progress`, `Toast` and
-`StatusProvider`, a props type for each named after it, such as `ButtonProps`, the hooks
-`useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useKeptFocus()`,
-`useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and `useProgress()`, the
-`FocusAfterDraw` and `ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes
-a choice or a tone with, the `DemoFooterLink` type it writes a footer's own link with, and the
+`ErrorSummary`, `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names,
+`Progress`, `Toast` and `StatusProvider`, a props type for each named after it, such as
+`ButtonProps`, the hooks `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`,
+`useKeptFocus()`, `useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and
+`useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types they use, the `Choice` and
+`CalloutTone` types a page writes a choice or a tone with, the `DemoFooterLink` type it writes a
+footer's own link with, the `SummaryError` type it writes an error of its own check with, and the
 portfolio's addresses, `PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and
 `GITHUB_PROFILE_URL`, which the chrome does not link and a page can link itself.
 

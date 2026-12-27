@@ -7,8 +7,9 @@ import {
 } from 'react';
 
 /*
- * The parts every markup component uses: whether a slot holds something to draw, a list of names an
- * attribute holds, and the label a choice and the theme switch share.
+ * The parts the markup components share: whether a slot holds something to draw, a list of names an
+ * attribute holds, an error's words with a break allowed after each "@", and the label a choice and
+ * the theme switch share.
  */
 
 /**
@@ -30,6 +31,25 @@ export const filled = (node: ReactNode): boolean =>
  */
 export const spaced = (...names: readonly (string | false | undefined)[]): string =>
     names.filter((name) => typeof name === 'string' && name !== '').join(' ');
+
+/**
+ * An error given as words, with a break allowed after each "@", as the controls draw their own, so
+ * an address too long for its line breaks there, rather than at whichever letter or stop the line
+ * runs out on. An error given as markup is the page's own and is left as it is.
+ */
+export const breakable = (error: ReactNode): ReactNode =>
+    typeof error === 'string'
+        ? error.split('@').map((part, at) =>
+              at === 0 ? (
+                  part
+              ) : (
+                  <Fragment key={at}>
+                      @<wbr />
+                      {part}
+                  </Fragment>
+              )
+          )
+        : error;
 
 /**
  * One choice among a set: a label holding a native radio or checkbox and its word, with a gloss

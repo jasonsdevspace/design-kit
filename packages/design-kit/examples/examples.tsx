@@ -409,6 +409,23 @@ export const rowsOptions: ReactElement = (
     </>
 );
 
+/** A form with its error summary first inside it, empty and hidden until a submit fails. */
+export const errorSummary: ReactElement = (
+    <form id="invite">
+        <div className="dk-callout dk-callout-danger dk-error-summary" id="invite-errors" hidden>
+            <div className="dk-callout-body">
+                <h2 className="dk-callout-title" tabIndex={-1}></h2>
+                <ul className="dk-stack dk-stack-pair" role="list"></ul>
+            </div>
+        </div>
+        <InputField id="invite-name" label="Name" name="name" required />
+        <InputField id="invite-email" label="Email address" name="email" type="email" required />
+        <div className="dk-actions">
+            <Button type="submit">Send the invitation</Button>
+        </div>
+    </form>
+);
+
 /** A callout for something that went wrong, with a title, a disclosure and an action. */
 export const callout: ReactElement = (
     <Callout
@@ -2042,6 +2059,7 @@ export const EXAMPLES = {
     choiceCards,
     checkboxField,
     rowsOptions,
+    errorSummary,
     callout,
     calloutDetail,
     tryAgain,

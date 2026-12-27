@@ -16,6 +16,7 @@ import {
     CopyStatus,
     DemoFooter,
     type DemoFooterLink,
+    ErrorSummary,
     GITHUB_PROFILE_URL,
     InputField,
     PORTFOLIO_URL,
@@ -1575,6 +1576,57 @@ describe('a page that hands on what it may not have been given', () => {
                 />
             )
         ).toBe(renderToStaticMarkup(<Callout title="Saved" />));
+    });
+});
+
+describe('the error summary', () => {
+    const ERRORS = [
+        { field: 'name', name: 'Name', words: 'Enter a value.' },
+        { field: 'email', name: 'Email', words: 'Write to help@example.com.' },
+    ];
+
+    it('lists each error as a link to its field, under a heading that counts them', () => {
+        expect(renderToStaticMarkup(<ErrorSummary id="problems" errors={ERRORS} />)).toBe(
+            '<div id="problems" class="dk-callout dk-callout-danger dk-error-summary">' +
+                '<div class="dk-callout-body"><h2 class="dk-callout-title" tabindex="-1">' +
+                '<span class="dk-visually-hidden">Error:</span> 2 fields need attention</h2>' +
+                '<ul class="dk-stack dk-stack-pair" role="list">' +
+                '<li><a href="#name">Name: Enter a value.</a></li>' +
+                '<li><a href="#email">Email: Write to help@<wbr/>example.com.</a></li>' +
+                '</ul></div></div>'
+        );
+    });
+
+    it('draws nothing under two errors, where focus goes to the field', () => {
+        expect(renderToStaticMarkup(<ErrorSummary errors={ERRORS.slice(1)} />)).toBe('');
+        expect(renderToStaticMarkup(<ErrorSummary errors={[]} />)).toBe('');
+    });
+
+    it("takes the page's words and its level for the heading, and refuses a role and a style", () => {
+        const loose = { role: 'alert', style: { color: 'red' }, 'aria-live': 'polite' };
+        const drawn = renderToStaticMarkup(
+            <ErrorSummary {...loose} errors={ERRORS} title="Two to fix" headingLevel={3} />
+        );
+        expect(drawn).toContain('</span> Two to fix</h3>');
+        expect(drawn).not.toMatch(/alert|style|aria-live/);
+    });
+
+    it('links to the control where the field has no id, and lists one with neither unlinked', () => {
+        // All the summary reads of an element is its id.
+        const field = { id: '' } as Element;
+        const control = { id: 'seat' } as Element;
+        const words = 'Choose a seat.';
+        const drawn = renderToStaticMarkup(
+            <ErrorSummary
+                errors={[
+                    { field, control, words },
+                    { field, words },
+                ]}
+            />
+        );
+        expect(drawn).toContain(
+            '<li><a href="#seat">Choose a seat.</a></li><li>Choose a seat.</li>'
+        );
     });
 });
 
