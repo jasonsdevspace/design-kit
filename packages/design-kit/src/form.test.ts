@@ -396,22 +396,15 @@ describe('an error summary', () => {
             expect(the('#problems h2').textContent === '').toBe(left === 0);
         });
 
-    it('is emptied, and an id it gave a field is taken back, as the form is taken down', async () => {
+    it('is emptied as the form is taken down', async () => {
         const down = new AbortController();
         draw(BOX(), { signal: down.signal });
         const before = box().outerHTML;
         await press('#save');
-        const link = the('#problems li:last-child a').getAttribute('href');
-        expect(link).toBe(`#${the('[data-town]').id}`);
-        expect(link).not.toBe('#');
         down.abort();
         // A teardown runs a microtask after its signal aborts.
         await Promise.resolve();
-        expect(box().outerHTML.replace('hidden=""', 'hidden')).toBe(
-            before.replace('hidden=""', 'hidden')
-        );
-        expect(the('[data-town]').hasAttribute('id')).toBe(false);
-        expect(the('#name').id).toBe('name');
+        expect(box().outerHTML).toBe(before);
     });
 
     it('keeps the words a page wrote in its heading', async () => {
@@ -475,30 +468,49 @@ describe('an error summary', () => {
         expect(document.activeElement).toBe(the('#problems h2'));
     });
 
-    it('keeps one id on a field with none, so a field that joins the errors takes no error of another', async () => {
-        const down = new AbortController();
+    it('links to an id the page wrote, a field or its first choice, and lists one with neither unlinked', async () => {
+        draw();
+        the('#save').insertAdjacentHTML(
+            'beforebegin',
+            '<fieldset><legend>Game</legend><label><input type="radio" id="chess" name="game" required>' +
+                'Chess</label></fieldset>'
+        );
+        await press('#save');
+        expect(
+            [...box().querySelectorAll('li')].map((line) => [
+                line.textContent,
+                line.querySelector('a')?.getAttribute('href'),
+            ])
+        ).toEqual([
+            ['name: Enter a value.', '#name'],
+            ['Town: Enter a value.', undefined],
+            ['Game: Choose an option.', '#chess'],
+        ]);
+        expect(the('[data-town]').hasAttribute('id')).toBe(false);
+        expect(the('fieldset').hasAttribute('id')).toBe(false);
+    });
+
+    it('gives a field with none no id, and a field that joins the errors takes no error of another', async () => {
         document.body.innerHTML =
             `<form>${BOX()}` +
             ['A', 'B', 'C'].map((name) => `<label>${name} <input required></label>`).join('') +
             `${BUTTONS}</form>`;
-        attachForm(the('form'), { say, summary: () => box(), signal: down.signal });
+        attachForm(the('form'), { say, summary: () => box() });
         const [a, b, c] = [...document.querySelectorAll('input')];
         if (!a || !b || !c) throw new Error('the fields should be drawn');
         a.value = 'x';
         await press('#save');
-        const kept = [b.id, c.id];
-        expect(new Set(['', ...kept]).size).toBe(3);
         a.value = '';
         for (const again of ['joined', 'submitted again']) {
             await press('#save');
-            expect([b.id, c.id], again).toEqual(kept);
+            expect(
+                [a, b, c].filter((field) => field.hasAttribute('id')),
+                again
+            ).toEqual([]);
             for (const field of [a, b, c])
-                expect(errorOf(field), `${again}, ${field.id}`).toBe('Error: Enter a value.');
+                expect(errorOf(field), again).toBe('Error: Enter a value.');
             expect(document.querySelectorAll('.dk-field-error'), again).toHaveLength(3);
         }
-        down.abort();
-        await Promise.resolve();
-        expect([a, b, c].filter((field) => field.hasAttribute('id'))).toEqual([]);
     });
 
     /** A summary as a server draws it, on show with a line of its own. */
@@ -525,23 +537,20 @@ describe('an error summary', () => {
             expect(the('#problems h2').textContent).toBe('There is a problem');
         });
 
-    it('keeps what a page wrote in it where no field is in error, and takes focus', async () => {
-        const refuse = draw(BOX('Error: The invitation was not sent'));
-        // Filled and emptied once before, so what design-kit wrote is told from the page's own.
-        await press('#save');
-        for (const field of document.querySelectorAll('input')) field.value = 'x';
-        await press('#save');
-        the('#problems ul').innerHTML = '<li>The server is busy.</li>';
-        box().hidden = false;
-        refuse();
-        await frame();
-        expect(document.activeElement).toBe(the('#problems h2'));
-        expect(lines()).toEqual(['The server is busy.']);
-        expect(said).toEqual([]);
-        await press('#save');
-        expect(box().hidden).toBe(true);
-        expect(lines()).toEqual([]);
-    });
+    for (const { by, does } of [
+        { by: 'a refusal with no field in error', does: (refuse: () => void) => refuse() },
+        { by: 'a reset', does: () => the('#reset').click() },
+    ])
+        it(`is emptied of what a page wrote in it by ${by}, since it is design-kit's`, async () => {
+            const refuse = draw(BOX('There is a problem'));
+            the('#problems ul').innerHTML = '<li>The server is busy.</li>';
+            box().hidden = false;
+            does(refuse);
+            await frame();
+            await new Promise((done) => setTimeout(done));
+            expect(box().hidden).toBe(true);
+            expect(lines()).toEqual([]);
+        });
 
     it('is emptied of its own lines where a page refuses with no field in error any more', async () => {
         const refuse = draw();
@@ -571,13 +580,14 @@ describe('an error summary', () => {
         expect(document.activeElement).toBe(the('#name'));
     });
 
-    it('has its lines followed outside the form once the form has refused', async () => {
+    it('is never filled or followed outside the form, where focus goes to the field', async () => {
         draw();
         the('form').before(box());
+        const before = box().outerHTML;
         await press('#save');
-        expect(document.activeElement).toBe(the('#problems h2'));
-        expect(followed()).toBe(false);
         expect(document.activeElement).toBe(the('#name'));
+        expect(said).toEqual(['name: Error: Enter a value. 2 fields need attention.']);
+        expect(box().outerHTML).toBe(before);
     });
 
     // A page written for 0.9.23 or before, whose summary carries no class of design-kit's.

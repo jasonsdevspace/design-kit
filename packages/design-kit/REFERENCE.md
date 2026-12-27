@@ -2925,11 +2925,12 @@ at once would speak over itself.
 Where focus moves to a summary, whose heading reads its own words, nothing is said. Where focus
 moves to a field, or was already on it or on the summary, which a screen reader does not read again,
 the first field's name and error are said, with how many fields need attention where more are wrong.
-The name leaves out any part the label or legend hides from a screen reader, such as a required
-mark, and the words of a control inside it, such as a select's options. A field that shows no error
-has its name and the count said. Where focus was already on the summary and no field is marked, as
-for an error the page draws only in the summary, the summary's own words are said, and for one with
-the class `dk-error-summary` its heading's, which are the count unless the page wrote its own.
+A field's name comes from its label, its legend or its `aria-label`. It leaves out any part the
+label or legend hides from a screen reader, such as a required mark, and the words of a control
+inside it, such as a select's options. A field that shows no error has its name and the count said.
+Where focus was already on the summary and no field is marked, as for an error the page draws only
+in the summary, the summary's own words are said, and for one with the class `dk-error-summary` its
+heading's, which are the count unless the page wrote its own.
 
 VoiceOver on iOS reads a field's error only as a hint, after a pause, which other speech cuts off
 and which a visitor who turns hints off never hears, and focus moved by script may not land, so the
@@ -2960,8 +2961,8 @@ while its field is in error, since a field alone in error there is not shown.
 It is a danger [callout](#callouts) with the class `dk-error-summary`, first inside the form, with
 an empty heading that takes focus from script and an empty list. It stands over the fields, so
 [fields side by side](#fields-side-by-side) go in a `dk-fields` row under it, never on the form
-itself. A summary belongs to one form, so two forms on a page have one each. The page writes it
-hidden:
+itself. It stands inside the form it belongs to, so two forms on a page have one each. One outside
+the form is passed over, and focus goes to the first field in error. The page writes it hidden:
 
 <!-- example: errorSummary -->
 
@@ -3087,26 +3088,30 @@ page writes the hidden "Error:" before its own words too, as
 
 **Its lines**
 
-Each line is a field's label and its error, as "Name: Enter a value.", in the form's order, since
-several fields can share the same error. `attachForm` writes the lines from the fields marked
-invalid, so a check of the page's own that draws its errors and calls `refuse` is listed the same
-way.
+Each line is a field's name and its error, as "Name: Enter a value.", in the form's order, since
+several fields can share the same error. The line links to the id of the field, or of a set's first
+choice. `attachForm` gives no field an id, so a field with none is listed without a link.
 
-Where the page gives `onInvalid`, it draws the lines itself, from the second list,
-`onInvalid(failures, shown)`, which holds every failure in the form's order with the words its field
-shows. The first list leaves out an attached stepper that shows its own error, so a summary built
-from it would never list that stepper. In the second its words are the stepper's own, without the
-"Error:" a screen reader alone is given.
+Where `attachForm` draws the errors, the summary is design-kit's, and `attachForm` writes the lines
+from the fields marked invalid, so a check of the page's own that draws its errors and calls
+`refuse` is listed the same way. Each refusal, a submit that passes, one from a button marked
+`formnovalidate`, a reset that goes through and a takedown replace or empty what the summary holds,
+whoever wrote it, and only words the page wrote in its heading stay. Put a message about the whole
+form, such as a server's answer that it was not sent, in a [callout](#callouts) of its own.
+
+Where the page gives `onInvalid`, the page draws the summary, and design-kit only moves focus and
+follows its links. The lines come from the second list, `onInvalid(failures, shown)`, which holds
+every failure in the form's order with the words its field shows. The first list leaves out an
+attached stepper that shows its own error, so a summary built from it would never list that stepper.
+In the second its words are the stepper's own, without the "Error:" a screen reader alone is given.
+In React the page empties `errors` with its other errors.
 
 The lines stay as they are until the next submit, as each field's own error does, so nothing moves
-while a visitor types. A submit that passes, one from a button marked `formnovalidate`, a reset that
-goes through and a takedown empty the summary and hide it. In React the page empties `errors` with
-its other errors.
+while a visitor types.
 
 A server can draw the summary filled and on show, and its lines are followed as the page loads.
-`attachForm` replaces those lines on the next submit that fails, and hides the summary where one
-field is in error. Leave a count out of a heading a server writes, since its words stay. A line a
-server or a page writes links to the field's id as it is, not percent-encoded.
+Leave a count out of a heading a server writes, since its words stay. A line a server or a page
+writes links to the field's id as it is, not percent-encoded.
 
 **Following a line**
 
@@ -3189,8 +3194,7 @@ Safari and Firefox draw a month or week field as a text field, which has no limi
 **What cannot take focus**
 
 An error summary is passed over where it is hidden, inert, out of sight or not focusable as a field
-is. One with the class is passed over outside an open modal dialog that holds the form too, so a
-form in a dialog has its summary in the dialog.
+is.
 
 A field in error is passed over where it is disabled, inert, marked off, itself or by its set, or
 out of sight.
