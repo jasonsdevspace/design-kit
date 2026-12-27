@@ -138,40 +138,40 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   outside the form reaches no listener there. The stepper's submit listener on the document was
   turned down below because it heard every submit and kept a removed stepper alive, while the query
   of what is active is no listener and hears nothing, and the dragstart listener is taken away as
-  the wait ends and with the stepper. The form never draws on an attached stepper and never marks
-  it. At a submit the form tells each stepper that fails to show its error, and then refuses, so the
-  stepper's error is the one error, in plain markup and in React, and its failure is left out of the
-  failures `invalid` is handed first. React owns the page's error nodes, as record 20 has it, so the
-  stepper's failure stays away from the page entirely. A stepper in which the page shows an error of
-  its own leaves that failure to the form, as any field's, so the page is handed it and its words
-  are never shown beside the stepper's. A stepper whose error clears puts its mark back to
-  `aria-invalid="false"` where the kit checks its form, read as the error clears, as the form marks
-  every field not in error, and takes it away elsewhere. Taken down once its field has left the
-  page, it has every checked form the field stood in let go of it and takes its mark away, whoever
-  set it, so a stepper drawn again and again in one form, as one keyed by a round, leaves none of
-  its fields held. A field still in the page keeps its mark until its form is let go, as every field
-  does, so a stepper taken down and attached again, as a page's effect that runs again does, keeps
-  its mark, and one taken down before its form loses it with the form. Letting go of the field at
-  every takedown was turned down, since a stepper attached again would lose its mark while the form
-  still checks every other field, and letting go of the field without taking its mark away left a
-  stepper taken down before its form with its mark once both are down. A second list,
-  `invalid(failures, shown)`, holds every failure in the form's order with the words its field
-  shows, the form's words for a failure in the first list and the stepper's own error's words for
-  one left out of it, so a summary built from it lists the stepper. Handing the stepper's failure in
-  the first list with a mark that it is drawn already was turned down, since every page that draws
-  all its failures would have to filter them. As the form refuses, it has each stepper that fails
-  take its own waiting words back, so the refusal is the one message. Other ways were turned down. A
-  form that kept its verdict for its steppers to read made two owners of one error. So did a form
-  that owned the error after a submit, which the stepper took away on a change through an undo it
-  was handed: in React the page owns its error nodes, which an undo of the kit's cannot take away,
-  and `aria-invalid` would have two writers. Writing the form's words into the stepper's range error
-  was turned down too, since React owns that element's children, and record 20's `NotFoundError`
-  follows a write into them. A submit listener of the stepper's on the document heard every submit,
-  so it took back words no refusal would say, and it kept a removed stepper alive. The kit puts back
-  what it changed once the field passes on a later checked submit, or the form is reset, and only
-  what still holds the kit's change. **In React the failures go to `invalid`,** which the hook asks
-  for, since the markup belongs to the page's state, and the hook refuses after the render that
-  draws them.
+  the wait ends and with the stepper. The form never draws on an attached stepper whose own error
+  shows, and never marks it. At a submit the form tells each stepper that fails to show its error,
+  and then refuses, so the stepper's error is the one error, in plain markup and in React, and its
+  failure is left out of the failures `invalid` is handed first. React owns the page's error nodes,
+  as record 20 has it, so the stepper's failure stays away from the page entirely. A stepper in
+  which the page shows an error of its own leaves that failure to the form, as any field's, so the
+  page is handed it and its words are never shown beside the stepper's. A stepper whose error clears
+  puts its mark back to `aria-invalid="false"` where the kit checks its form, read as the error
+  clears, as the form marks every field not in error, and takes it away elsewhere. Taken down once
+  its field has left the page, it has every checked form the field stood in let go of it and takes
+  its mark away, whoever set it, so a stepper drawn again and again in one form, as one keyed by a
+  round, leaves none of its fields held. A field still in the page keeps its mark until its form is
+  let go, as every field does, so a stepper taken down and attached again, as a page's effect that
+  runs again does, keeps its mark, and one taken down before its form loses it with the form.
+  Letting go of the field at every takedown was turned down, since a stepper attached again would
+  lose its mark while the form still checks every other field, and letting go of the field without
+  taking its mark away left a stepper taken down before its form with its mark once both are down. A
+  second list, `invalid(failures, shown)`, holds every failure in the form's order with the words
+  its field shows, the form's words for a failure in the first list and the stepper's own error's
+  words for one left out of it, so a summary built from it lists the stepper. Handing the stepper's
+  failure in the first list with a mark that it is drawn already was turned down, since every page
+  that draws all its failures would have to filter them. As the form refuses, it has each stepper
+  that fails take its own waiting words back, so the refusal is the one message. Other ways were
+  turned down. A form that kept its verdict for its steppers to read made two owners of one error.
+  So did a form that owned the error after a submit, which the stepper took away on a change through
+  an undo it was handed: in React the page owns its error nodes, which an undo of the kit's cannot
+  take away, and `aria-invalid` would have two writers. Writing the form's words into the stepper's
+  range error was turned down too, since React owns that element's children, and record 20's
+  `NotFoundError` follows a write into them. A submit listener of the stepper's on the document
+  heard every submit, so it took back words no refusal would say, and it kept a removed stepper
+  alive. The kit puts back what it changed once the field passes on a later checked submit, or the
+  form is reset, and only what still holds the kit's change. **In React the failures go to
+  `invalid`,** which the hook asks for, since the markup belongs to the page's state, and the hook
+  refuses after the render that draws them.
 - **A refusal says the field it leaves focus on,** its name and its error, with how many fields need
   attention where more are wrong, nothing where focus moves to an error summary, which reads its own
   words, and the first field's name and error where focus was already on the summary, which a screen
@@ -351,7 +351,14 @@ The paths are in `packages/design-kit`.
   is for a field already in view and where the visitor moved focus before the refusal landed. It
   runs in Chromium, WebKit and Firefox.
 - `src/form.test.ts` refuses a form in jsdom, where an element has no `scrollIntoView`, and finds
-  focus on the field.
+  focus on the field. It hands a page the failures by either name of the callback. It focuses and
+  counts a field tied to the form from outside, in the page's order, a set among them, marks it
+  until the form is taken down, passes it over once it leaves before the refusal lands, and leaves
+  it out of a refusal for a part. A field or a set inside one form and tied to another is left to
+  the other, whose mark it keeps as the form around it is taken down.
+- `src/form-hook.test.tsx` hands a page in React the failures by either name of the callback, says
+  what is missing where neither is given, and marks, focuses and counts a field tied to the form
+  from outside.
 - `e2e/teardown.spec.tsx` takes a form's check down by its signal with a refusal and a reset still
   due and finds nothing said after, its errors, marks and `noValidate` as the markup drew them, and
   the check kept until the last attach in the form is taken down. It finds nothing drawn through
