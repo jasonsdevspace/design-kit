@@ -6,16 +6,16 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-26 | `ec3f3d7a` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-27 | `bdbd0a52` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.22`, 118.1 KB packed. The sheets a page loads come to 18.9 KB gzipped together. Since the record of version 0.9.21 on 2026-12-26 at `fdf2a31c`, it packs 118.1 KB where it packed 117.9 KB, and the sheets together came to 18.9 KB.
+`@jasonsdevspace/design-kit@0.9.23`, 118.5 KB packed. The sheets a page loads come to 19.1 KB gzipped together. Since the record of version 0.9.22 on 2026-12-26 at `ec3f3d7a`, it packs 118.5 KB where it packed 118.1 KB, and the sheets together came to 18.9 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
 | dist/base.css       | 4.8 KB   | 1.5 KB  |
-| dist/components.css | 124.0 KB | 15.7 KB |
+| dist/components.css | 125.1 KB | 15.8 KB |
 | dist/tokens.css     | 14.8 KB  | 2.7 KB  |
 
 The modules a page's build imports:
@@ -41,7 +41,7 @@ The modules a page's build imports:
 | dist/focus-hook.js      | 1.3 KB  | 0.5 KB  |
 | dist/focus.js           | 5.0 KB  | 1.6 KB  |
 | dist/form-hook.js       | 2.0 KB  | 0.7 KB  |
-| dist/form.js            | 13.4 KB | 4.0 KB  |
+| dist/form.js            | 14.1 KB | 4.2 KB  |
 | dist/frames-held.js     | 1.6 KB  | 0.6 KB  |
 | dist/hold-hook.js       | 1.1 KB  | 0.5 KB  |
 | dist/hook-ref.js        | 1.0 KB  | 0.4 KB  |
@@ -109,7 +109,7 @@ Every other file the package carries, which a page never loads:
 | dist/focus-hook.d.ts      | 1.1 KB  | 0.5 KB  |
 | dist/focus.d.ts           | 9.6 KB  | 3.2 KB  |
 | dist/form-hook.d.ts       | 1.1 KB  | 0.6 KB  |
-| dist/form.d.ts            | 3.9 KB  | 1.4 KB  |
+| dist/form.d.ts            | 4.1 KB  | 1.4 KB  |
 | dist/frames-held.d.ts     | 1.1 KB  | 0.5 KB  |
 | dist/hold-hook.d.ts       | 1.1 KB  | 0.5 KB  |
 | dist/hook-ref.d.ts        | 1.2 KB  | 0.6 KB  |

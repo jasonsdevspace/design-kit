@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-12-26",
-        "commit": "ec3f3d7a",
+        "date": "2026-12-27",
+        "commit": "bdbd0a52",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.22",
-    "size": 120948,
-    "sheets": 19373,
+    "version": "0.9.23",
+    "size": 121352,
+    "sheets": 19518,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -117,8 +117,8 @@
         },
         {
             "path": "dist/components.css",
-            "size": 127005,
-            "gzip": 16081
+            "size": 128122,
+            "gzip": 16228
         },
         {
             "path": "dist/contents.d.ts",
@@ -212,13 +212,13 @@
         },
         {
             "path": "dist/form.d.ts",
-            "size": 3955,
-            "gzip": 1386
+            "size": 4222,
+            "gzip": 1452
         },
         {
             "path": "dist/form.js",
-            "size": 13763,
-            "gzip": 4080
+            "size": 14439,
+            "gzip": 4277
         },
         {
             "path": "dist/frames-held.d.ts",
@@ -668,7 +668,7 @@
         {
             "path": "package.json",
             "size": 2578,
-            "gzip": 830
+            "gzip": 827
         },
         {
             "path": "README.md",
@@ -678,9 +678,9 @@
     ],
     "since": {
         "date": "2026-12-26",
-        "commit": "fdf2a31c",
-        "version": "0.9.21",
-        "size": 120762,
-        "sheets": 19360
+        "commit": "ec3f3d7a",
+        "version": "0.9.22",
+        "size": 120948,
+        "sheets": 19373
     }
 }
