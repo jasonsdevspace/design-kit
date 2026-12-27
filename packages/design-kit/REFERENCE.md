@@ -9555,8 +9555,11 @@ sets a width of its own, apart from a link hidden until focus, which shows at it
 <details>
 <summary>How the bar is drawn</summary>
 
-The links share the bar's width evenly, and each is at least `--dk-target-large` tall. A label
-wraps within its share at a large text size and the bar grows with it, so nothing is cut off.
+The links share the bar's width evenly where their labels fit, and each is at least
+`--dk-target-large` tall. A link is never narrower than its label's longest word, so one with a long
+word takes more than an even share, and where the words cannot share a row the links take another. A
+label of several words wraps between them and the bar grows with it, so nothing is cut off. Only a
+word longer than the whole bar breaks.
 
 `dk-tabbar` draws the bar and places nothing. `dk-tabbar-page` is the app's column, as a frame is:
 `--dk-app-column` wide at most, in the middle of a wide screen, at least as tall as the screen, and
@@ -9565,15 +9568,20 @@ scrolls, over the page at `--dk-stack-bar`, and pads itself past `--dk-safe-bott
 the page is as tall as what it holds and its bar sits at its foot, raised over nothing and with no
 room for a phone's edges. On a short page it is still at the bottom. At the page's end it sits after
 the last of the content and never over it, so the page pads by no height. The page's root has a
-`scroll-padding-bottom` of the bar's height with a label on two lines, so what the keyboard reaches,
-or a link within the page leads to, stops short of the bar and is never under it, in a browser with
-`:has()`. A label that wraps past two lines makes the bar taller than that, so a label is a short
-word or two.
+`scroll-padding-bottom` that holds a bar of two rows, with the labels of one row on two lines, so
+what the keyboard reaches, or a link within the page leads to, stops short of a bar up to that tall,
+in a browser with `:has()`. A taller bar, such as one of three rows, can cover part or all of what
+the keyboard reaches. Five links with long labels, such as Dashboard, Statistics, Notifications,
+Standings and Settings, take three rows on a phone up to 390 pixels wide where the page sets its own
+root to twice the usual size. A page that sets its root that large keeps to four links, with shorter
+words for a phone 320 pixels wide.
 
 On a screen less than 24rem tall, a phone on its side or a page zoomed until its window is a few
 lines tall, the bar scrolls with the page and waits at its end, so it takes no part of a screen that
-short. So it does on a screen less than 18rem wide, a phone at a large text size, where its labels
-wrap further than the room the page could keep for them.
+short. So it does on a screen 18rem wide or less by the browser's own text size, a phone at a large
+text setting, where its links can take more rows than the page keeps room for. A text size the page
+sets on its root does not count toward that width, so there the bar stays at the bottom of the
+screen.
 
 Only the current link has a line, and the others are padded to its depth, so forced colors draw one
 line, and there the current link stands on `Highlight`, as the current tab and pill do. A tab bar
