@@ -2150,11 +2150,13 @@ are in the caption size, the error in the danger color, and an invalid control's
 color too. In forced colors, where that color is gone, an invalid control gains a dashed line around
 its edge in `CanvasText`, which moves nothing as the error comes and goes, and gives way to the
 focus ring when it has focus. A disabled control is drawn on the surface ground in the muted text.
-The select is a native `<select>`, its caret drawn as a background, and in forced colors the
-browser's own arrow comes back. A select that shows its options as a list, with `multiple` or a
-`size`, is left as the browser draws it, with no caret. A textarea takes the same look but is as
-tall as its rows, three unless given, its lines at the body's leading and its text at the top rather
-than centered, and it resizes in height alone, since a wider one would push its column.
+The select is a native `<select>`, its caret drawn as a background at the end its words run toward.
+It takes that side from the `dir` on the select or on anything above it, not from the CSS
+`direction` property, so a page read right to left sets `dir="rtl"`. In forced colors the browser's
+own arrow comes back. A select that shows its options as a list, with `multiple` or a `size`, is
+left as the browser draws it, with no caret. A textarea takes the same look but is as tall as its
+rows, three unless given, its lines at the body's leading and its text at the top rather than
+centered, and it resizes in height alone, since a wider one would push its column.
 
 </details>
 
@@ -3551,9 +3553,11 @@ The box sits at the field's edge, in line with the labels and controls above it,
 its words, so its highlight under a pointer and after the keyboard never reads as a row of a list.
 Its words are in the choice's look, as a box in a set is. The hint starts under the words, past the
 box and the gap, so it reads as a note on the setting, while the error stays in line with the box.
-The label is the field's height, and a thumb's target on a phone and in an app's frame, as a choice
-is. In a row of fields it takes a line of its own, so its hint never pushes the box out of line with
-the controls beside it. A box that is off is in the muted text, and in `GrayText` in forced colors.
+The label is the field's height, and a thumb's target wherever a choice is one: on a phone, and at
+every width in an app's frame, on a page that ends in a tab bar and in a dialog inside or beside
+either or marked `dk-dialog-app`. In a row of fields it takes a line of its own, so its hint never
+pushes the box out of line with the controls beside it. A box that is off is in the muted text, and
+in `GrayText` in forced colors.
 
 </details>
 
@@ -9086,13 +9090,15 @@ has, which design-kit neither specifies nor extends.
 <details>
 <summary>How a table is drawn</summary>
 
-A frame holds to the measure as the prose does, so a table wider than 34rem scrolls on a wide screen
-too. A table is in the small text, with each row ruled in the line color. Its column headers are the
-muted text at medium weight, and a row's header is at medium weight too. The outer cells keep no
-padding on their outer side, so the table's text lines up with the prose around it. Which side is
-outer follows the `dir` on the frame or above it. A table turned by CSS `direction` alone, with no
-`dir`, is not followed. It keeps its outer padding on the wrong side, its pinned column unpinned and
-its frame's room for that column where nothing covers it, as [Decision
+A frame is as wide as what holds it, so a table wider than that scrolls inside it. On a content page
+it takes the page's column, past the measure its prose holds to, and in an explainer's section it
+holds to the measure, as the section does. A table is in the small text, with each row ruled in the
+line color. Its column headers are the muted text at medium weight, and a row's header is at medium
+weight too. The outer cells keep no padding on their outer side, so the table's text lines up with
+the prose around it. Which side is outer follows the `dir` on the frame or above it. A table turned
+by CSS `direction` alone, with no `dir`, is not followed. It keeps its outer padding on the wrong
+side, its pinned column unpinned and its frame's room for that column where nothing covers it, as
+[Decision
 0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md)
 says. At 48rem wide or less the cells keep a step closer to each other, so a table of a word and
 four figures of up to three digits, with headers as long as "Average", fits a 320px phone at the
@@ -9555,8 +9561,11 @@ sets a width of its own, apart from a link hidden until focus, which shows at it
 <details>
 <summary>How the bar is drawn</summary>
 
-The links share the bar's width evenly, and each is at least `--dk-target-large` tall. A label
-wraps within its share at a large text size and the bar grows with it, so nothing is cut off.
+The links share the bar's width evenly where their labels fit, and each is at least
+`--dk-target-large` tall. A link is never narrower than its label's longest word, so one with a long
+word takes more than an even share, and where the words cannot share a row the links take another. A
+label of several words wraps between them and the bar grows with it, so nothing is cut off. Only a
+word longer than the whole bar breaks.
 
 `dk-tabbar` draws the bar and places nothing. `dk-tabbar-page` is the app's column, as a frame is:
 `--dk-app-column` wide at most, in the middle of a wide screen, at least as tall as the screen, and
@@ -9565,15 +9574,20 @@ scrolls, over the page at `--dk-stack-bar`, and pads itself past `--dk-safe-bott
 the page is as tall as what it holds and its bar sits at its foot, raised over nothing and with no
 room for a phone's edges. On a short page it is still at the bottom. At the page's end it sits after
 the last of the content and never over it, so the page pads by no height. The page's root has a
-`scroll-padding-bottom` of the bar's height with a label on two lines, so what the keyboard reaches,
-or a link within the page leads to, stops short of the bar and is never under it, in a browser with
-`:has()`. A label that wraps past two lines makes the bar taller than that, so a label is a short
-word or two.
+`scroll-padding-bottom` that holds a bar of two rows, with the labels of one row on two lines, so
+what the keyboard reaches, or a link within the page leads to, stops short of a bar up to that tall,
+in a browser with `:has()`. A taller bar, such as one of three rows, can cover part or all of what
+the keyboard reaches. Five links with long labels, such as Dashboard, Statistics, Notifications,
+Standings and Settings, take three rows on a phone up to 390 pixels wide where the page sets its own
+root to twice the usual size. A page that sets its root that large keeps to four links, with shorter
+words for a phone 320 pixels wide.
 
 On a screen less than 24rem tall, a phone on its side or a page zoomed until its window is a few
 lines tall, the bar scrolls with the page and waits at its end, so it takes no part of a screen that
-short. So it does on a screen less than 18rem wide, a phone at a large text size, where its labels
-wrap further than the room the page could keep for them.
+short. So it does on a screen 18rem wide or less by the browser's own text size, a phone at a large
+text setting, where its links can take more rows than the page keeps room for. A text size the page
+sets on its root does not count toward that width, so there the bar stays at the bottom of the
+screen.
 
 Only the current link has a line, and the others are padded to its depth, so forced colors draw one
 line, and there the current link stands on `Highlight`, as the current tab and pill do. A tab bar

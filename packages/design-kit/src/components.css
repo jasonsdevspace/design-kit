@@ -1443,7 +1443,7 @@
 
     /*
      * The browser's own list opens, but the closed select is drawn here, so its caret is in the
-     * muted text and sits as far from the right edge as the text does from the left. The padding
+     * muted text and sits as far from the select's end as the text does from its start. The padding
      * keeps a long value short of the caret, cut off with an ellipsis where the browser draws one.
      * A select that shows its options as a list, with multiple or a size, is left as the browser
      * draws it.
@@ -1461,6 +1461,15 @@
             right var(--dk-field-inline) center;
         background-size: calc(var(--dk-space-3) / 2) calc(var(--dk-space-3) / 2);
         cursor: pointer;
+    }
+
+    /*
+     * A background's place has no logical side, so where `dir` reads right to left the caret is set
+     * from the left. Turned by the CSS direction property alone, it stays on the right.
+     */
+    :where(.dk-select:dir(rtl)) {
+        background-position-x:
+            var(--dk-field-inline), calc(var(--dk-field-inline) + var(--dk-space-3) / 2);
     }
 
     /*
@@ -2842,15 +2851,15 @@
     }
 
     /*
-     * A table scrolls inside its frame when it is wider than the measure, so the page never does.
-     * The frame is a named region with a tabindex of 0, so a keyboard can reach it and scroll it.
-     * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
-     * padding, so its text lines up with the prose around it. Figures sit to the right, never
-     * wrapping, while the text in a row, their heads too, wraps and keeps each cell's first line
-     * level. The frame keeps a target's room at its end edge, or at the table's end where it pins a
-     * column, so a link the keyboard reaches with no more than that showing is scrolled into view,
-     * which Chromium does for nothing that is partly in view, and `attachTable` brings the rest the
-     * whole way.
+     * A table scrolls inside its frame when it is wider than what holds the frame, so the page
+     * never does. The frame is a named region with a tabindex of 0, so a keyboard can reach it and
+     * scroll it. Its rows are ruled, its headers step back in the muted text, and its outer cells
+     * keep no padding, so its text lines up with the prose around it. Figures sit to the right,
+     * never wrapping, while the text in a row, their heads too, wraps and keeps each cell's first
+     * line level. The frame keeps a target's room at its end edge, or at the table's end where it
+     * pins a column, so a link the keyboard reaches with no more than that showing is scrolled into
+     * view, which Chromium does for nothing that is partly in view, and `attachTable` brings the
+     * rest the whole way.
      */
     :where(.dk-table-scroll) {
         max-width: 100%;
@@ -4645,21 +4654,24 @@
 
     /*
      * What the keyboard or a link within the page scrolls into view stops short of the bar, by
-     * the bar's height with a label on two lines, as a long one wraps on a phone at a large text
-     * size, so the bar never covers where focus is. The lengths are the tokens' twins in em, since
-     * Safari draws a rem on the root itself from 16px at any text size a page sets there.
+     * the height of a bar of two rows with the labels of one row on two lines, as tabs wrap on a
+     * phone at a large text size, so a bar no taller than that never covers where focus is. The
+     * lengths are the tokens' twins in em, since Safari draws a rem on the root itself from 16px at
+     * any text size a page sets there.
      */
     :where(:root:has(.dk-tabbar-page:not(.dk-picture, .dk-picture *))) {
         scroll-padding-bottom: calc(
-            var(--_dk-root-target-large) + var(--_dk-root-text-caption) * var(--dk-leading-tight) +
-                1px + var(--dk-safe-bottom)
+            2 * var(--_dk-root-target-large) + var(--_dk-root-text-caption) *
+                var(--dk-leading-tight) + 1px + var(--dk-safe-bottom)
         );
     }
 
     /*
      * On a screen too short to give a bar a row of its own, it scrolls with the page, and so it
-     * does on a phone at a large text size, under 18rem wide, where its labels wrap past the room
-     * the page could keep for it and it would cover what the keyboard reaches.
+     * does on a phone at a large text size, 18rem wide or less, where its tabs can take more rows
+     * than the page keeps room for and it would cover what the keyboard reaches. The query reads
+     * the browser's text size and never a root size the page sets, so on such a page the bar stays
+     * stuck.
      */
     @media (max-height: 24rem), (max-width: 18rem) {
         :where(.dk-tabbar-page > .dk-tabbar) {
@@ -4772,11 +4784,15 @@
         z-index: auto;
     }
 
-    /* The links share the width evenly, however many there are and however long their labels. */
+    /*
+     * The tabs share the width evenly where their labels fit. A tab is never narrower than its
+     * label's longest word, so one with a long word takes more than its share, and where the words
+     * cannot share a row the tabs take another. A tab is never wider than the bar, so a word longer
+     * than the bar breaks rather than run past the screen.
+     */
     :where(.dk-tabbar > ul) {
-        display: grid;
-        grid-auto-columns: minmax(0, 1fr);
-        grid-auto-flow: column;
+        display: flex;
+        flex-wrap: wrap;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -4784,18 +4800,21 @@
 
     :where(.dk-tabbar > ul > li) {
         display: flex;
-        min-width: 0;
+        flex: 1 0 0;
+        max-width: 100%;
     }
 
     /*
      * A link: room for an icon over its label, at the larger target or taller, so a label that
-     * wraps at a large text size grows the bar and cuts nothing off.
+     * wraps at a large text size grows the bar and cuts nothing off. A label written as bare text
+     * is stretched across the link and centered by its text, since centered as an item it keeps the
+     * width of its longest word, which no largest width can hold, and runs out of the link where
+     * that word is longer than the bar.
      */
     :where(.dk-tabbar a) {
         display: flex;
         flex: 1;
         flex-direction: column;
-        align-items: center;
         justify-content: center;
         gap: var(--dk-space-1);
         min-width: 0;
@@ -4807,13 +4826,23 @@
         line-height: var(--dk-leading-tight);
         text-align: center;
         text-decoration: none;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         transition: color var(--dk-duration-short);
     }
 
     /* Its ring sits inside it, since the bar runs to the screen's edges. */
     :where(.dk-tabbar a):focus-visible {
         outline-offset: calc(-1 * var(--dk-ring-width));
+    }
+
+    /*
+     * An icon, a badge or a label in an element of its own stands in the middle of the link, where
+     * it would sit at the link's start or stretch across it. It is never wider than the link, so a
+     * word in it longer than the bar breaks.
+     */
+    :where(.dk-tabbar a > *) {
+        align-self: center;
+        max-width: 100%;
     }
 
     :where(.dk-tabbar a > svg) {
