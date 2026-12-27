@@ -53,7 +53,9 @@ both themes.
     - [Callouts](#callouts)
         - [An answer to a press](#an-answer-to-a-press)
         - [A failure with Try again](#a-failure-with-try-again)
+        - [Edge cases of a callout](#edge-cases-of-a-callout)
     - [Toast](#toast)
+        - [Edge cases of a toast](#edge-cases-of-a-toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
     - [Badges](#badges)
@@ -4291,20 +4293,43 @@ the page to reach it. WebKit 26.5 opens it above.
 A plain `dk-callout` is for information, the `'info'` tone, and sits on the highlight. Add
 `dk-callout-success`, `dk-callout-warning` or `dk-callout-danger` for something that went right,
 that needs care before it goes wrong, such as stock running low, or that went wrong, and it sits on
-that color's own ground. The words stay in the page's text color in every tone. A success, warning
-or danger callout starts its title, or its message when it has no title, with a visually hidden
-"Success:", "Warning:" or "Error:", with the space after it outside the hidden span, so the tone is
-not told by color alone. The title is a paragraph, or a heading from `h2` to `h6` where the callout
-is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The detail, when
-there is some, follows the message in `.dk-callout-detail`, outside it, and the actions follow the
-detail. A word with no place to break breaks inside the callout rather than pushing it past its
-column, on a page without the base sheet too, and a callout that content sizes, beside a wide
-picture or in a float, keeps each word whole.
+that color's own ground. The words stay in the page's text color in every tone.
+
+A success, warning or danger callout starts its title, or its message when it has no title, with a
+visually hidden "Success:", "Warning:" or "Error:", with the space after it outside the hidden span,
+so the tone is not told by color alone. The title is a paragraph, or a heading from `h2` to `h6`
+where the callout is a section a visitor would jump to, and opens `.dk-callout-body`, the message.
+The detail, when there is some, follows the message in `.dk-callout-detail`, outside it, and the
+actions follow the detail.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
 0007](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0007-a-callout-takes-a-role-only-when-asked.md)
-explains. A message that arrives after the page has loaded is made live in three steps.
+explains.
+
+**`Callout` props**
+
+| `Callout`      | Default         | What it does                                                                         |
+| -------------- | --------------- | ------------------------------------------------------------------------------------ |
+| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
+| `title`        | none            | Drawn at the start of the message                                                    |
+| `children`     | none            | The message                                                                          |
+| `detail`       | none            | More on the message, drawn under it and outside its live region                      |
+| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
+| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
+| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
+| `actions`      | none            | Drawn after the message, outside it                                                  |
+
+A live callout's message is drawn even when it is empty, so the page can fill it later, and the
+callout marks itself `data-empty` until it has a title, a message, a detail or actions. One mounted
+on the client with them puts its words in its live region 100 ms later. Every other prop goes to the
+callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
+attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
+`live` alone.
+
+**A message that arrives after the page has loaded**
+
+A message that arrives after the page has loaded is made live in three steps.
 
 1. Put the callout on the page with `role="status"` on `.dk-callout-body`, read when the screen
    reader is next idle, or `role="alert"`, read at once. The title and the tone's word are read with
@@ -4328,12 +4353,14 @@ explains. A message that arrives after the page has loaded is made live in three
    with it, as `<span class="dk-visually-hidden">Success:</span> Saved.`
 
 The detail is never read out, so the message carries everything a visitor needs to know or do. The
-detail holds only more of it, reached by reading on from the message. Draw a live callout straight
-after the control that fills it, so reading on from the control reaches the message and then its
-detail. A callout whose action, such as the Try again below, can bring the same message straight
-back, with the callout not emptied in between, takes no `live`, and the page says the message from
-the press, as [An answer to a press](#an-answer-to-a-press) has it. One emptied while a load runs
-again keeps `live`, as [A failure with Try again](#a-failure-with-try-again) has it.
+detail holds only more of it, reached by reading on from the message.
+
+Draw a live callout straight after the control that fills it, so reading on from the control reaches
+the message and then its detail. A callout whose action, such as the Try again below, can bring the
+same message straight back, with the callout not emptied in between, takes no `live`, and the page
+says the message from the press, as [An answer to a press](#an-answer-to-a-press) has it. One
+emptied while a load runs again keeps `live`, as [A failure with Try
+again](#a-failure-with-try-again) has it.
 
 <!-- example: calloutDetail -->
 
@@ -4401,41 +4428,10 @@ reader reads them, and a callout mounted again with the same words is read again
 title and the message are painted out of a screen reader's reach, and the detail and the actions are
 `inert`, so nothing in the callout takes focus.
 
-A page may notice three things from the wait. The words are seen a tenth of a second before they are
-read. A component inside the title or the message mounts twice, once as the words are painted and
-once as they go into the live region, while one in the detail or the actions mounts once.
-`autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
-as it mounts. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too,
-so it waits until the control is no longer `inert`.
-
-A test that waits for the words by their text finds the painted copy, which goes after the wait, so
-it waits for them in the live region, as
-`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
-that presses a control in the actions waits for the words in the live region first.
-
-A callout the server drew keeps its words through hydration and is not read again for them, a part
-of the page streamed in late included. Where React gives up on hydrating a part of the page and
-draws it again on the client, after a mismatch or an update that reaches it first, a live callout
-there waits as one mounted on the client does. Giving `live` or taking it away, or a different
-`live`, while a callout shows its words changes only the message's role, so the callout stays the
-same element, focus stays where it was, and the words stay in sight. Given `live` with words it did
-not show, as `Saving` becomes `Saved.`, it waits as one just mounted does. Its detail and actions
-stay the same elements, so an open detail stays open, but they are `inert` for the wait, so focus in
-either falls to the page, and a page that gives `live` to a callout someone may be reading gives it
-new words in a later render. A callout left with nothing to say during a wait is marked
-`data-empty`. Taking `live` away ends a wait. A detail that changes alone starts no wait. A callout
-without `live` never waits.
-
-The wait runs for every live callout the client mounts with words, after a client-side navigation
-too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
-message that is part of the screen a visitor navigates to is read in its place, after the router
-says the new page's name, as it would be on a full load, so it takes no `live`. Give `live` only to
-a message that arrives once the screen is drawn. One that answers a press, and may answer the next
-press in the same words, takes none, as [An answer to a press](#an-answer-to-a-press) has it. A live
-callout in a part of the page the server streams in late arrives with its words and keeps them
-through hydration, so a `status` there may go unread. A page whose streamed message must be heard
-puts the live callout, empty, in the part of the page drawn first, and fills it when the message is
-ready, or says it on the status line.
+Give `live` only to a message that arrives once the screen is drawn. A message that is part of the
+screen a visitor navigates to is read in its place, after the router says the new page's name, as it
+would be on a full load, so it takes no `live`. One that answers a press, and may answer the next
+press in the same words, takes none, as [An answer to a press](#an-answer-to-a-press) has it.
 
 Never move focus to a live callout. For 100 ms after it mounts with its words its live region is
 empty and its detail and actions take no focus, and a live region that holds focus as its words
@@ -4443,25 +4439,14 @@ change can be read twice, once for the focus and once for the change. A message 
 to, such as a summary of what went wrong after a failed submit, is a callout without `live`, read
 because focus reaches it.
 
-**`Callout` props**
+**How a callout is drawn**
 
-| `Callout`      | Default         | What it does                                                                         |
-| -------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
-| `title`        | none            | Drawn at the start of the message                                                    |
-| `children`     | none            | The message                                                                          |
-| `detail`       | none            | More on the message, drawn under it and outside its live region                      |
-| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
-| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
-| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
-| `actions`      | none            | Drawn after the message, outside it                                                  |
+A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
+dropped and the edge marks where the callout starts and ends.
 
-A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has a title, a message, a detail or actions. One mounted
-on the client with them puts its words in its live region 100 ms later. Every other prop goes to the
-callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
-attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
-`live` alone.
+A word with no place to break breaks inside the callout rather than pushing it past its column, on a
+page without the base sheet too, and a callout that content sizes, beside a wide picture or in a
+float, keeps each word whole.
 
 #### An answer to a press
 
@@ -4660,8 +4645,50 @@ export const Products = ({
 };
 ```
 
-A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
-dropped and the edge marks where the callout starts and ends.
+#### Edge cases of a callout
+
+**What a page notices of the wait**
+
+A page may notice three things from the wait. The words are seen a tenth of a second before they are
+read. A component inside the title or the message mounts twice, once as the words are painted and
+once as they go into the live region, while one in the detail or the actions mounts once.
+`autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
+as it mounts. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too,
+so it waits until the control is no longer `inert`.
+
+The wait runs for every live callout the client mounts with words, after a client-side navigation
+too, since the callout cannot tell a new screen from a message that arrived on the one in sight.
+
+**In a test**
+
+A test that waits for the words by their text finds the painted copy, which goes after the wait, so
+it waits for them in the live region, as
+`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
+that presses a control in the actions waits for the words in the live region first.
+
+**A callout the server drew**
+
+A callout the server drew keeps its words through hydration and is not read again for them, a part
+of the page streamed in late included. Where React gives up on hydrating a part of the page and
+draws it again on the client, after a mismatch or an update that reaches it first, a live callout
+there waits as one mounted on the client does.
+
+A live callout in a part of the page the server streams in late arrives with its words and keeps
+them through hydration, so a `status` there may go unread. A page whose streamed message must be
+heard puts the live callout, empty, in the part of the page drawn first, and fills it when the
+message is ready, or says it on the status line.
+
+**Giving `live` to a callout already shown, or taking it away**
+
+Giving `live` or taking it away, or a different `live`, while a callout shows its words changes only
+the message's role, so the callout stays the same element, focus stays where it was, and the words
+stay in sight. Taking `live` away ends a wait. A callout without `live` never waits.
+
+Given `live` with words it did not show, as `Saving` becomes `Saved.`, it waits as one just mounted
+does. Its detail and actions stay the same elements, so an open detail stays open, but they are
+`inert` for the wait, so focus in either falls to the page, and a page that gives `live` to a
+callout someone may be reading gives it new words in a later render. A detail that changes alone
+starts no wait. A callout left with nothing to say during a wait is marked `data-empty`.
 
 ### Toast
 
@@ -4763,128 +4790,98 @@ export const Rounds = () => {
 };
 ```
 
-`attachToast(element)` returns the function that shows a message, with one action or none. The
-message is drawn in the toast and said on its status line, which is out of sight and on the page
-from the start, so a screen reader hears it without focus moving. The line keeps the message until
-the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
-it. With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a
-visitor who cannot see the toast learns there is a way back, and the same words shown twice are
-heard twice. The function returns what dismisses that message, which does nothing once another has
-replaced it or it has gone. A shown toast is drawn from its `data-shown` attribute, which a page
-that draws the toast again, as React does when its class changes, leaves alone. `dk-toast-shown` is
-still set beside it for a page that reads the class, though such a redraw takes it away while the
-toast stays shown, so `data-shown` is the one to read.
-
-A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
-next message replaces it. One with an action stays until then, since a timer would take the action
-away from anyone slower than it. One with no action also leaves after five seconds, a wait held
-while the pointer is over it or focus is in it. When a message arrives, what has focus stays in
-view, scrolled clear of the toast where the toast, measured where it comes to rest, would cover it.
-A control counts as covered only where it meets the toast across as well as down, so one beside a
-narrow toast on a wide screen stays where it is. With focus inside a frame of the page's own origin,
-that is the control that has focus there, which the toast reads as the message comes and measures
-where each frame around it places it, past the frame's border and padding, scaled across and down as
-the frame is drawn and cut to what the frame shows inside its scrollbars, so a tall frame does not
-hide it. A control the frame has scrolled out of its own sight is left where it is, and a frame
-rotated or skewed is measured by its bounding box. WebKit 27.2 lays out the document of a frame
-scaled by `zoom` larger than it draws it, so there a control in such a frame can sit past what the
-frame shows and be left where it is. A frame of another origin, whose controls a page cannot reach,
-or one where only its body has focus, is measured whole. A control taller than the room above the
-toast, such a frame included, is left where it is. When a toast leaves with focus in it, focus goes
-to the first of these that takes it: the control focus last came into the toast from, then the
-control outside the toast that had focus as the latest message came, then the body of the app's
-frame, or on a page with no frame its main content where that takes focus, as the `tabindex="-1"`
-the skip link's markup puts on it lets it. The first is passed over where focus last came into the
-toast from nowhere. So a keyboard user who moved on from where they were as the message came lands
-where they left off. Its Close and its action carry `tabindex="0"`, which `Toast` draws and
-`attachToast` adds where a page's markup has none, so Safari, which focuses a pressed button only
-where it has a tabindex, leaves focus in the toast on a press and focus goes back as the toast
-leaves. An action runs after the toast has left, so where it takes away what focus came from, it
-moves focus itself. A message with no action replaces one with an action and its way back, so a page
-shows one another only when the first is done with. More than one action is a dialog's job.
-
-F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
-Tab through the whole page to get to it, as [decision record
-0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
-has it. Pressed with no modifier while a toast with an action is shown, it moves focus to the
-action, and pressed again in the toast it sends focus back by the list above, with the toast still
-shown. Where nothing on that list takes focus, F8 in the toast leaves focus where it is. From the
-action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back to
-the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown. Focus
-never moves as a message shows, so a second Enter on the control that raised it does what it did the
-first time. F8 with Shift, Control, Alt or Meta, held so that it repeats, or pressed to convert text
-in an input method does nothing, and the toast keeps the key's default wherever it moves no focus. A
-page's own F8 handler on an element below the document runs first and wins where it prevents the
-default, while one on the window or the document may run after the toast's, so it checks
-`defaultPrevented`. On a keyboard whose top row sends media or action keys, a Mac's and many
-laptops' among them, it is Fn and F8, and on a Chromebook Search and the top-row key in its place.
-Without F8 the action is still last in the Tab order and stays until dismissed. A page needs nothing
-to give the key to its toast, and the toast listens for it on the document only while a message with
-an action is shown. Focus inside a frame sends its keys to the frame, so F8 there does not reach the
-toast. A toast the page attaches inside a frame of its own origin works in that frame's document as
-it does on the page, and stays in the document it was attached in, so a page that moves it into
-another takes it down and attaches it again. A page whose visitors should learn the key names it
-where its keyboard help lives, or in the message's words, which the status line reads.
-
-Focus leaves the toast where nothing on that list takes it, so it falls to the page's body in every
-engine rather than staying on the toast's hidden button. The toast takes off its shown state before
-it hands focus back, so the room the sheet keeps under a shown toast does not scroll the control
-focus goes to. Where a page's own listener moves focus elsewhere as the toast hands it back, the
-toast goes no further down the list and that focus stays. The toast reads focus from the page down,
-into each frame of the page's own origin that has it, so where focus was inside a frame as the
-latest message came, it goes back to the control there, inside a frame within that frame too, and
-focus that comes into the toast from inside a frame counts as coming from nowhere. It goes to the
-frame instead where that control is gone, marked off or on a page the frame has since replaced, and
-to the frame itself for a frame of another origin, whose controls a page cannot reach. Firefox does
-not focus a frame of another origin while a key is being pressed, so a dismiss by keyboard there
-goes on down the list, to the body of the app's frame or the main content.
-
-A page that takes a toast down while the toast stays on the page, such as on a screen it draws
-itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
-down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does,
-takes off its listeners, its observer, its listener on the window's size and its timer, takes away a
-tabindex it added that the page has not changed since and lets its line go. Focus goes back where a
-dismiss sends it only where it is in the toast, inside a shadow tree within it or on a control
-slotted into it too, or where the page has taken the toast away with focus in it so that focus has
-fallen to the body or to nothing, while focus a visitor has put anywhere else stays. A toast missing
-a part is refused at its first attach even with a signal already aborted.
-
-One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
-floating over the foot of the body just above the dock, so it never moves the dock, and the body
-pads so its last line scrolls clear of it, by the rows `attachToast` marks on the frame in
-`data-toast-rows` while the toast floats there and takes off as it leaves. On a page with no frame
-of its own it sits at the bottom of the screen, over the page and clear of the safe areas, in the
-app's column. While it is shown there, what the keyboard reaches stops short of it and the page's
-end scrolls clear of it, by the rows the toast takes, two at least and five at most, which its
-attach function marks in its `data-rows` attribute as it shows and while it stays. A message longer
-than five rows can cover what the keyboard reaches, so a toast's message is a short sentence. A page
-that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the bar. A
-toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a screen
-reader's reach, so a page shows its message once the dialog has closed.
-
-A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
-attach, writes the mark on the frame too, since the body keeps no room without it:
-
-```html
-<div class="dk-app" data-toast-rows="3">
-    ...
-    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
-    <div class="dk-app-toast">
-        <div class="dk-toast" data-shown="" data-rows="3">...</div>
-    </div>
-    ...
-</div>
-```
-
-The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
-attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
-
 **`Toast` props**
 
 | `Toast`     | Default | What it does                                               |
 | ----------- | ------- | ---------------------------------------------------------- |
 | `className` | none    | A page's class, after design-kit's                         |
 | `ref`       | none    | The toast drawn, for a page that hands it to `attachToast` |
+
+**What `attachToast` returns**
+
+`attachToast(element)` returns the function that shows a message, with one action or none. The
+function returns what dismisses that message, which does nothing once another has replaced it or it
+has gone.
+
+The message is drawn in the toast and said on its status line, which is out of sight and on the page
+from the start, so a screen reader hears it without focus moving. The line keeps the message until
+the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
+it. With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a
+visitor who cannot see the toast learns there is a way back, and the same words shown twice are
+heard twice.
+
+**Attaching and taking it down**
+
+A page that takes a toast down while the toast stays on the page, such as on a screen it draws
+itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
+down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does,
+takes off its listeners, its observer, its listener on the window's size and its timer, takes away a
+tabindex it added that the page has not changed since and lets its line go.
+
+A toast missing a part is refused at its first attach even with a signal already aborted.
+
+**When it leaves**
+
+A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
+next message replaces it. One with an action stays until then, since a timer would take the action
+away from anyone slower than it. One with no action also leaves after five seconds, a wait held
+while the pointer is over it or focus is in it.
+
+A message with no action replaces one with an action and its way back, so a page shows one another
+only when the first is done with. More than one action is a dialog's job.
+
+**Where focus goes as it leaves**
+
+When a toast leaves with focus in it, focus goes to the first of these that takes it: the control
+focus last came into the toast from, then the control outside the toast that had focus as the latest
+message came, then the body of the app's frame, or on a page with no frame its main content where
+that takes focus, as the `tabindex="-1"` the skip link's markup puts on it lets it. So a keyboard
+user who moved on from where they were as the message came lands where they left off.
+
+Its Close and its action carry `tabindex="0"`, which `Toast` draws and `attachToast` adds where a
+page's markup has none, so Safari, which focuses a pressed button only where it has a tabindex,
+leaves focus in the toast on a press and focus goes back as the toast leaves. An action runs after
+the toast has left, so where it takes away what focus came from, it moves focus itself.
+
+**Reaching the action with F8**
+
+F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
+Tab through the whole page to get to it, as [decision record
+0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
+has it. Pressed with no modifier while a toast with an action is shown, it moves focus to the
+action, and pressed again in the toast it sends focus back by the list above, with the toast still
+shown. From the action, Enter or Space chooses it and Escape dismisses the toast, and either way
+focus goes back to the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while
+it is shown.
+
+Focus never moves as a message shows, so a second Enter on the control that raised it does what it
+did the first time. Without F8 the action is still last in the Tab order and stays until dismissed.
+A page whose visitors should learn the key names it where its keyboard help lives, or in the
+message's words, which the status line reads.
+
+**What it covers**
+
+When a message arrives, what has focus stays in view, scrolled clear of the toast where the toast,
+measured where it comes to rest, would cover it. A control counts as covered only where it meets the
+toast across as well as down, so one beside a narrow toast on a wide screen stays where it is.
+
+**Where it sits**
+
+One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
+floating over the foot of the body just above the dock, so it never moves the dock, and the body
+pads so its last line scrolls clear of it, by the rows `attachToast` marks on the frame in
+`data-toast-rows` while the toast floats there and takes off as it leaves.
+
+On a page with no frame of its own it sits at the bottom of the screen, over the page and clear of
+the safe areas, in the app's column. While it is shown there, what the keyboard reaches stops short
+of it and the page's end scrolls clear of it, by the rows the toast takes, two at least and five at
+most, which its attach function marks in its `data-rows` attribute as it shows and while it stays. A
+message longer than five rows can cover what the keyboard reaches, so a toast's message is a short
+sentence.
+
+A page that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the
+bar. A toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a
+screen reader's reach, so a page shows its message once the dialog has closed.
 
 <details>
 <summary>How the toast is drawn</summary>
@@ -4902,6 +4899,94 @@ target both ways at every width. Outside a frame the toast sits at `--dk-stack-t
 toast does not print.
 
 </details>
+
+#### Edge cases of a toast
+
+**Which place takes focus**
+
+The first is passed over where focus last came into the toast from nowhere. Focus leaves the toast
+where nothing on that list takes it, so it falls to the page's body in every engine rather than
+staying on the toast's hidden button. The toast takes off its shown state before it hands focus
+back, so the room the sheet keeps under a shown toast does not scroll the control focus goes to.
+Where a page's own listener moves focus elsewhere as the toast hands it back, the toast goes no
+further down the list and that focus stays.
+
+**Focus as a toast is taken down**
+
+Focus goes back where a dismiss sends it only where it is in the toast, inside a shadow tree within
+it or on a control slotted into it too, or where the page has taken the toast away with focus in it
+so that focus has fallen to the body or to nothing, while focus a visitor has put anywhere else
+stays.
+
+**F8 and the keys around it**
+
+Where nothing on that list takes focus, F8 in the toast leaves focus where it is. F8 with Shift,
+Control, Alt or Meta, held so that it repeats, or pressed to convert text in an input method does
+nothing, and the toast keeps the key's default wherever it moves no focus.
+
+A page's own F8 handler on an element below the document runs first and wins where it prevents the
+default, while one on the window or the document may run after the toast's, so it checks
+`defaultPrevented`. On a keyboard whose top row sends media or action keys, a Mac's and many
+laptops' among them, it is Fn and F8, and on a Chromebook Search and the top-row key in its place. A
+page needs nothing to give the key to its toast, and the toast listens for it on the document only
+while a message with an action is shown.
+
+**A control inside a frame**
+
+With focus inside a frame of the page's own origin, that is the control that has focus there, which
+the toast reads as the message comes and measures where each frame around it places it, past the
+frame's border and padding, scaled across and down as the frame is drawn and cut to what the frame
+shows inside its scrollbars, so a tall frame does not hide it. A control the frame has scrolled out
+of its own sight is left where it is, and a frame rotated or skewed is measured by its bounding box.
+WebKit 27.2 lays out the document of a frame scaled by `zoom` larger than it draws it, so there a
+control in such a frame can sit past what the frame shows and be left where it is.
+
+A frame of another origin, whose controls a page cannot reach, or one where only its body has focus,
+is measured whole. A control taller than the room above the toast, such a frame included, is left
+where it is.
+
+The toast reads focus from the page down, into each frame of the page's own origin that has it, so
+where focus was inside a frame as the latest message came, it goes back to the control there, inside
+a frame within that frame too, and focus that comes into the toast from inside a frame counts as
+coming from nowhere. It goes to the frame instead where that control is gone, marked off or on a
+page the frame has since replaced, and to the frame itself for a frame of another origin, whose
+controls a page cannot reach. Firefox does not focus a frame of another origin while a key is being
+pressed, so a dismiss by keyboard there goes on down the list, to the body of the app's frame or the
+main content.
+
+Focus inside a frame sends its keys to the frame, so F8 there does not reach the toast.
+
+**A toast attached inside a frame**
+
+A toast the page attaches inside a frame of its own origin works in that frame's document as it does
+on the page, and stays in the document it was attached in, so a page that moves it into another
+takes it down and attaches it again.
+
+**A toast React draws again**
+
+A shown toast is drawn from its `data-shown` attribute, which a page that draws the toast again, as
+React does when its class changes, leaves alone. `dk-toast-shown` is still set beside it for a page
+that reads the class, though such a redraw takes it away while the toast stays shown, so
+`data-shown` is the one to read.
+
+**A toast written already shown**
+
+A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
+attach, writes the mark on the frame too, since the body keeps no room without it:
+
+```html
+<div class="dk-app" data-toast-rows="3">
+    ...
+    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
+    <div class="dk-app-toast">
+        <div class="dk-toast" data-shown="" data-rows="3">...</div>
+    </div>
+    ...
+</div>
+```
+
+The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
+attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
 
 ### Disclosures
 
