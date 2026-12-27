@@ -8341,14 +8341,19 @@ frame or a tab bar, the band insets take the same held step, so the skip link an
 start where the frame's words do.
 
 The bar is `--dk-app-bar` tall, 4rem, or taller where a long title wraps, which it does within the
-room the mark and the action leave. On a phone at a large text size, under 16rem wide, the title
-takes a row of its own under the mark and the action, across the bar's whole width, keeping its size
-and every word, and it stays first in the markup. On a wide screen the frame stays within
-`--dk-app-column`, 28rem, in the middle. Where the rows come to more than the screen and the page
-scrolls whole, a swipe that reaches the body's end carries on to the page, so the dock and the tab
-bar below are reached the same way. The page under the frame neither reloads on a pull past the top
-of the body nor bounces. The body is the containing block for what it holds, so a menu that should
-draw over the frame is drawn in the top layer, as a `popover` is, not by `position: absolute` alone.
+room the mark and the action leave. Where the bar is under 16rem wide, as on a phone at a large text
+size, the title takes a row of its own under the mark and the action, across the bar's whole width,
+keeping its size and every word, and it stays first in the markup. The width is the bar's own, so it
+is the same whether the browser or the page made the text large. A bar in a picture goes by the
+screen's width and the browser's text size instead. An action whose words would leave the title no
+room at all takes a row of its own under the title, from the bar's start. The bar is a query
+container, except in a picture, so an unnamed `@container` rule for what it holds measures the bar.
+On a wide screen the frame stays within `--dk-app-column`, 28rem, in the middle. Where the rows come
+to more than the screen and the page scrolls whole, a swipe that reaches the body's end carries on
+to the page, so the dock and the tab bar below are reached the same way. The page under the frame
+neither reloads on a pull past the top of the body nor bounces. The body is the containing block for
+what it holds, so a menu that should draw over the frame is drawn in the top layer, as a `popover`
+is, not by `position: absolute` alone.
 
 On a screen less than 24rem tall, a phone on its side or a page zoomed until its window is a few
 lines tall, the frame is as long as what it holds and the page scrolls whole, so the bar and the

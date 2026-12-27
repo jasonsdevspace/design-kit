@@ -4185,7 +4185,7 @@
         grid-area: bar;
         display: flex;
         align-items: center;
-        gap: var(--dk-space-3);
+        gap: 0 var(--dk-space-3);
         box-sizing: content-box;
         min-height: var(--dk-app-bar);
         padding: var(--dk-safe-top) var(--dk-app-side) 0;
@@ -4208,24 +4208,54 @@
     }
 
     /*
-     * On a phone at a large text size, under 16rem wide, the title takes the bar's whole width on a
-     * row of its own, under the mark and the action, as a phone's large title does, rather than
-     * wrapping word by word in the room they leave. It keeps its size and every word, and stays
-     * first in the markup, so a screen reader and the keyboard meet it as before.
+     * Where the bar is under 16rem wide, as on a phone at a large text size, the title takes the
+     * bar's whole width on a row of its own, under the mark and the action, as a phone's large
+     * title does, rather than wrapping word by word in the room they leave. It keeps its size and
+     * every word, and stays first in the markup, so a screen reader and the keyboard meet it as
+     * before. The bar is measured and not the screen, since a container query's rem is the root's,
+     * whoever set it, where a media query's is the browser's own and misses a size the page sets.
+     *
+     * A query measures what the bar holds, inside its two sides, so 32px is both of them,
+     * --dk-app-side twice, written out since a query reads no token. That step stands still at 16px
+     * as the text grows past its usual size.
+     *
+     * A bar cannot be styled by a query of its own width, so it wraps at every width, where an
+     * action whose words would leave the title no room at all takes a row of its own, and its room
+     * below the title is a sum. The percentage is the width the bar stands in, its sides included,
+     * so the room opens under 16rem, the same width the query turns at.
+     *
+     * A bar in a picture is no container, since a container gives what holds it no width and the
+     * picture would draw narrower in a row. It keeps one row, and two by the browser's text size.
      */
-    @media (width < 16rem) {
-        :where(.dk-app-bar) {
-            flex-wrap: wrap;
-            row-gap: 0;
-            padding-bottom: var(--dk-space-3);
-        }
+    :where(.dk-app-bar:not(.dk-picture *)) {
+        flex-wrap: wrap;
+        padding-bottom: clamp(0px, (16rem - 100%) * 999, var(--dk-space-3));
+        container: dk-app-bar / inline-size;
+    }
 
+    @container dk-app-bar (width < calc(16rem - 32px)) {
         :where(.dk-app-title) {
             order: 1;
             flex-basis: 100%;
         }
 
         :where(.dk-app-title + *) {
+            margin-inline-start: auto;
+        }
+    }
+
+    @media (width < 16rem) {
+        :where(.dk-picture .dk-app-bar) {
+            flex-wrap: wrap;
+            padding-bottom: var(--dk-space-3);
+        }
+
+        :where(.dk-picture .dk-app-title) {
+            order: 1;
+            flex-basis: 100%;
+        }
+
+        :where(.dk-picture .dk-app-title + *) {
             margin-inline-start: auto;
         }
     }

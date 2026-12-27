@@ -16,8 +16,8 @@ import {
     tabKey,
     writePage,
 } from './page.js';
-import { cutOff, footRoom } from './spacing.js';
-import { doubled } from './text-size.js';
+import { brokenWords, cutOff, footRoom } from './spacing.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * An app's frame as a browser draws it, in Chromium and in WebKit, since a bar that stays put and a
@@ -29,9 +29,10 @@ import { doubled } from './text-size.js';
  * place above the dock whatever the dock holds, the frame as tall as the screen at any height and a
  * picture of one as tall as what it holds, clear of no safe area, a column in the middle of a wide
  * screen and the full width of a phone, a long title wrapping, one long word breaking inside the
- * bar on a 320px phone at twice the text size, the keyboard going bar, body, dock, the frame
- * printing whole, a full button filling the body's column with each line of its words centered, and
- * no audit findings in either theme.
+ * bar on a 320px phone at twice the text size, the title on a row of its own by the bar's width
+ * however the text came to be large, the keyboard going bar, body, dock, the frame printing whole,
+ * a full button filling the body's column with each line of its words centered, and no audit
+ * findings in either theme.
  */
 
 /** What the phone keeps at each edge, set as a page sets the kit's tokens. */
@@ -374,6 +375,154 @@ test(
         expect(await sideways(page)).toBe(0);
     }
 );
+
+/** A mark for looks alone, as an app draws its own before its bar's title. */
+const MARK =
+    '<svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" style="flex: none"><rect width="32" height="32" /></svg>';
+
+/** An app's frame whose bar holds what is given, or a picture of one. */
+const barred = (held: string, picture = false): string => {
+    const frame = `<div class="dk-app"><header class="dk-app-bar">${held}</header><main class="dk-app-body"${picture ? '' : ' tabindex="0"'}><p>Ana.</p></main></div>`;
+    return picture ? `<div class="dk-picture" inert>${frame}</div>` : frame;
+};
+
+const heading = (words: string): string => `<h1 class="dk-app-title">${words}</h1>`;
+const action = (words: string): string =>
+    `<button type="button" class="dk-button dk-button-text">${words}</button>`;
+
+/** The bar's parts as they are drawn, the title and what follows it. */
+const barParts = async (page: Page) => ({
+    title: await box(page.locator('.dk-app-title'), 'the title'),
+    after: await box(page.locator('.dk-app-title + *'), 'the action'),
+    top: await box(bar(page), 'the bar'),
+});
+
+test('gives the title a row of its own by the width of the bar, where the page sets twice the text size', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Previous games',
+        // A root size reaches no media query, only a query of the bar.
+        css: 'html { font-size: 200%; }',
+        body: barred(MARK + heading('Previous games') + action('Scores')),
+    });
+    const { title, after } = await barParts(page);
+    expect.soft(await brokenWords(page, '.dk-app-title'), 'words the title breaks').toEqual([]);
+    expect(title.y, 'the title is under the action').toBeGreaterThanOrEqual(bottom(after) - 1);
+    expect(await sideways(page)).toBe(0);
+});
+
+test(
+    "keeps a phone's bar on one row at a text size its title and action still share",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, {
+            width: 320,
+            title: 'Round 3',
+            body: barred(MARK + heading('Round 3') + action('Scores')),
+        });
+        await textSize(page, 1.25);
+        const { title, after } = await barParts(page);
+        expect(title.y).toBeLessThan(bottom(after));
+        expect(bottom(title)).toBeGreaterThan(after.y);
+        expect(title.x + title.width).toBeLessThanOrEqual(after.x);
+    }
+);
+
+test(
+    "centers a title alone in the bar's least height at a large text size, with a step under it",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { width: 320, title: 'Round 3', body: barred(heading('Round 3')) });
+        await textSize(page, 1.5);
+        const title = await box(page.locator('.dk-app-title'), 'the title');
+        const top = await box(bar(page), 'the bar');
+        const least = await lengthOf(page, 'var(--dk-app-bar)');
+        const step = await lengthOf(page, 'var(--dk-space-3)');
+        expect(Math.abs(title.y + title.height / 2 - (top.y + least / 2))).toBeLessThan(1);
+        // Its least height, the step and the rule under it.
+        expect(Math.abs(top.height - (least + step))).toBeLessThan(2);
+    }
+);
+
+test(
+    "gives a pictured bar's title a row of its own by the browser's text size",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        await writePage(page, {
+            width: 390,
+            title: 'Pieces',
+            body: barred(heading('Round 3') + action('Scores'), true),
+        });
+        await doubled(page, browserName, { setting: true });
+        const { title, after, top } = await barParts(page);
+        expect(title.y).toBeGreaterThanOrEqual(bottom(after) - 1);
+        expect(bottom(title)).toBeLessThan(bottom(top));
+        expect(after.x + after.width).toBeGreaterThan(title.x + title.width - 1);
+    }
+);
+
+test('draws a picture in a flex row as wide as its bar asks for', async ({ page }) => {
+    await writePage(page, {
+        title: 'Pieces',
+        body: `<div style="display: flex">${barred(heading('Previous games') + action('Scores'), true)}</div>`,
+    });
+    // The body's one short word asks for less than the bar, so a bar that gave the picture no width
+    // would wrap its title.
+    const { title } = await barParts(page);
+    const line = parseFloat(
+        (await style(page.locator('.dk-app-title'), 'line-height'))['line-height'] ?? ''
+    );
+    expect(title.height).toBeLessThan(line * 1.5);
+});
+
+test("gives an action too long to share a row one of its own, and leaves the title's words whole", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, {
+            width: 320,
+            title: 'Round 3',
+            css: 'html { font-size: 125%; }',
+            body: `<div dir="${dir}">${barred(heading('Round 3 today') + action('See every score and all the past games'))}</div>`,
+        });
+        const { title, after, top } = await barParts(page);
+        expect.soft(await brokenWords(page, '.dk-app-title'), dir).toEqual([]);
+        expect(after.y, dir).toBeGreaterThanOrEqual(bottom(title) - 1);
+        expect(after.x, dir).toBeGreaterThanOrEqual(top.x);
+        expect(after.x + after.width, dir).toBeLessThanOrEqual(top.x + top.width);
+        expect(await sideways(page), dir).toBe(0);
+    }
+});
+
+test('leaves what follows the title where it places itself, on a bar with room for both', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Round 3',
+        body: barred(
+            `${heading('Round 3')}<span style="position: absolute; top: 0; left: 0; right: 0; width: 8px; height: 8px"></span>`
+        ),
+    });
+    const placed = await barParts(page);
+    expect
+        .soft(placed.after.x, 'a mark placed at both sides stays at the start')
+        .toBeCloseTo(placed.top.x, 0);
+    // A theme switch reaches out by its focus ring's room, so it stands nearer than the bar's gap.
+    await writePage(page, {
+        width: 390,
+        title: 'Round 3',
+        body: barred(
+            `${heading('Round 3')}<fieldset class="dk-theme-switch"><legend class="dk-visually-hidden">Theme</legend><label class="dk-theme-switch-option"><input type="radio" name="theme" checked><span>Light</span></label></fieldset>`
+        ),
+    });
+    const { title, after } = await barParts(page);
+    expect(after.x - (title.x + title.width), 'from the title to the switch').toBeLessThan(
+        (await lengthOf(page, 'var(--dk-space-3)')) - 1
+    );
+});
 
 test(
     "keeps the bar's rule in sight over a toast at twice the text size on a narrow phone",
