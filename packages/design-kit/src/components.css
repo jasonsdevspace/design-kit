@@ -6449,8 +6449,9 @@
     /*
      * A side panel's actions follow what it holds, as a dialog's do. Where it holds more than a
      * screen tall enough, they stay at its foot over what scrolls, with the control in focus and
-     * its ring scrolled clear of a foot of one or two rows. A panel under its button keeps room for
-     * a foot of one row.
+     * its ring scrolled clear of a foot of one or two rows. On such a screen they draw a rule, so
+     * what the panel holds ends as far above it as they start below it. A panel under its button
+     * keeps room for a foot of one row.
      */
     :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-close) {
         margin-top: var(--dk-safe-top);
@@ -6481,6 +6482,7 @@
         :where(:is(.dk-dialog-side, .dk-dialog-side-end)[open] > .dk-dialog-actions) {
             position: sticky;
             bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
+            margin-block-start: var(--dk-space-5);
             margin-bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
             padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
             border-top: 1px solid var(--dk-line);

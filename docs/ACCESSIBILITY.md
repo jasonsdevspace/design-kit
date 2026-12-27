@@ -217,9 +217,11 @@ README shows.
   the page says the key exists, and a sighted keyboard or magnifier user gets no hint of it from
   design-kit, so a page that wants the key known says so itself.
 - With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads
-  everything in it three times before it says what has focus. It does so for a modal or modeless
-  `<dialog>` and a `<div role="dialog" aria-modal="true">`, with or without design-kit, wherever
-  focus lands, while the same text without the dialog role is read once. design-kit keeps the role,
+  everything in it three times, its title, fields and buttons, before it says what has focus. It
+  does so for a modal or modeless `<dialog>` and a `<div role="dialog" aria-modal="true">`, with or
+  without design-kit, wherever focus lands, however late it moves and even with the dialog's
+  animation removed. A `<dialog>` with no description does so whether its title names it or it has
+  no name, while the same text without the dialog role is read once. design-kit keeps the role,
   which tells a screen reader a dialog has opened, so the repeat is a limit of that pairing a page
   cannot work around.
 - A dialog the page opens inside a frame of its own origin makes only that frame inert, so Tab past

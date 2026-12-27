@@ -49,11 +49,14 @@ both themes.
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
+        - [Edge cases of a dialog](#edge-cases-of-a-dialog)
     - [A panel under its button](#a-panel-under-its-button)
     - [Callouts](#callouts)
         - [An answer to a press](#an-answer-to-a-press)
         - [A failure with Try again](#a-failure-with-try-again)
+        - [Edge cases of a callout](#edge-cases-of-a-callout)
     - [Toast](#toast)
+        - [Edge cases of a toast](#edge-cases-of-a-toast)
     - [Disclosures](#disclosures)
     - [Pills](#pills)
     - [Badges](#badges)
@@ -2502,15 +2505,15 @@ export const PlayerForm = () => {
 
 **`attachForm` and `useFormRefusal` options**
 
-| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                               |
-| ------------ | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                     |
-| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                    |
-| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to                                                                                                                                     |
-| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's                                                                                                                                 |
-| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it |
-| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                               |
-| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                   |
+| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                                                |
+| ------------ | ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                                      |
+| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                                     |
+| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to on a refusal the page calls, which `useFormRefusal` makes for it. Where `attachForm` draws the errors itself, focus goes to the first field in error |
+| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's, each given as words or as a function of the control that returns them                                                                           |
+| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it                  |
+| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                                                |
+| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                                    |
 
 **What each returns**
 
@@ -2627,12 +2630,21 @@ has none, as a set's choices may.
 
 **Where focus goes**
 
-Once the errors are drawn, focus moves to an error summary where the page names one that can take
-focus, else to the first field in error that can. In a set it moves to the checked radio or the
-first control that can take focus, since the set's fieldset takes none. It moves a frame after the
-call in a page without React. In React it moves a frame after the render that draws the errors
-commits, even where the page set them after an await, as a page that saves to the browser's storage
-first does. Focus a visitor moved after the refusal was asked for stays where they put it.
+Once the errors are drawn, a refusal the page calls moves focus to an error summary where the page
+names one that can take focus, else to the first field in error that can. `useFormRefusal` calls
+that refusal for the page after `onInvalid`. Where `attachForm` draws the errors itself, focus goes
+to the first field even where the page names a summary, since the page's summary does not hold those
+errors.
+
+Fields are taken in the page's order, one tied to the form from outside with those inside, so one
+that stands before the form comes first. A field tied to another form is that form's, wherever it
+stands, and a refusal of the form around it passes it over.
+
+In a set focus moves to the checked radio or the first control that can take focus, since the set's
+fieldset takes none. It moves a frame after the call in a page without React. In React it moves a
+frame after the render that draws the errors commits, even where the page set them after an await,
+as a page that saves to the browser's storage first does. Focus a visitor moved after the refusal
+was asked for stays where they put it.
 
 A field is scrolled into view before focus lands on it: its legend or label, then its error, then
 the control, or the label a choice stands in. Each takes the least scroll that shows it, so all
@@ -2679,13 +2691,15 @@ design-kit drew stay, and so does a stepper's own.
 
 **A stepper in the form**
 
-An attached stepper owns its error, so the form draws nothing on it and never marks it. As the form
-refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
-range. It takes back its own words not yet said, on its own line, on a page's and through a page's
-`say`, so the refusal is the one message said for a value typed past the range and submitted at
-once, by Enter or a press on the button. An error the stepper said before that, as focus left it,
-has been heard, and the refusal follows it. A form design-kit does not check, and a stepper the
-check passes over, as one marked off, leave the stepper's own words said.
+An attached stepper owns its error, so the form draws nothing on it and never marks it, except at
+two times: where the page shows an error of its own in the stepper's field, and where the page
+refuses the value with `setCustomValidity` and the stepper finds nothing else wrong with it. At any
+other time, a stepper that fails shows its own error as the form refuses, for a blank or letters as
+for a value past its range. It takes back its own words not yet said, on its own line, on a page's
+and through a page's `say`, so the refusal is the one message said for a value typed past the range
+and submitted at once, by Enter or a press on the button. An error the stepper said before that, as
+focus left it, has been heard, and the refusal follows it. A form design-kit does not check, and a
+stepper the check passes over, as one marked off, leave the stepper's own words said.
 
 An attached stepper whose own error shows is left out of the failures, whatever its failure, since
 the stepper owns that error, as in a form design-kit draws. So `onInvalid` can be handed an empty
@@ -2695,8 +2709,9 @@ does not take an empty list for a pass, nor read the first failure as present.
 **Which fields are checked**
 
 The check reads the whole form, even where a part of it is attached, and the fields tied to it from
-outside by `form`. It passes over a field marked off. In the number of fields said to need
-attention, a set counts once, however many of its choices are marked invalid.
+outside by `form`, and leaves a field inside it that is tied to another form to that form. It passes
+over a field marked off. In the number of fields said to need attention, a set counts once, however
+many of its choices are marked invalid.
 
 **A part of a form attached**
 
@@ -3275,7 +3290,8 @@ label's words without any part the label hides from a screen reader, so a requir
 A press says the value alone.
 
 The error's words are the markup's, which `rangeError` sets on `StepperField`, never `data-error-*`
-or a form's `errorWords`, which do not reach an attached stepper. They are shown for a blank
+or a form's `errorWords`. Those reach an attached stepper only at the two times its form draws on
+it, as [the edge cases](#edge-cases-of-a-stepper) say. The markup's words are shown for a blank
 required field and for letters too, so write them as an instruction. They need not name the field,
 which the status line names before them.
 
@@ -3504,10 +3520,12 @@ attach function puts its shown error back in both at once.
 
 An attached stepper owns its error for every failure it holds, at a submit and a reset as at a
 change, so a required one drawn blank and submitted untouched shows its own error, and its form
-draws no error on it, never marks it, and in React hands `onInvalid` nothing for it. A refusal the
-page sets of its own with `setCustomValidity` is left to the page, and a stepper that fails it and
-its range at once shows its range error alone, with the page's words at the next submit once the
-value is in range, since one error shows at a time and a value the field cannot hold comes first.
+draws no error on it, never marks it, and in React hands `onInvalid` nothing for it. The form draws
+on it, or hands the failure to a page that draws its own errors, at two times: where the page shows
+an error of its own in the field, and where the page refuses the value with `setCustomValidity` and
+the stepper finds nothing else wrong with it. A stepper that fails the page's refusal and its range
+at once shows its range error alone, with the page's words at the next submit once the value is in
+range, since one error shows at a time and a value the field cannot hold comes first.
 
 As its error clears, a stepper in a form design-kit checks is marked `aria-invalid="false"`, as
 every field not in error is there, and one outside such a form loses the mark. A stepper taken down
@@ -3542,6 +3560,10 @@ it, to the frame's own app frame body or main content.
 A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
 its side form a full-height panel from the side. Each is the native `dialog` element opened as a
 modal, so the browser holds focus inside, closes it on Escape and makes the page behind it inert.
+The scrim is the shade drawn over the page around it. design-kit has no React component for a
+dialog, so a page in React writes the same markup.
+
+This markup has two dialogs, a question and a sheet of options, each with the button that opens it:
 
 <!-- example: dialog -->
 
@@ -3588,6 +3610,10 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 </dialog>
 ```
 
+The script attaches each dialog and opens it from its button. `attachDialog` returns the function
+that opens the dialog, which takes the press's event so focus can go back to the button. The page
+ends the game where the question was answered with `end`:
+
 ```js
 // `endGame` is the page's own function, which ends the game.
 import { attachDialog } from '@jasonsdevspace/design-kit/controls';
@@ -3608,7 +3634,7 @@ document.querySelector('#show-options').addEventListener('click', openOptions);
 ```
 
 In React an effect attaches the dialog and a ref keeps what opens it, as [Taking a control
-down](#taking-a-control-down) has it:
+down](#taking-a-control-down) has it. This is the question alone:
 
 ```tsx
 import { useEffect, useRef } from 'react';
@@ -3669,88 +3695,117 @@ export const EndGame = ({ onEnd }: { readonly onEnd: () => void }) => {
 };
 ```
 
+**`attachDialog` options**
+
+| Option     | Default | What it does                                                                                                                                             |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stay`     | `false` | Keeps the dialog open on Escape, a phone's Back and a tap on the scrim, for a dialog that must be answered                                               |
+| `returnTo` | none    | A function that gives the element focus goes to as the dialog closes, where it opened with nothing to go back to or what opened it no longer takes focus |
+| `signal`   | none    | An `AbortSignal` that takes the dialog down when it aborts                                                                                               |
+
+**What it returns**
+
+`attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens the dialog.
+Handed the event of the press that opened it, from a listener on the button, on a part of the page
+that holds it or in React, it finds the button the press landed on, since Safari gives a clicked
+button no focus to remember. Called otherwise, it takes the element to return to, or remembers what
+had focus.
+
+**Attaching it again**
+
+Attaching a dialog again with options replaces them, by the rule [Whose options
+apply](#whose-options-apply) sets out. Attaching it again with none leaves them as they were, so a
+dialog attached to stay still stays. Either returns the same function, and an open dialog stays
+open.
+
+Options with no key but `signal` given a value, as `{}`, `{ signal }` or `{ stay: undefined }`,
+count as none. So a dialog attached through a ref made afresh on every render, or with props that
+leave `stay` undefined, keeps `stay`. A page that means it to be dismissed again attaches it with `{
+stay: false }`.
+
+**Taking it down**
+
+A dialog is taken down by its `signal`, as [Taking a control down](#taking-a-control-down) has it.
+The function that opens it then does nothing. The page's own `closedby`, the attribute that says
+what closes a dialog, is put back. What becomes of one the page sets while the dialog is attached is
+under [the edge cases](#edge-cases-of-a-dialog).
+
+An open dialog closes as it is taken down. Focus is handed back to what opened it where focus is in
+the dialog, inside a shadow tree within it too, has fallen to the body or is still where the browser
+handed it as the dialog closed.
+
+Its listeners are on the dialog, so a dialog taken from the page takes them with it.
+
+**Its name and its answers**
+
 A dialog is named by its heading, a `dk-dialog-title` its `aria-labelledby` points to. A short
 question is also described by its text, through `aria-describedby`, so a screen reader says what an
-answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of one
-closes it and leaves the answer in the dialog's `returnValue`, which the page reads on `close`. A
-tap on the scrim leaves the last answer in place, and so does an Escape in Safari and Firefox, so a
-page clears it as it opens the dialog, or a close with no answer would read as the "End the game"
-before it. The first answer takes focus as the dialog opens, so one that cannot be taken back comes
-last and the one that keeps things as they are first, and a press of Enter as the dialog opens
-changes nothing. A sheet whose title and options come before its first control gives its title
-`tabindex="-1"`, so it opens at its top with its title said, rather than scrolled to a control
-further down. `attachDialog` focuses that title as the dialog opens unless focus landed on an
-element the page marked with `autofocus`, in every engine and whether React drew it on the server or
-in the browser. The title also takes `autofocus`, so it opens there before the page's script has
-run. A dialog that asks a question gives its first answer `autofocus` and its title no `tabindex`,
-so it opens on that answer however it is drawn. In a dialog React draws in the browser, `autoFocus`
-writes no attribute, so a title with `tabindex="-1"` takes focus first, and a dialog meant to open
-on a field gives its title no `tabindex`.
+answer leads to before the answers.
 
-With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads everything
-in it three times, its title, fields and buttons, before it says what has focus. It does so wherever
-focus lands, however late it moves and with the dialog's animation removed, for a modal or modeless
-`<dialog>` with none of design-kit's sheets or script, named by its title or with no name and with
-no description, and for a `<div role="dialog" aria-modal="true">`, while the same text without the
-dialog role is read once. The dialog keeps the role, which is what tells a screen reader a dialog
-has opened, so the repeat is a limit of that pairing, not one a page can work around.
+Its answers sit in a `form method="dialog"`, so a press of one closes it and leaves the answer in
+the dialog's `returnValue`, which the page reads on `close`. A tap on the scrim leaves the last
+answer in place, and so does an Escape in Safari and Firefox. So a page clears it as it opens the
+dialog, or a close with no answer would read as the "End the game" before it.
 
-`attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
-goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
-press that opened it, from a listener on the button, on a part of the page that holds it or in
-React, it finds the button the press landed on, since Safari gives a clicked button no focus to
-remember. Called otherwise, it takes the element to return to, or remembers what had focus. Where
-nothing had focus, or what it returns to is gone from the page by the time the dialog closes, focus
-goes to what `returnTo` gives, and then to each frame the opener sat inside as the dialog opened,
-the innermost first, so an opener that went with the page its frame left hands focus to that frame,
-and last to the app frame's body or the main content, the page's before the dialog's own where a
-dialog inside a frame was opened from the page, where that takes focus, as the skip link's
-`tabindex="-1"` lets it, as every piece does where nothing nearer takes focus. A dialog whose answer
-removes what opened it, such as a Delete that takes its row, gives `returnTo` the next row's control
-or the list's heading, so focus stays where the visitor was working rather than going to the main
-content. Since such a frame is of the page's origin, `returnTo` can give a place in its next page,
-such as its heading, which is nearer than the frame, and that is why it comes first. A page that has
-somewhere more useful for focus, such as the next field after a Save, asks for it with `moveFocus`
-in the task that closes the dialog, whether that task closes it, takes it from the page or takes it
-down, and focus goes there rather than to the opener. Focus the page moves elsewhere in that task
-stays where it put it, while focus it puts back on what had focus as the dialog opened counts as the
-browser's handing it back. A request asked in an earlier task, such as before an awaited save, lands
-only where its frame comes after the dialog closes, so a page that awaits before closing asks again
-just before it closes. It also closes the dialog on a tap on the scrim around it once the dialog is
-in place, one that starts and ends there so a drag out of the dialog closes nothing. A tap that
-starts while the dialog moves into place closes nothing, since the scrim there is where the dialog
-is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the page's own on
-the dialog that ends, and a transition of its translate, transform or scale. An animation of the
-page's own on the dialog that never ends does not hold off a close. A dialog the page attaches
-inside a frame of its own origin that it drives hands focus back as it does on the page, to an
-opener in the frame or on the page, and stays in the document it was attached in, so a page that
-moves it into another takes it down and attaches it again. A dialog in a frame makes only that frame
-inert, so Tab past its last control and a screen reader's reading keys reach the page around it, and
-a page that needs the whole view held opens the dialog on the page.
+**Closing it**
+
+`attachDialog` closes the dialog on a tap on the scrim around it too, once the dialog is in place.
+Only a tap that starts and ends there counts, so a drag out of the dialog closes nothing.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
-phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
-from version 134. Chrome 125 to 133, at design-kit's floor, lets a page refuse a close once and
-closes the dialog on a second Escape or Back, so a page there treats a dialog that must be answered
-as one that can be dismissed too. Attaching a dialog again with options replaces them, by the rule
-for whose options apply that the section linked below sets out, and attaching it again with none
-leaves them as they were, so a dialog attached to stay still stays, and either returns the same
-function, an open dialog staying open. Options with no key but `signal` given a value, as `{}`, `{
-signal }` or `{ stay: undefined }`, count as none, so a dialog attached through a ref made afresh on
-every render, or with props that leave `stay` undefined, keeps `stay`, and a page that means it to
-be dismissed again attaches it with `{ stay: false }`. Its listeners are on the dialog, so a dialog
-taken from the page takes them with it. Taken down by its `signal`, as [Taking a control
-down](#taking-a-control-down) has it, an open dialog closes, with focus handed back to what opened
-it where focus is in the dialog, inside a shadow tree within it too, has fallen to the body or is
-still where the browser handed it as the dialog closed, the page's own `closedby` is put back, and
-the function that opens it does nothing. At the takedown, a `closedby` the page set while the
-dialog was attached without `stay` stays as the page set it, while one that options given since
-took away gives way to the page's own.
+phone's Back and the scrim. In Chrome 125 to 133 a second Escape or Back closes it all the same, as
+[the edge cases](#edge-cases-of-a-dialog) say.
 
-On a page with an app's frame, or one that ends in a tab bar, a dialog is written inside the frame,
-or before or after it as its sibling, so it takes the frame's sizes at every width, a phone's target
-for each control among them. A dialog that sits anywhere else, such as one a page portals to the
-body beside a wrapper that holds the frame, carries `dk-dialog-app` to take them:
+**Where focus goes as it opens**
+
+In a dialog that asks a question, the first answer takes focus as the dialog opens. So an answer
+that cannot be taken back comes last and the one that keeps things as they are first, and a press of
+Enter as the dialog opens changes nothing. Such a dialog gives its title no `tabindex`, so it opens
+on that answer. Where something that takes focus comes before the answer, such as a link or a corner
+Close, the answer takes `autofocus`.
+
+A sheet whose title and options come before its first control gives its title `tabindex="-1"`, so it
+opens at its top with its title said, rather than scrolled to a control further down. `attachDialog`
+focuses that title as the dialog opens unless focus landed on an element the page marked with
+`autofocus`, in every engine and whether React drew it on the server or in the browser. The title
+also takes `autofocus`, so it opens there before the page's script has run.
+
+In a dialog React draws in the browser, `autoFocus` writes no attribute, so a title with
+`tabindex="-1"` takes focus first. A dialog meant to open on a field there gives its title no
+`tabindex`.
+
+**Where focus goes as it closes**
+
+Focus goes back to what opened the dialog when it closes, however it is closed. Where it opened with
+nothing to go back to, or what opened it takes no focus by the time it closes, focus goes to what
+`returnTo` gives, then to what had focus as the dialog opened, where that was something else. After
+that comes each frame the opener sat inside, as [the edge cases](#edge-cases-of-a-dialog) say, and
+last the [app frame](#app-frame)'s body or the main content, where that takes focus, as the skip
+link's `tabindex="-1"` lets it. Every piece ends there where nothing nearer takes focus.
+
+A dialog whose answer removes what opened it, such as a Delete that takes its row, gives `returnTo`
+the next row's control or the list's heading, so focus stays where the visitor was working rather
+than going to the main content.
+
+A page that has somewhere more useful for focus, such as the next field after a Save, asks for it
+with [`moveFocus`](#moving-focus-after-a-change) in the task that closes the dialog. Focus goes
+there rather than to the opener, whether that task closes the dialog, takes it from the page or
+takes it down. A request asked in an earlier task, such as before an awaited save, lands only where
+its animation frame comes after the dialog closes, so a page that awaits before closing asks again
+just before it closes.
+
+**A long dialog**
+
+A dialog scrolls inside itself when it holds more than the screen does. While one is open as a modal
+the page behind it does not scroll, in a browser with `:has()`.
+
+**In an app**
+
+On a page with [an app's frame](#app-frame), or one that ends in [a tab bar](#tab-bar), a dialog is
+written inside the frame, or before or after it as its sibling. It then takes the frame's sizes at
+every width, a phone's target for each control among them. A dialog that sits anywhere else, such as
+one a page portals to the body beside a wrapper that holds the frame, carries `dk-dialog-app` to
+take them:
 
 ```html
 <div id="root">
@@ -3766,22 +3821,20 @@ asks only where nothing could undo the answer.
 <summary>How a dialog is drawn</summary>
 
 A dialog sits in the middle of the screen, at most `--dk-dialog-width` wide, on the raised ground
-with the raised shadow and an edge forced colors keep, over a scrim in `--dk-scrim`. It scrolls
-inside itself when it holds more than the screen does, and while one is open as a modal the page
-behind it does not scroll, in a browser with `:has()`. It stands what it holds `--dk-space-3` apart,
-and its actions further. Its title is at the title size, and its actions sit at its end, wrapping
-under one another where the room runs out. On a phone, and in a dialog on an app's page at every
-width, the actions grow to fill their row, so stacked ones are the dialog's width rather than two
-widths at its end, and a text button keeps its link's width. It pads by `--dk-space-5`, and by
-`--dk-space-4` at 48rem wide or less and on an app's page, as a panel does, with a sheet still clear
-of the home indicator. A dialog is on an app's page where it is written inside an app's frame or a
-page that ends in a tab bar, or before or after one as its sibling, a picture of either aside, or
-where it carries `dk-dialog-app`. One set apart with no such class, such as inside a wrapper of its
-own beside the frame, is drawn as on a content page, which shows above 48rem wide: its controls at
-the field's height, the wider inset and its actions at its end. Its margins from the screen's edges
-and its padding stop growing with the text past their usual size, so on a phone at a large text size
-what it holds, such as a stepper, keeps its room. They stop there too where a page sets the space
-tokens larger.
+with the raised shadow and an edge forced colors keep, over a scrim in `--dk-scrim`. It stands what
+it holds `--dk-space-3` apart, and its actions further. Its title is at the title size, and its
+actions sit at its end, wrapping under one another where the room runs out. On a phone, and in a
+dialog on an app's page at every width, the actions grow to fill their row, so stacked ones are the
+dialog's width rather than two widths at its end, and a text button keeps its link's width. It pads
+by `--dk-space-5`, and by `--dk-space-4` at 48rem wide or less and on an app's page, as a panel
+does, with a sheet still clear of the home indicator. A dialog is on an app's page where it is
+written inside an app's frame or a page that ends in a tab bar, or before or after one as its
+sibling, a picture of either aside, or where it carries `dk-dialog-app`. One set apart with no such
+class, such as inside a wrapper of its own beside the frame, is drawn as on a content page, which
+shows above 48rem wide: its controls at the field's height, the wider inset and its actions at its
+end. Its margins from the screen's edges and its padding stop growing with the text past their usual
+size, so on a phone at a large text size what it holds, such as a stepper, keeps its room. They stop
+there too where a page sets the space tokens larger.
 
 A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
 its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
@@ -3791,7 +3844,12 @@ opens, at once for a visitor who asks for less motion.
 
 #### A panel from the side
 
-A dialog that slides from the side is often called a drawer.
+A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
+start of the line, or at its end with `dk-dialog-side-end`. A dialog that slides from the side is
+often called a drawer.
+
+This one holds a page's filters, with [a Close in its corner](#a-close-in-the-corner) and a line
+inside it that says what its Clear did:
 
 <!-- example: sidePanel -->
 
@@ -3836,6 +3894,8 @@ A dialog that slides from the side is often called a drawer.
 </dialog>
 ```
 
+The script attaches it as any dialog, and its Clear puts the filters back and says so on that line:
+
 ```js
 import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
 
@@ -3850,33 +3910,43 @@ filters.querySelector('.dk-dialog-actions [type="button"]').addEventListener('cl
 });
 ```
 
-A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
-start of the line, or at its end with `dk-dialog-side-end`. It is a form of the dialog, written and
-attached as one, so `attachDialog` opens it, the browser holds focus inside and makes the page
-behind it inert, and Escape, its Close, an answer, a tap on the scrim that starts and ends there and
-a phone's Back each close it and hand focus back to what opened it. It has no swipe to close, since
-Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its side comes from the
-page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
-on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
-page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
-`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
-there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
-than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
+**Opening and closing it**
+
+It is a form of the dialog, written and attached as one, so `attachDialog` opens it, with the
+options and the function it returns under [Dialog](#dialog), and the browser holds focus inside and
+makes the page behind it inert. Escape, its Close, an answer, a tap on the scrim that starts and
+ends there and a phone's Back each close it and hand focus back to what opened it. It has no swipe
+to close, since Safari on an iPhone takes a swipe in from the screen's edge as its own Back.
+
+**The side it opens from**
+
+Its side comes from the page's `dir` attribute, not the `direction` property. A page read right to
+left sets `dir="rtl"` on the root or on an element around the dialog, and a `dk-dialog-side` then
+opens from the right.
+
+**Its title and its Close**
 
 Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
 so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
 Close next. React writes `autofocus` only in the markup it renders on the server, and `attachDialog`
 opens a panel React draws in the browser on its title all the same, in every engine.
 
+**Its actions**
+
 Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
-screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
-where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
-foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
-them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
-actions whose labels fit on one line at twice the text size, and none of them a tall button, as
-Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
-control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
-text size, the whole panel scrolls as one, so nothing stays over the control in focus.
+screen they sit right under it, as in a centered dialog.
+
+On a panel that holds more than the screen, where the screen is at least 30rem tall, a height that
+grows with the text size, they stay at its foot as what the panel holds scrolls under them. There,
+the control focus moves to is scrolled clear of them. The room kept clear is two rows of actions, so
+a side panel keeps its foot to one or two actions whose labels fit on one line at twice the text
+size, and none of them a tall button, as Clear and Show results do. A third action, or a label that
+wraps inside its button, can leave the control in focus under the foot.
+
+On a shorter screen, such as a phone on its side or one at a large text size, the whole panel
+scrolls as one, so nothing stays over the control in focus.
+
+**What it says while it is open**
 
 While the panel is open the page behind it is inert, and a status line there is not heard. A panel
 that says something while it is open, such as the count of results its filters leave, says it on a
@@ -3885,9 +3955,6 @@ the `dialog` element. A count that changes with each choice asks to settle, as [
 line](#status-line) sets out, so a quick run of choices is heard once. What is said as the panel
 closes, such as the count once Show results is pressed, goes on the page's own line, since the
 panel's line leaves with it.
-
-`attachDialog` writes no `aria-expanded` on the button that opens a side panel, since that button is
-on the inert page behind the panel for as long as it is open.
 
 <details>
 <summary>How a side panel is drawn</summary>
@@ -3899,13 +3966,20 @@ size. It is drawn on the raised ground with the raised shadow, square, over a sc
 with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
 dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
 Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
-Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
-edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
-left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
+On a screen at least 30rem tall, the foot stands on the raised ground with a 1px `--dk-line` edge
+above it, on a short panel too. It slides in from its edge over `--dk-duration-medium` as it opens,
+mirrored right to left, and opens in place for a visitor who asks for less motion. It leaves with no
+motion.
 
 </details>
 
 #### A Close in the corner
+
+A quiet Close sits in the top corner of a dialog or a panel in a `dk-close` right after the title,
+which wraps beside it rather than run under it.
+
+The markup shows both, a dialog whose Close is apart from its answers and a panel whose Close names
+what it closes:
 
 <!-- example: cornerClose -->
 
@@ -3942,23 +4016,96 @@ left, and opens in place for a visitor who asks for less motion. It leaves with 
 </div>
 ```
 
-A quiet Close sits in the top corner of a dialog or a panel in a `dk-close` right after the title,
-which wraps beside it rather than run under it. In a dialog the `dk-close` is a `form
-method="dialog"`, so a press closes the dialog with no script and leaves `close` in its
-`returnValue`, apart from an answer. The Close comes after the title, so the keyboard and a screen
-reader meet the dialog's name first, and it never takes focus as the dialog opens: a dialog that
-asks a question gives its first answer `autofocus`, and a sheet its title, as above. Where nothing
-asks for focus, as when React's `autoFocus` writes no attribute, `attachDialog` opens the dialog on
-a title given `tabindex="-1"`, and otherwise moves focus off the Close to the first field or answer
-after it that takes focus, or to the title where nothing can. It keeps the ×, with Close out of
-sight beside it, and is the target at every width, centered on the title's first line wherever the
-padding leaves it room. At a large text size, where a dialog's or a phone's panel padding is held at
-no more than 16px, it keeps its ring inside instead and sits a little below that line. It is placed
-in the corner rather than laid out, so what the dialog or panel holds stays in its order and at its
-own width, and what comes before the Close keeps free the room it takes, so a title or an eyebrow
-wraps beside it. Its ring stays inside the dialog and clear of what follows the title. A dialog has
-one Close, in the corner or among its actions, never both, and a dialog attached to stay, which must
-be answered, has none.
+The dialog is attached as any [dialog](#dialog) is. The panel is one a button opens in place,
+pushing the page down. That button, which the markup leaves out, names the panel, as
+`aria-controls="round-tips"`, and says in `aria-expanded` whether it starts open, `true` for this
+one. The panel is attached by it:
+
+```js
+import { attachPanel } from '@jasonsdevspace/design-kit/controls';
+
+const tips = attachPanel(document.querySelector('[aria-controls="round-tips"]'));
+```
+
+Then the button opens and closes the panel, every attached button that names it follows, and the
+Close closes it and marks the buttons collapsed, with no script of the page's own. A panel that
+starts closed carries `hidden` in its markup, so it never shows before the script runs.
+
+**`attachPanel` options**
+
+`attachPanel(button, { signal })` takes the button down when `signal` aborts, as `detach` does and
+as [Taking a control down](#taking-a-control-down) has it, and a signal already aborted attaches
+nothing. It has no other option.
+
+**What it returns**
+
+What it returns, of the type `PanelControl`, holds `set` and `detach`. `set`, of the type
+`SetPanel`, opens or closes the panel from the page's own code, as `tips.set(false)`. `detach` takes
+the button down, as a page does before it removes the button, after which `set` does nothing.
+
+**Attaching the button and taking it down**
+
+The first button attached for a panel starts it as its markup says, and a button attached for it
+later, one drawn again among them, marks itself as the panel is and leaves the panel alone. A button
+attached again returns the same, and one with no `aria-controls` is refused with an error that says
+so. A press of the panel's button does nothing while it is off, with `aria-disabled="true"`, and
+focus never goes back to it.
+
+A button taken from the page without being taken down stays held by design-kit until it is, so a
+page takes a button down before it removes it. A button taken down, by its signal or `detach`, takes
+`aria-expanded="false"`, since it no longer follows the panel and would otherwise go on saying the
+panel is open after another button closes it.
+
+**A Close in a dialog**
+
+In a dialog the `dk-close` is a `form method="dialog"`, so a press closes the dialog with no script
+and leaves `close` in its `returnValue`, apart from an answer. The Close comes after the title, so
+the keyboard and a screen reader meet the dialog's name first. It never takes focus as the dialog
+opens: a dialog that asks a question gives its first answer `autofocus`, and a sheet its title, as
+[Dialog](#dialog) has it. Where nothing asks for focus, as when React's `autoFocus` writes no
+attribute, `attachDialog` opens the dialog on a title given `tabindex="-1"`, and otherwise moves
+focus off the Close to the first field or answer after it that takes focus, or to the title where
+nothing can. A dialog has one Close, in the corner or among its actions, never both, and a dialog
+attached to stay, which must be answered, has none.
+
+**A Close in a panel**
+
+A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
+name of its own. Escape with focus in a panel or on its button closes the innermost such panel and
+marks the press handled, so a dialog around the panel stays open.
+
+A panel no button opens is closed by the page's own script, which moves focus to what comes after
+the panel, or to the heading before it where nothing follows.
+
+**Where focus goes as a panel closes**
+
+However a panel closes, by its button, its Close, Escape, a Done of the page's own or `set`, focus
+goes to the button that opened it where focus is in the panel, inside a shadow tree within it too,
+or where nothing has focus and the visitor's last place, the last focus that moved or their last
+press, was in it, as [decision
+0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
+sets out.
+
+Focus anywhere else, where the visitor or the page put it, stays where it is, so a Done or a link
+that moves focus to what it shows keeps it there, before or after it closes the panel, and a close
+from the page's code after the visitor focused or pressed something outside the panel leaves them
+where they are. Where focus goes back and the visitor's last press was a link in the panel to a
+place on the same page outside it, one that opens no new tab and downloads nothing, focus goes to
+that place instead. Where the button that opened the panel takes no focus, [the edge
+cases](#edge-cases-of-a-dialog) say where focus goes.
+
+**Where the Close sits**
+
+The Close keeps the ×, with Close out of sight beside it, and is the target at every width, centered
+on the title's first line wherever the padding leaves it room. At a large text size, where a
+dialog's or a phone's panel padding is held at no more than 16px, it keeps its ring inside instead
+and sits a little below that line.
+
+It is placed in the corner rather than laid out, so what the dialog or panel holds stays in its
+order and at its own width, and what comes before the Close keeps free the room it takes, so a title
+or an eyebrow wraps beside it. Its ring stays inside the dialog and clear of what follows the title.
+
+**A Close at the end of a row**
 
 A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
 the words that head it, and marks it with `dk-button-end`:
@@ -3974,101 +4121,153 @@ the words that head it, and marks it with `dk-button-end`:
 
 `dk-button-end` on a quiet button sets the × on the content edge, where a text button's words sit,
 with no rule of the page's, and React's `Button` takes it as `className`. On any other button it
-does nothing. It is for the × alone, written as a child hidden from a screen reader, as above and as
-`Button` draws it with `text` and `quiet` and no children. The row ends at its holder's padding
-edge, and the holder pads that side by at least `--dk-space-4-held`, as a panel, a tile and a dialog
-do. The target keeps its size and reaches into that padding, and the focus ring is a square
-centered on the ×, no larger than the field height, so it stays inside the padding at any text
-size. A quiet button that shows its words keeps its own place, since a square centered on a word
-would not hold it, and one with no hidden × of its own keeps the ring around its box. A Close in a
-`dk-close` and a toast's close need no class.
+does nothing. It is for the × alone, written as a child hidden from a screen reader, as in this
+markup and as `Button` draws it with `text` and `quiet` and no children.
 
-A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
-name of its own. A panel a button opens in place, pushing the page down, the button naming it in
-`aria-controls` and saying in `aria-expanded` whether it starts open, is attached by its button:
+The row ends at its holder's padding edge, and the holder pads that side by at least
+`--dk-space-4-held`, as a panel, a tile and a dialog do. The target keeps its size and reaches into
+that padding, and the focus ring is a square centered on the ×, no larger than the field height, so
+it stays inside the padding at any text size.
 
-```js
-import { attachPanel } from '@jasonsdevspace/design-kit/controls';
+A quiet button that shows its words keeps its own place, since a square centered on a word would not
+hold it, and one with no hidden × of its own keeps the ring around its box. A Close in a `dk-close`
+and a toast's close need no class.
 
-const tips = attachPanel(document.querySelector('[aria-controls="round-tips"]'));
-```
+#### Edge cases of a dialog
 
-Then the button opens and closes the panel, every attached button that names it follows, and the
-Close closes it and marks the buttons collapsed, with no script of the page's own. A panel that
-starts closed carries `hidden` in its markup, so it never shows before the script runs. What it
-returns, of the type `PanelControl`, holds `set`, of the type `SetPanel`, which opens or closes the
-panel from the page's own code, as `tips.set(false)`, and `detach`, which takes the button down, as
-a page does before it removes the button, after which `set` does nothing. The first button attached
-for a panel starts it as its markup says, and a button attached for it later, one drawn again among
-them, marks itself as the panel is and leaves the panel alone. A press of a button that is off, with
-`aria-disabled="true"`, does nothing, and focus never goes back to one. A button attached again
-returns the same, and one with no `aria-controls` is refused with an error that says so. The button
-and the panel are found at each press, so a panel drawn again keeps working, and listeners on the
-document serve every panel in it, taken off once every button in it is taken down. Escape with focus
-in a panel or on its button closes the innermost such panel and marks the press handled, so a dialog
-around the panel stays open. It leaves alone an Escape the page has already handled, one that ends
-typing in a script such as Japanese, one on a panel's button that is off, one in an open dialog or
-an open popover inside the panel, and one on a search with words in it or on a combobox or a button
-whose list or menu is open. Those checks read where the key was pressed, inside a page's own
-component where the component's shadow root is open, and the component's host among them, so a
-component that marks its host as an open combobox keeps its Escape. Inside a closed shadow root the
-page sees only the host, so design-kit listens on a closed root a button sits in as well, and the
-panel opens, closes and hands focus back to its button there, as [Where focus can
-be](#where-focus-can-be) has it. A button's panel is looked for by the id its `aria-controls` names,
-in the button's own root and then in each root around it, out through the hosts to the document, as
-a focus request finds an id, so a widget's panel beside its button inside a shadow root opens there,
-and a page's panel opens from a button inside a widget. The root is looked for as the button is
-attached and kept, so a panel the page draws later in another root is never found, and a page
-attaches the button once its panel is drawn. Each panel's state is kept by the root that holds it,
-so a widget's panel and the page's with the same id stay apart, and an element of one root that
-shares a panel's id in another closes nothing. Keep a panel in the same root as its button. A button
-that names a panel in a root around it still opens it, but a screen reader hears only its expanded
-state, and an accessibility check reports the id as missing while it is open. A panel's id must be
-the only one in its root, so a page that shows markup its visitors wrote prefixes or strips the ids
-in it. A panel whose button the page attaches inside a frame of its own origin that it drives, other
-than one held inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it,
-works in that frame's document as it does on the page, and the button stays in the document it was
-attached in, so a page that moves it into another takes it down and attaches it again.
+**A tap while a dialog moves into place**
 
-`attachPanel(button, { signal })` takes the button down when `signal` aborts, as `detach` does and
-as [Taking a control down](#taking-a-control-down) has it, and a signal already aborted attaches
-nothing. A button taken from the page without being taken down stays held by design-kit until it is,
-so a page takes a button down before it removes it. An open panel stays design-kit's while an
-attached button names it. Once the button that opened it is taken down, Escape and its Close both
-still close it, and focus goes back to the first attached button in the page that names it, as
-[decision
+A tap that starts while the dialog moves into place closes nothing, since the scrim there is where
+the dialog is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the
+page's own on the dialog that ends, and a transition of its translate, transform or scale. An
+animation of the page's own on the dialog that never ends does not hold off a close.
+
+**A dialog that must be answered, in Chrome before 134**
+
+A dialog attached with `{ stay: true }` is held open by its `closedby` attribute, which Chrome reads
+from version 134. Chrome 125 to 133, at design-kit's floor, lets a page refuse a close once and
+closes the dialog on a second Escape or Back, so a page there treats a dialog that must be answered
+as one that can be dismissed too.
+
+**A page's own `closedby`**
+
+As a dialog is taken down, a `closedby` the page set while the dialog was attached without `stay`
+stays as the page set it, while one that options given since took away gives way to the page's own.
+
+**Focus the page moves as a dialog closes**
+
+Focus the page moves elsewhere in the task that closes a dialog stays where it put it, while focus
+it puts back on what had focus as the dialog opened counts as the browser's handing it back.
+
+**An opener inside a frame**
+
+Where a dialog's opener sat inside frames as the dialog opened, each of them is tried after what
+`returnTo` gives and what had focus as the dialog opened, the innermost first. So an opener that
+went with the page its frame left hands focus to that frame. The app frame's body or the main
+content comes after them, the page's before the dialog's own where a dialog inside a frame was
+opened from the page.
+
+Since such a frame is of the page's origin, `returnTo` can give a place in its next page, such as
+its heading, which is nearer than the frame, and that is why it comes first.
+
+**A dialog inside a frame**
+
+A dialog the page attaches inside a frame of its own origin that it drives hands focus back as it
+does on the page, to an opener in the frame or on the page. It stays in the document it was attached
+in, so a page that moves it into another takes it down and attaches it again.
+
+A dialog in a frame makes only that frame inert, so Tab past its last control and a screen reader's
+reading keys reach the page around it, and a page that needs the whole view held opens the dialog on
+the page.
+
+**A side panel on a page written top to bottom**
+
+A page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
+`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
+on such a page. What the panel holds runs in the page's own writing, its foot scrolls with the rest
+rather than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
+
+**The state of a side panel's button**
+
+`attachDialog` writes no `aria-expanded` on the button that opens a side panel, since that button is
+on the inert page behind the panel for as long as it is open.
+
+**Which panel a button opens**
+
+The button and the panel are found at each press, so a panel drawn again keeps working. Listeners on
+the document serve every panel in it, and are taken off once every button in it is taken down.
+
+A button's panel is looked for by the id its `aria-controls` names, in the button's own root and
+then in each root around it, out through the hosts to the document, as a focus request finds an id.
+So a widget's panel beside its button inside a shadow root opens there, and a page's panel opens
+from a button inside a widget. The root is looked for as the button is attached and kept, so a panel
+the page draws later in another root is never found, and a page attaches the button once its panel
+is drawn.
+
+Each panel's state is kept by the root that holds it. So a widget's panel and the page's with the
+same id stay apart, and an element of one root that shares a panel's id in another closes nothing. A
+panel's id must be the only one in its root, so a page that shows markup its visitors wrote prefixes
+or strips the ids in it.
+
+Keep a panel in the same root as its button. A button that names a panel in a root around it still
+opens it, but a screen reader hears only its expanded state, and an accessibility check reports the
+id as missing while it is open.
+
+**An Escape a panel leaves alone**
+
+A panel leaves alone an Escape the page has already handled, one that ends typing in a script such
+as Japanese, one in an open dialog or an open popover inside the panel, and one on a search with
+words in it or on a combobox or a button whose list or menu is open. An Escape on a panel's button
+that is off closes only an open panel around that button.
+
+Those checks read where the key was pressed, inside a page's own component where the component's
+shadow root is open, and the component's host among them, so a component that marks its host as an
+open combobox keeps its Escape.
+
+Inside a closed shadow root the page sees only the host, so design-kit listens on a closed root a
+button sits in as well, and the panel opens, closes and hands focus back to its button there, as
+[Where focus can be](#where-focus-can-be) has it.
+
+**A panel's button taken down or drawn again**
+
+An open panel stays design-kit's while an attached button names it. Once the button that opened it
+is taken down, Escape and its Close both still close it, and focus goes back to the first attached
+button in the page that names it, as [decision
 0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
-has it. A button taken down, by its signal or `detach`, takes `aria-expanded="false"`, since it no
-longer follows the panel and would otherwise go on saying the panel is open after another button
-closes it. A button attached for it while it is open takes it where no attached button named it, so
-a button drawn again, the only one among them, keeps the panel open whatever its new markup says and
+has it.
+
+A button attached for a panel while it is open takes it where no attached button named it. So a
+button drawn again, the only one among them, keeps the panel open whatever its new markup says and
 closes it by Escape. Once no attached button names it, neither Escape nor its Close closes it, and
 it stays as it is for the page to hide.
 
-However a panel closes, by its button, its Close, Escape, a Done of the page's own or `set`, focus
-goes to the button that opened it where focus is in the panel, inside a shadow tree within it too,
-or where nothing has focus and the visitor's last place, the last focus that moved or their last
-press, was in it, as [decision
-0019](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md)
-sets out. Focus anywhere else, where the visitor or the page put it, stays where it is, so a Done or
-a link that moves focus to what it shows keeps it there, before or after it closes the panel, and a
-close from the page's code after the visitor focused or pressed something outside the panel leaves
-them where they are. Where focus goes back and the visitor's last press was a link in the panel to a
-place on the same page outside it, one that opens no new tab and downloads nothing, focus goes to
-that place instead. Where the button that opened the panel takes no focus, focus goes to the first
-other attached button that names it, else the first thing after the panel the keyboard reaches by
-Tab, in the order the page draws it, so a control slotted into a widget after its panel, one inside
-a following widget's open shadow root, a following frame and a custom element whose closed shadow
-root takes focus for it come in their turn, past the host of a shadow root the panel sits in to the
-page after it too, else the app frame's body or the page's main content. Safari
-focuses a pressed button only where it has a tabindex, so design-kit writes `tabindex="0"` on an
-attached button and the corner Close, and `tabindex="-1"` on the panel, so a press anywhere in it
-leaves focus in it, and on the place a link sends focus to, each where the page set none, and keeps
-a tabindex the page set. A panel the page draws again while it is open takes them as a press in it
-begins. A page closes a panel from a press's `click`, since a close from its `pointerdown` comes
-before the browser moves focus for the press. A panel no button opens is closed by the page's own
-script, which moves focus to what comes after the panel, or to the heading before it where nothing
-follows.
+**A panel whose button takes no focus**
+
+Where focus goes back as a panel closes and the button that opened it takes no focus, it goes to the
+first other attached button that names it, else the first thing after the panel the keyboard reaches
+by Tab, in the order the page draws it, else the app frame's body or the page's main content.
+
+In that order a control slotted into a widget after its panel, one inside a following widget's open
+shadow root, a following frame and a custom element whose closed shadow root takes focus for it come
+in their turn, past the host of a shadow root the panel sits in to the page after it too.
+
+**The `tabindex` design-kit writes for a panel**
+
+Safari focuses a pressed button only where it has a tabindex, so design-kit writes `tabindex="0"` on
+an attached button and the corner Close. It writes `tabindex="-1"` on the panel, so a press anywhere
+in it leaves focus in it, and on the place a link sends focus to. Each is written where the page set
+none, and a tabindex the page set is kept. A panel the page draws again while it is open takes its
+own and its Close's as a press in it begins.
+
+A page closes a panel from a press's `click`, since a close from its `pointerdown` comes before the
+browser moves focus for the press.
+
+**A panel inside a frame**
+
+A panel whose button the page attaches inside a frame of its own origin that it drives, other than
+one held inside a frame of another origin, as [Where focus can be](#where-focus-can-be) has it,
+works in that frame's document as it does on the page, and the button stays in the document it was
+attached in, so a page that moves it into another takes it down and attaches it again.
 
 ### A panel under its button
 
@@ -4265,6 +4464,11 @@ the page to reach it. WebKit 26.5 opens it above.
 
 ### Callouts
 
+A callout is a message set apart from the page in one of four tones, for information, something that
+went right, something that needs care or something that went wrong. It can hold a title, more detail
+on the message, and actions such as a button. This one says that a load failed and offers to try
+again:
+
 <!-- example: callout -->
 
 ```html
@@ -4289,22 +4493,52 @@ the page to reach it. WebKit 26.5 opens it above.
 ```
 
 A plain `dk-callout` is for information, the `'info'` tone, and sits on the highlight. Add
-`dk-callout-success`, `dk-callout-warning` or `dk-callout-danger` for something that went right,
-that needs care before it goes wrong, such as stock running low, or that went wrong, and it sits on
-that color's own ground. The words stay in the page's text color in every tone. A success, warning
-or danger callout starts its title, or its message when it has no title, with a visually hidden
-"Success:", "Warning:" or "Error:", with the space after it outside the hidden span, so the tone is
-not told by color alone. The title is a paragraph, or a heading from `h2` to `h6` where the callout
-is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The detail, when
-there is some, follows the message in `.dk-callout-detail`, outside it, and the actions follow the
-detail. A word with no place to break breaks inside the callout rather than pushing it past its
-column, on a page without the base sheet too, and a callout that content sizes, beside a wide
-picture or in a float, keeps each word whole.
+`dk-callout-success` for something that went right, `dk-callout-warning` for something that needs
+care before it goes wrong, such as stock running low, or `dk-callout-danger` for something that went
+wrong, and the callout sits on that color's own ground. The words stay in the page's text color in
+every tone.
+
+A success, warning or danger callout starts its title, or its message when it has no title, with a
+visually hidden "Success:", "Warning:" or "Error:", so the tone is not told by color alone. The
+space after the word is outside the hidden span.
+
+The title is a paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor
+would jump to. It opens `.dk-callout-body`, the message. The detail, when there is some, follows the
+message in `.dk-callout-detail`, outside it, and the actions follow the detail.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
 0007](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0007-a-callout-takes-a-role-only-when-asked.md)
-explains. A message that arrives after the page has loaded is made live in three steps.
+explains.
+
+In React, `Callout` draws this markup from its props, as `<Callout tone="danger" title="The products
+could not be loaded"><p>Check the file, then load it again.</p></Callout>`, with buttons in
+`actions`. An example with a detail and an action is below, under "A message that arrives after the
+page has loaded".
+
+**`Callout` props**
+
+| `Callout`      | Default         | What it does                                                                         |
+| -------------- | --------------- | ------------------------------------------------------------------------------------ |
+| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
+| `title`        | none            | Drawn at the start of the message                                                    |
+| `children`     | none            | The message                                                                          |
+| `detail`       | none            | More on the message, drawn under it and outside its live region                      |
+| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
+| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
+| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
+| `actions`      | none            | Drawn after the message, outside it                                                  |
+
+A live callout's message is drawn even when it is empty, so the page can fill it later, and the
+callout marks itself `data-empty` until it has a title, a message, a detail or actions.
+
+Every other prop goes to the callout's `<div>`, `id`, `ref` and `className` included, except
+`style`, `role`, the `title` attribute, `dangerouslySetInnerHTML` and the live attributes, since the
+message takes its role from `live` alone.
+
+**A message that arrives after the page has loaded**
+
+A message that arrives after the page has loaded is made live in three steps.
 
 1. Put the callout on the page with `role="status"` on `.dk-callout-body`, read when the screen
    reader is next idle, or `role="alert"`, read at once. The title and the tone's word are read with
@@ -4328,12 +4562,15 @@ explains. A message that arrives after the page has loaded is made live in three
    with it, as `<span class="dk-visually-hidden">Success:</span> Saved.`
 
 The detail is never read out, so the message carries everything a visitor needs to know or do. The
-detail holds only more of it, reached by reading on from the message. Draw a live callout straight
-after the control that fills it, so reading on from the control reaches the message and then its
-detail. A callout whose action, such as the Try again below, can bring the same message straight
-back, with the callout not emptied in between, takes no `live`, and the page says the message from
-the press, as [An answer to a press](#an-answer-to-a-press) has it. One emptied while a load runs
-again keeps `live`, as [A failure with Try again](#a-failure-with-try-again) has it.
+detail holds only more of it, reached by reading on from the message.
+
+Draw a live callout straight after the control that fills it, so reading on from the control reaches
+the message and then its detail.
+
+A callout whose action, such as the Try again below, can bring the same message straight back, with
+the callout not emptied in between, takes no `live`, and the page says the message from the press,
+as [An answer to a press](#an-answer-to-a-press) has it. One emptied while a load runs again keeps
+`live`, as [A failure with Try again](#a-failure-with-try-again) has it.
 
 <!-- example: calloutDetail -->
 
@@ -4393,49 +4630,20 @@ export const Refused = () => (
 );
 ```
 
-In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
-`{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
-title, a message, a detail or actions, it draws at its full size at once, so a control below it
-stays where focus put it. Its live region is empty for 100 ms, then takes the words, so a screen
-reader reads them, and a callout mounted again with the same words is read again. Until then the
-title and the message are painted out of a screen reader's reach, and the detail and the actions are
-`inert`, so nothing in the callout takes focus.
+In React, `Callout` takes the three steps itself, so a page may mount a live callout with its words,
+as `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client
+with a title, a message, a detail or actions, it draws at its full size at once, so a control below
+it stays where focus put it.
 
-A page may notice three things from the wait. The words are seen a tenth of a second before they are
-read. A component inside the title or the message mounts twice, once as the words are painted and
-once as they go into the live region, while one in the detail or the actions mounts once.
-`autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
-as it mounts. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too,
-so it waits until the control is no longer `inert`.
+Its live region is empty for 100 ms, then takes the words, so a screen reader reads them, and a
+callout mounted again with the same words is read again. Until then the title and the message are
+painted out of a screen reader's reach, and the detail and the actions are `inert`, so nothing in
+the callout takes focus.
 
-A test that waits for the words by their text finds the painted copy, which goes after the wait, so
-it waits for them in the live region, as
-`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
-that presses a control in the actions waits for the words in the live region first.
-
-A callout the server drew keeps its words through hydration and is not read again for them, a part
-of the page streamed in late included. Where React gives up on hydrating a part of the page and
-draws it again on the client, after a mismatch or an update that reaches it first, a live callout
-there waits as one mounted on the client does. Giving `live` or taking it away, or a different
-`live`, while a callout shows its words changes only the message's role, so the callout stays the
-same element, focus stays where it was, and the words stay in sight. Given `live` with words it did
-not show, as `Saving` becomes `Saved.`, it waits as one just mounted does. Its detail and actions
-stay the same elements, so an open detail stays open, but they are `inert` for the wait, so focus in
-either falls to the page, and a page that gives `live` to a callout someone may be reading gives it
-new words in a later render. A callout left with nothing to say during a wait is marked
-`data-empty`. Taking `live` away ends a wait. A detail that changes alone starts no wait. A callout
-without `live` never waits.
-
-The wait runs for every live callout the client mounts with words, after a client-side navigation
-too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
-message that is part of the screen a visitor navigates to is read in its place, after the router
-says the new page's name, as it would be on a full load, so it takes no `live`. Give `live` only to
-a message that arrives once the screen is drawn. One that answers a press, and may answer the next
-press in the same words, takes none, as [An answer to a press](#an-answer-to-a-press) has it. A live
-callout in a part of the page the server streams in late arrives with its words and keeps them
-through hydration, so a `status` there may go unread. A page whose streamed message must be heard
-puts the live callout, empty, in the part of the page drawn first, and fills it when the message is
-ready, or says it on the status line.
+Give `live` only to a message that arrives once the screen is drawn. A message that is part of the
+screen a visitor navigates to is read in its place, after the router says the new page's name, as it
+would be on a full load, so it takes no `live`. Nor does a message that answers a press and may
+answer the next press in the same words, as [An answer to a press](#an-answer-to-a-press) has it.
 
 Never move focus to a live callout. For 100 ms after it mounts with its words its live region is
 empty and its detail and actions take no focus, and a live region that holds focus as its words
@@ -4443,25 +4651,14 @@ change can be read twice, once for the focus and once for the change. A message 
 to, such as a summary of what went wrong after a failed submit, is a callout without `live`, read
 because focus reaches it.
 
-**`Callout` props**
+**How a callout is drawn**
 
-| `Callout`      | Default         | What it does                                                                         |
-| -------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `tone`         | `'info'`        | `'success'`, `'warning'` or `'danger'` for what went right, needs care or went wrong |
-| `title`        | none            | Drawn at the start of the message                                                    |
-| `children`     | none            | The message                                                                          |
-| `detail`       | none            | More on the message, drawn under it and outside its live region                      |
-| `headingLevel` | none            | 2 to 6 draws the title as that heading                                               |
-| `live`         | none            | `'status'` or `'alert'`, the role the message takes                                  |
-| `prefix`       | the tone's word | The word read first. An empty string drops it                                        |
-| `actions`      | none            | Drawn after the message, outside it                                                  |
+A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
+dropped and the edge marks where the callout starts and ends.
 
-A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has a title, a message, a detail or actions. One mounted
-on the client with them puts its words in its live region 100 ms later. Every other prop goes to the
-callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
-attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
-`live` alone.
+A word with no place to break breaks inside the callout rather than pushing it past its column, on a
+page without the base sheet too, and a callout that content sizes, beside a wide picture or in a
+float, keeps each word whole.
 
 #### An answer to a press
 
@@ -4660,15 +4857,68 @@ export const Products = ({
 };
 ```
 
-A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
-dropped and the edge marks where the callout starts and ends.
+#### Edge cases of a callout
+
+**What a page notices of the wait**
+
+The wait is the 100 ms before `Callout` puts the words of a live callout into its live region. A
+page may notice three things from it.
+
+The words are seen a tenth of a second before they are read.
+
+A component inside the title or the message mounts twice, once as the words are painted and once as
+they go into the live region, while one in the detail or the actions mounts once.
+
+`autoFocus` on a control in the detail or the actions takes no focus, since the control is `inert`
+as it mounts. A page's own `focus()` on such a control as it mounts, as from a ref, is refused too,
+so it waits until the control is no longer `inert`.
+
+The wait runs for every live callout the client mounts with words, after a client-side navigation
+too, since the callout cannot tell a new screen from a message that arrived on the one in sight.
+
+**In a test**
+
+A test that waits for the words by their text finds the painted copy, which goes after the wait, so
+it waits for them in the live region, as
+`await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not loaded.'))`. A test
+that presses a control in the actions waits for the words in the live region first.
+
+**A callout the server drew**
+
+A callout the server drew keeps its words through hydration and is not read again for them, a part
+of the page streamed in late included. Where React gives up on hydrating a part of the page and
+draws it again on the client, after a mismatch or an update that reaches it first, a live callout
+there waits as one mounted on the client does.
+
+A live callout in a part of the page the server streams in late arrives with its words and keeps
+them through hydration, so a `status` there may go unread. A page whose streamed message must be
+heard puts the live callout, empty, in the part of the page drawn first, and fills it when the
+message is ready, or says it on the status line.
+
+**Giving `live` to a callout already shown, or taking it away**
+
+Giving `live` or taking it away, or a different `live`, while a callout shows its words changes only
+the message's role, so the callout stays the same element, focus stays where it was, and the words
+stay in sight. Taking `live` away ends a wait. A callout without `live` never waits.
+
+A callout given `live` with words it did not show, as `Saving` becomes `Saved.`, waits as one just
+mounted does. Its detail and actions stay the same elements, so an open detail stays open, but they
+are `inert` for the wait, so focus in either falls to the page. A page that gives `live` to a
+callout someone may be reading gives it new words in a later render.
+
+A detail that changes alone starts no wait. A callout left with nothing to say during a wait is
+marked `data-empty`.
 
 ### Toast
 
 A toast, also called a snackbar, is a short message that appears over the page, says what just
 happened and offers one action, such as Undo, in place of asking before a save or a delete. The
 markup holds its live region and its two buttons, empty and hidden, in the group that keeps them
-together, and draws nothing until a message is shown.
+together, and draws nothing until a message is shown. Write it once, on the page from the start:
+outside a [content page](#content-pages) or before its last piece, or inside `dk-app-toast` in an
+[app's frame](#app-frame).
+
+This page saves a round, and its toast offers Undo:
 
 <!-- example: toast -->
 
@@ -4700,6 +4950,9 @@ together, and draws nothing until a message is shown.
     </div>
 </div>
 ```
+
+The script attaches the toast once and keeps the function that shows a message, `show`, which it
+calls each time something happens:
 
 ```js
 import { attachToast } from '@jasonsdevspace/design-kit/controls';
@@ -4763,128 +5016,114 @@ export const Rounds = () => {
 };
 ```
 
-`attachToast(element)` returns the function that shows a message, with one action or none. The
-message is drawn in the toast and said on its status line, which is out of sight and on the page
-from the start, so a screen reader hears it without focus moving. The line keeps the message until
-the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
-it. With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a
-visitor who cannot see the toast learns there is a way back, and the same words shown twice are
-heard twice. The function returns what dismisses that message, which does nothing once another has
-replaced it or it has gone. A shown toast is drawn from its `data-shown` attribute, which a page
-that draws the toast again, as React does when its class changes, leaves alone. `dk-toast-shown` is
-still set beside it for a page that reads the class, though such a redraw takes it away while the
-toast stays shown, so `data-shown` is the one to read.
-
-A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
-next message replaces it. One with an action stays until then, since a timer would take the action
-away from anyone slower than it. One with no action also leaves after five seconds, a wait held
-while the pointer is over it or focus is in it. When a message arrives, what has focus stays in
-view, scrolled clear of the toast where the toast, measured where it comes to rest, would cover it.
-A control counts as covered only where it meets the toast across as well as down, so one beside a
-narrow toast on a wide screen stays where it is. With focus inside a frame of the page's own origin,
-that is the control that has focus there, which the toast reads as the message comes and measures
-where each frame around it places it, past the frame's border and padding, scaled across and down as
-the frame is drawn and cut to what the frame shows inside its scrollbars, so a tall frame does not
-hide it. A control the frame has scrolled out of its own sight is left where it is, and a frame
-rotated or skewed is measured by its bounding box. WebKit 27.2 lays out the document of a frame
-scaled by `zoom` larger than it draws it, so there a control in such a frame can sit past what the
-frame shows and be left where it is. A frame of another origin, whose controls a page cannot reach,
-or one where only its body has focus, is measured whole. A control taller than the room above the
-toast, such a frame included, is left where it is. When a toast leaves with focus in it, focus goes
-to the first of these that takes it: the control focus last came into the toast from, then the
-control outside the toast that had focus as the latest message came, then the body of the app's
-frame, or on a page with no frame its main content where that takes focus, as the `tabindex="-1"`
-the skip link's markup puts on it lets it. The first is passed over where focus last came into the
-toast from nowhere. So a keyboard user who moved on from where they were as the message came lands
-where they left off. Its Close and its action carry `tabindex="0"`, which `Toast` draws and
-`attachToast` adds where a page's markup has none, so Safari, which focuses a pressed button only
-where it has a tabindex, leaves focus in the toast on a press and focus goes back as the toast
-leaves. An action runs after the toast has left, so where it takes away what focus came from, it
-moves focus itself. A message with no action replaces one with an action and its way back, so a page
-shows one another only when the first is done with. More than one action is a dialog's job.
-
-F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
-Tab through the whole page to get to it, as [decision record
-0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
-has it. Pressed with no modifier while a toast with an action is shown, it moves focus to the
-action, and pressed again in the toast it sends focus back by the list above, with the toast still
-shown. Where nothing on that list takes focus, F8 in the toast leaves focus where it is. From the
-action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back to
-the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown. Focus
-never moves as a message shows, so a second Enter on the control that raised it does what it did the
-first time. F8 with Shift, Control, Alt or Meta, held so that it repeats, or pressed to convert text
-in an input method does nothing, and the toast keeps the key's default wherever it moves no focus. A
-page's own F8 handler on an element below the document runs first and wins where it prevents the
-default, while one on the window or the document may run after the toast's, so it checks
-`defaultPrevented`. On a keyboard whose top row sends media or action keys, a Mac's and many
-laptops' among them, it is Fn and F8, and on a Chromebook Search and the top-row key in its place.
-Without F8 the action is still last in the Tab order and stays until dismissed. A page needs nothing
-to give the key to its toast, and the toast listens for it on the document only while a message with
-an action is shown. Focus inside a frame sends its keys to the frame, so F8 there does not reach the
-toast. A toast the page attaches inside a frame of its own origin works in that frame's document as
-it does on the page, and stays in the document it was attached in, so a page that moves it into
-another takes it down and attaches it again. A page whose visitors should learn the key names it
-where its keyboard help lives, or in the message's words, which the status line reads.
-
-Focus leaves the toast where nothing on that list takes it, so it falls to the page's body in every
-engine rather than staying on the toast's hidden button. The toast takes off its shown state before
-it hands focus back, so the room the sheet keeps under a shown toast does not scroll the control
-focus goes to. Where a page's own listener moves focus elsewhere as the toast hands it back, the
-toast goes no further down the list and that focus stays. The toast reads focus from the page down,
-into each frame of the page's own origin that has it, so where focus was inside a frame as the
-latest message came, it goes back to the control there, inside a frame within that frame too, and
-focus that comes into the toast from inside a frame counts as coming from nowhere. It goes to the
-frame instead where that control is gone, marked off or on a page the frame has since replaced, and
-to the frame itself for a frame of another origin, whose controls a page cannot reach. Firefox does
-not focus a frame of another origin while a key is being pressed, so a dismiss by keyboard there
-goes on down the list, to the body of the app's frame or the main content.
-
-A page that takes a toast down while the toast stays on the page, such as on a screen it draws
-itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
-down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does,
-takes off its listeners, its observer, its listener on the window's size and its timer, takes away a
-tabindex it added that the page has not changed since and lets its line go. Focus goes back where a
-dismiss sends it only where it is in the toast, inside a shadow tree within it or on a control
-slotted into it too, or where the page has taken the toast away with focus in it so that focus has
-fallen to the body or to nothing, while focus a visitor has put anywhere else stays. A toast missing
-a part is refused at its first attach even with a signal already aborted.
-
-One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
-floating over the foot of the body just above the dock, so it never moves the dock, and the body
-pads so its last line scrolls clear of it, by the rows `attachToast` marks on the frame in
-`data-toast-rows` while the toast floats there and takes off as it leaves. On a page with no frame
-of its own it sits at the bottom of the screen, over the page and clear of the safe areas, in the
-app's column. While it is shown there, what the keyboard reaches stops short of it and the page's
-end scrolls clear of it, by the rows the toast takes, two at least and five at most, which its
-attach function marks in its `data-rows` attribute as it shows and while it stays. A message longer
-than five rows can cover what the keyboard reaches, so a toast's message is a short sentence. A page
-that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the bar. A
-toast shown while a dialog is open sits under the dialog's scrim, out of sight and out of a screen
-reader's reach, so a page shows its message once the dialog has closed.
-
-A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
-attach, writes the mark on the frame too, since the body keeps no room without it:
-
-```html
-<div class="dk-app" data-toast-rows="3">
-    ...
-    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
-    <div class="dk-app-toast">
-        <div class="dk-toast" data-shown="" data-rows="3">...</div>
-    </div>
-    ...
-</div>
-```
-
-The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
-attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
-
 **`Toast` props**
 
 | `Toast`     | Default | What it does                                               |
 | ----------- | ------- | ---------------------------------------------------------- |
 | `className` | none    | A page's class, after design-kit's                         |
 | `ref`       | none    | The toast drawn, for a page that hands it to `attachToast` |
+
+**What `attachToast` takes and returns**
+
+`attachToast(element)` returns the function that shows a message, with one action or none. Its one
+option is `signal`, which takes the toast down.
+
+The function it returns takes the message and, where there is an action, `{ label, onAction }`, the
+action's words and what choosing it does. It returns what dismisses that message, which does nothing
+once another has replaced it or it has gone.
+
+The message is drawn in the toast and said on its status line, which is out of sight and on the page
+from the start, so a screen reader hears it without focus moving. The line keeps the message until
+the toast leaves, and is the one copy a screen reader reads, since the words drawn are hidden from
+it. The same words shown twice are heard twice.
+
+With an action, the line says its name too, as in "Round 3 saved. Undo is available.", so a visitor
+who cannot see the toast learns there is a way back.
+
+**Attaching and taking it down**
+
+A page that takes a toast down while the toast stays on the page, such as on a screen it draws
+itself, attaches it as `attachToast(element, { signal })`, as [Taking a control
+down](#taking-a-control-down) has it. Taken down, the toast dismisses its message as its Close does
+and lets its line go. It takes off its listeners, its observer, its listener on the window's size
+and its timer, and takes away a tabindex it added that the page has not changed since.
+
+A toast missing a part is refused at its first attach even with a signal already aborted.
+
+**When it leaves**
+
+A toast leaves when its close button, its action, or Escape with focus in it dismisses it, or the
+next message replaces it. One with an action stays until then, since a timer would take the action
+away from anyone slower than it. One with no action also leaves after five seconds. The pointer over
+it or focus in it holds that wait, and the five seconds start again once neither does.
+
+A message with no action replaces one with an action and its way back, so a page shows one after
+another only once the first is done with. More than one action is a dialog's job.
+
+**Where focus goes as it leaves**
+
+When a toast leaves with focus in it, focus goes to the first of these that takes it:
+
+1. The control focus last came into the toast from.
+2. The control that had focus the last time a message came with focus outside the toast.
+3. The body of the app's frame, or the page's main content where there is no frame or its body takes
+   no focus. The `tabindex="-1"` the skip link's markup puts on the main content lets it take focus.
+
+So a keyboard user who moved on from where they were as the message came lands where they left off.
+An action runs after the toast has left, so an action that takes away what focus came from moves
+focus itself.
+
+The toast's Close and its action carry `tabindex="0"`, which `Toast` draws and `attachToast` adds
+where a page's markup has none. Safari focuses a pressed button only where it has a tabindex, so
+with one a press leaves focus in the toast, and focus goes back as the toast leaves.
+
+**Reaching the action with F8**
+
+F8 reaches a shown action in one keystroke from anywhere on the page, so a keyboard user does not
+Tab through the whole page to get to it, as [decision record
+0029](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0029-f8-moves-focus-to-a-shown-toasts-action-and-back.md)
+has it.
+
+Pressed with no modifier while a toast with an action is shown, it moves focus to the action.
+Pressed again in the toast, it sends focus back by the list above, with the toast still shown. From
+the action, Enter or Space chooses it and Escape dismisses the toast, and either way focus goes back
+to the control F8 was pressed on. The action carries `aria-keyshortcuts="F8"` while it is shown.
+
+A message leaves focus where it is, so a second Enter on the control that raised it does what it did
+the first time. Only where the action has focus and a message with no action takes its place does
+focus move, to the toast's Close. Without F8 the action is still in the Tab order, just before
+Close, and stays until dismissed. A page whose visitors should learn the key names it where its
+keyboard help lives, or in the message's words, which the status line reads.
+
+**Keeping what has focus in view**
+
+When a message arrives, what has focus stays in view, scrolled clear of the toast where the toast,
+measured where it comes to rest, would cover it. A control counts as covered only where it meets the
+toast across as well as down, so one beside a narrow toast on a wide screen stays where it is. A
+control taller than the room above the toast is left where it is too.
+
+**Where it sits**
+
+One toast serves a page. In an app's frame it sits in the frame's place for it, `dk-app-toast`,
+floating over the foot of the body just above the dock, and showing it there does not move the dock.
+The last thing in the body keeps a margin under it, so its last line scrolls clear of the toast, by
+the rows `attachToast` marks on the frame in `data-toast-rows` while the toast floats there and
+takes off as it leaves. Where the body is short of room or is not the frame's own child, and on a
+short screen, the toast takes a row of its own above the dock instead, as [App frame](#app-frame)
+has it.
+
+On a page with no frame of its own it sits at the bottom of the screen, over the page and clear of
+the safe areas, in the app's column. While it is shown there, what the keyboard reaches stops short
+of it and the page's end scrolls clear of it, by the rows the toast takes, two at least and five at
+most. Its attach function marks the rows it measured, one to five, in its `data-rows` attribute as
+it shows and while it stays. A message longer than five rows can cover what the keyboard reaches, so
+a toast's message is a short sentence.
+
+A page that ends in a tab bar and shows toasts is drawn in the frame, where the toast clears the
+bar.
+
+A toast shown while a dialog is open sits under the dialog's scrim, dimmed and out of a screen
+reader's reach, so a page shows its message once the dialog has closed.
 
 <details>
 <summary>How the toast is drawn</summary>
@@ -4902,6 +5141,97 @@ target both ways at every width. Outside a frame the toast sits at `--dk-stack-t
 toast does not print.
 
 </details>
+
+#### Edge cases of a toast
+
+**Which place takes focus**
+
+Of the places focus goes to as a toast leaves, the first is passed over where focus last came into
+the toast from nowhere. Where none of them takes focus, it still leaves the toast, so it falls to
+the page's body in every engine rather than staying on the toast's hidden button.
+
+The toast takes off its shown state before it hands focus back, so the room the sheet keeps under a
+shown toast does not scroll the control focus goes to. Where a page's own listener moves focus
+elsewhere as the toast hands it back, the toast goes no further down the list and that focus stays.
+
+**Focus as a toast is taken down**
+
+Where focus is in the toast as it is taken down, inside a shadow tree within it or on a control
+slotted into it too, it goes where a dismiss sends it. So does focus that has fallen to the body or
+to nothing because the page took the toast away with focus in it. Focus a visitor has put anywhere
+else stays.
+
+**F8 and the keys around it**
+
+Where none of the places focus goes back to takes it, F8 in the toast leaves focus where it is. F8
+with Shift, Control, Alt or Meta, held so that it repeats, or pressed to convert text in an input
+method does nothing, and the toast keeps the key's default wherever it moves no focus.
+
+A page needs nothing to give the key to its toast, and the toast listens for it on the document only
+while a message with an action is shown. A page's own F8 handler on an element below the document
+runs first and wins where it prevents the default, while one on the window or the document may run
+after the toast's, so it checks `defaultPrevented`.
+
+On a keyboard whose top row sends media or action keys, a Mac's and many laptops' among them, the
+key is Fn and F8, and on a Chromebook Search and the top-row key in its place.
+
+**Keeping a control inside a frame in view**
+
+With focus inside a frame of the page's own origin as a message comes, the control that has focus
+there is the one kept in view. The toast measures that control where each frame around it places it,
+past the frame's border and padding, scaled across and down as the frame is drawn and cut to what
+the frame shows inside its scrollbars, so a tall frame does not hide it. A control the frame has
+scrolled out of its own sight is left where it is, and a frame rotated or skewed is measured by its
+bounding box.
+
+A frame of another origin, whose controls a page cannot reach, or one where only its body has focus,
+is measured whole. One taller than the room above the toast is left where it is.
+
+**Handing focus back into a frame**
+
+The toast reads focus from the page down, into each frame of the page's own origin that has it.
+Where focus was inside a frame the last time a message came with focus outside the toast, it goes
+back to the control there, inside a frame within that frame too. Focus that comes into the toast
+from inside a frame counts as coming from nowhere.
+
+Focus goes to the frame instead where that control is gone, marked off or on a page the frame has
+since replaced, and to the frame itself for a frame of another origin. Firefox does not focus a
+frame of another origin while a key is being pressed, so a dismiss by keyboard there goes on down
+the list, to the body of the app's frame or the main content.
+
+**F8 and a toast attached inside a frame**
+
+Focus inside a frame sends its keys to the frame, so F8 there does not reach a toast on the page.
+
+A toast the page attaches inside a frame of its own origin works in that frame's document as it does
+on the page. It stays in the document it was attached in, so a page that moves it into another takes
+it down and attaches it again.
+
+**A shown toast drawn again**
+
+A shown toast is drawn from its `data-shown` attribute, which a page that draws the toast again, as
+React does when its class changes, leaves alone. `dk-toast-shown` is still set beside it for a page
+that reads the class, though such a redraw takes it away while the toast stays shown, so
+`data-shown` is the one to read.
+
+**A toast written already shown**
+
+A page that writes a toast already shown into a live frame, with `data-shown` in its markup and no
+attach, writes the mark on the frame too, since the body keeps no room without it:
+
+```html
+<div class="dk-app" data-toast-rows="3">
+    ...
+    <main id="main-content" tabindex="0" class="dk-app-body">...</main>
+    <div class="dk-app-toast">
+        <div class="dk-toast" data-shown="" data-rows="3">...</div>
+    </div>
+    ...
+</div>
+```
+
+The value is the toast's `data-rows`, or empty for the two rows a toast with no count keeps. A toast
+attached after that takes the mark off as it is dismissed. A picture of a frame needs no mark.
 
 ### Disclosures
 
@@ -8305,28 +8635,29 @@ control written inside an element of its own takes its step, as a pair of theme 
 
 Only a toast's attach function reads a height, the toast's and the body's, as it shows and while it
 stays. A dock grows with what it holds and a tab bar grows at a large text size, so the body ends
-where the rows below it begin. A toast floats over the foot of the body, just above the dock, so
-showing or hiding one never moves the dock under a thumb about to press it again. While one is shown
-its place opens on a rule, under which the body scrolls as it does under the bar, and the body
-leaves room for the toast after its last element, as many rows as its attach function measured it
-at, up to five, so its last line scrolls clear of the toast and what the keyboard reaches in it
-stops short of the toast. The attach function marks the frame with those rows, as `data-toast-rows`,
-while the toast floats over the body, and the sheet keeps the room by that mark, with or without
-`:has()` and through a body the page draws afresh. A page that writes a toast already shown into a
-live frame writes the mark too, as [Toast](#toast) shows. The toast floats, and the room is kept,
-where the body is the frame's own child, and where it sits deeper, inside a form for one, the toast
-takes its row above the dock. Where the body would keep less than a row and a half above that room,
-as on a phone on its side or at a large text size, the toast takes its row above the dock instead,
-so nothing in the body is covered by it or the bar, and the attach function scrolls the page by as
-much as the dock moved, so the dock stays under the thumb. The toast is measured again while it
-stays, as the screen turns or the text size changes. The room is that element's margin, so the body
-ends in a block, such as a paragraph or a list, as its content does. On a screen too short for the
-frame the toast takes its row above the dock, and the page keeps the dock in place as the toast
-comes and goes, in a browser that keeps a scroll position by what is on screen, as Chrome and
-Firefox do. Each row but the body's is never shorter than what it holds, and the body keeps
-`--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen the page scrolls
-and no row covers its neighbor or squeezes the body to nothing. What the body holds out of sight,
-such as a row's words for a screen reader, scrolls with it and never lengthens the page.
+where the rows below it begin. A toast floats over the foot of the body, just above the dock, where
+the body has room for it, so showing or hiding one there never moves the dock under a thumb about to
+press it again. While one floats, its place opens on a rule, under which the body scrolls as it does
+under the bar, and the body leaves room for the toast after its last element, as many rows as its
+attach function measured it at, up to five, so its last line scrolls clear of the toast and what the
+keyboard reaches in it stops short of the toast. The attach function marks the frame with those
+rows, as `data-toast-rows`, while the toast floats over the body, and the sheet keeps the room by
+that mark, with or without `:has()` and through a body the page draws afresh. A page that writes a
+toast already shown into a live frame writes the mark too, as [Toast](#toast) shows. The toast
+floats, and the room is kept, where the body is the frame's own child, and where it sits deeper,
+inside a form for one, the toast takes its row above the dock. Where the body would keep less than a
+row and a half above that room, as on a phone on its side or at a large text size, the toast takes
+its row above the dock instead, so nothing in the body is covered by it or the bar, and the attach
+function scrolls the page by as much as the dock moved, so the dock stays under the thumb. The toast
+is measured again while it stays, as the screen turns or the text size changes. The room is that
+element's margin, so the body ends in a block, such as a paragraph or a list, as its content does.
+On a screen too short for the frame the toast takes its row above the dock, and the page keeps the
+dock in place as the toast comes and goes, in a browser that keeps a scroll position by what is on
+screen, as Chrome and Firefox do. Each row but the body's is never shorter than what it holds, and
+the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen
+the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the body holds
+out of sight, such as a row's words for a screen reader, scrolls with it and never lengthens the
+page.
 
 The frame's height is `100dvh`, the dynamic height, so a phone browser's own bars coming and going
 do not push the dock out of view. A pictured frame is as tall as what it holds instead, as the app
@@ -9573,8 +9904,9 @@ delegates focus hands it on, or where it has focus already. One that refuses foc
 though focus is inside it, as a section with no tabindex is. Where a page's own listener moves focus
 elsewhere as one is tried, it goes no further and that focus stays. A walk that focuses nothing is
 not taken for a handback, so a `moveFocus` asked before it leaves alone what the page focused. A
-dialog lists what the browser handed focus to as it closed last, so where its opener has gone and
-nothing else takes focus, a `moveFocus` asked in the task that closed it still lands.
+dialog also tries what the browser handed focus to as it closed, after what its `returnTo` gives, so
+where its opener has gone and nothing nearer takes focus, a `moveFocus` asked in the task that
+closed it still lands.
 
 ### Whose options apply
 
