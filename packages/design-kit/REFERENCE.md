@@ -228,9 +228,8 @@ default. A token the format cannot write is in `tokens.css` alone: a length in `
 `auto`, and a value the browser works out as it draws, from the visitor's text size, the page's
 width or what a phone keeps at its edges, as the paddings held by `min()`, the safe area, the
 column's inset and where a band's content starts are. A token set on a piece rather than the root,
-such as `--dk-flow-step`, is left out too. A test holds the two files to each other, and a token
-renamed in the file breaks a tool that reads it as a custom property renamed in the sheet breaks a
-page.
+such as `--dk-flow-step`, is left out too. A token renamed in the file breaks a tool that reads it,
+just as a custom property renamed in the sheet breaks a page.
 
 <details>
 <summary>Every token, with its value or role</summary>
@@ -1510,11 +1509,11 @@ header's height in px on the root, and 0px where no header is pinned, so a part 
 reads how far down to stop, `--dk-safe-top` included.
 
 The header is a child of the element that holds the whole page, the body or an app's root, with no
-ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.
-A page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the
-header wins over design-kit's, so a page that pinned its header itself drops those rules. Screen
-readers that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their
-own rules and may leave an item under the header. NVDA is untested with the pinned header.
+ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser. A
+page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the header
+wins over design-kit's, so a page that pinned its header itself drops those rules. Screen readers
+that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their own rules
+and may leave an item under the header.
 
 ### Keeping a part's room
 
@@ -4571,11 +4570,10 @@ below opens below and scrolls, even where there is more room above. It opens and
 movement.
 
 A browser without anchor positioning, which Firefox to 146, Safari to 18 and Chrome to 128 are,
-draws the panel in the middle of the window. Firefox 144 was tried, and the panel is usable there.
-Chrome 129 to 132 probably draws it at the window's top start, which is known from its support data
-rather than tried. WebKit 26.0, which Safari 26.0 is built on, was tried too. On a page that scrolls
-it opens a panel below a button at the window's foot, past the window's edge, so a visitor scrolls
-the page to reach it. WebKit 26.5 opens it above.
+draws the panel in the middle of the window. In Firefox 144 the panel is usable there. Chrome 129 to
+132 probably draws it at the window's top start. On a page that scrolls, WebKit 26.0, which Safari
+26.0 is built on, opens a panel below a button at the window's foot, past the window's edge, so a
+visitor scrolls the page to reach it. WebKit 26.5 opens it above.
 
 </details>
 
@@ -7277,14 +7275,12 @@ and a section loses its region. A screen reader does not always say a new name o
 has focus, so where focus is still on the part, the page moves it to the drawn part's heading in
 that same change.
 
-Chrome, Firefox and Safari each pass the Web Platform Tests for a name taken from a hidden element
-`aria-labelledby` points to, in their stable runs of December 2 and 3, 2026. Those tests read the
-name the browser works out, not what a screen reader says, so a heading still names the part
-wherever the title is known. An `aria-label` with the same words names the part too, but a browser
-translating the page leaves an `aria-label` set by script in the page's own language. A part takes
-one or the other, never both, since once the line goes an `aria-labelledby` left pointing at it
-names nothing, and the name falls through to the `aria-label`, so the part keeps the Loading
-name.
+Chrome, Firefox and Safari each take a name from a hidden element `aria-labelledby` points to, but a
+screen reader may not say it, so a heading still names the part wherever the title is known. An
+`aria-label` with the same words names the part too, but a browser translating the page leaves an
+`aria-label` set by script in the page's own language. A part takes one or the other, never both,
+since once the line goes an `aria-labelledby` left pointing at it names nothing, and the name falls
+through to the `aria-label`, so the part keeps the Loading name.
 
 #### A waiting line drawn with the first HTML
 
@@ -7648,7 +7644,7 @@ since the sections are read once. A page whose last piece is taller than the win
 after the page, marks the last link only once that piece crosses the line. Inside a shadow root the
 marking works, but the browser does not scroll to a fragment there, so the links do not move the
 page. A screen reader hears "current location" on reaching the marked link, never as the page
-scrolls. NVDA is untested with the list.
+scrolls.
 
 On a page whose root sets `scroll-behavior: smooth`, Chrome drops the place Back or Forward leads to
 when either is pressed before a scroll to a section, or back from one, has ended. The address
