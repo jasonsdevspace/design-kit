@@ -2502,15 +2502,15 @@ export const PlayerForm = () => {
 
 **`attachForm` and `useFormRefusal` options**
 
-| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                               |
-| ------------ | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                     |
-| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                    |
-| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to                                                                                                                                     |
-| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's                                                                                                                                 |
-| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it |
-| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                               |
-| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                   |
+| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                                                |
+| ------------ | ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                                      |
+| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                                     |
+| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to on a refusal the page calls, which `useFormRefusal` makes for it. Where `attachForm` draws the errors itself, focus goes to the first field in error |
+| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's, each given as words or as a function of the control that returns them                                                                           |
+| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it                  |
+| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                                                |
+| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                                    |
 
 **What each returns**
 
@@ -2627,12 +2627,15 @@ has none, as a set's choices may.
 
 **Where focus goes**
 
-Once the errors are drawn, focus moves to an error summary where the page names one that can take
-focus, else to the first field in error that can. In a set it moves to the checked radio or the
-first control that can take focus, since the set's fieldset takes none. It moves a frame after the
-call in a page without React. In React it moves a frame after the render that draws the errors
-commits, even where the page set them after an await, as a page that saves to the browser's storage
-first does. Focus a visitor moved after the refusal was asked for stays where they put it.
+Once the errors are drawn, a refusal the page calls moves focus to an error summary where the page
+names one that can take focus, else to the first field in error that can. `useFormRefusal` calls
+that refusal for the page after `onInvalid`. Where `attachForm` draws the errors itself, focus goes
+to the first field even where the page names a summary, since the page's summary does not hold those
+errors. In a set focus moves to the checked radio or the first control that can take focus, since
+the set's fieldset takes none. It moves a frame after the call in a page without React. In React it
+moves a frame after the render that draws the errors commits, even where the page set them after an
+await, as a page that saves to the browser's storage first does. Focus a visitor moved after the
+refusal was asked for stays where they put it.
 
 A field is scrolled into view before focus lands on it: its legend or label, then its error, then
 the control, or the label a choice stands in. Each takes the least scroll that shows it, so all
@@ -2679,7 +2682,9 @@ design-kit drew stay, and so does a stepper's own.
 
 **A stepper in the form**
 
-An attached stepper owns its error, so the form draws nothing on it and never marks it. As the form
+An attached stepper owns its error, so the form draws nothing on it and never marks it, except at
+two times: where the page shows an error of its own in the stepper, and where the page refuses the
+value with `setCustomValidity` and the stepper finds nothing else wrong with it. As the form
 refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
 range. It takes back its own words not yet said, on its own line, on a page's and through a page's
 `say`, so the refusal is the one message said for a value typed past the range and submitted at

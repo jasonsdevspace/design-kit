@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -98,4 +98,49 @@ describe('the names a form in React hands its failures by', () => {
         window.removeEventListener('error', hears);
         expect(errors.join()).toContain('useFormRefusal needs an onInvalid');
     });
+});
+
+/** A form whose one required field stands outside it, in error once the page says so. */
+const Outside = ({ said }: { readonly said: string[] }) => {
+    const [wrong, setWrong] = useState(false);
+    const [form] = useFormRefusal<HTMLFormElement>({
+        say: (message) => {
+            said.push(typeof message === 'function' ? (message() ?? '') : message);
+        },
+        onInvalid: () => {
+            setWrong(true);
+        },
+    });
+    return (
+        <>
+            <form ref={form} id="join">
+                <button type="submit">Join</button>
+            </form>
+            <input
+                id="name"
+                aria-label="Name"
+                form="join"
+                required
+                {...(wrong && { 'aria-invalid': true })}
+            />
+        </>
+    );
+};
+
+it('marks, focuses and counts a field tied to a form in React from outside', async () => {
+    const said: string[] = [];
+    const drawn = createRoot(document.body.appendChild(document.createElement('div')));
+    root = drawn;
+    act(() => {
+        drawn.render(<Outside said={said} />);
+    });
+    const name = document.querySelector('#name');
+    const before = name?.getAttribute('aria-invalid');
+    await act(async () => {
+        document.querySelector('button')?.click();
+        await new Promise((done) => setTimeout(done, 100));
+    });
+    expect(document.activeElement).toBe(name);
+    expect(said).toEqual(['Name: 1 field needs attention.']);
+    expect(before).toBe('false');
 });

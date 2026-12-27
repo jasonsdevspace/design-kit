@@ -38,20 +38,22 @@ export type FormOptions = AttachOptions & {
     /** What says the refusal, for a page that has one already, such as React's `useStatus`. */
     readonly say?: Say | undefined;
     /**
-     * Gives an error summary the page draws over the form, which takes focus in place of the first
-     * field in error where it can.
+     * Gives an error summary the page draws over the form, which takes focus where it can in place
+     * of the first field in error, on a refusal the page calls, as `useFormRefusal` does for it.
+     * Where `attachForm` draws the errors itself, focus goes to the first field, since the page's
+     * summary does not hold them.
      */
     readonly summary?: (() => Element | null) | undefined;
     /**
      * Words in place of design-kit's for the ways a field can fail, as a page in another language
-     * gives them.
+     * gives them, each as words or as a function of the control that gives them.
      */
     readonly errorWords?: FailureWords | undefined;
     /**
      * Called on a submit that fails, for a page that draws its errors itself and then refuses. The
-     * first list holds the failures to draw, and is empty where only attached steppers fail, since
-     * each shows its own error. The second holds every failure with the words its field shows, for
-     * an error summary.
+     * first list holds the failures to draw, and is empty where every field that fails is an
+     * attached stepper showing its own error. The second holds every failure with the words its
+     * field shows, for an error summary.
      */
     readonly onInvalid?:
         ((failures: readonly FieldFailure[], shown: readonly FieldFailure[]) => void) | undefined;
@@ -331,9 +333,29 @@ const checkForm = (own: HTMLFormElement): CheckedForm => {
 const reachable = (control: Element): control is HTMLElement =>
     !control.closest('[aria-disabled="true"]') && takesFocus(control);
 
+/** Whether an element is a form, and not a part of one, of any window. */
+const isForm = (node: Element): node is HTMLFormElement =>
+    isHtml(node) && node.localName === 'form';
+
+/**
+ * What a selector finds in a form, in the page's order: what is inside it and the fields its own
+ * list ties to it from outside, each with the set it stands in, since a set's error marks the
+ * fieldset, which may not be tied itself. A part of a form has only what is inside it. The list
+ * alone would leave out what is no control, or a part's. The search starts from the top of the tree
+ * the form is in, which holds every field tied to it, on the page or not yet drawn there.
+ */
+const findIn = (form: HTMLElement, selector: string): Element[] => {
+    const tied = new Set(
+        isForm(form) ? [...form.elements].flatMap((one) => [one, fieldOf(one)]) : []
+    );
+    return [...(form.getRootNode() as ParentNode).querySelectorAll(selector)].filter(
+        (one) => one !== form && (form.contains(one) || tied.has(one))
+    );
+};
+
 /** The fields of a refused form in error, each once, in order. */
 const wrongFields = (form: HTMLElement): Element[] => [
-    ...new Set([...form.querySelectorAll('[aria-invalid="true"]')].map(fieldOf)),
+    ...new Set(findIn(form, '[aria-invalid="true"]').map(fieldOf)),
 ];
 
 /**
@@ -400,17 +422,14 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
     // bubble, which fades, in place of the kit's errors, so the form takes noValidate from script
     // and the kit checks the same constraints on submit. A page without script keeps the browser's
     // check.
-    const own =
-        isHtml(form) && form.localName === 'form'
-            ? (form as HTMLFormElement)
-            : form.closest('form');
+    const own = isForm(form) ? form : form.closest('form');
     const checked = own ? (checkedForms.get(own) ?? checkForm(own)) : null;
     if (own) own.noValidate = true;
     // A field not in error says so, so a browser does not read an empty required field as invalid
     // before anything is submitted. The marks are the form's where there is one, since every
     // attach in it reads them.
     const marks = checked?.marks ?? new Set<Element>();
-    for (const control of (own ?? form).querySelectorAll('input, select, textarea, fieldset'))
+    for (const control of findIn(own ?? form, 'input, select, textarea, fieldset'))
         if (!control.hasAttribute('aria-invalid')) {
             control.setAttribute('aria-invalid', 'false');
             marks.add(control);
