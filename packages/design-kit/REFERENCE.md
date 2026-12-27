@@ -2928,7 +2928,8 @@ the first field's name and error are said, with how many fields need attention w
 The name leaves out any part the label or legend hides from a screen reader, such as a required
 mark, and the words of a control inside it, such as a select's options. A field that shows no error
 has its name and the count said. Where focus was already on the summary and no field is marked, as
-for an error the page draws only in the summary, the summary's own words are said.
+for an error the page draws only in the summary, the summary's own words are said, and for one with
+the class `dk-error-summary` its heading's, which are the count unless the page wrote its own.
 
 VoiceOver on iOS reads a field's error only as a hint, after a pause, which other speech cuts off
 and which a visitor who turns hints off never hears, and focus moved by script may not land, so the
@@ -2959,7 +2960,8 @@ while its field is in error, since a field alone in error there is not shown.
 It is a danger [callout](#callouts) with the class `dk-error-summary`, first inside the form, with
 an empty heading that takes focus from script and an empty list. It stands over the fields, so
 [fields side by side](#fields-side-by-side) go in a `dk-fields` row under it, never on the form
-itself. The page writes it hidden:
+itself. A summary belongs to one form, so two forms on a page have one each. The page writes it
+hidden:
 
 <!-- example: errorSummary -->
 
@@ -3103,7 +3105,8 @@ its other errors.
 
 A server can draw the summary filled and on show, and its lines are followed as the page loads.
 `attachForm` replaces those lines on the next submit that fails, and hides the summary where one
-field is in error. Leave a count out of a heading a server writes, since its words stay.
+field is in error. Leave a count out of a heading a server writes, since its words stay. A line a
+server or a page writes links to the field's id as it is, not percent-encoded.
 
 **Following a line**
 

@@ -235,7 +235,9 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   it from the attach on, so those a server drew are followed before any refusal. One outside the
   form is heard from its first refusal, since a listener on the page would keep a form the page
   drops. Where `attachForm` draws the errors, a summary a server left on show is hidden under two
-  fields in error and emptied by a submit that passes, as one it filled is.
+  fields in error and emptied by a submit that passes, as one it filled is. Where the page refuses
+  with no field in error, what it wrote in a summary on show, such as a server's answer, stays and
+  takes focus.
 - **The summary has no role, no edge of its own and nothing live.** Filling any element `summary`
   names was turned down, since it would write into a summary a page draws itself. A live region or
   an alert on the box was turned down, since focus reads the heading and a reader would hear it
@@ -402,14 +404,15 @@ The paths are in `packages/design-kit`.
   calls off. It keeps each field's given id as others join the errors, hides or empties a summary a
   server left on show, follows its lines before any refusal and once the form is attached again, and
   leaves the words of a select, a text area or a list inside a label out of the field's name. It
-  keeps the page's own words in the heading and the lines a page draws itself, leaves a click with a
-  modifier key held and a line to a hidden field to the browser, and never fills or follows a
-  summary without the class. It also refuses a form in jsdom, where an element has no
-  `scrollIntoView`, and finds focus on the field. It hands a page the failures by either name of the
-  callback. It focuses and counts a field tied to the form from outside, in the page's order, a set
-  among them, marks it until the form is taken down, passes it over once it leaves before the
-  refusal lands, and leaves it out of a refusal for a part. A field or a set inside one form and
-  tied to another is left to the other, whose mark it keeps as the form around it is taken down.
+  keeps a message the page wrote in a summary where no field is in error. It keeps the page's own
+  words in the heading and the lines a page draws itself, leaves a click with a modifier key held
+  and a line to a hidden field to the browser, and never fills or follows a summary without the
+  class. It also refuses a form in jsdom, where an element has no `scrollIntoView`, and finds focus
+  on the field. It hands a page the failures by either name of the callback. It focuses and counts a
+  field tied to the form from outside, in the page's order, a set among them, marks it until the
+  form is taken down, passes it over once it leaves before the refusal lands, and leaves it out of a
+  refusal for a part. A field or a set inside one form and tied to another is left to the other,
+  whose mark it keeps as the form around it is taken down.
 - `src/form-hook.test.tsx` hands a page in React the failures by either name of the callback, says
   what is missing where neither is given, and marks, focuses and counts a field tied to the form
   from outside.

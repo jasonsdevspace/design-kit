@@ -326,9 +326,7 @@ export const namedText = (
 const shownText = (element: Element | null | undefined): string | undefined => {
     if (!element) return undefined;
     const copy = element.cloneNode(true) as Element;
-    for (const left of copy.querySelectorAll(
-        '[aria-hidden="true"], select, textarea, button, datalist'
-    ))
+    for (const left of copy.querySelectorAll('[aria-hidden="true"], select, textarea, datalist'))
         left.remove();
     return copy.textContent;
 };

@@ -640,12 +640,24 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
     };
     form.addEventListener('click', hear, { signal: down.signal });
     /**
+     * Fills a summary where design-kit draws the errors, from two fields up, and empties and hides
+     * it under two. With no field in error on a refusal the page calls, what design-kit did not
+     * write in one on show is the page's own message, such as a server's answer, and stays.
+     */
+    const refill = (box: HTMLElement | null, fields: readonly Element[], summed: boolean) => {
+        const theirs = summed && fields.length === 0 && box !== filled && !box?.hidden;
+        const ours = draws() && !theirs ? box : null;
+        empty(ours);
+        if (!ours || fields.length < 2) return;
+        counted = fillSummary(ours, fields, idOf);
+        filled = ours;
+    };
+    /**
      * The summary a refusal moves focus to, and the box to bring in with it: the one the page
-     * names, on a refusal it calls, or the heading of one with the class. Where design-kit draws
-     * the errors it fills that one first from two fields up, and hides it under two. One that
-     * cannot take focus, hidden, inert, out of sight or not focusable, is passed over, as one the
-     * page does not name, and so is one with the class outside the modal dialog the form is in,
-     * which is inert with the page behind it.
+     * names, on a refusal it calls, or the heading of one with the class, filled or emptied first.
+     * One that cannot take focus, hidden, inert, out of sight or not focusable, is passed over, as
+     * one the page does not name, and so is one with the class outside the modal dialog the form is
+     * in, which is inert with the page behind it.
      */
     const summaryFor = (
         fields: readonly Element[],
@@ -653,17 +665,13 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
     ): readonly [HTMLElement | null, Element | null] => {
         const given = chosen.summary?.();
         const box = classed(given);
-        empty(draws() ? box : null);
-        if (!box) return [summed && given && landsOn(given) ? given : null, null];
         const modal = form.closest('dialog:modal');
-        if (modal && !modal.contains(box)) return [null, null];
+        const behind = box && modal && !modal.contains(box);
+        refill(box, behind ? [] : fields, summed && !behind);
+        if (!box) return [summed && given && landsOn(given) ? given : null, null];
         if (!form.contains(box)) box.addEventListener('click', hear, { signal: down.signal });
-        if (draws() && fields.length > 1) {
-            counted = fillSummary(box, fields, idOf);
-            filled = box;
-        }
         const title = box.querySelector('.dk-callout-title');
-        return title && landsOn(title) ? [title, box] : [null, null];
+        return !behind && title && landsOn(title) ? [title, box] : [null, null];
     };
     const speak = (words: string) => {
         if (words !== '') speakOn(chosen, part, words);

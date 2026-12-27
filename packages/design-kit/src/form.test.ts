@@ -301,6 +301,21 @@ describe('the name of a field whose label wraps it', () => {
             expect(said).toHaveLength(1);
             expect(said[0]).toMatch(/^Country: /);
         });
+
+    it('keeps the words of a legend that stand in a button', () => {
+        document.body.innerHTML =
+            '<form><fieldset><legend><button type="button">Your game</button></legend>' +
+            '<label><input type="radio" name="game" required>Chess</label></fieldset>' +
+            '<button id="save">Save</button></form>';
+        const names: string[] = [];
+        attachForm(the('form'), {
+            onInvalid: (failures) => {
+                names.push(...failures.map(({ name }) => name));
+            },
+        });
+        the('#save').click();
+        expect(names).toEqual(['Your game']);
+    });
 });
 
 describe('an error summary', () => {
@@ -509,6 +524,35 @@ describe('an error summary', () => {
             expect(lines()).toEqual([]);
             expect(the('#problems h2').textContent).toBe('There is a problem');
         });
+
+    it('keeps what a page wrote in it where no field is in error, and takes focus', async () => {
+        const refuse = draw(BOX('Error: The invitation was not sent'));
+        // Filled and emptied once before, so what design-kit wrote is told from the page's own.
+        await press('#save');
+        for (const field of document.querySelectorAll('input')) field.value = 'x';
+        await press('#save');
+        the('#problems ul').innerHTML = '<li>The server is busy.</li>';
+        box().hidden = false;
+        refuse();
+        await frame();
+        expect(document.activeElement).toBe(the('#problems h2'));
+        expect(lines()).toEqual(['The server is busy.']);
+        expect(said).toEqual([]);
+        await press('#save');
+        expect(box().hidden).toBe(true);
+        expect(lines()).toEqual([]);
+    });
+
+    it('is emptied of its own lines where a page refuses with no field in error any more', async () => {
+        const refuse = draw();
+        await press('#save');
+        for (const field of document.querySelectorAll('input'))
+            field.setAttribute('aria-invalid', 'false');
+        refuse();
+        await frame();
+        expect(box().hidden).toBe(true);
+        expect(lines()).toEqual([]);
+    });
 
     it('has its lines followed before any refusal, and once the form is attached again', async () => {
         const down = new AbortController();
