@@ -1507,6 +1507,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
     ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
     ':has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)': ANYTHING,
+    // The scrim a leaving dialog drops as a dialog before or after it opens.
+    '.dk-dialog:modal ~ .dk-dialog:not([open])': ANYTHING,
+    ':has(~ .dk-dialog:modal': ANYTHING,
     ':is(.dk-field, .dk-fields) ~ .dk-callout': ANYTHING,
     ':has(~ :is(.dk-field, .dk-fields)': ANYTHING,
     ':is(.dk-choice, .dk-choices) ~ .dk-field-hint': ANYTHING,

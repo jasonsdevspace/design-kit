@@ -1686,6 +1686,17 @@ left and right, a swipe down then left in TalkBack, and Escape on a keyboard.
       is gone, the page is still this one, and the reader says `Options, button`.
     - **After.** The words written down hold `Round options`, where they held none, and the sheet is
       gone again. The motion setting is put back where it was changed.
+- **The page touched as the sheet leaves.** It answers whether TalkBack has the page back as soon as
+  the sheet closes. It is walked with TalkBack in Chrome on an Android phone alone, with motion on,
+  since Safari closes the sheet at once.
+    - **Before.** The page loaded, `Motion is on.` on the screen, the sheet opened from Options, and
+      the reader on `Round options`.
+    - **Press the phone's Back,** by its button or a swipe in from the side. MUST: the sheet drops
+      back below the screen, with its scrim, and the page is still this one.
+    - **Touch Options** at once, with one finger. Logged: the reader's words. MUST: the reader says
+      `Options, button`, and nothing the sheet holds.
+    - **Double tap.** MUST: the sheet rises again, and the reader says `Round options`.
+    - **After.** The sheet is open, where Back had closed it.
 
 ### A side panel with its Clear
 
@@ -1793,6 +1804,15 @@ sheet](#a-dialog-and-a-sheet) is none here.
     - **Move on once.** MUST: the reader says `The shop has twelve mugs.`, so its cursor stood on
       Filters and not at the top of the page.
     - **After.** The reader is on `The shop has twelve mugs.`, where it was on Filters.
+- **The page touched as the panel leaves.** It answers whether TalkBack has the page back as soon as
+  the panel closes, where the panel still stands over it. It is walked with TalkBack in Chrome on an
+  Android phone alone, with motion on, since Safari closes the panel at once.
+    - **Before.** The panel opened from Filters, and the reader on `Filters` as its heading.
+    - **Press the phone's Back,** by its button or a swipe in from the side. MUST: the panel slides
+      out by the left edge, with its scrim, and the page is still this one.
+    - **Touch `The shop has twelve mugs.`** at once, with one finger. Logged: the reader's words.
+      MUST: the reader says `The shop has twelve mugs.`, and nothing the panel holds.
+    - **After.** The panel is gone, and the reader is on the page's words, where it was in the panel.
 - **The choices cleared.** It answers whether Clear is heard from inside the open panel, and leaves
   the reader on it with the choices put back.
     - **Before.** The panel opened again, Sort by set to its second option and In stock only ticked,

@@ -4196,7 +4196,9 @@ there too where a page sets the space tokens larger.
 
 A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
 its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
-opens, at once for a visitor who asks for less motion.
+opens. In Chrome and Edge it drops back over `--dk-duration-short` as it closes, and the scrim fades
+with it. In Safari and Firefox it closes at once. A visitor who asks for less motion sees it open
+and close in place.
 
 </details>
 
@@ -4325,9 +4327,12 @@ with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. I
 dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
 Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
 On a screen at least 30rem tall, the foot stands on the raised ground with a 1px `--dk-line` edge
-above it, on a short panel too. It slides in from its edge over `--dk-duration-medium` as it opens,
-mirrored right to left, and opens in place for a visitor who asks for less motion. It leaves with no
-motion.
+above it, on a short panel too.
+
+It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to left. In
+Chrome and Edge it slides back out over `--dk-duration-short` as it closes, and the scrim fades with
+it. In Safari and Firefox it closes at once. The page behind can be used from the moment it closes.
+A visitor who asks for less motion sees it open and close in place.
 
 </details>
 
@@ -4499,6 +4504,31 @@ A tap that starts while the dialog moves into place closes nothing, since the sc
 the dialog is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the
 page's own on the dialog that ends, and a transition of its translate, transform or scale. An
 animation of the page's own on the dialog that never ends does not hold off a close.
+
+**A side panel or a sheet emptied as it closes**
+
+In Chrome and Edge a side panel or a sheet is still in sight for a moment after its `close` event. A
+page that empties it then would show it leave blank, so the page waits for its motion first, and
+leaves it alone where it has been opened again meanwhile:
+
+```js
+const filters = document.querySelector('#filters');
+filters.addEventListener('close', async () => {
+    await Promise.allSettled(filters.getAnimations().map((a) => a.finished));
+    if (!filters.open) filters.querySelector('.results').replaceChildren();
+});
+```
+
+Where the browser closes it at once there is nothing to wait for, and the same code empties it
+straight away. A page that takes the whole dialog away as it closes, as a React component may, has
+nothing to wait for either, since its scrim goes with it.
+
+**Something new in a side panel or a sheet still open**
+
+In Chrome and Edge a side panel or a sheet closed and opened again at once stays where it is, so
+nothing tells a visitor that what it holds has changed. A page that goes from one thing to the next
+in it, such as from filters to a sort order, leaves it open, changes its title and moves focus to
+that title with [`moveFocus`](#moving-focus-after-a-change).
 
 **A dialog that must be answered, in Chrome before 134**
 

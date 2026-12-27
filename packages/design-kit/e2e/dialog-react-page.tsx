@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 
 import { attachDialog, type OpenDialog } from '../src/controls.js';
@@ -8,7 +8,8 @@ import { attachDialog, type OpenDialog } from '../src/controls.js';
  * each with a corner Close and a select after it, once with a title given `tabIndex={-1}` and
  * `autoFocus` and once with a title given neither, and a question whose first answer takes
  * `autoFocus`, and a dialog whose title takes `tabIndex={-1}` before a field given `autoFocus`,
- * each opened by a button of its own and attached through an effect. The root's `data-render` says
+ * each opened by a button of its own and attached through an effect, and a side panel the page draws
+ * only while it is open. The root's `data-render` says
  * how the page draws: in the browser, under `StrictMode` in React's development build, or by
  * hydrating markup the server drew, whose titles the page keeps first so the spec can tell they are
  * the same nodes after. A count keeps the dialogs attached, another the runs of one effect, and a
@@ -31,8 +32,11 @@ export const FORMS = [
 
 const drawn = (): Drawn => window as unknown as Drawn;
 
-/** Attaches the dialog the ref holds as the page draws, and gives the function that opens it. */
-const useDialog = () => {
+/**
+ * Attaches the dialog the ref holds as the page draws, and again as one the page draws later comes,
+ * and gives the function that opens it.
+ */
+const useDialog = (shown = true) => {
     const dialog = useRef<HTMLDialogElement>(null);
     const open = useRef<OpenDialog>(undefined);
     useLayoutEffect(() => {
@@ -44,7 +48,7 @@ const useDialog = () => {
             controller.abort();
             drawn().attached -= 1;
         };
-    }, []);
+    }, [shown]);
     return { dialog, open };
 };
 
@@ -154,6 +158,45 @@ const Named = () => {
     );
 };
 
+/** A side panel in the page only while it is open, taken away by its own close. */
+const Passing = () => {
+    const [shown, setShown] = useState(false);
+    const { dialog, open } = useDialog(shown);
+    useEffect(() => {
+        if (shown) open.current?.();
+    }, [shown, open]);
+    return (
+        <>
+            <button
+                type="button"
+                className="dk-button"
+                id="passing-opener"
+                onClick={() => {
+                    setShown(true);
+                }}
+            >
+                Filters
+            </button>
+            {shown && (
+                <dialog
+                    ref={dialog}
+                    className="dk-dialog dk-dialog-side"
+                    id="passing"
+                    aria-labelledby="passing-title"
+                    onClose={() => {
+                        setShown(false);
+                    }}
+                >
+                    <h2 className="dk-dialog-title" id="passing-title" tabIndex={-1}>
+                        Filters
+                    </h2>
+                    <Close />
+                </dialog>
+            )}
+        </>
+    );
+};
+
 export const App = () => {
     useEffect(() => {
         drawn().effects += 1;
@@ -168,6 +211,7 @@ export const App = () => {
             ))}
             <Question />
             <Named />
+            <Passing />
         </main>
     );
 };

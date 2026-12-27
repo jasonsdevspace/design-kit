@@ -5953,9 +5953,11 @@
      * and makes the page behind it inert. It sits on the raised ground with the raised shadow and
      * an edge forced colors keep, over a scrim in the kit's scrim color, in the middle of the
      * screen, and scrolls inside itself when it holds more than the screen does. While one is open
-     * as a modal the page behind it does not scroll. Its margins and its padding stop growing with
-     * the text past their usual size, so at a large text size on a phone what it holds keeps its
-     * room.
+     * as a modal the page behind it does not scroll. The scrim comes at once, and fades as a sheet
+     * or a side panel leaves, unless a dialog beside it opens, whose own scrim would dim the page
+     * twice. A centered dialog takes its scrim with it, since nothing holds either. Its margins and
+     * its padding stop growing with the text past their usual size, so at a large text size on a
+     * phone what it holds keeps its room.
      */
     :where(.dk-dialog) {
         width: min(100% - 2 * var(--dk-space-4-held), var(--dk-dialog-width));
@@ -5973,6 +5975,18 @@
 
     :where(.dk-dialog)::backdrop {
         background: var(--dk-scrim);
+        transition: opacity var(--dk-duration-short) ease-in;
+    }
+
+    :where(.dk-dialog:not([open]))::backdrop {
+        opacity: 0;
+    }
+
+    :where(
+        .dk-dialog:modal ~ .dk-dialog:not([open]),
+        .dk-dialog:not([open]):has(~ .dk-dialog:modal)
+    )::backdrop {
+        transition: none;
     }
 
     :where(:root:has(.dk-dialog:modal)) {
@@ -6021,9 +6035,9 @@
     }
 
     /*
-     * A sheet: the form a phone gets, at the bottom edge and the app's column wide, its top
-     * corners rounded, clear of the home indicator, and rising into place as it opens, at once for
-     * a visitor who asks for less motion.
+     * A sheet: the form a phone gets, at the bottom edge and the app's column wide, its top corners
+     * rounded, clear of the home indicator. Closed, it stands below the screen, where it rises from
+     * and leaves to.
      */
     :where(.dk-dialog-sheet) {
         width: 100%;
@@ -6033,22 +6047,14 @@
         padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
         border-bottom: 0;
         border-radius: var(--dk-radius-large) var(--dk-radius-large) 0 0;
-    }
-
-    :where(.dk-dialog-sheet:modal) {
-        animation: dk-sheet-rise var(--dk-duration-medium);
-    }
-
-    @keyframes dk-sheet-rise {
-        from {
-            translate: 0 100%;
-        }
+        translate: 0 100%;
     }
 
     /*
-     * A side panel, square and edged on its inner side, sliding in from its screen edge. Its sides
-     * are left and right in every writing mode, so a page written top to bottom still places it at
-     * one, though what it holds follows the page's writing.
+     * A side panel, square and edged on its inner side. Closed, it stands past its screen edge,
+     * where it slides in from and leaves to. Its sides are left and right in every writing mode, so
+     * a page written top to bottom still places it at one, though what it holds follows the page's
+     * writing.
      */
     :where(.dk-dialog-side, .dk-dialog-side-end) {
         width: min(100% - min(var(--dk-target), 44px), var(--dk-app-column));
@@ -6064,49 +6070,77 @@
         max-height: none;
     }
 
-    :where(:is(.dk-dialog-side, .dk-dialog-side-end):modal) {
-        animation-duration: var(--dk-duration-medium);
-    }
-
     :where(.dk-dialog-side:dir(ltr), .dk-dialog-side-end:dir(rtl)) {
         margin-right: auto;
         padding-left: calc(var(--dk-dialog-inset) + var(--dk-safe-left));
         border-right-width: 1px;
-        animation-name: dk-side-left;
+        translate: -100%;
     }
 
     :where(.dk-dialog-side:dir(rtl), .dk-dialog-side-end:dir(ltr)) {
         margin-left: auto;
         padding-right: calc(var(--dk-dialog-inset) + var(--dk-safe-right));
         border-left-width: 1px;
-        animation-name: dk-side-right;
+        translate: 100%;
     }
 
-    @keyframes dk-side-left {
-        from {
+    /*
+     * A sheet and a side panel move by one transition, so one closed partway through opening, or
+     * opened again partway through closing, turns back from where it stands. The closed dialog
+     * moves where the browser can hold it over the page, and every other property keeps its open
+     * value until the motion ends, its display and its place above the page included. The browser
+     * makes it inert meanwhile, so the page has the clicks and focus from the start. Less motion
+     * leaves the closing rule out, since a transition cut to almost nothing would still draw the
+     * dialog for a frame.
+     */
+    :where(:is(.dk-dialog-sheet, .dk-dialog-side, .dk-dialog-side-end)[open]) {
+        translate: none;
+    }
+
+    :where(:is(.dk-dialog-sheet, .dk-dialog-side, .dk-dialog-side-end):modal) {
+        transition: translate var(--dk-duration-medium);
+    }
+
+    @starting-style {
+        :where(.dk-dialog-sheet) {
+            translate: 0 100%;
+        }
+
+        :where(.dk-dialog-side:dir(ltr), .dk-dialog-side-end:dir(rtl)) {
             translate: -100%;
         }
-    }
 
-    @keyframes dk-side-right {
-        from {
+        :where(.dk-dialog-side:dir(rtl), .dk-dialog-side-end:dir(ltr)) {
             translate: 100%;
         }
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+        @supports (overlay: auto) {
+            :where(:is(.dk-dialog-sheet, .dk-dialog-side, .dk-dialog-side-end):not([open])) {
+                transition:
+                    all var(--dk-duration-short) step-end allow-discrete,
+                    translate var(--dk-duration-short) ease-in;
+            }
+        }
+    }
+
     /*
-     * A dialog in an inert picture is drawn open in its place, since no one can open an inert
-     * copy, rather than over the page: its width, edge, corners and shadow as it opens, centered in
-     * what holds it, a sheet on its square foot and a side panel as tall as what it holds. A
-     * picture that is not inert may hold a dialog a page opens, so it is left alone. The dialog
-     * starts at the top of what holds it, and stands the step of what holds it under a piece in
-     * sight before it, passing over one out of sight as the flow does, and none where nothing that
-     * holds it gives a step.
+     * A dialog in an inert picture is drawn open in its place, since no one can open an inert copy,
+     * rather than over the page: its width, edge, corners and shadow as it opens, centered in what
+     * holds it, a sheet on its square foot and a side panel as tall as what it holds. A picture
+     * that is not inert may hold a dialog a page opens, so it is left alone. The dialog starts at
+     * the top of what holds it, and stands the step of what holds it under a piece in sight before
+     * it, passing over one out of sight as the flow does, and none where nothing that holds it
+     * gives a step. It is drawn without `open`, so it takes neither the place a closed sheet or
+     * side panel stands in nor the motion of one that leaves.
      */
     :where(.dk-picture[inert] .dk-dialog, .dk-dialog.dk-picture[inert]) {
         display: block;
         position: relative;
         margin-block-start: 0;
+        transition: none;
+        translate: none;
     }
 
     :where(
@@ -6432,8 +6466,9 @@
      * A side panel's actions follow what it holds, as a dialog's do. Where it holds more than a
      * screen tall enough, they stay at its foot over what scrolls, with the control in focus and
      * its ring scrolled clear of a foot of one or two rows. On such a screen they draw a rule, so
-     * what the panel holds ends as far above it as they start below it. A panel under its button
-     * keeps room for a foot of one row.
+     * what the panel holds ends as far above it as they start below it. They stay there as the
+     * panel leaves, and in an inert picture, as tall as what it holds, they draw none. A panel
+     * under its button keeps room for a foot of one row.
      */
     :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-close) {
         margin-top: var(--dk-safe-top);
@@ -6461,7 +6496,10 @@
             );
         }
 
-        :where(:is(.dk-dialog-side, .dk-dialog-side-end)[open] > .dk-dialog-actions) {
+        :where(
+            :is(.dk-dialog-side, .dk-dialog-side-end):not(.dk-picture[inert], .dk-picture[inert] *)
+                > .dk-dialog-actions
+        ) {
             position: sticky;
             bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
             margin-block-start: var(--dk-space-5);
