@@ -1434,7 +1434,7 @@
 
     /*
      * The browser's own list opens, but the closed select is drawn here, so its caret is in the
-     * muted text and sits as far from the right edge as the text does from the left. The padding
+     * muted text and sits as far from the select's end as the text does from its start. The padding
      * keeps a long value short of the caret, cut off with an ellipsis where the browser draws one.
      * A select that shows its options as a list, with multiple or a size, is left as the browser
      * draws it.
@@ -1452,6 +1452,15 @@
             right var(--dk-field-inline) center;
         background-size: calc(var(--dk-space-3) / 2) calc(var(--dk-space-3) / 2);
         cursor: pointer;
+    }
+
+    /*
+     * A background's place has no logical side, so where `dir` reads right to left the caret is set
+     * from the left. Turned by the CSS direction property alone, it stays on the right.
+     */
+    :where(.dk-select:dir(rtl)) {
+        background-position-x:
+            var(--dk-field-inline), calc(var(--dk-field-inline) + var(--dk-space-3) / 2);
     }
 
     /*

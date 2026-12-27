@@ -2150,11 +2150,13 @@ are in the caption size, the error in the danger color, and an invalid control's
 color too. In forced colors, where that color is gone, an invalid control gains a dashed line around
 its edge in `CanvasText`, which moves nothing as the error comes and goes, and gives way to the
 focus ring when it has focus. A disabled control is drawn on the surface ground in the muted text.
-The select is a native `<select>`, its caret drawn as a background, and in forced colors the
-browser's own arrow comes back. A select that shows its options as a list, with `multiple` or a
-`size`, is left as the browser draws it, with no caret. A textarea takes the same look but is as
-tall as its rows, three unless given, its lines at the body's leading and its text at the top rather
-than centered, and it resizes in height alone, since a wider one would push its column.
+The select is a native `<select>`, its caret drawn as a background at the end its words run toward.
+It takes that side from the `dir` on the select or on anything above it, not from the CSS
+`direction` property, so a page read right to left sets `dir="rtl"`. In forced colors the browser's
+own arrow comes back. A select that shows its options as a list, with `multiple` or a `size`, is
+left as the browser draws it, with no caret. A textarea takes the same look but is as tall as its
+rows, three unless given, its lines at the body's leading and its text at the top rather than
+centered, and it resizes in height alone, since a wider one would push its column.
 
 </details>
 
