@@ -1109,9 +1109,9 @@ holds it, 23 KiB, 23,552 bytes, leaving 38 to spare. `attachStepper` alone goes 
 with 661, since it reads a field's name by the same rule, which now leaves out the words of a
 control inside the label. `components.css` goes from 16,052 to 16,236, with 148, for the closing of
 a side panel and a sheet ([#1689]), the focus ring in an app bar under 16rem wide ([#1691]), the
-whole words of a tab bar's labels ([#1699]) and what follows the way a page reads, a select's arrow
-([#1695]) and the skip link and a toast's message ([#1701]). The error summary adds nothing there,
-since it is drawn by classes the sheet has. `base.css` stays at 1,495 with 41 to spare and
+whole words of a tab bar's labels ([#1699]), and the sides of a select's arrow ([#1695]), the skip
+link and a toast's message ([#1701]) on a page read right to left. The error summary adds nothing
+there, since it is drawn by classes the sheet has. `base.css` stays at 1,495 with 41 to spare and
 `tokens.css` at 2,716 with 356 to spare. Every other entry keeps the figure 0.9.23 released, and no
 other limit moves. The package packs to 123,655 bytes, where 0.9.23 packs to 121,352 by the same
 command.

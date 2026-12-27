@@ -16,12 +16,12 @@ whole and takes another row where the words cannot share one. On a screen under 
 ring of a Back button in an app bar is whole. On a page that reads right to left, a select's arrow
 stands clear of the option's words, the skip link shows where the strip's links start and a toast's
 message stands as far from its edge as it does left to right. A page whose own rules or script reach
-into a side panel, a sheet or a tab bar, or that reads right to left, reads Upgrading. The class
-`dk-error-summary`, the component `ErrorSummary` and the types `ErrorSummaryProps` and
-`SummaryError` are added. No class, token or export is removed, and no token's value changes. The
-theme script is unchanged, so `themeScriptHash` is the same.
+into a side panel, a sheet or a tab bar, that sets its own root text size over a tab bar, or that
+reads right to left, reads Upgrading. The class `dk-error-summary`, the component `ErrorSummary` and
+the types `ErrorSummaryProps` and `SummaryError` are added. No class, token or export is removed,
+and no token's value changes. The theme script is unchanged, so `themeScriptHash` is the same.
 
-- **Upgrading.** What a page of its own rules or script may have to change:
+- **Upgrading.** What a page may have to change in its own rules or script:
     - **A side panel and a sheet.** For a `dk-dialog-side`, a `dk-dialog-side-end` or a
       `dk-dialog-sheet`:
         - In Chrome and Edge the dialog is in sight for a moment after its `close` event. A page
@@ -35,17 +35,24 @@ theme script is unchanged, so `themeScriptHash` is the same.
         - `animation: none` no longer stops the opening, and an `animation` of the page's own runs
           beside it rather than in its place. A page that wants no motion, or its own animation
           alone, sets `transition: none`, which stops the closing too.
-        - `animationend` no longer fires on the dialog for its opening. A page that waits for it
-          listens for `transitionend` with a `propertyName` of `translate`, and checks that the
-          dialog is `open`, since in Chrome and Edge the closing fires one too.
+        - `animationend` no longer fires on the dialog for its opening. A page that waits for the
+          opening waits for the dialog's own motion once it has opened it, and goes on only where
+          the dialog is still `open`. That is
+          `await Promise.allSettled(dialog.getAnimations().map((motion) => motion.finished))`, which
+          settles at once where nothing moves. A page does not wait for `transitionend` instead,
+          since none fires where nothing moves, as in Safari and Firefox for a dialog the page's own
+          script closes and opens again in one task.
         - A `translate` of the page's own on the dialog takes the place of the one that moves it, so
           it stands still as it opens and closes. A page places the dialog with a margin or a
           `transform`.
     - **A tab bar.** The tabs of a `dk-tabbar` are laid out by flex, not by a grid. A page whose own
-      rules set columns on the bar's `ul` sets `display: grid` there too. One that moves an icon or
-      a label with `align-items` on the link sets `align-self` on the icon or the label instead. A
-      page that sets its root to about twice the usual text size keeps to four links, since five
-      with long labels can take three rows on a phone, more than the page keeps room for.
+      rules set columns on the bar's `ul` sets `display: grid` and `grid-auto-flow: column` there
+      too, and `min-width: 0` on each `li`, or a long word widens its column rather than break as it
+      did. One that moves an icon, or a label in an element of its own, with `align-items` on the
+      link sets `align-self` on that instead. A label written straight in the link still follows
+      `align-items`. A page with `dk-tabbar-page` that sets its root to about twice the usual text
+      size keeps to four links, with shorter words for a phone 320 pixels wide, since five with long
+      labels can take three rows, more than the page keeps room for.
     - **A page with `dir="rtl"`.** One that gave its `dk-select` the wide padding on the right, to
       keep the words off the arrow there, drops that rule, or a long option runs under the arrow,
       which now stands on the left. One that places the skip link with a `left` of its own adds
@@ -55,13 +62,16 @@ theme script is unchanged, so `themeScriptHash` is the same.
       back to left to right by the CSS `direction` property alone takes `dir="ltr"` instead, or the
       arrow stands on its first letters. A page turned by that property alone, with no `dir`, keeps
       its rules for a select and the skip link.
+    - **A type.** `name` is required on `FieldFailure`, the failure `onInvalid` is handed. A
+      TypeScript page that builds one itself, most likely in a test, adds it or stops compiling.
 - **Sheets.** What changes in `components.css`:
     - **A side panel and a sheet.** Each opens and closes by one transition of `translate`, so one
       closed partway through opening turns back from where it stands. In Chrome and Edge the closing
       takes `--dk-duration-short`, the scrim fades with it, and focus, a click and a Tab go to the
       page from its start. One closed and opened again at once, or a moment later, stays in place or
       turns back there, where 0.9.23 moved it into place again in every browser, as Safari and
-      Firefox still do. A visitor who asks for less motion sees both open and close at once.
+      Firefox still do. A visitor who asks for less motion sees both open and close at once. Firefox
+      before 129 opens each with no motion.
     - **A tab bar.** A tab in a `dk-tabbar` is never narrower than its label's longest word, where
       0.9.23 broke the current tab's History before its last letter on a phone 320 pixels wide at
       twice the text size, and Standings among five tabs at the usual size. The tabs still share the
@@ -77,11 +87,11 @@ theme script is unchanged, so `themeScriptHash` is the same.
       holds one row, where its rows come to less than its least height, or where its title is in an
       element of the page's own with nothing beside it. A bar whose `dk-app-title` stands alone in
       it, a bar in a picture and a wider screen draw as before.
-    - **Right to left.** Three parts were placed by the left or the right alone, and now follow the
-      way the page reads. The arrow of a `dk-select`, which covered the first letters of the option,
-      stands on the left, where the room is kept for it. A focused `dk-skip`, which showed at the
-      left, stands at `--dk-band-right`, clear of the safe area at that side. Both take their side
-      from the `dir` on them or on anything above them, so a page turned by the CSS `direction`
+    - **Right to left.** Three parts were placed by the left or the right alone, and now mirror on a
+      page with `dir="rtl"`. The arrow of a `dk-select`, which covered the first letters of the
+      option, stands on the left, where the room is kept for it. A focused `dk-skip`, which showed
+      at the left, stands at `--dk-band-right`, clear of the safe area at that side. Both take their
+      side from the `dir` on them or on anything above them, so a page turned by the CSS `direction`
       property alone draws them as before. A `dk-toast` keeps its wide padding before its message,
       by `dir` or by `direction`, where it was always on the left. A page that reads left to right,
       a select with `multiple` or a `size` and one in forced colors draw as before.
