@@ -4185,7 +4185,7 @@
         grid-area: bar;
         display: flex;
         align-items: center;
-        gap: 0 var(--dk-space-3);
+        gap: var(--dk-space-3);
         box-sizing: content-box;
         min-height: var(--dk-app-bar);
         padding: var(--dk-safe-top) var(--dk-app-side) 0;
@@ -4208,6 +4208,40 @@
     }
 
     /*
+     * The title asks for the room of its longest word, and the bar wraps, so an action that would
+     * break that word moves to a row under it, whether the words, the browser or the page made the
+     * room short. A word longer than the bar still breaks. A picture is left out, so a page that
+     * shows one keeps the bar it drew. So is a title in an element of the page's own, which a bar
+     * that wraps would measure with all its words on one line, and move the action down from a row
+     * the two share.
+     */
+    :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
+        flex-wrap: wrap;
+        gap: 0 var(--dk-space-3);
+    }
+
+    :where(.dk-app-bar:not(.dk-picture, .dk-picture *) > .dk-app-title) {
+        flex-basis: min-content;
+        overflow-wrap: break-word;
+    }
+
+    /*
+     * Where that bar has two rows, a control on the first would have its focus ring cut by the
+     * screen's edge, so the bar keeps the ring's reach above and below its rows, and takes it off
+     * its least height, which leaves a bar of one row as tall as its token says. On a narrower
+     * screen the rule after this one sets the bar's room, and the bar draws there as it did.
+     */
+    @media (width >= 16rem) {
+        :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
+            min-height: calc(
+                var(--dk-app-bar) - 2 * (var(--dk-ring-width) + var(--dk-ring-offset))
+            );
+            padding-top: calc(var(--dk-safe-top) + var(--dk-ring-width) + var(--dk-ring-offset));
+            padding-bottom: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+        }
+    }
+
+    /*
      * On a phone at a large text size, under 16rem wide, the title takes the bar's whole width on a
      * row of its own, under the mark and the action, as a phone's large title does, rather than
      * wrapping word by word in the room they leave. It keeps its size and every word, and stays
@@ -4216,6 +4250,7 @@
     @media (width < 16rem) {
         :where(.dk-app-bar) {
             flex-wrap: wrap;
+            row-gap: 0;
             padding-bottom: var(--dk-space-3);
         }
 
@@ -4226,60 +4261,6 @@
 
         :where(.dk-app-title + *) {
             margin-inline-start: auto;
-        }
-    }
-
-    /*
-     * A media query's rem is the browser's own text size and misses one the page sets on its root,
-     * where a container query's is the root's, so a bar that holds its title itself is measured,
-     * and goes by its own width. One in a picture is left to the rules above, since a container
-     * gives what holds it no width and the picture would draw narrower in a row. So is a title in
-     * an element of the page's own, which a bar that wraps would measure with its words on one
-     * line, and move the action down from a row they share.
-     *
-     * A bar cannot be styled by a query of its own width, so it wraps at every width and its room
-     * is a sum. The percentage is the width the bar stands in, its sides included, so the room
-     * opens under 16rem. The step a title keeps under it gives a focus ring's reach to the top,
-     * where a control on the first row would have its ring cut by the screen's edge.
-     */
-    :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
-        flex-wrap: wrap;
-        padding-top: calc(
-            var(--dk-safe-top) +
-                clamp(0px, (16rem - 100%) * 999, var(--dk-ring-width) + var(--dk-ring-offset))
-        );
-        padding-bottom: clamp(
-            0px,
-            (16rem - 100%) * 999,
-            var(--dk-space-3) - var(--dk-ring-width) - var(--dk-ring-offset)
-        );
-        container: dk-app-bar / inline-size;
-    }
-
-    /*
-     * A query measures what the bar holds, inside its two sides, so 32px is both of them,
-     * --dk-app-side twice, written out since a query reads no token. That step stands still at 16px
-     * as the text grows past its usual size, so these turn at the width the room above does.
-     */
-    @container dk-app-bar (width < calc(16rem - 32px)) {
-        :where(.dk-app-title) {
-            order: 1;
-            flex-basis: 100%;
-        }
-
-        :where(.dk-app-title + *) {
-            margin-inline-start: auto;
-        }
-    }
-
-    /*
-     * In a wider bar the title asks for the room of its longest word, so an action that would break
-     * that word moves to a row under it. A word longer than the bar still breaks.
-     */
-    @container dk-app-bar (width >= calc(16rem - 32px)) {
-        :where(.dk-app-title) {
-            flex-basis: min-content;
-            overflow-wrap: break-word;
         }
     }
 

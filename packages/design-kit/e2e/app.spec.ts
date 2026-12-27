@@ -16,7 +16,7 @@ import {
     tabKey,
     writePage,
 } from './page.js';
-import { brokenWords, cutOff, footRoom } from './spacing.js';
+import { brokenWords, cutOff, footRoom, lineTops } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
@@ -29,10 +29,10 @@ import { doubled, textSize } from './text-size.js';
  * place above the dock whatever the dock holds, the frame as tall as the screen at any height and a
  * picture of one as tall as what it holds, clear of no safe area, a column in the middle of a wide
  * screen and the full width of a phone, a long title wrapping, one long word breaking inside the
- * bar on a 320px phone at twice the text size, the title on a row of its own by the bar's width
- * however the text came to be large, the keyboard going bar, body, dock, the frame printing whole,
- * a full button filling the body's column with each line of its words centered, and no audit
- * findings in either theme.
+ * bar on a 320px phone at twice the text size, an action moved to a row of its own before it breaks
+ * a word of the title, the keyboard going bar, body, dock, the frame printing whole, a full button
+ * filling the body's column with each line of its words centered, and no audit findings in either
+ * theme.
  */
 
 /** What the phone keeps at each edge, set as a page sets the kit's tokens. */
@@ -397,19 +397,19 @@ const barParts = async (page: Page) => ({
     top: await box(bar(page), 'the bar'),
 });
 
-test('gives the title a row of its own by the width of the bar, where the page sets twice the text size', async ({
+test("moves an action to a row under the title rather than break the title's word, where the page sets twice the text size", async ({
     page,
 }) => {
     await writePage(page, {
         width: 320,
         title: 'Previous games',
-        // A root size reaches no media query, only a query of the bar.
+        // A root size reaches no media query.
         css: 'html { font-size: 200%; }',
         body: barred(MARK + heading('Previous games') + action('Scores')),
     });
     const { title, after } = await barParts(page);
     expect.soft(await brokenWords(page, '.dk-app-title'), 'words the title breaks').toEqual([]);
-    expect(title.y, 'the title is under the action').toBeGreaterThanOrEqual(bottom(after) - 1);
+    expect(after.y, 'the action is under the title').toBeGreaterThanOrEqual(bottom(title) - 1);
     expect(await sideways(page)).toBe(0);
 });
 
@@ -423,15 +423,18 @@ test(
             body: barred(MARK + heading('Round 3') + action('Scores')),
         });
         await textSize(page, 1.25);
-        const { title, after } = await barParts(page);
+        const { title, after, top } = await barParts(page);
         expect(title.y).toBeLessThan(bottom(after));
         expect(bottom(title)).toBeGreaterThan(after.y);
         expect(title.x + title.width).toBeLessThanOrEqual(after.x);
+        // As tall as its token, and the rule under it.
+        const least = await lengthOf(page, 'var(--dk-app-bar)');
+        expect(Math.abs(top.height - least)).toBeLessThan(2);
     }
 );
 
 test(
-    "centers a title alone in the bar's least height at a large text size, a ring's reach down, in a bar a step taller",
+    "centers a title alone in the bar's least height at a large text size, with a step under it",
     { tag: '@no-webkit' },
     async ({ page }) => {
         await writePage(page, { width: 320, title: 'Round 3', body: barred(heading('Round 3')) });
@@ -440,9 +443,7 @@ test(
         const top = await box(bar(page), 'the bar');
         const least = await lengthOf(page, 'var(--dk-app-bar)');
         const step = await lengthOf(page, 'var(--dk-space-3)');
-        const reach = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
-        const middle = top.y + reach + least / 2;
-        expect(Math.abs(title.y + title.height / 2 - middle)).toBeLessThan(1);
+        expect(Math.abs(title.y + title.height / 2 - (top.y + least / 2))).toBeLessThan(1);
         // Its least height, the step and the rule under it.
         expect(Math.abs(top.height - (least + step))).toBeLessThan(2);
     }
@@ -490,6 +491,35 @@ test('draws a pictured bar in a flex row as wide as it asks for', async ({ page 
     expect(bottom(title)).toBeGreaterThan(after.y);
 });
 
+test("keeps a pictured bar's action beside its title where a live one would move it", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Pieces',
+        body: barred(MARK + heading('Tournament') + action('Start a new game'), true),
+    });
+    const { title, after } = await barParts(page);
+    expect(after.x).toBeGreaterThanOrEqual(title.x + title.width);
+});
+
+for (const [laid, css] of [
+    ['a flex column', 'body { display: flex; flex-direction: column; }'],
+    ['a grid', 'body { display: grid; }'],
+] as const)
+    test(`draws a frame in ${laid} no narrower than its bar asks for`, async ({ page }) => {
+        // The body's one short word asks for less than the bar, so the bar gives the frame its width.
+        await writePage(page, {
+            width: 390,
+            title: 'Previous games',
+            css,
+            body: barred(heading('Previous games') + action('Scores')),
+        });
+        const { title, after } = await barParts(page);
+        expect(await lineTops(page.locator('.dk-app-title'))).toHaveLength(1);
+        expect(title.x + title.width).toBeLessThanOrEqual(after.x);
+    });
+
 test('keeps an action beside a title the page wraps with a line of its own', async ({ page }) => {
     await writePage(page, {
         width: 320,
@@ -525,7 +555,7 @@ for (const { width, size, held } of [
         expect(await sideways(page)).toBe(0);
     });
 
-test('breaks a title of one word longer than a bar over the limit', async ({ page }) => {
+test('breaks a title of one word longer than the bar', async ({ page }) => {
     await writePage(page, {
         width: 320,
         title: 'Round 3',
@@ -535,24 +565,25 @@ test('breaks a title of one word longer than a bar over the limit', async ({ pag
     expect(await sideways(page)).toBe(0);
 });
 
-test("keeps the ring of a control on the bar's first row within the screen, where the page sets twice the text size", async ({
+test("keeps the ring of a control on the first of a bar's two rows within the screen", async ({
     page,
     browserName,
 }) => {
     await writePage(page, {
         width: 320,
-        title: 'Previous games',
-        css: 'html { font-size: 200%; }',
-        body: barred(heading('Previous games') + action('Scores')),
+        title: 'Tournament',
+        body: barred(action('Back') + heading('Tournament') + action('Start a new game')),
     });
+    const { title, after } = await barParts(page);
+    expect(after.y, 'the bar has two rows').toBeGreaterThanOrEqual(bottom(title) - 1);
     await page.keyboard.press(tabKey(browserName));
-    const button = page.getByRole('button', { name: 'Scores' });
+    const button = page.getByRole('button', { name: 'Back' });
     await expect(button).toBeFocused();
     const ring = await style(button, 'outline-width', 'outline-offset');
     const reach =
         parseFloat(ring['outline-width'] ?? '') + parseFloat(ring['outline-offset'] ?? '');
     expect(reach).toBeGreaterThan(0);
-    expect((await box(button, 'the action')).y).toBeGreaterThanOrEqual(reach);
+    expect((await box(button, 'the way back')).y).toBeGreaterThanOrEqual(reach);
 });
 
 test("gives an action too long to share a row one of its own, and leaves the title's words whole", async ({
