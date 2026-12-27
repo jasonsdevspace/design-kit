@@ -78,13 +78,14 @@ both themes.
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
     - [Moving focus after a change](#moving-focus-after-a-change)
-        - [Focus without scrolling](#focus-without-scrolling)
-        - [When a request lands](#when-a-request-lands)
-        - [An id inside a shadow root](#an-id-inside-a-shadow-root)
         - [Moving focus in React](#moving-focus-in-react)
-        - [A request as its component unmounts](#a-request-as-its-component-unmounts)
+        - [Focus without scrolling](#focus-without-scrolling)
         - [Focus on arrival](#focus-on-arrival)
         - [When a later change takes the control away](#when-a-later-change-takes-the-control-away)
+        - [When a request lands](#when-a-request-lands)
+        - [Edge cases of moving focus](#edge-cases-of-moving-focus)
+            - [An id inside a shadow root](#an-id-inside-a-shadow-root)
+            - [A request as its component unmounts](#a-request-as-its-component-unmounts)
     - [Where focus can be](#where-focus-can-be)
     - [A part of the page that is loading](#a-part-of-the-page-that-is-loading)
         - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
@@ -6762,44 +6763,160 @@ const Results = ({ count }: { count: number }) => {
 
 When a change takes away the control that had focus or brings a visitor somewhere new, focus goes
 where they can carry on, so a keyboard and a screen reader never fall back to the top of the page,
-as WCAG 2.4.3 asks. `moveFocus(target, { fallbacks })` from `./controls` moves focus to a control,
-given as an element or an id, once the change is drawn, a frame later, so a control the page draws
-in answer to the same press or key is there. Ask in the handler of the press or key that makes the
-change, or, for a change React draws later, in a transition or behind a suspense, in an effect once
-it is drawn. A page in React asks through `useFocusAfterDraw`, below, which waits for the render
-that draws the change rather than a frame alone, so a change set after an await is drawn too.
+as WCAG 2.4.3 asks.
 
-Where the target is gone, hidden, inert, disabled or marked off, focus goes to the first of the
-fallbacks that takes it, and then to the app frame's body or the page's main content, by the walk a
-closing panel hands focus back by. A target or a fallback, here and for `focusOnArrival` below, can
-be any HTML or SVG element that takes focus, such as a link in an inline chart.
+**Which case calls for it**
+
+| What happens                                                                                            | What moves focus                                           | In React                                      |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| A press or a key takes away the control it was made on, or draws the control the visitor goes on to     | `moveFocus`                                                | [`useFocusAfterDraw`](#moving-focus-in-react) |
+| A press brings a new view, such as the next step                                                        | [`focusOnArrival`](#focus-on-arrival)                      | `useArrivalFocus`                             |
+| A change no handler asked for, such as an answer that lands late, takes away the control that had focus | [`keepFocus`](#when-a-later-change-takes-the-control-away) | `useKeptFocus`                                |
+
+Leave focus alone where the control that had it stays and only something beside it changes, and say
+the change on the [status line](#status-line). Leave it alone as a visitor chooses in a list, a set
+of radios or a row of tabs too. An attached dialog, toast or panel hands focus back itself as it
+closes.
+
+**After a press**
+
+`moveFocus(target, { fallbacks })` from `./controls` moves focus to a control, given as an element
+or an id, once the change is drawn, one animation frame later, so a control the page draws in answer
+to the same press or key is there. Ask in the handler of the press or key that makes the change, or,
+where the change waits for an answer, once it is made. Then read `activeOf()` in the press and pass
+it as `from`, so focus a visitor has moved while they waited stays where they put it. A heading
+takes focus only where it carries `tabindex="-1"`, so the page writes it on `players-heading` here:
 
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
 // Ben's row and its Remove button go, so focus goes to the next player's, then the one before,
 // or else the list's heading.
-moveFocus('remove-cy', { fallbacks: ['remove-ana', 'players-heading'] });
+document.querySelector('#remove-ben').addEventListener('click', () => {
+    document.querySelector('#ben').remove();
+    moveFocus('remove-cy', { fallbacks: ['remove-ana', 'players-heading'] });
+});
 ```
+
+In React, `useFocusAfterDraw` gives the function that asks. The page's `remove` here takes the
+player out of its state at once:
+
+```tsx
+import { Button, useFocusAfterDraw } from '@jasonsdevspace/design-kit/react';
+
+type Player = { readonly id: string; readonly name: string };
+
+type PlayersProps = {
+    readonly players: readonly Player[];
+    readonly remove: (id: string) => void;
+};
+
+export const Players = ({ players, remove }: PlayersProps) => {
+    const focusNext = useFocusAfterDraw();
+    return (
+        <section aria-labelledby="players-heading">
+            <h2 id="players-heading" tabIndex={-1}>
+                Players
+            </h2>
+            <ul className="dk-rows" role="list">
+                {players.map(({ id, name }, index) => {
+                    const next = players[index + 1];
+                    const before = players[index - 1];
+                    return (
+                        <li key={id} className="dk-row">
+                            <span className="dk-row-text">{name}</span>
+                            <Button
+                                id={`remove-${id}`}
+                                aria-label={`Remove ${name}`}
+                                onClick={() => {
+                                    remove(id);
+                                    focusNext(next && `remove-${next.id}`, {
+                                        fallbacks: [
+                                            before && `remove-${before.id}`,
+                                            'players-heading',
+                                        ],
+                                    });
+                                }}
+                            >
+                                Remove
+                            </Button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+};
+```
+
+**`moveFocus` options**
+
+The function `useFocusAfterDraw` gives takes the same ones.
+
+| Option          | Default                       | What it does                                                                                                                                                                   |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fallbacks`     | none                          | Where focus goes, in order, when the target is gone, hidden, inert, disabled or marked off                                                                                     |
+| `preventScroll` | `false`                       | Whether focus lands without scrolling the page, `true` for every place and `'fallbacks'` for all but the target, as [Focus without scrolling](#focus-without-scrolling) has it |
+| `from`          | what has focus as it is asked | Where focus was when the change was asked for, for a request made later, such as from an effect                                                                                |
+| `signal`        | none                          | An `AbortSignal` that calls the request off before it lands                                                                                                                    |
+
+Where the target is gone, hidden, inert, disabled or marked off, focus goes to the first of the
+fallbacks that takes it, and then to the app frame's body or the page's main content, where that
+takes focus, as the skip link's `tabindex="-1"` lets it. The target and each fallback are given as
+an element, an id or a function that returns the element as focus moves. Each, here and for
+`focusOnArrival` below, can be any HTML or SVG element that takes focus, such as a link in an inline
+chart.
+
+#### Moving focus in React
+
+`useFocusAfterDraw()` returns a function that moves focus as `moveFocus` does, the same function
+across renders. It makes each request once the render it was asked in commits, rather than after an
+animation frame alone, so it lands in the animation frame that paints the change.
+
+A page that sets its state after an await, as a save to the browser's storage does, and then asks
+finds the control drawn and on, though React draws that state in a task of its own and an animation
+frame can come before it. So does a page whose change is drawn by another component.
+
+Ask in a handler, or in an effect with dependencies. After an await in the handler, pass as `from`
+what `activeOf()` gave before it. Never ask as the component renders nor in an effect that runs on
+every render, since asking renders the component again. Where focus was is read as the request is
+asked, inside a shadow root too. A change made in a transition is asked for inside the same
+`startTransition`. A change React draws later, in a transition or behind a suspense, can also be
+asked for in an effect once it is drawn. A change drawn in another React root is not waited for.
+
+A request takes the place of one the same `useFocusAfterDraw` has not yet landed, so the last asked
+for wins, and what it returns calls off that request alone. Between two components that each call
+the hook, the first request to land takes focus and the other is dropped, whichever was asked last.
+Where both may ask for one change, call the hook once in a component around them and pass both the
+function it returns, so the last asked for wins.
+
+One asked as the component first draws, from a ref on its own markup, waits for its render as any
+other does.
+
+A request still waiting as its component unmounts is made then, so a row that is removed can send
+focus to the next, as [A request as its component unmounts](#a-request-as-its-component-unmounts)
+has it.
 
 #### Focus without scrolling
 
 Focus lands where the visitor can see it by default, as the browser scrolls to what takes it.
 `moveFocus(target, { preventScroll })` takes `true` to focus the target and every fallback without
-scrolling the page, or `'fallbacks'` to spare the fallbacks and the walk to the app frame's body or
-the main content while the target still scrolls into view. An app frame's body is focused without
-scrolling either way, since it scrolls itself. `focusOnArrival` takes no such option, since an
-arrival is a new view, and focus landed out of view there leaves a keyboard visitor lost.
+scrolling the page. It takes `'fallbacks'` to spare the fallbacks and the walk to the app frame's
+body or the main content while the target still scrolls into view. An app frame's body is focused
+without scrolling either way, since it scrolls itself. `focusOnArrival` takes no such option, since
+an arrival is a new view, and focus landed out of view there leaves a keyboard visitor lost.
 
 Pass `preventScroll: 'fallbacks'` where the target is where the visitor is working but a fallback
 may sit far from it, as a closed product hands focus back to its row, or else to the results
 heading. The row comes into view, and the heading takes focus without moving the page, so the next
-Tab starts from the results. The trade is that focus on a far fallback sits out of view until that
-Tab, which then scrolls to the next stop. Pass `true` only where the target is in view already or
-the page scrolls to it itself, since focus out of view shows a keyboard visitor no focus at all, and
-a magnifier that follows focus has nothing on screen to follow. Name the nearer places first, the
-next item, then the previous, then the heading, as the players above do, so a fallback taken without
-scrolling is most often in view anyway:
+Tab starts from the results. The cost is that focus on a far fallback sits out of view until that
+Tab, which then scrolls to the next stop.
+
+Pass `true` only where the target is in view already or the page scrolls to it itself, since focus
+out of view shows a keyboard visitor no focus at all, and a magnifier that follows focus has nothing
+on screen to follow. Name the nearer places first, the next item, then the previous, then the
+heading, as the players above do, so a fallback taken without scrolling is most often in view
+anyway:
 
 <!-- source: results -->
 
@@ -6861,217 +6978,11 @@ export const Results = ({
 };
 ```
 
-#### When a request lands
-
-Focus a visitor has moved since the request is left where they put it: focus is free only while it
-is where it was when asked, inside a frame of the page's own origin too, or on the page's body, as
-it is once the control that had it is removed, or on the body of a frame focus was in, or on the
-page's body where Chromium drops focus from a frame the page hides while a request asked inside it
-waits, or where design-kit has handed it back since, as a toast, a dialog or a panel does as it
-closes and a stepper as it is taken down, or on what the browser hands it to as a dialog closes,
-until the dialog's close is handled, or where a watched part moved it, until the visitor's next key
-or pointer press or for one second, as [When a later change takes the control
-away](#when-a-later-change-takes-the-control-away) has it.
-
-A request made while the page is out of sight, or before it goes, is dropped, so focus does not jump
-when the visitor comes back, and so is one whose frame comes more than ten seconds late, as a frame
-the browser holds back out of view can, while one a long render holds on a page in sight for less
-still lands.
-
-Each request is new, so the same control asked for twice is focused twice, and the function
-`moveFocus` returns calls a request off before it lands, as aborting the `signal` it is given does.
-
-#### An id inside a shadow root
-
-An id is looked for in the root where focus was when the request was made, then in each root around
-it, out through the hosts to the page, so a widget drawn inside a shadow root finds its own control
-before an element of the page around it that shares the id, and a widget's own button that asks for
-a heading in the page's markup finds that heading. An id the widget's root does not hold as the
-request lands is looked for in the page ahead of the fallbacks, so a widget asks for a control it
-may not have drawn yet by passing the element or a function that returns it, not its id. Focus
-inside a closed shadow root reads as its host, so a request asked there with no `from` looks from
-the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw` given
-its target as an element inside the root reads where focus was through it, so its fallbacks given as
-ids are found there. A widget in a closed root passes its own control as an element, not as an id,
-and may give its own control as `from`, which the request reads inside the closed root, so it lands
-while focus stays on that control. The form's refusal, a stepper and progress find the errors, hints
-and labels they read in their own element's root alone. A panel is found from its button's root
-outward, as an id is here, and listens on the document the button sits in. `activeOf()` from
-`./controls` returns what has focus, followed into each shadow root that holds it, for a page that
-asks later and passes `from` itself.
-
-A request keeps where focus was inside a frame of the page's own origin as well, and compares where
-focus is as the document it was in sees it, while that document is still the one its frame shows: a
-move between two controls of that frame counts as the visitor's, a body no one can type in, of that
-document or of the page around it, counts as free, and focus elsewhere counts as moved, so focus a
-visitor put in another frame's blank space or an editor's body stays theirs. Where the frame has
-left the page or loaded another page since, the request compares as the page sees it, with focus in
-the frame read as the frame. A request's id and the home it falls back to are looked for from the
-page's view of where focus was, the frame where focus was in one, whether the page passes `from` or
-not, so a request asked with focus in a frame finds its id on the page, from the root the frame sits
-in outward, a shadow root around the frame first.
-
-#### Moving focus in React
-
-In React, `useFocusAfterDraw()` returns the same function as `moveFocus`, the same across renders,
-and makes each request once the render it was asked in commits, so it lands in the frame that paints
-the change. A page that sets its state after an await, as a save to the browser's storage does, and
-then asks finds the control drawn and on, though React draws that state in a task of its own and a
-frame can come before it, and so does a page whose change is drawn by another component.
-
-Where focus was is read as the request is asked, inside a shadow root too. Ask in a handler, after
-an await in it too, or in an effect with dependencies, never as the component renders nor in an
-effect that runs on every render, since asking renders the component again. A change made in a
-transition is asked for inside the same `startTransition`, and a change drawn in another React root
-is not waited for.
-
-A request takes the place of one not yet landed, so the last asked for wins, and what it returns
-calls off that request alone. One asked as the component first draws, from a ref on its own markup,
-waits for its render as any other does.
-
-#### A request as its component unmounts
-
-A request asked as its component unmounts is given no signal that unmount aborts, so it still lands.
-A request still waiting when the component unmounts, or when an `Activity` hides it, is made then,
-with where focus was read as it was asked, so a row that asks for focus on the next as its press
-removes it moves focus there, at once, after an await, from a timer or in a transition. Nothing at
-unmount calls a request off, only what it returned or a newer request, and it lands only where focus
-is still where it was or has fallen to the page's body, so a visitor who moved on keeps their place.
-React tells the hook nothing of which update unmounted the component, so a request in a transition
-an urgent update overtook lands before the transition draws, and goes to its fallbacks where the
-transition draws its target.
-
-A request asked after the component has gone, as a panel that closes itself and then asks after an
-await, waits a frame and is made then, taking focus only from the page's body, whatever `from` it
-was given, and only where its target is in sight, so a visitor already on the next screen is left
-where they are. It still finds an id in the root where focus was as it was asked, or where the
-`from` it was given is, then in each root around it out to the page. Focus has most often fallen to
-the page's body by then, so a widget drawn inside a shadow root passes `from`, an element still in
-that root, to find its own control, and with no `from` an id is found there only while focus is
-still in that root. One whose target an `Activity` hides with the component is held until the
-component shows, and is made then.
-
 #### Focus on arrival
 
-`useArrivalFocus(key)` returns a ref for a view's heading, gives the heading a tabindex of -1 where
-it has none, and focuses it when the key changes, such as the round on screen, and when the view is
-first drawn, for a visitor's press on a button or a link, a submit, a file chosen in a field the
-view removes or files dropped, as a tab bar's view is. A view takes nothing as the page first draws,
-after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press on
-nothing or on a control that is off, or more than five seconds after the press with focus still on
-the control pressed, as a view a poll brings. A row of tabs' panels take no focus on arrival, since
-a tab keeps focus as its panel changes, so they leave the hook out.
-
-A view that loads after a press compares focus with where it was at the press. Focus still on the
-control pressed moves to the new view's heading, and so does focus that fell to the page's body as
-the heading that took focus for that press left the page. Focus still on that heading, and focus the
-visitor or a script moved since, stays where it is. A view already drawn takes focus as its key
-changes only for a press still standing, so a poll or a timer that changes the key after the
-visitor's next input, or more than five seconds after the press, moves nothing. A loading view that
-took focus hands it to the view drawn in its place. One that stays on the page keeps it as the
-results arrive beside it, so draw the results in its place, or keep the heading and say the result
-on the status line.
-
-In a browser with the Navigation API, Back and Forward count as a press for a view whose key
-changes, so a view keyed on the address takes focus as the visitor goes back to it, including one a
-router draws in a transition or once its data loads. The first views Back or Forward draws spend
-that press. A view drawn for the first time takes no focus, so focus and scrolling stay where the
-browser put them, and a view whose key changes later, as what the page fetches arrives, takes none
-either. Where Back draws no view that asks, the press stands as any press does, until the visitor's
-next input or for five seconds with focus still where it was, so a view whose key changes in that
-time takes focus. A link or a button that changes the fragment stays its own press, so the view a
-hash router draws for it takes focus, and Back and Forward between fragments count as Back and
-Forward. A fragment or an address a script sets with no input brings no focus. A Back control on the
-page that goes back as it is pressed stays its own press, so the view it draws takes focus as for
-any press, while one that goes back after a moment, as after a save, brings no focus to a view drawn
-for the first time, so the page moves focus itself there. In a browser without the Navigation API,
-Back and Forward bring no focus, as the accessibility notes say.
-
-Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
-removes the control pressed, or the heading that took focus for that press. A control that leaves
-first, as a button a status line replaces at once, keeps the five-second limit, since a view a poll
-draws later looks the same to design-kit. Once that heading leaves with no view drawn in its place,
-no later view takes focus. Give the status line a heading with `useArrivalFocus`, so the view drawn
-in its place takes focus at any delay, or say the result on the status line. A page without React
-that removes the control before it calls `focusOnArrival` passes that control as `from`.
-
-A view that can take longer than five seconds to arrive also says its arrival on the status line,
-since after that it takes focus only where its own drawing removes the control pressed, or the
-heading that took focus for that press.
-
-Choosing a file brings focus only where the view it brings removes the field, since a field that
-stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
-brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
-the result is drawn. A drop that carries files counts as a press, but not one into a text field or
-an editable area, which is typing, nor one on a zone that is off, and a drop zone also offers a file
-field or a button.
-
-Views first drawn by one press land together, and the first in the page takes focus, so a view's
-title is heard before a section of it. They are ordered as the page draws them, through shadow
-roots, so where one of them sits inside a shadow root and another outside it, the first in the page
-takes focus in every engine. Focus a view placed itself as it drew, as a field with autofocus does,
-is never taken. Where focus was is read inside an open shadow root too, so a press on a widget's own
-button there brings focus to the heading, and a press inside a closed one does once design-kit has
-read focus there, as [Where focus can be](#where-focus-can-be) has it.
-
-The presses and keys heard are the page's, those inside each closed shadow root design-kit has read
-focus in, a submit or a file chosen inside each open shadow root focus has entered, a key or a click
-has passed through or design-kit reads focus through a node in, and those inside each frame of the
-page's own origin that holds a piece, and each frame around it out to the page, for as long as the
-piece is attached, as React Aria hears a frame only once a component asks from it. A piece holds its
-frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control
-inside such a frame brings focus to the heading of the view it opens, and a key that moves or types
-inside one leaves no press standing, as on the page. Focus going on from such a frame into a frame
-of another origin or a frame holding no piece clears the press, and so does the frame going on to
-another page, since the visitor is there now. A frame of the page's origin inside a frame of another
-origin is not heard even with a piece attached in it. A piece's element moved into another document
-after its attach is taken down and attached again, since it is heard in the documents it sat in as
-it was attached.
-
-A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
-are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
-focus there reads as the root's host to the page, so where focus enters it from the page a standing
-press is cleared as for an unheard frame. Where focus enters one from the page after a press there,
-by a click, a key, the page's script or the frame's own, the press is cleared, so a view that
-arrives leaves focus in the field the visitor moved to inside the frame, and a press inside such a
-frame brings no focus to the view it opens, as a click in an iframe editor's content does not. The
-visitor stays where they were, and the view is there when they read on. A `moveFocus` the page calls
-for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
-it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
-next input there is heard, though the view leaves focus there, as it leaves focus a script moved
-anywhere. Once the last piece in a frame is taken down, a press made there, or standing while focus
-is there, is cleared, since an input there goes unheard from then on. A press in a frame the press
-itself takes from the page, as an overlay's Continue does, still brings focus to the view it opens.
-In Firefox, a page script that moves focus to the page just after focus enters a frame clears the
-press.
-
-A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
-WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
-it as a click in the frame and clear the press. Since a heading that takes no focus is not read out,
-a page whose views can arrive while focus is in a frame says each view's arrival on the [status
-line](#status-line) as well.
-
-What decides an arrival is `focusOnArrival(heading, { from })` from `./controls`, which a page
-without React calls as each view draws, and with `changed` as a view already drawn changes its key,
-which a press, Back or Forward brings, and which then lands with any view first drawn for that
-press, so the first in the page still takes focus. A view is dropped as a request to `moveFocus` is,
-and one asked once the page is back in sight lands without the views asked before it went. It takes
-a `signal` as `moveFocus` does: an abort calls off a request not yet landed, as the function it
-returns does, and a signal already aborted asks for nothing and leaves the press for another view.
-
-The listeners that note the visitor's last press for `focusOnArrival`, for keys, clicks and submits
-on the document and on that of each frame of the page's own origin a piece is attached in, and on
-the window for focus entering a frame, start only once `focusOnArrival`, `useArrivalFocus` or the
-`./arrival-presses` entry loads, and then hear the frames the pieces attached before them sit in. A
-press made before then is not heard, so a page whose arrival views load in a later chunk, as a lazy
-route's do, writes `import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup
-and in React alike, or the press that loads them brings no focus. A development server, and a
-bundler that keeps every module an entry gathers, as Parcel does, load them on any import, so check
-focus on arrival in a production build.
-
-The hook's key is a string, a number or a boolean, compared by value, and changes on a press or a
-submit, never as a visitor chooses in a list or a set of radios, which would move them as they
-choose, as WCAG 3.2.2 has it.
+A view a press brings, such as the next round or the one a tab bar opens, takes focus on its
+heading, so a screen reader says where the visitor is. In React, `useArrivalFocus(key)` returns a
+ref for that heading:
 
 ```tsx
 import { useArrivalFocus } from '@jasonsdevspace/design-kit/react';
@@ -7082,43 +6993,122 @@ export const Round = ({ round }: { readonly round: number }) => {
 };
 ```
 
+The hook gives the heading a tabindex of -1 where it has none. It focuses the heading when the view
+is first drawn and when the key changes, such as the round on screen. It does so for a visitor's
+press on a button or a link, a submit, a file chosen in a field the view removes or files dropped.
+
+A view takes no focus:
+
+- as the page first draws
+- after a key that moves or types, such as Tab or an arrow along a row of tabs
+- after a press on nothing or on a control that is off
+- more than five seconds after the press with focus still on the control pressed, as a view a poll
+  brings
+
+The hook's key is a string, a number, a boolean, `null` or `undefined`, compared by value. Change it
+on a press or a submit, never as a visitor chooses in a list or a set of radios, which would move
+them as they choose, as WCAG 3.2.2 has it.
+
+A row of tabs' panels take no focus on arrival, since a tab keeps focus as its panel changes, so
+they leave the hook out.
+
+**Without React**
+
+A page without React calls `focusOnArrival(heading, { from })` from `./controls` as each view draws.
+The hook calls it too. The page writes the heading's `tabindex="-1"` itself, and a press made before
+this script loads is not heard:
+
+```js
+import { focusOnArrival } from '@jasonsdevspace/design-kit/controls';
+
+document.querySelector('#continue').addEventListener('click', () => {
+    document.querySelector('#payment').hidden = false;
+    focusOnArrival('payment-heading');
+});
+```
+
+**`focusOnArrival` options**
+
+| Option      | Default                       | What it does                                                                                                                                                    |
+| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fallbacks` | none                          | Where focus goes, in order, when the heading cannot take it                                                                                                     |
+| `from`      | what has focus as it is asked | Where focus was. A page that removes the control before it calls gives that control, or a view that comes more than five seconds after the press takes no focus |
+| `changed`   | `false`                       | Whether the view was already drawn and its key changed, as a press, Back or Forward changes it                                                                  |
+| `signal`    | none                          | An `AbortSignal` that calls the request off before it lands                                                                                                     |
+
+A view given `changed` lands with any view first drawn for that press, so the first in the page
+still takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is
+back in sight lands without the views asked before it went. An abort calls off a request not yet
+landed, as the function `focusOnArrival` returns does, and a signal already aborted asks for nothing
+and leaves the press for another view.
+
+**When a view takes focus**
+
+A view that loads after a press compares focus with where it was at the press. Focus still on the
+control pressed moves to the new view's heading. So does focus that fell to the page's body as the
+heading that took focus for that press left the page. Focus still on that heading, and focus the
+visitor or a script moved since, stays where it is.
+
+A view already drawn takes focus as its key changes only for a press still standing, so a poll or a
+timer that changes the key after the visitor's next input, or more than five seconds after the
+press, moves nothing.
+
+A loading view that took focus hands it to the view drawn in its place. One that stays on the page
+keeps it as the results arrive beside it. So draw the results in its place, or keep the heading and
+say the result on the status line.
+
+Views first drawn by one press land together, and the first in the page takes focus, so a view's
+title is heard before a section of it. Focus a view placed itself as it drew, as a field with
+autofocus does, is never taken.
+
+In a browser with the Navigation API, Back and Forward count as a press for a view whose key
+changes, so a view keyed on the address takes focus as the visitor goes back to it, including one a
+router draws in a transition or once its data loads. A view they draw for the first time takes no
+focus, so focus and scrolling stay where the browser put them. A view whose key changes later, as
+what the page fetches arrives, takes none either. In a browser without the Navigation API, Back and
+Forward bring no focus, as the accessibility notes say. [The edge
+cases](#edge-cases-of-moving-focus) cover fragments and a page's own Back control.
+
+**Files chosen or dropped**
+
+Choosing a file brings focus only where the view it brings removes the field, since a field that
+stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
+brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
+the result is drawn.
+
+A drop that carries files counts as a press, but not one into a text field or an editable area,
+which is typing, nor one on a zone that is off. A drop zone also offers a file field or a button.
+
+**A view that is slow to arrive**
+
+A view that can take longer than five seconds to arrive also says its arrival on the status line.
+After that it takes focus only where its own drawing removes the control pressed, or the heading
+that took focus for that press.
+
+A control that leaves first, as a button a status line replaces at once, keeps the five-second
+limit, since a view a poll draws later looks the same to design-kit. Give the status line a heading
+with `useArrivalFocus`, so the view drawn in its place takes focus at any delay, or say the result
+on the status line. Once that heading leaves with no view drawn in its place, no later view takes
+focus.
+
+**A view that loads in a later chunk**
+
+A page whose arrival views load in a later chunk, as a lazy route's do, writes
+`import '@jasonsdevspace/design-kit/arrival-presses';` in its entry, in markup and in React alike.
+The listeners that note the visitor's last press start only once `focusOnArrival`, `useArrivalFocus`
+or the `./arrival-presses` entry loads. A press made before then is not heard, so without the import
+the press that loads the views brings no focus.
+
+A development server, and a bundler that keeps every module an entry gathers, as Parcel does, load
+the listeners on any import, so check focus on arrival in a production build.
+
 #### When a later change takes the control away
 
 `keepFocus(part, target, { fallbacks, preventScroll })` from `./controls` moves focus to the target
 once a change no handler asked for takes away the control that had focus inside the part, such as a
 filter that an answer landing late removes from the results. It acts where the focused control is
-removed, or made `hidden`, `inert` or disabled, or the part itself, or an element around it, is
-taken away, hidden or made inert. A control that already has focus as the part is watched, by
-autofocus or a script, counts as one focused later does, and a part inside a frame of the page's own
-origin lands in that frame. Focus then goes to the target, or else the first fallback that takes it,
-then the app frame's body or the main content inside the part's own root, so a widget never sends
-focus out to its host page. Where none of them takes focus, focus stays on the page's body.
-
-Name as the target the nearest container or control that outlives the change, such as the filter
-group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
-the body goes on near where the control was, and a far heading costs them their place. Where the
-same answer says something on the status line, let the target's name carry what changed, as a
-heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
-target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
-
-It reads the page once, a task after the second frame that follows the change, and lands only where
-focus is still on the page's body, with no focus moved, no pointer pressed and the page never out of
-sight since the change. So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the
-same change lands first, an arrival asked from the effect of a transition's render among them. A
-visitor who moved focus keeps it where they put it, whether they left the part before the change or
-moved during the wait, and one who clicks a blank area during the wait stays on the body. The focus
-it lands stands in for a later request until the visitor's next key or pointer press, or for one
-second. A design-kit request asked by then still takes it, so an arrival whose effect comes later
-still reaches its heading, and a reader who reads on without moving focus, in browse mode or by
-swiping, is never pulled back by a request that comes long after.
-
-The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
-the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
-own heading. Where watched parts nest, the innermost one around the control keeps it, and the walk
-goes on from the inner part's places to the target and fallbacks of each part around it, then to the
-homes. The function `keepFocus` returns takes the watch down, as aborting its `signal` does, and a
-part watched again joins its watch and runs on the newest holder's target and options, as the other
-controls do.
+removed, or made `hidden`, `inert` or disabled, by a disabled `<fieldset>` around it too. It acts
+too where the part itself, or an element around it, is taken away, hidden or made inert.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
@@ -7128,16 +7118,12 @@ const filters = document.querySelector('.filters');
 keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 ```
 
-In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
-from its last committed render as focus lands, so a function written inline on every render is never
-attached again, and takes the part down as it unmounts. As its component unmounts with focus inside
-the part, or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first of those
-places that outlives the part, read as focus lands. Name a fallback outside the part, such as the
-place that takes its role in the new layout or the page's heading. A move the page, a dialog or a
-view's arrival makes for the same change lands first, and the part's own then moves nothing. Inside
-a view transition held for fonts or images, a ref made afresh on each render, such as one merged
-inline, is decided by whether the part is still drawn, so a render that hides an element around it
-by a class or a style with focus inside moves focus off the blank body, where a stable ref does not.
+The page writes `tabindex="-1"` on both headings, and runs this once the part is on the page.
+
+In React, `useKeptFocus(target, options)` returns a ref for the part and takes the part down as it
+unmounts. It reads its target and options from its last committed render as focus lands, so a
+function written inline on every render is never attached again. The page draws `results-heading`,
+with a `tabIndex` of -1, outside the part:
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -7159,33 +7145,94 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 };
 ```
 
-Where the page takes the whole part away with focus inside, or an element around it, focus goes to
-the first place that outlives the part, from its target and fallbacks and then those of each watched
-part around it, as they were read the last time focus was inside the part on the page, and then to
-the main content as it is when focus moves. Name a fallback outside the part. A move the page or a
-dialog makes for the same change lands first, and the part's own then moves nothing. A loss while
-the visitor is in another window, with the page still in sight, lands as the window comes back.
+**`keepFocus` options**
 
-Some changes are not watched. Focus inside a closed shadow root outside every watched part in that
-root, a move of focus inside an open shadow root between two controls outside every watched part in
-that root, a part or frame moved to another document, a change inside a host's shadow tree the part
-is slotted through, a control hidden by a class or a style, an `inert` set outside the shadow root
-the control is in, and a move that takes the control out and puts it back are not watched, and
-focus stays where the browser leaves it. A loss while the window lacks focus moves focus as the
-window comes back. A page most often meets two cases.
+`useKeptFocus` takes all but `signal`.
+
+| Option          | Default | What it does                                                            |
+| --------------- | ------- | ----------------------------------------------------------------------- |
+| `fallbacks`     | none    | Where focus goes, in order, when the target cannot take it              |
+| `preventScroll` | `false` | Whether focus lands without scrolling the page, as `moveFocus` takes it |
+| `signal`        | none    | An `AbortSignal` that ends the watch                                    |
+
+**Where focus goes**
+
+Once the control goes, focus goes to the target, or else the first fallback that takes it, then the
+app frame's body or the main content inside the part's own root, so a widget never sends focus out
+to its host page. Where none of them takes focus, focus stays on the page's body.
+
+The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
+focus lands. An id is looked for from the part outward, so a widget in a shadow root finds its own
+heading.
+
+The function `keepFocus` returns takes the watch down, as aborting its `signal` does, and a part
+watched again joins its watch and runs on the newest holder's target and options, as the other
+controls do.
+
+**Which place to name**
+
+Name as the target the nearest container or control that outlives the change, such as the filter
+group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
+the body goes on near where the control was, and a far heading costs them their place. Where the
+same answer says something on the status line, let the target's name carry what changed, as a
+heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
+target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
+
+**When it lands**
+
+`keepFocus` reads the page once, a task after the second animation frame that follows the change,
+and lands only where focus is still free: on the page's body, or on the place its last landing put
+it while that stands in, as below. It lands nothing where focus has moved, a pointer has been
+pressed or the page has been out of sight since the change.
+
+So a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change lands first,
+an arrival asked from the effect of a transition's render among them. A visitor who moved focus
+keeps it where they put it, whether they left the part before the change or moved during the wait,
+and one who clicks a blank area during the wait stays on the body.
+
+The focus it lands stands in for a later request until the visitor's next key or pointer press, or
+for one second. A design-kit request asked by then still takes it, so an arrival whose effect comes
+later still reaches its heading, and a reader who reads on without moving focus, in browse mode or
+by swiping, is never pulled back by a request that comes long after.
+
+Where the control goes while the visitor is in another window, with the page still in sight, focus
+lands as the window comes back.
+
+**When the whole part goes**
+
+Name a fallback outside the part, such as the place that takes its role in the new layout or the
+page's heading, since the places inside it go with it. A move the page, a dialog or a view's arrival
+makes for the same change lands first, and the part's own then moves nothing.
+
+In React, as its component unmounts with focus inside the part, or a Suspense boundary or a hidden
+`Activity` hides it, focus goes to the first of the target and fallbacks that outlives the part,
+read as focus lands.
+
+Where the page takes the whole part away with focus inside, or an element around it, focus goes to
+the first place that outlives the part: its target and fallbacks, then those of each watched part
+around it, then the app frame's body or the main content. The parts around it are those it sat in
+the last time focus was inside it on the page. Their targets and fallbacks are read as focus lands,
+and so is a main content drawn anew.
+
+**What is not watched**
+
+Some changes are not watched. A page most often meets two cases, and [the edge
+cases](#edge-cases-of-moving-focus) list the rest.
 
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
 body as it stops being drawn, and the watch lets it go, so nothing moves then or on a later change.
-A page that hides one that way moves focus itself, with `moveFocus` as below.
+A page that hides one that way moves focus itself. Where focus is inside, it calls
+`moveFocus('results-heading')` in the task that adds the class, and leaves out the `from: null` of
+the example here, since focus is still on the control as that request lands.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
 before. So a page whose components stop their watches as they go, in a custom element's
 `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the removal, while
-focus is still inside. It tries its place and fallbacks, then the homes around that place, and does
-not walk the watched parts around. A React page uses `useKeptFocus`. An inner watch the page stopped
-before a later change leaves that change to the watched part around it, which lands on its own
-places.
+focus is still inside. It tries its target and fallbacks, then the app frame's body or the main
+content around the target, and does not walk the watched parts around. The example's `from: null`
+has it land only once focus has fallen to the page's body, and `results-heading` carries
+`tabindex="-1"`. A React page uses `useKeptFocus` instead, which lands as its component unmounts.
 
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
@@ -7195,7 +7242,134 @@ if (filters.contains(document.activeElement)) moveFocus('results-heading', { fro
 filters.remove();
 ```
 
-The rest are rarer:
+#### When a request lands
+
+Focus a visitor has moved since the request is left where they put it. A request takes focus only
+while focus is free, which is while it is:
+
+- where it was when asked, inside a frame, an `<iframe>`, of the page's own origin too
+- on the page's body, as it is once the control that had it is removed, or where Chromium drops
+  focus from a frame the page hides while a request asked inside it waits
+- on the body of a frame focus was in
+- where design-kit has handed it back since, as a toast, a dialog or a panel does as it closes and a
+  stepper as it is taken down
+- on what the browser hands it to as a dialog closes, until the dialog's close is handled
+- where a watched part moved it, until the visitor's next key or pointer press or for one second, as
+  [When a later change takes the control away](#when-a-later-change-takes-the-control-away) has it
+
+A request made while the page is out of sight, or before it goes, is dropped, so focus does not jump
+when the visitor comes back. So is one whose animation frame comes more than ten seconds late, as
+one the browser holds back out of view can. One a long render holds on a page in sight for less
+still lands.
+
+Each request is new, so the same control asked for twice is focused twice. Where two `moveFocus`
+requests wait at once, the first to land takes focus and the other is dropped, so a page calls off
+the one it no longer wants. The function `moveFocus` returns calls a request off before it lands, as
+aborting the `signal` it is given does.
+
+#### Edge cases of moving focus
+
+Most pages meet none of these. They are for a router, a widget in a shadow root, a page with frames
+and a part whose places nest.
+
+**Back, Forward and fragments**
+
+Back and Forward count as a press in a browser with the Navigation API, and the first views they
+draw spend that press. Where Back draws no view that asks, the press stands as any press does, until
+the visitor's next input or for five seconds with focus still where it was, so a view whose key
+changes in that time takes focus.
+
+A link or a button that changes the fragment stays its own press, so the view a hash router draws
+for it takes focus, and Back and Forward between fragments count as Back and Forward. A fragment or
+an address a script sets with no input brings no focus.
+
+A Back control on the page that goes back as it is pressed stays its own press, so the view it draws
+takes focus as for any press. One that goes back after a moment, as after a save, brings no focus to
+a view drawn for the first time, so the page moves focus itself there.
+
+**Arrivals inside shadow roots and frames**
+
+Views one press draws are ordered as the page draws them, through shadow roots, so where one of them
+sits inside a shadow root and another outside it, the first in the page takes focus in every engine.
+Where focus was is read inside an open shadow root too, so a press on a widget's own button there
+brings focus to the heading. So does a press inside a closed one once design-kit has read focus
+there, as [Where focus can be](#where-focus-can-be) has it.
+
+The presses and keys heard are:
+
+- the page's
+- those inside each closed shadow root design-kit has read focus in
+- a submit or a file chosen inside each open shadow root focus has entered, a key or a click has
+  passed through or design-kit reads focus through a node in
+- those inside each frame of the page's own origin that holds a piece, and each frame around it out
+  to the page, for as long as the piece is attached, as React Aria hears a frame only once a
+  component asks from it
+
+The listeners are for keys, clicks, submits, changes and drops on the document and on that of each
+frame of the page's own origin a piece is attached in, and on the window for focus entering a frame.
+They are for Back and Forward too, where the browser has the Navigation API. A change counts only as
+a file is chosen, and a drop only where it carries files. Once they start, they hear the frames the
+pieces attached before them sit in.
+
+A piece holds its frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a
+press on a control inside such a frame brings focus to the heading of the view it opens, and a key
+that moves or types inside one leaves no press standing, as on the page.
+
+Focus going on from such a frame into a frame of another origin or a frame holding no piece clears
+the press, and so does the frame going on to another page, since the visitor is there now. A frame
+of the page's origin inside a frame of another origin is not heard even with a piece attached in it.
+A piece's element moved into another document after its attach is taken down and attached again,
+since it is heard in the documents it sat in as it was attached.
+
+A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
+are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
+focus there reads as the root's host to the page, so where focus enters it from the page a standing
+press is cleared as for an unheard frame.
+
+Where focus enters an unheard frame from the page after a press there, by a click, a key, the page's
+script or the frame's own, the press is cleared, so a view that arrives leaves focus in the field
+the visitor moved to inside the frame, and a press inside such a frame brings no focus to the view
+it opens, as a click in an iframe editor's content does not. The visitor stays where they were, and
+the view is there when they read on. A `moveFocus` the page calls for a press inside such a frame
+still moves focus, since the page cannot see the visitor move inside it.
+
+Focus a page script moves into a frame that holds a piece leaves the press standing, since the next
+input there is heard, though the view leaves focus there, as it leaves focus a script moved
+anywhere. Once the last piece in a frame is taken down, a press made there, or standing while focus
+is there, is cleared, since an input there goes unheard from then on. A press in a frame the press
+itself takes from the page, as an overlay's Continue does, still brings focus to the view it opens.
+In Firefox, a page script that moves focus to the page just after focus enters a frame clears the
+press.
+
+A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
+WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
+it as a click in the frame and clear the press. Since a heading that takes no focus is not read out,
+a page whose views can arrive while focus is in a frame says each view's arrival on the [status
+line](#status-line) as well.
+
+**Kept focus in nested parts and unwatched changes**
+
+A control that already has focus as the part is watched, by autofocus or a script, counts as one
+focused later does, and a part inside a frame of the page's own origin lands in that frame.
+
+Where watched parts nest, the innermost one around the control keeps it, and the walk goes on from
+the inner part's places to the target and fallbacks of each part around it, then to the app frame's
+body or the main content. An inner watch the page stopped before a later change leaves that change
+to the watched part around it, which lands on its own places.
+
+Inside a view transition held for fonts or images, a ref made afresh on each render, such as one
+merged inline, is decided by whether the part is still drawn, so a render that hides an element
+around it by a class or a style with focus inside moves focus off the blank body, where a stable ref
+does not.
+
+Focus inside a closed shadow root outside every watched part in that root, a move of focus inside an
+open shadow root between two controls outside every watched part in that root, a part or frame moved
+to another document, a change inside a host's shadow tree the part is slotted through, a control
+hidden by a class or a style, an `inert` set outside the shadow root the control is in, and a move
+that takes the control out and puts it back are not watched, and focus stays where the browser
+leaves it. A loss while the window lacks focus moves focus as the window comes back.
+
+In more detail, with other cases as rare:
 
 - A control a click leaves without focus, as Safari and Firefox on macOS leave a button, was never
   kept, so nothing moves for it.
@@ -7218,9 +7392,67 @@ The rest are rarer:
   the frame.
 - A script that moves focus while the window lacks focus fires no event in Chromium, so the watch
   reads focus again as the window comes back, and a loss read then lands only where focus is still
-  on the body.
+  free.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without design-kit on it.
+
+##### An id inside a shadow root
+
+An id is looked for in the root where focus was when the request was made, then in each root around
+it, out through the hosts to the page, so a widget drawn inside a shadow root finds its own control
+before an element of the page around it that shares the id, and a widget's own button that asks for
+a heading in the page's markup finds that heading.
+
+An id the widget's root does not hold as the request lands is looked for in the page ahead of the
+fallbacks, so a widget asks for a control it may not have drawn yet by passing the element or a
+function that returns it, not its id.
+
+Focus inside a closed shadow root reads as its host, so a request asked there with no `from` looks
+from the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw`
+given its target as an element inside the root reads where focus was through it, so its fallbacks
+given as ids are found there. A widget in a closed root passes its own control as an element, not as
+an id, and may give its own control as `from`, which the request reads inside the closed root, so it
+lands while focus stays on that control.
+
+The form's refusal, a stepper and progress find the errors, hints and labels they read in their own
+element's root alone. A panel is found from its button's root outward, as an id is here, and listens
+on the document the button sits in. `activeOf()` from `./controls` returns what has focus, for a
+page that asks later and passes `from` itself. It follows focus into each open shadow root that
+holds it, and gives the host of a closed one.
+
+A request keeps where focus was inside a frame of the page's own origin as well, and compares where
+focus is as the document it was in sees it, while that document is still the one its frame shows: a
+move between two controls of that frame counts as the visitor's, a body no one can type in, of that
+document or of the page around it, counts as free, and focus elsewhere counts as moved, so focus a
+visitor put in another frame's blank space or an editor's body stays theirs. Where the frame has
+left the page or loaded another page since, the request compares as the page sees it, with focus in
+the frame read as the frame. A request's id and the app frame's body or main content it falls back
+to are looked for from the page's view of where focus was, the frame where focus was in one, whether
+the page passes `from` or not, so a request asked with focus in a frame finds its id on the page,
+from the root the frame sits in outward, a shadow root around the frame first.
+
+##### A request as its component unmounts
+
+Give a request asked as its component unmounts no signal that the unmount aborts, so it still lands.
+A request still waiting when the component unmounts, or when an `Activity` hides it, is made then,
+with where focus was read as it was asked, so a row that asks for focus on the next as its press
+removes it moves focus there, at once, after an await, from a timer or in a transition. Nothing at
+unmount calls a request off, only what it returned or a newer request. It lands only where focus is
+still where it was or has fallen to the page's body, so a visitor who moved on keeps their place.
+
+React tells the hook nothing of which update unmounted the component, so a request in a transition
+an urgent update overtook lands before the transition draws, and goes to its fallbacks where the
+transition draws its target.
+
+A request asked after the component has gone, as a panel that closes itself and then asks after an
+await, waits an animation frame and is made then, taking focus only from the page's body, whatever
+`from` it was given, and only where its target is in sight, so a visitor already on the next screen
+is left where they are. It still finds an id in the root where focus was as it was asked, or where
+the `from` it was given is, then in each root around it out to the page. Focus has most often fallen
+to the page's body by then, so a widget drawn inside a shadow root passes `from`, an element still
+in that root, to find its own control, and with no `from` an id is found there only while focus is
+still in that root. One whose target an `Activity` hides with the component is held until the
+component shows, and is made then.
 
 ### Where focus can be
 
@@ -10244,8 +10476,8 @@ under its own heading in [the contents](#contents).
 `attachThemeSwitch()`, `attachCopyButton()`, `attachStepper()`, `attachToast()`, `attachDialog()`,
 `attachPanel()`, `attachTable()`, `attachStatus()` and `chooseTheme()`, which make the controls
 work, `attachPopover()`, which closes a panel under its button as focus leaves both, `moveFocus()`,
-which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside a shadow
-root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
+which moves focus once a change is drawn, `activeOf()`, which reads what has focus inside an open
+shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
 `keepFocus()`, which moves focus once a later change takes away the control that had it inside a
 part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
 which marks the section in view in a page's contents, `attachForm()`, which checks a form against
