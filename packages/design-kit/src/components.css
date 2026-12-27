@@ -69,7 +69,7 @@
      */
     .dk-skip {
         position: absolute;
-        /* Where the strip's content starts, past what a phone keeps at its side. */
+        /* Where the strip's content starts left to right, past what a phone keeps at that side. */
         left: var(--dk-band-left);
         /* Below what a phone keeps at its top edge, nothing on a page that does not ask. */
         top: calc(var(--dk-safe-top) + var(--dk-space-2));
@@ -96,6 +96,17 @@
         line-height: max(var(--dk-strip) - 2 * var(--dk-space-2) - 2px, 1.2em);
         border: 1px solid transparent;
         clip-path: none;
+    }
+
+    /*
+     * Where `dir` reads right to left the strip's links start at the right, so the focused link
+     * shows there. What a phone keeps can differ from side to side, so it takes that side's own
+     * inset, which no logical property can choose. Turned by the CSS direction property alone, it
+     * stays at the left.
+     */
+    :where(.dk-skip:dir(rtl)):focus-visible {
+        right: var(--dk-band-right);
+        left: auto;
     }
 
     /*
@@ -4998,7 +5009,8 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0 var(--dk-space-2);
-        padding: var(--dk-space-1) var(--dk-space-1) var(--dk-space-1) var(--dk-app-side);
+        padding: var(--dk-space-1);
+        padding-inline-start: var(--dk-app-side);
         border: 1px solid var(--dk-line);
         border-radius: var(--dk-radius-large);
         background: var(--dk-raised);

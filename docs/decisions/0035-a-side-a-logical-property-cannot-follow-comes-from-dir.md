@@ -1,6 +1,6 @@
 # 35. A side a logical property cannot follow comes from `dir`
 
-**Status:** accepted, amended in 0.9.10
+**Status:** accepted, amended in 0.9.24
 
 ## Context
 
@@ -188,3 +188,7 @@ The paths are in `packages/design-kit`.
   frame take from the table and those drawn by a background or an animation, taking over from record
   17 what a table turned by CSS `direction` alone costs.
 - 0.9.10: narrowed on 2026-12-06 to tables that read the same way as their frame.
+- 0.9.24: for the skip link, whose side follows its own direction but whose inset is
+  `--dk-band-left` or `--dk-band-right`, since what a phone keeps can differ from side to side. No
+  logical property can choose between the two, so the link's `dir` does, and a page turned by CSS
+  `direction` alone keeps the link at the left.
