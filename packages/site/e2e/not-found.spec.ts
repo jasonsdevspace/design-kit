@@ -161,6 +161,15 @@ test("answers on a phone's first screen, before a drawing that is named and whol
     expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThan(picture?.y ?? 0);
 });
 
+test('starts the main parts of design-kit on the first screen of a tablet held upright', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 744, height: 1133 });
+    await page.goto(NOT_FOUND);
+    const parts = page.getByRole('heading', { name: 'What is in design-kit' });
+    await expect(parts).toBeInViewport({ ratio: 1 });
+});
+
 test('asks search engines not to list it, claims no address as its own and sends no visitor on', async ({
     page,
 }) => {

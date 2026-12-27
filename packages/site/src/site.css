@@ -121,6 +121,15 @@
 }
 
 /*
+ * The drawing on the page for an address the site does not have, no wider in one column than a
+ * hero draws it beside the words. Across a tablet's column it would push the parts of the site
+ * after it off the first screen.
+ */
+.site-loose-tile svg {
+    max-width: 28rem;
+}
+
+/*
  * The drawing of what each page shows, in the picture slot across the top of its tile, on the
  * page's own ground so it stands apart from the tile's. It keeps its colors in forced colors, as an
  * image does, since its swatches and bars are drawn as grounds the system would otherwise drop.
