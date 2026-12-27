@@ -7,6 +7,118 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.24-rc.0
+
+A refused form can list its errors in a summary over its fields, which takes focus and links to each
+field. In Chrome and Edge a side panel slides out by its edge and a sheet drops back as it closes,
+and in Safari and Firefox both close at once, as before. A tab bar keeps every word of its labels
+whole and takes another row where the words cannot share one. On a screen under 16rem wide the focus
+ring of a Back button in an app bar is whole. On a page that reads right to left, a select's arrow
+stands clear of the option's words, the skip link shows where the strip's links start and a toast's
+message stands as far from its edge as it does left to right. A page whose own rules or script reach
+into a side panel, a sheet or a tab bar, or that reads right to left, reads Upgrading. The class
+`dk-error-summary`, the component `ErrorSummary` and the types `ErrorSummaryProps` and
+`SummaryError` are added. No class, token or export is removed, and no token's value changes. The
+theme script is unchanged, so `themeScriptHash` is the same.
+
+- **Upgrading.** What a page of its own rules or script may have to change:
+    - **A side panel and a sheet.** For a `dk-dialog-side`, a `dk-dialog-side-end` or a
+      `dk-dialog-sheet`:
+        - In Chrome and Edge the dialog is in sight for a moment after its `close` event. A page
+          that empties it there waits for its motion first, as the reference shows, or it leaves
+          blank. A rule for what it holds written under `[open]` stops applying as it closes, so a
+          page writes it without `[open]`.
+        - A `transition` of the page's own takes the place of the opening and the closing, so one
+          that changes something else, such as a color, turns both off. A page that wants them
+          writes its rule for `[open]` alone, with `translate var(--dk-duration-medium)` in its
+          list.
+        - `animation: none` no longer stops the opening, and an `animation` of the page's own runs
+          beside it rather than in its place. A page that wants no motion, or its own animation
+          alone, sets `transition: none`, which stops the closing too.
+        - `animationend` no longer fires on the dialog for its opening. A page that waits for it
+          listens for `transitionend` with a `propertyName` of `translate`, and checks that the
+          dialog is `open`, since in Chrome and Edge the closing fires one too.
+        - A `translate` of the page's own on the dialog takes the place of the one that moves it, so
+          it stands still as it opens and closes. A page places the dialog with a margin or a
+          `transform`.
+    - **A tab bar.** The tabs of a `dk-tabbar` are laid out by flex, not by a grid. A page whose own
+      rules set columns on the bar's `ul` sets `display: grid` there too. One that moves an icon or
+      a label with `align-items` on the link sets `align-self` on the icon or the label instead. A
+      page that sets its root to about twice the usual text size keeps to four links, since five
+      with long labels can take three rows on a phone, more than the page keeps room for.
+    - **A page with `dir="rtl"`.** One that gave its `dk-select` the wide padding on the right, to
+      keep the words off the arrow there, drops that rule, or a long option runs under the arrow,
+      which now stands on the left. One that places the skip link with a `left` of its own adds
+      `right: auto` to that rule, or the focused link stretches between the two sides. A
+      `background-position` that put the arrow on the left, and a rule that moved the link to the
+      right or gave a toast its wide padding on the right, still win and can go. A select turned
+      back to left to right by the CSS `direction` property alone takes `dir="ltr"` instead, or the
+      arrow stands on its first letters. A page turned by that property alone, with no `dir`, keeps
+      its rules for a select and the skip link.
+- **Sheets.** What changes in `components.css`:
+    - **A side panel and a sheet.** Each opens and closes by one transition of `translate`, so one
+      closed partway through opening turns back from where it stands. In Chrome and Edge the closing
+      takes `--dk-duration-short`, the scrim fades with it, and focus, a click and a Tab go to the
+      page from its start. One closed and opened again at once, or a moment later, stays in place or
+      turns back there, where 0.9.23 moved it into place again in every browser, as Safari and
+      Firefox still do. A visitor who asks for less motion sees both open and close at once.
+    - **A tab bar.** A tab in a `dk-tabbar` is never narrower than its label's longest word, where
+      0.9.23 broke the current tab's History before its last letter on a phone 320 pixels wide at
+      twice the text size, and Standings among five tabs at the usual size. The tabs still share the
+      bar evenly where their labels fit, and a word longer than the whole bar still breaks. Five
+      long labels can take a second row at the usual text size. On a page with `dk-tabbar-page` the
+      root's `scroll-padding-bottom` holds a bar of two rows, with the labels of one row on two
+      lines, so what takes focus stops higher above a bar of one row than it did.
+    - **An app bar.** Under 16rem wide, which a phone 320 pixels wide reaches at a little over 1.25
+      times the text size in its browser's settings, a `dk-app-bar` that holds more than its title
+      keeps the reach of a control's focus ring above its first row and between its rows. The edge
+      of the screen no longer cuts the top of the ring off, and its foot no longer touches the
+      title's letters. The bar is 8px taller with two rows and 12px with three, or 4px where it
+      holds one row, where its rows come to less than its least height, or where its title is in an
+      element of the page's own with nothing beside it. A bar whose `dk-app-title` stands alone in
+      it, a bar in a picture and a wider screen draw as before.
+    - **Right to left.** Three parts were placed by the left or the right alone, and now follow the
+      way the page reads. The arrow of a `dk-select`, which covered the first letters of the option,
+      stands on the left, where the room is kept for it. A focused `dk-skip`, which showed at the
+      left, stands at `--dk-band-right`, clear of the safe area at that side. Both take their side
+      from the `dir` on them or on anything above them, so a page turned by the CSS `direction`
+      property alone draws them as before. A `dk-toast` keeps its wide padding before its message,
+      by `dir` or by `direction`, where it was always on the left. A page that reads left to right,
+      a select with `multiple` or a `size` and one in forced colors draw as before.
+- **Controls.** `attachForm` fills an error summary, a danger callout with the class
+  `dk-error-summary` that its `summary` option gives, from two fields in error up. Focus goes to the
+  summary's heading, which counts the fields, on a refusal `attachForm` makes itself and on one the
+  page calls, and the status line says nothing. A line brings its field's label, error and control
+  into view, opens a closed `<details>` around the field, moves focus to the control and leaves the
+  address alone. The summary stands inside its form, and a submit that passes, a reset and a
+  takedown empty and hide it, whoever wrote what it held. A field with no id is listed with no link.
+  With one field in error focus goes to the field, as before. Each failure `onInvalid` is handed has
+  the field's `name`. The name a refusal says leaves out the words of a control inside the label,
+  such as a select's options. A summary without the class works as it did in 0.9.23.
+- **React.** `ErrorSummary` draws the summary from the second list `onInvalid` is handed, and takes
+  a `title` and a `headingLevel`. `useFormRefusal` moves focus to it and follows its lines. The
+  types `ErrorSummaryProps` and `SummaryError` are exported.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.23` tag and over this release,
+  gives `components.css` at 16,236 bytes, up from 16,052, `attachForm` alone at 7,962, up from
+  7,474, `attachStepper` alone at 4,971, up from 4,957, and every function of the controls together
+  at 23,514, up from 23,077. The limit on that last set is raised from 23,296 bytes to 23,552. Every
+  other entry keeps its figure and its limit, and the package packs to 123,655 bytes, up from
+  121,352.
+- **Docs.** The links pinned to a tag point at `design-kit-v0.9.24-rc.0`. What the reference now
+  says:
+    - **An error summary.** A section of its own says when a form needs one, with an example in
+      markup and one in React. It takes the place of the summary built by hand.
+    - **A side panel and a sheet.** How each leaves, how a page that empties one waits for its
+      motion, and what a page does that shows something new in one still open.
+    - **A tab bar.** How the tabs share the bar, how tall a bar the page keeps room for, and when a
+      page keeps to four links.
+    - **Right to left.** A select's caret and the skip link take their side from `dir`, not from the
+      CSS `direction` property.
+    - **A table and a checkbox field.** A `dk-table-scroll` is as wide as what holds it. The
+      reference said it held to the measure, which it does in an explainer's section and not on a
+      content page. Every place where the label of a checkbox field is a thumb's target is named,
+      the same as for a choice, where a page that ends in a tab bar and a dialog were left out.
+
 ## 0.9.23
 
 The code, styles and types of `0.9.23-rc.0`, so a page on that prerelease changes nothing.
