@@ -51,7 +51,7 @@ export type ErrorSummaryProps = Omit<
     readonly headingLevel?: CalloutProps['headingLevel'];
 };
 
-/** A line of the summary, a link to its field, or its words alone where the field has no id. */
+/** A line of the summary, a link to its field, or its words alone where neither the field nor its control has an id. */
 const lineOf = ({ field, control, name, words }: SummaryError) => {
     const id = typeof field === 'string' ? field : field.id || control?.id;
     const line = breakable([name, words].filter(Boolean).join(': '));

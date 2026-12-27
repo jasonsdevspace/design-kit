@@ -1605,24 +1605,30 @@ design-kit installed, such as with `npx vite --host`, so the phones reach it too
 </html>
 ```
 
-The first three walks are walked with VoiceOver in Safari on an iPhone or an iPad, TalkBack in
-Chrome on an Android phone and VoiceOver in Safari on macOS. The next two are walked with no reader
-in Safari on an iPhone or an iPad and in Chrome on an Android phone, with no hardware keyboard
-attached, since the on-screen keyboard is part of them.
+The room between the fields is shorter than a tall screen, so hold an iPad sideways and use a short
+window on a Mac. The first three walks are walked with VoiceOver in Safari on an iPhone or an iPad,
+TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS, and the first with NVDA in
+Chrome too, since what a reader says changes. The next two are walked with no reader in Safari on an
+iPhone or an iPad and in Chrome on an Android phone, with no hardware keyboard attached, since the
+on-screen keyboard is part of them.
 
 - **The heading heard once.** It answers whether a refusal with three fields in error is heard once,
   at the summary's heading, and whether reading on reaches the links.
     - **Before.** The page loaded with the focus logger pasted, every field empty, and the reader on
       Send the invitation. Logged: no `log` line yet.
-    - **Press Send the invitation,** with a double tap or VO-Space. Logged: an `h2 "Error: 3 fields
-need attention"` line, any `log` lines and the reader's words. MUST: the reader says `Error: 3
-fields need attention` once, as a heading. MUST: the focus log holds no `log` line.
+    - **Press Send the invitation,** with a double tap, VO-Space or Enter. Logged: an
+      `h2 "Error: 3 fields need attention"` line, any `log` lines and the reader's words. MUST: the
+      reader says `Error: 3 fields need attention` once, as a heading. MUST: the focus log holds no
+      `log` line.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Name: Enter a value.` as
       a link. SHOULD: it says a list of three.
-    - **Move on twice more.** Logged: the reader's words. MUST: the reader says `Game: Choose an
-option.`, then `Email address: Enter a value.`, each as a link.
-    - **After.** The reader on the last link, where it was on Send the invitation before, and DOM
-      focus recorded beside it.
+    - **Move on twice more.** Logged: the reader's words. MUST: the reader says
+      `Game: Choose an option.`, then `Email address: Enter a value.`, each as a link.
+    - **Move to Send the invitation and press it again,** with nothing changed. Logged: any `h2` and
+      `log` lines and the reader's words. MUST: the reader says `3 fields need attention` once, from
+      the heading or from the status line.
+    - **After.** Where the reader stands and DOM focus, both recorded, and the summary still shown
+      with its three lines.
 - **Following a line.** It answers whether a link in the summary moves the reader to its field with
   its error, in a text field, a set of radios and a closed section.
     - **Before.** The page loaded with the focus logger pasted, Send the invitation pressed with
@@ -1634,8 +1640,8 @@ option.`, then `Email address: Enter a value.`, each as a link.
       `input#chess` line and the reader's words. MUST: the reader says `Chess` as a radio button in
       a group named `Game`.
     - **Move back to the summary by its heading, and press `Email address: Enter a value.`** Logged:
-      an `input#email` line and the reader's words. MUST: More is open, and the reader says `Email
-address` as a text field.
+      an `input#email` line and the reader's words. MUST: More is open, and the reader says
+      `Email address` as a text field.
     - **After.** DOM focus on Email address, where it was on the summary's heading before, and the
       page's address as it was as the page loaded.
 - **All but one put right.** It answers whether a submit with one field left in error goes to that
@@ -1643,9 +1649,9 @@ address` as a text field.
     - **Before.** As at the end of the walk above, the summary shown with three lines.
     - **Fill in Name and Email address, and leave Game with nothing chosen.** Logged: whether the
       summary still holds three lines. MUST: it does.
-    - **Press Send the invitation.** Logged: an `input#chess` line, a `log "Game: Error: Choose an
-option."` line and the reader's words. MUST: the reader says `Game` and `Choose an option`.
-      MUST: the summary is gone from the screen.
+    - **Press Send the invitation.** Logged: an `input#chess` line, a
+      `log "Game: Error: Choose an option."` line and the reader's words. MUST: the reader says
+      `Game` and `Choose an option`. MUST: the summary is gone from the screen.
     - **After.** DOM focus on Chess, where it was on Send the invitation or on nothing before.
 - **With the keyboard open, under a pinned header.** It answers whether the summary's heading, and
   then a field a line leads to, stand between a pinned header and the keyboard. It is walked on the

@@ -319,17 +319,23 @@ export const namedText = (
         .map((part) => part.textContent.trim())
         .join(' ');
 
-/** An element's words without those it hides from a screen reader, such as a required mark. */
+/**
+ * An element's words without those it hides from a screen reader, such as a required mark, or those
+ * inside a control it holds, such as the options of a select a label wraps.
+ */
 const shownText = (element: Element | null | undefined): string | undefined => {
     if (!element) return undefined;
     const copy = element.cloneNode(true) as Element;
-    for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+    for (const left of copy.querySelectorAll(
+        '[aria-hidden="true"], select, textarea, button, datalist'
+    ))
+        left.remove();
     return copy.textContent;
 };
 
 /**
  * A field's name, from its set's legend or its control's label, to say before an error, without
- * the words the legend or label hides from a screen reader.
+ * the words the legend or label hides from a screen reader or those of a control inside it.
  */
 export const fieldName = (field: Element): string => {
     const named =

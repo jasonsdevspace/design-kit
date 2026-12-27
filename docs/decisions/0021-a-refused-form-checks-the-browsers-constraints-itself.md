@@ -204,8 +204,9 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   `scroll-margin` set on the control for one call, which would follow the page's own behavior, was
   turned down, since it writes a style attribute, which design-kit never asks a page to allow. The
   scroll runs in the frame the refusal lands in, after the errors are drawn, and only once focus is
-  found still free, so a visitor who moved focus is not scrolled, and a summary is focused with the
-  browser's scroll as before. The form lands through the landing a focus request shares, not through
+  found still free, so a visitor who moved focus is not scrolled. A summary with the class
+  `dk-error-summary` is brought in as a field is, and one without it is focused with the browser's
+  scroll as before. The form lands through the landing a focus request shares, not through
   `moveFocus`, which reads whether to scroll a frame before the form knows whether a summary or a
   field takes focus. Where an element has no `scrollIntoView`, as in jsdom, nothing is scrolled and
   focus still moves. GOV.UK's error summary scrolls the legend or label into view as a link in it is
@@ -227,7 +228,12 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   browser's. In React `ErrorSummary` draws the same markup from the second list `onInvalid` is
   handed, and `attachForm` still moves focus and follows the lines, so neither is written twice. A
   summary outside the modal dialog its form is in is inert, which its own attributes do not tell, so
-  it is passed over by the dialog the form stands in.
+  `attachForm` looks for the open modal dialog the form is in and passes over a summary outside it.
+  The form hears the lines of a summary inside it from the attach on, so those a server drew are
+  followed before any refusal. One outside the form is heard from its first refusal, since a
+  listener on the page would keep a form the page drops. Where `attachForm` draws the errors, a
+  summary a server left on show is hidden under two fields in error and emptied by a submit that
+  passes, as one it filled is.
 - **The summary has no role, no edge of its own and nothing live.** Filling any element `summary`
   names was turned down, since it would write into a summary a page draws itself. A live region or
   an alert on the box was turned down, since focus reads the heading and a reader would hear it
@@ -291,7 +297,8 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
 - A check of the page's own, such as two fields that must match, is drawn only once the constraints
   pass, so a visitor can meet its error on a second submit, unless the page sets it with
   `setCustomValidity` as the field changes.
-- A field with no id is given one while a summary links to it, which goes as the summary empties.
+- A field with no id is given one as a summary first links to it, and keeps it until the takedown,
+  since an error is found by its field's id and an id passed on would take the error with it.
 - A summary behind an open dialog is never filled for a form in that dialog, so a page puts the
   summary in the dialog with the form.
 - Attaching a part of a form checks the whole of it, since the browser's check is off for the whole
@@ -390,9 +397,12 @@ The paths are in `packages/design-kit`.
   before. It runs in Chromium, WebKit and Firefox.
 - `src/form.test.ts` empties a summary on a submit that passes, one marked `formnovalidate`, a reset
   and a takedown, which takes back the id it gave a field, and keeps it through a reset the page
-  calls off. It keeps the page's own words in the heading and the lines a page draws itself, leaves
-  a click with a modifier key held and a line to a hidden field to the browser, and never fills or
-  follows a summary without the class. It also refuses a form in jsdom, where an element has no
+  calls off. It keeps each field's given id as others join the errors, hides or empties a summary a
+  server left on show, follows its lines before any refusal and once the form is attached again, and
+  leaves the words of a select, a text area or a list inside a label out of the field's name. It
+  keeps the page's own words in the heading and the lines a page draws itself, leaves a click with a
+  modifier key held and a line to a hidden field to the browser, and never fills or follows a
+  summary without the class. It also refuses a form in jsdom, where an element has no
   `scrollIntoView`, and finds focus on the field. It hands a page the failures by either name of the
   callback. It focuses and counts a field tied to the form from outside, in the page's order, a set
   among them, marks it until the form is taken down, passes it over once it leaves before the

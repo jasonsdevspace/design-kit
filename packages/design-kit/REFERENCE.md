@@ -2926,9 +2926,9 @@ Where focus moves to a summary, whose heading reads its own words, nothing is sa
 moves to a field, or was already on it or on the summary, which a screen reader does not read again,
 the first field's name and error are said, with how many fields need attention where more are wrong.
 The name leaves out any part the label or legend hides from a screen reader, such as a required
-mark. A field that shows no error has its name and the count said. Where focus was already on the
-summary and no field is marked, as for an error the page draws only in the summary, the summary's
-own words are said.
+mark, and the words of a control inside it, such as a select's options. A field that shows no error
+has its name and the count said. Where focus was already on the summary and no field is marked, as
+for an error the page draws only in the summary, the summary's own words are said.
 
 VoiceOver on iOS reads a field's error only as a hint, after a pause, which other speech cuts off
 and which a visitor who turns hints off never hears, and focus moved by script may not land, so the
@@ -3076,11 +3076,9 @@ form with no summary, since the field gives its label, its error and its control
 
 Focus goes to the summary's heading, which reads "Error: 3 fields need attention", and the status
 line says nothing, so nothing is heard twice. Reading on reaches the list. Where the page writes
-words of its own in the heading, or passes a `title`, they stay in place of the count.
-
-A form with no summary shows no count on the screen. Focus has left the button for the first field
-by then, so words beside the button would be out of sight, and the status line says the count to a
-screen reader.
+words of its own in the heading, or passes a `title`, they stay in place of the count. In markup the
+page writes the hidden "Error:" before its own words too, as
+`<span class="dk-visually-hidden">Error:</span>`, which `ErrorSummary` does itself.
 
 **Its lines**
 
@@ -3099,6 +3097,10 @@ The lines stay as they are until the next submit, as each field's own error does
 while a visitor types. A submit that passes, one from a button marked `formnovalidate`, a reset that
 goes through and a takedown empty the summary and hide it. In React the page empties `errors` with
 its other errors.
+
+A server can draw the summary filled and on show, and its lines are followed as the page loads.
+`attachForm` replaces those lines on the next submit that fails, and hides the summary where one
+field is in error. Leave a count out of a heading a server writes, since its words stay.
 
 **Following a line**
 
@@ -10752,9 +10754,9 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `useKeptFocus()`, `useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and
 `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types they use, the `Choice` and
 `CalloutTone` types a page writes a choice or a tone with, the `DemoFooterLink` type it writes a
-footer's own link with, and the portfolio's addresses, `PORTFOLIO_URL`, which the strip links,
-`PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the chrome does not link and a page can link
-itself.
+footer's own link with, the `SummaryError` type it writes an error of its own check with, and the
+portfolio's addresses, `PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and
+`GITHUB_PROFILE_URL`, which the chrome does not link and a page can link itself.
 
 ### `@jasonsdevspace/design-kit/vite`
 

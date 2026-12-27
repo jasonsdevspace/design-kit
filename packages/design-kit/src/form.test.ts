@@ -266,6 +266,43 @@ describe('a field inside one form tied to another', () => {
     });
 });
 
+describe('the name of a field whose label wraps it', () => {
+    for (const { control, markup } of [
+        {
+            control: 'a select',
+            markup: '<select required><option value="">Choose one</option><option>France</option></select>',
+        },
+        {
+            control: 'a text area',
+            markup: '<textarea data-error-custom-error="No.">Old</textarea>',
+        },
+        {
+            control: 'a box with a list',
+            markup: '<input required list="towns"><datalist id="towns"><option>Paris</option></datalist>',
+        },
+    ])
+        it(`leaves out the words inside ${control}, as it is said, listed and handed over`, async () => {
+            document.body.innerHTML = `<form><label>Country ${markup}</label><button>Save</button></form>`;
+            document.querySelector('textarea')?.setCustomValidity('No.');
+            const said: string[] = [];
+            const names: string[] = [];
+            const refuse = attachForm(the('form'), {
+                say: (words) => {
+                    said.push(typeof words === 'function' ? (words() ?? '') : words);
+                },
+                onInvalid: (failures) => {
+                    names.push(...failures.map(({ name }) => name));
+                    refuse();
+                },
+            });
+            the('button').click();
+            await frame();
+            expect(names).toEqual(['Country']);
+            expect(said).toHaveLength(1);
+            expect(said[0]).toMatch(/^Country: /);
+        });
+});
+
 describe('an error summary', () => {
     const BOX = (title = '') =>
         '<div class="dk-callout dk-callout-danger dk-error-summary" id="problems" hidden>' +
@@ -281,6 +318,10 @@ describe('an error summary', () => {
     };
     const box = () => the('#problems');
     const lines = () => [...box().querySelectorAll('li')].map((line) => line.textContent);
+
+    /** The words of the error a field is described by. */
+    const errorOf = (field: Element) =>
+        document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent;
 
     /** Draws a form with the summary given and two fields, one with no id, and attaches it. */
     const draw = (summary = BOX(), options: Parameters<typeof attachForm>[1] = {}) => {
@@ -417,6 +458,82 @@ describe('an error summary', () => {
         the('#name').hidden = true;
         expect(followed()).toBe(true);
         expect(document.activeElement).toBe(the('#problems h2'));
+    });
+
+    it('keeps one id on a field with none, so a field that joins the errors takes no error of another', async () => {
+        const down = new AbortController();
+        document.body.innerHTML =
+            `<form>${BOX()}` +
+            ['A', 'B', 'C'].map((name) => `<label>${name} <input required></label>`).join('') +
+            `${BUTTONS}</form>`;
+        attachForm(the('form'), { say, summary: () => box(), signal: down.signal });
+        const [a, b, c] = [...document.querySelectorAll('input')];
+        if (!a || !b || !c) throw new Error('the fields should be drawn');
+        a.value = 'x';
+        await press('#save');
+        const kept = [b.id, c.id];
+        expect(new Set(['', ...kept]).size).toBe(3);
+        a.value = '';
+        for (const again of ['joined', 'submitted again']) {
+            await press('#save');
+            expect([b.id, c.id], again).toEqual(kept);
+            for (const field of [a, b, c])
+                expect(errorOf(field), `${again}, ${field.id}`).toBe('Error: Enter a value.');
+            expect(document.querySelectorAll('.dk-field-error'), again).toHaveLength(3);
+        }
+        down.abort();
+        await Promise.resolve();
+        expect([a, b, c].filter((field) => field.hasAttribute('id'))).toEqual([]);
+    });
+
+    /** A summary as a server draws it, on show with a line of its own. */
+    const SHOWN = BOX('There is a problem')
+        .replace(' hidden', '')
+        .replace('</ul>', '<li><a href="#name">Old line</a></li></ul>');
+
+    it('is hidden with one field in error, where a server had it on show', async () => {
+        draw(SHOWN);
+        the('[data-town]').setAttribute('value', 'x');
+        await press('#save');
+        expect(document.activeElement).toBe(the('#name'));
+        expect(said).toEqual(['name: Error: Enter a value.']);
+        expect(box().hidden).toBe(true);
+    });
+
+    for (const id of ['#save', '#draft'])
+        it(`is emptied by a submit from ${id} that goes through, where a server had it on show`, async () => {
+            draw(SHOWN);
+            for (const field of document.querySelectorAll('input')) field.value = 'x';
+            await press(id);
+            expect(box().hidden).toBe(true);
+            expect(lines()).toEqual([]);
+            expect(the('#problems h2').textContent).toBe('There is a problem');
+        });
+
+    it('has its lines followed before any refusal, and once the form is attached again', async () => {
+        const down = new AbortController();
+        // The page draws the lines, so a takedown leaves them on show.
+        const options = { onInvalid: () => undefined };
+        draw(SHOWN, { ...options, signal: down.signal });
+        expect(followed()).toBe(false);
+        expect(document.activeElement).toBe(the('#name'));
+        down.abort();
+        await Promise.resolve();
+        the('#save').focus();
+        expect(followed()).toBe(true);
+        expect(document.activeElement).toBe(the('#save'));
+        attachForm(the('form'), { say, summary: () => box(), ...options });
+        expect(followed()).toBe(false);
+        expect(document.activeElement).toBe(the('#name'));
+    });
+
+    it('has its lines followed outside the form once the form has refused', async () => {
+        draw();
+        the('form').before(box());
+        await press('#save');
+        expect(document.activeElement).toBe(the('#problems h2'));
+        expect(followed()).toBe(false);
+        expect(document.activeElement).toBe(the('#name'));
     });
 
     // A page written for 0.9.23 or before, whose summary carries no class of design-kit's.

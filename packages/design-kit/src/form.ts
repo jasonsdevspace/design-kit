@@ -425,23 +425,24 @@ const landsOn = (place: Element): place is HTMLElement =>
     takesFocus(place) && (place.hasAttribute('tabindex') || place.tabIndex >= 0);
 
 /**
- * Fills an error summary with a line for each field, its name and its error in a link to it, under
- * a heading that counts them where the page wrote it no words, and shows it. A field with no id is
- * given one to link to. It returns what empties the summary, hides it and takes those ids back.
+ * Fills an error summary with a line for each field, its name and its error in a link to the id
+ * given for it, under a heading that counts them where the page wrote it no words, and shows it. It
+ * returns the heading it wrote, if it did.
  */
-const fillSummary = (box: HTMLElement, fields: readonly Element[]): (() => void) => {
+const fillSummary = (
+    box: HTMLElement,
+    fields: readonly Element[],
+    idOf: (field: Element) => string
+): Element | null => {
     const title = box.querySelector('.dk-callout-title');
     const blank = title?.textContent.trim() === '' ? title : null;
-    const list = box.querySelector('ul');
-    const named = fields.filter((field) => !field.id);
-    for (const field of named) field.id = freeId('dk-invalid', field);
     blank?.replaceChildren(...errorStart(), countWords(fields.length));
-    list?.replaceChildren(
+    box.querySelector('ul')?.replaceChildren(
         ...fields.map((field) => {
             const error = shownError(field, '.dk-field-error');
             const words = [fieldName(field), error && ownWords(error)];
             const link = document.createElement('a');
-            link.href = `#${field.id}`;
+            link.href = `#${idOf(field)}`;
             link.append(...breakable(words.filter(Boolean).join(': ')));
             const line = document.createElement('li');
             line.append(link);
@@ -449,12 +450,7 @@ const fillSummary = (box: HTMLElement, fields: readonly Element[]): (() => void)
         })
     );
     box.hidden = false;
-    return () => {
-        box.hidden = true;
-        blank?.replaceChildren();
-        list?.replaceChildren();
-        for (const field of named) field.removeAttribute('id');
-    };
+    return blank;
 };
 
 /**
@@ -529,8 +525,9 @@ const joinForm = (form: HTMLElement, checker: Checker): (() => void) => {
 /**
  * Checks a form against the browser's constraints on submit, and where a field fails, stops the
  * submit, draws the errors, moves focus to the first and says it on the `status` line or through
- * the `say` given. With neither, nothing is said. Given an error summary, it fills it and moves
- * focus there where two fields or more fail. Attach it as the form is drawn, never from its submit
+ * the `say` given. With neither, nothing is said. Given a summary with the class
+ * `dk-error-summary`, it moves focus there where two fields or more fail, and fills it first where
+ * the page gives no `onInvalid`. Attach it as the form is drawn, never from its submit
  * handler. It returns the function that refuses a submit, for a check of the page's own once its
  * errors are drawn.
  *
@@ -597,46 +594,78 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
             }
         });
     };
-    /** The summary whose lines are followed, listened to once however often the form refuses. */
-    let heard: Element | undefined;
-    /** What empties the summary design-kit filled. */
-    let filled: (() => void) | undefined;
-    const empty = () => {
-        filled?.();
-        filled = undefined;
+    /**
+     * The id given to each field that had none, for a summary to link to. A field keeps its own
+     * until the takedown, since an error is found by its field's id, so an id passed from one field
+     * to another would take the other's error with it.
+     */
+    const ids = new Map<Element, string>();
+    const idOf = (field: Element): string => {
+        if (!field.id) {
+            field.id = ids.get(field) ?? freeId('dk-invalid', field);
+            ids.set(field, field.id);
+        }
+        return field.id;
     };
+    /** The summary the page names, where it has the class design-kit fills and follows one by. */
+    const classed = (given = chosen.summary?.()): HTMLElement | null =>
+        given?.matches('.dk-error-summary') ? (given as HTMLElement) : null;
+    /** Whether design-kit draws the errors, and so the summary's lines. */
+    const draws = () => !chosen.onInvalid && !chosen.invalid;
+    /** The summary design-kit filled, and its heading where design-kit wrote that. */
+    let filled: HTMLElement | null = null;
+    let counted: Element | null = null;
+    /** Empties and hides the summary design-kit filled, and one given, which a server may show. */
+    const empty = (shown: HTMLElement | null = null) => {
+        for (const box of [filled, shown])
+            if (box) {
+                box.hidden = true;
+                box.querySelector('ul')?.replaceChildren();
+            }
+        counted?.replaceChildren();
+        filled = counted = null;
+    };
+    // The form hears the lines of a summary inside it from the attach on, one already on show
+    // before any refusal among them. One outside it is heard from the first refusal, which finds
+    // it, on the summary itself, since a listener on the page would keep a form the page drops.
+    const hear = (event: MouseEvent) => {
+        const box = (event.target as Element).closest('.dk-error-summary');
+        if (box && box === classed()) follow(event);
+    };
+    form.addEventListener('click', hear, { signal: down.signal });
     /**
      * The summary a refusal moves focus to, and the box to bring in with it: the one the page
-     * names, on a refusal it calls, or the heading of one with the class, filled first where the
-     * page draws no errors of its own. One that cannot take focus, hidden, inert, out of sight or
-     * not focusable, is passed over, as one the page does not name, and so is one with the class
-     * outside the modal dialog the form is in, which is inert with the page behind it.
+     * names, on a refusal it calls, or the heading of one with the class. Where design-kit draws
+     * the errors it fills that one first from two fields up, and hides it under two. One that
+     * cannot take focus, hidden, inert, out of sight or not focusable, is passed over, as one the
+     * page does not name, and so is one with the class outside the modal dialog the form is in,
+     * which is inert with the page behind it.
      */
     const summaryFor = (
         fields: readonly Element[],
         summed: boolean
     ): readonly [HTMLElement | null, Element | null] => {
-        empty();
         const given = chosen.summary?.();
-        if (!given?.matches('.dk-error-summary'))
-            return [summed && given && landsOn(given) ? given : null, null];
+        const box = classed(given);
+        empty(draws() ? box : null);
+        if (!box) return [summed && given && landsOn(given) ? given : null, null];
         const modal = form.closest('dialog:modal');
-        if (modal && !modal.contains(given)) return [null, null];
-        if (heard !== given)
-            (given as HTMLElement).addEventListener('click', follow, { signal: down.signal });
-        heard = given;
-        if (!chosen.onInvalid && !chosen.invalid && fields.length > 1)
-            filled = fillSummary(given as HTMLElement, fields);
-        const title = given.querySelector('.dk-callout-title');
-        return title && landsOn(title) ? [title, given] : [null, null];
+        if (modal && !modal.contains(box)) return [null, null];
+        if (!form.contains(box)) box.addEventListener('click', hear, { signal: down.signal });
+        if (draws() && fields.length > 1) {
+            counted = fillSummary(box, fields, idOf);
+            filled = box;
+        }
+        const title = box.querySelector('.dk-callout-title');
+        return title && landsOn(title) ? [title, box] : [null, null];
     };
     const speak = (words: string) => {
         if (words !== '') speakOn(chosen, part, words);
     };
     /**
      * Refuses in a part of the page: the part attached where the page refuses, with its summary,
-     * and the whole form where the kit refuses its own failures, which the page's summary does not
-     * hold.
+     * and the whole form where design-kit refuses its own failures, which only a summary with the
+     * class `dk-error-summary` holds.
      */
     const refuseIn = (within: HTMLElement, summed: boolean, from?: Element | null) => {
         standing = true;
@@ -701,7 +730,7 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         for (const field of [...drawn.keys()]) if (!failing.has(field)) undraw(field);
         if (failures.length === 0) {
             standing = false;
-            empty();
+            empty(draws() ? classed() : null);
             return;
         }
         event.preventDefault();
@@ -746,6 +775,9 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         return had;
     };
     down.add(clear);
+    down.add(() => {
+        for (const [field, id] of ids) if (field.id === id) field.removeAttribute('id');
+    });
     down.add(joinForm(form, { check, clear, cleared: () => speak('Form cleared.') }));
     down.set = (next) => {
         chosen = next;
