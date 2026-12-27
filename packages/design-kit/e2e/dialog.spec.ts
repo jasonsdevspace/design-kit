@@ -28,8 +28,9 @@ import { doubled, textSize } from './text-size.js';
  * task that closed it, a solid edge in forced colors outside WebKit, which draws none, its actions
  * stacked inside it on a 320px phone at twice the text size, no audit findings in either theme, and
  * a side panel full height at either side of the screen, by the page's direction, its foot kept
- * clear of the control in focus, and a full button filling the dialog, or taking a row of its own
- * among its actions, with each line of its words centered.
+ * clear of the control in focus, with the same room above its rule as below, and a full button
+ * filling the dialog, or taking a row of its own among its actions, with each line of its words
+ * centered.
  */
 
 const OPTIONS = Array.from(
@@ -1954,6 +1955,67 @@ test.describe('a side panel', () => {
                     ),
                     at
                 ).toBe(true);
+            }
+        }
+    });
+
+    test("ends what a side panel holds as far above its foot's rule as its actions start below it, under a callout and scrolled to the end", async ({
+        page,
+    }) => {
+        /**
+         * The room from the last thing the panel holds to its foot's rule, the room from the rule
+         * to the first action, and how wide the rule is, with the panel scrolled to its end.
+         */
+        const rooms = (panel: Locator) =>
+            panel.evaluate((own) => {
+                own.scrollTop = own.scrollHeight;
+                const foot = own.querySelector('.dk-dialog-actions');
+                const last = foot?.previousElementSibling?.getBoundingClientRect();
+                const action = foot?.firstElementChild?.getBoundingClientRect();
+                if (!foot || !last || !action) throw new Error('expected a foot under something');
+                const rule = Number.parseFloat(getComputedStyle(foot).borderTopWidth);
+                const { top, bottom } = foot.getBoundingClientRect();
+                return {
+                    above: top - last.bottom,
+                    below: action.top - top - rule,
+                    rule,
+                    pastFoot: own.getBoundingClientRect().bottom - bottom,
+                    scrolls: own.scrollHeight > own.clientHeight,
+                };
+            });
+        for (const [height, ruled] of [
+            [700, true],
+            [460, false],
+        ] as const) {
+            await openSides(page, { height });
+            await cart(page)
+                .locator('.dk-dialog-actions')
+                .evaluate((foot) => {
+                    foot.insertAdjacentHTML(
+                        'beforebegin',
+                        '<div class="dk-callout"><div class="dk-callout-body">Delivery is free.</div></div>'
+                    );
+                });
+            for (const [what, button, panel, side, scrolls] of [
+                ['a callout last', '#cart-button', cart(page), 'right', false],
+                ['scrolled to the end', '#filters-button', filters(page), 'left', true],
+            ] as const) {
+                await page.locator(button).click();
+                await atItsSide(page, panel, side);
+                const found = await rooms(panel);
+                const at = `${what}, ${String(height)} tall: ${JSON.stringify(found)}`;
+                expect(found.scrolls, at).toBe(scrolls);
+                expect(found.rule > 0, at).toBe(ruled);
+                if (ruled) {
+                    expect(found.below, at).toBeGreaterThan(0);
+                    expect.soft(Math.abs(found.above - found.below), at).toBeLessThanOrEqual(1);
+                    if (scrolls) expect(Math.abs(found.pastFoot), at).toBeLessThanOrEqual(1);
+                } else {
+                    // With no rule, the padding alone parts the actions from what is above them.
+                    expect(Math.abs(found.above), at).toBeLessThanOrEqual(1);
+                }
+                await page.keyboard.press('Escape');
+                await expect(panel).toBeHidden();
             }
         }
     });
