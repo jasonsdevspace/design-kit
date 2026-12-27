@@ -7511,8 +7511,8 @@ In more detail, with other cases as rare:
 - A script that moves focus while the window lacks focus fires no event in Chromium, so the watch
   reads focus again as the window comes back, and a loss read then lands only where focus is still
   free.
-- A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
-  158 crash the page on that move with or without design-kit on it.
+- A focused part moved into a shadow root by `moveBefore` crashes the page in Chromium 159 and
+  Chrome 158, with or without design-kit on it, so a page does not make that move.
 
 ##### An id inside a shadow root
 
