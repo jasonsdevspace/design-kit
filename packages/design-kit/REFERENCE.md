@@ -1466,6 +1466,12 @@ dialog as "Cannot read properties of null (reading 'getAttribute')".
 
 ### Buttons
 
+A button does something when it is pressed, such as saving a rule. It is a `<button>` with
+`dk-button`, and a link with that class, which goes to an address, looks the same.
+
+The row here holds the kinds of button and two of the states, a toggle that is on and a button that
+is off, with its reason under the row. The panel holds a button as wide as it is:
+
 <!-- example: buttons -->
 
 ```html
@@ -1506,8 +1512,44 @@ dialog as "Cannot read properties of null (reading 'getAttribute')".
 </div>
 ```
 
+In React, `Button` draws each kind from its props and puts the label around its words:
+
+```tsx
+import { Button } from '@jasonsdevspace/design-kit/react';
+
+type RuleActionsProps = {
+    readonly members: boolean;
+    readonly setMembers: (on: boolean) => void;
+    readonly save: () => void;
+};
+
+export const RuleActions = ({ members, setMembers, save }: RuleActionsProps) => (
+    <>
+        <div className="dk-actions">
+            <Button accent onClick={save}>
+                Save rule
+            </Button>
+            <Button
+                pressed={members}
+                onClick={() => {
+                    setMembers(!members);
+                }}
+            >
+                Members only
+            </Button>
+            <Button off aria-describedby="undo-why">
+                Undo
+            </Button>
+        </div>
+        <p id="undo-why" className="dk-field-hint">
+            Nothing has changed yet.
+        </p>
+    </>
+);
+```
+
 A button is `type="button"` unless the page gives it another type, so it never submits a form by
-surprise, and a link with `dk-button` looks the same as a button.
+surprise.
 
 **`Button` props**
 
@@ -1543,10 +1585,12 @@ a screen is for where it is pressed at arm's length, as on a phone passed around
 the height, and the least width with it, so it goes with `dk-button-large` or without.
 
 `dk-button-text` draws a button as a link, for an action that sits beside a block or on a line of
-its own, such as showing the markup under a demo. It is never the accent button, never a toggle,
-never large and never tall. A text button is as wide as its words and stands at its column's start,
-so a grid or a flex column never stretches it across, while in an app's dock it spans the dock, or
-grows as its main action, with its words centered.
+its own, such as showing the markup under a demo. A text button is never the accent button, never a
+toggle, never large and never tall.
+
+It is as wide as its words and stands at its column's start, so a grid or a flex column never
+stretches it across, while in an app's dock it spans the dock, or grows as its main action, with its
+words centered.
 
 `dk-button-small` beside `dk-button-text` sets it at the small text size, for an action under a list
 such as Show more, and at least `--dk-target-small` wide, 1.5rem, and never under 24 pixels, so a
@@ -1562,9 +1606,10 @@ does, and it is never off, since a Close always closes.
 **What each state says**
 
 Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
-place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
-reason beside it. Busy is a button whose press is still being carried out, and it goes back to
-resting on its own once the work is done.
+place the visitor is in, such as the open page, as [a button for the current
+page](#a-button-for-the-current-page) has it. Off is a button that can do nothing now, with the
+reason beside it. [Busy](#a-busy-button) is a button whose press is still being carried out, and it
+goes back to resting on its own once the work is done.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
@@ -1713,6 +1758,42 @@ Pagination is a row of page numbers, each a link to its page of a long list.
 </nav>
 ```
 
+In React, `pageWindow` gives the numbers and the runs left out, and the page draws each:
+
+```tsx
+import { pageWindow } from '@jasonsdevspace/design-kit/controls';
+
+const addressOf = (page: number) => (page === 1 ? '/articles/' : `/articles/${page}/`);
+const skipped = (from: number, to: number) =>
+    from === to ? `Page ${from} skipped` : `Pages ${from} to ${to} skipped`;
+
+export const ArticlePages = ({ current, total }: { current: number; total: number }) => {
+    const shown = pageWindow(current, total);
+    if (shown.length === 0) return null;
+    return (
+        <nav className="dk-page-numbers" aria-label="Article pages">
+            {shown.map((item) =>
+                typeof item === 'number' ? (
+                    <a
+                        key={item}
+                        className="dk-button"
+                        href={addressOf(item)}
+                        aria-label={`Page ${item}`}
+                        aria-current={item === current ? 'page' : undefined}
+                    >
+                        {item}
+                    </a>
+                ) : (
+                    <span key={item[0]} className="dk-page-gap">
+                        <span className="dk-visually-hidden">{skipped(...item)}</span>
+                    </span>
+                )
+            )}
+        </nav>
+    );
+};
+```
+
 A list paged at addresses of its own, such as the articles above, writes its numbers in a
 `dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
 keep one width per digit with the least padding beside them.
@@ -1739,7 +1820,7 @@ voice control finds it by the number it shows.
 
 #### A busy button
 
-A button whose press has started something still running, such as a save, is busy: marked
+A button whose press has started something still running, such as a save, is busy. It is marked
 `data-busy`, with the words to say as its value, and `aria-disabled="true"`, as `Button` writes them
 with `busy`.
 
@@ -1756,6 +1837,9 @@ with `busy`.
 </button>
 ```
 
+In React the page passes `busy` while the work runs, and the ref `useBusy` returns has the words
+said:
+
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
 
@@ -1771,19 +1855,28 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 
 **Attaching**
 
-`attachBusy(button, { status, signal })` from `./controls`, or `useBusy()` in React, which speaks on
-the screen's `StatusProvider`, marks a busy button `aria-disabled` where the page has not, and takes
-away only that mark once the work is done. A page that has a function for its line already, as
-`attachStatus` returns, gives it as `say`, which is the one used where both are given.
+A page that writes the markup itself attaches the button with `attachBusy(button, { status })` from
+`./controls`. In React `useBusy()` does so, and speaks on the screen's `StatusProvider`. Attached, a
+busy button is marked `aria-disabled` where the page has not marked it, and only that mark is taken
+away once the work is done.
 
-Taken down, by the function it returns or by its `signal`, as [Taking a control
-down](#taking-a-control-down) has it, it no longer stops a press, takes away the mark it set and
-drops words not yet said.
+**`attachBusy` options**
+
+| Option   | Default | What it does                                                                                                                                   |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status` | none    | The status line the words are said on                                                                                                          |
+| `say`    | none    | A function that says the words, for a page that has one for its line already, as `attachStatus` returns, and the one used where both are given |
+| `signal` | none    | An `AbortSignal` that takes the button down when it aborts                                                                                     |
+
+Taken down, by the function `attachBusy` returns or by its `signal`, as [Taking a control
+down](#taking-a-control-down) has it, the button no longer stops a press, loses the mark the attach
+set and drops words not yet said.
 
 **What a press does**
 
-It is off at once, so a second press does nothing, but it keeps its look for `--dk-wait` before it
-is drawn off, so a fast save does not flash it gray, and the pointer shows the wait at once.
+A busy button is off at once, so a second press does nothing. It keeps its look for `--dk-wait`
+before it is drawn off, so a fast save does not flash it gray, and the pointer shows the wait at
+once.
 
 A press by pointer, Enter or Space, or by Enter in a field of the form it submits, is stopped before
 the button's own handlers and React's `onClick` hear it, though a capture listener further up still
@@ -1791,19 +1884,19 @@ does. A screen reader hears the off state at once, as it must for the press to b
 
 **What is said**
 
-Once the wait the sheet holds the look back by has passed, the button's words are said once on the
-status line, politely, so they wait for words already there and the end of a progress beside them
-takes their place. `busy` set to true says "Saving.", which fits a save alone, so any other action,
-such as a delete or a send, gives its own words. Words not yet said when the work is done are
-dropped, so a result a toast says is never followed by a late "Saving."
+Once that wait has passed, the button's words are said once on the status line. They are said
+politely, so they wait for words already there, and the end of a progress beside them takes their
+place. `busy` set to true says "Saving.", which fits a save alone, so any other action, such as a
+delete or a send, gives its own words. Words not yet said when the work is done are dropped, so a
+result a toast says is never followed by a late "Saving."
 
 **How the wait looks**
 
 The wait is a delay rather than a motion, so it stands under reduced motion and in forced colors,
 where the button then takes `GrayText` as an off one does.
 
-Drawn off, it also shows a row of three dots centered at its foot, so a visitor who sees it can tell
-a button at work from one that cannot be pressed. The dots pulse, never fainter than 3:1 on
+Drawn off, the button also shows a row of three dots centered at its foot, so a visitor who sees it
+can tell a button at work from one that cannot be pressed. The dots pulse, never fainter than 3:1 on
 design-kit's grounds, and stand still under reduced motion and in forced colors. They sit in the
 band every button keeps below its words, so they never meet words that wrap or grow. They take no
 place in the row, so the button keeps its size, an icon alone or a text button included, and they
@@ -1845,15 +1938,15 @@ browser's link pointer.
 
 The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
 pages. Past that a row can take four or five lines there, since a number of five digits beside a gap
-and another number is wider than the column in a face as wide as DejaVu Sans.
+and another number is wider than the column in a wide face.
 
 Firefox before 128 reads no alternative text in `content`, so there it draws the ellipsis and a
 screen reader may say it beside the gap's words.
 
 **What a page's own style does to a busy button**
 
-They take `--dk-fg`, the system's gray in forced colors, so a page that recolors a busy button's
-words, as on a dark band, sets `--dk-fg` there too.
+A busy button's dots take `--dk-fg`, the system's gray in forced colors, so a page that recolors a
+busy button's words, as on a dark band, sets `--dk-fg` there too.
 
 A page that sets a transition of its own on a busy button replaces the wait, and the button is drawn
 off at once, though its dots still wait.
@@ -1867,8 +1960,8 @@ page places absolutely inside it sits against the button while it is busy.
 
 **A busy button before its script runs**
 
-Only a busy button marked off draws them, so markup that marks a button busy before an attach runs,
-or with no script, draws no dots on the accent's fill.
+Only a busy button marked off draws its dots, so markup that marks a button busy before an attach
+runs, or with no script, draws no dots on the accent's fill.
 
 ### Fields
 
@@ -2140,13 +2233,13 @@ buttons changes its row.
 
 A button that can do nothing for now is off, `aria-disabled`, kept in the tab order with the reason
 beside it. `aria-disabled` does not stop typing in a field, so a field held for a moment is read
-only, or the button that saves it is busy. A button whose press is still being carried out is busy.
-A field is `disabled` only where the form must not send it, since Tab passes over a disabled field
-and a screen reader reads it only while browsing, as unavailable, and its hint says why. A stepper
-whose field turns read only while a button has focus keeps that button, marked off, and its value
-where it stood, the other button keeping its room out of sight in a browser with `:has()`, until
-focus leaves it, so focus is never dropped and nothing moves under it. A stepper in the middle of a
-save is busy, not read only.
+only, or the button that saves it is busy. A button whose press is still being carried out is
+[busy](#a-busy-button). A field is `disabled` only where the form must not send it, since Tab passes
+over a disabled field and a screen reader reads it only while browsing, as unavailable, and its hint
+says why. A stepper whose field turns read only while a button has focus keeps that button, marked
+off, and its value where it stood, the other button keeping its room out of sight in a browser with
+`:has()`, until focus leaves it, so focus is never dropped and nothing moves under it. A stepper in
+the middle of a save is busy, not read only.
 
 #### A value of words
 
@@ -2860,8 +2953,13 @@ does on the page, and focus moves to the summary or the field in error in the fr
 
 ### Choice fields
 
+A choice field asks a visitor to choose from a set under one label: one of its radios, or any number
+of its checkboxes.
+
 A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
 one, which would name the setting twice, once in its legend and once on its box.
+
+The first set here is radios, with a hint and an error, and the second is checkboxes in a row:
 
 <!-- example: choiceField -->
 
@@ -2906,6 +3004,25 @@ one, which would name the setting twice, once in its legend and once on its box.
         </label>
     </div>
 </fieldset>
+```
+
+In React, `ChoiceField` draws the set from its `choices`:
+
+```tsx
+import { ChoiceField } from '@jasonsdevspace/design-kit/react';
+
+export const RuleKind = ({ error }: { error?: string | undefined }) => (
+    <ChoiceField
+        label="What the rule does"
+        name="rule"
+        hint="A rule applies to every search"
+        error={error}
+        choices={[
+            { value: 'pin', label: 'Pin', hint: 'to the top of the results' },
+            { value: 'hide', label: 'Hide' },
+        ]}
+    />
+);
 ```
 
 **`ChoiceField` props**
@@ -2971,7 +3088,7 @@ where it reaches the choice's edge, in a row of choices or a column of them, wit
 so the choice never reaches past its field. A frame that sizes the field by its content still makes
 the choice as wide as its longest word, so a short word stays whole there, and a count a page adds
 after the words keeps its own size, though a choice with a count or another piece after its words
-may then break a short word there, as below.
+may then break a short word there, as [the edge cases](#edge-cases-of-a-choice-field) have it.
 
 The highlight reaches past the control by the choice's own padding, so the control stays in line
 with the legend, into the room around the field, which a container that clips must leave. A gloss is
@@ -3025,6 +3142,8 @@ its choices as cards with `.dk-choices-cards` beside `.dk-choices`.
 </fieldset>
 ```
 
+In React, `ChoiceField` draws them with `cards`, each choice's figure given as its `figure`.
+
 The cards stand in columns that wrap, as many as fit at a tile's least width and one on a phone.
 Each card is the choice's own `label.dk-choice`, holding its title, then a figure in
 `span.dk-choice-figure`, then its hint in `.dk-choice-hint`, one under another inside
@@ -3061,10 +3180,11 @@ width, and a page whose words may hold one writes the mark as an element after t
 
 **A page's own style on a choice**
 
-The box and the line it is set by take the label's type, so words given a font size of their own
-move the box off their line. Such a choice's `::before` is design-kit's, where it draws a space of
-no width that holds the box on the words' first line, so a page sets no content there, and its
-display is design-kit's too, so a page sets none of its own on it.
+In a choice that holds its words in `.dk-choice-words`, the box and the line it is set by take the
+label's type, so words given a font size of their own move the box off their line. Such a choice's
+`::before` is design-kit's, where it draws a space of no width that holds the box on the words'
+first line, so a page sets no content there, and its display is design-kit's too, so a page sets
+none of its own on it.
 
 **A choice written without `dk-choice-words`**
 
@@ -7235,7 +7355,8 @@ export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<
 ```
 
 A region that loads as the page opens says nothing, since a visitor arriving finds it as they read.
-A button that starts the wait is busy, not loading, and a wait with a known amount is progress.
+A button that starts the wait is [busy](#a-busy-button), not loading, and a wait with a known amount
+is progress.
 
 A part that focus lands on while it waits, such as a product view a link has just opened, is named,
 since its line is out of the tree for the wait and some screen readers hold back a busy part's
