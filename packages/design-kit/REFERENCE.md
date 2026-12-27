@@ -24,6 +24,7 @@ both themes.
         - [A button for the current page](#a-button-for-the-current-page)
         - [A row of page numbers](#a-row-of-page-numbers)
         - [A busy button](#a-busy-button)
+        - [Edge cases of a button](#edge-cases-of-a-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
         - [A field's height](#a-fields-height)
@@ -41,6 +42,7 @@ both themes.
         - [Edge cases of a refused form](#edge-cases-of-a-refused-form)
     - [Choice fields](#choice-fields)
         - [Choices as cards](#choices-as-cards)
+        - [Edge cases of a choice field](#edge-cases-of-a-choice-field)
     - [A checkbox field](#a-checkbox-field)
     - [A list of options](#a-list-of-options)
     - [Stepper](#stepper)
@@ -1505,70 +1507,7 @@ dialog as "Cannot read properties of null (reading 'getAttribute')".
 ```
 
 A button is `type="button"` unless the page gives it another type, so it never submits a form by
-surprise, and a link with `dk-button` looks the same as a button. `dk-button-accent` fills the one
-action a view leads with in the accent, and an accent button is never a toggle. `dk-button-large` is
-a bigger target for the action a page leads with, such as the way into a demo, with or without the
-accent. `dk-button-tall` takes the larger target, `--dk-target-large`, for what a screen is for
-where it is pressed at arm's length, as on a phone passed around a table. It sets the height, and
-the least width with it, so it goes with `dk-button-large` or without. `dk-button-text` draws a
-button as a link, for an action that sits beside a block or on a line of its own, such as showing
-the markup under a demo. It is never the accent button, never a toggle, never large and never tall.
-A text button is as wide as its words and stands at its column's start, so a grid or a flex column
-never stretches it across, while in an app's dock it spans the dock, or grows as its main action,
-with its words centered. `dk-button-small` beside `dk-button-text` sets it at the small text size,
-for an action under a list such as Show more, and at least `--dk-target-small` wide, 1.5rem, and
-never under 24 pixels, so a short word keeps a 24 pixel target. Its height stays the button's, the
-target on a phone and in an app. A quiet Close is never small, and keeps its square.
-`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
-tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
-shows: muted with no underline, so it does not compete with the view's one strong action. It says
-one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
-does, and it is never off, since a Close always closes.
-
-A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
-in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
-all. A button with `aria-expanded="true"`, whose panel is open, is drawn as a pressed one, and a
-text button with it keeps its link look, since it has no padding around its words for the pressed
-look to fill and the open panel is the sign.
-
-A row of buttons, such as a page's actions under its lead, sits in a `dk-actions`, as above. It
-spaces the buttons by `--dk-space-2` and wraps them onto rows the same step apart, where spaces
-between buttons would leave the rows touching. It sets no margin of its own. A form's buttons go in
-a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a bare button no room.
-
-`dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
-such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
-`dk-button-large` and `dk-button-tall`. Every button centers its words on each line they wrap to, as
-it centers a single line, and a full one does too. In a row that wraps, such as a dialog's actions,
-a full button takes a row of its own, so several full buttons go in a `dk-actions`, which stands
-each on a row a step apart. A text button sets words that wrap at its start, where a browser centers
-the lines of a `<button>`'s words, since it reads as a link, and it is never full, since it keeps
-its link's width.
-
-A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
-as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
-writes the label around words alone, and a page writes it around the words of a button that holds an
-icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
-whole and wider than its place, but for one beside a text field, a value or a select in [a row of
-fields](#a-field-with-a-button-in-a-row), where the word breaks inside. A frame that sizes the
-button by its content, such as a table's cell, a float or an inline block, keeps a short word such
-as Remove whole. A track the page makes narrower than a short word, such as a `minmax(0, 1fr)`
-column beside others or in a table's cell, squeezes the button, and the word breaks inside it rather
-than running past its track. The label breaks the word on a page without the base sheet too. Such a
-page sets `box-sizing: border-box` itself, as the base sheet does, or a link drawn as a button runs
-past its place by its padding and its edge.
-
-Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
-button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
-aria-disabled one stays where the keyboard can reach it and find out why. The sheet draws a
-`disabled` button, and one inside a disabled fieldset, the same as an off one.
-
-The attribute does nothing by itself. A page that writes this markup makes its click handler check
-`aria-disabled` and return early, calling `preventDefault()` so a submit button does not submit.
-
-Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph the button's
-`aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
-a press shows the errors rather than doing nothing.
+surprise, and a link with `dk-button` looks the same as a button.
 
 **`Button` props**
 
@@ -1588,164 +1527,107 @@ a press shows the errors rather than doing nothing.
 | `busy`    | `false` | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                                       |
 
 Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled`, `aria-pressed` and `aria-current`. Its `type` is `'button'` unless given. A click
-on an off button calls `preventDefault()`, so a submit button does not submit. Other handlers, for
-keys or a pointer, still run, so they must check `off` themselves.
+`aria-disabled`, `aria-pressed` and `aria-current`. Its `type` is `'button'` unless given.
 
-#### A button for the current page
+A click on an off button calls `preventDefault()`, so a submit button does not submit. Other
+handlers, for keys or a pointer, still run, so they must check `off` themselves.
 
-<!-- example: currentButton -->
+**Which button to use**
 
-```html
-<nav class="dk-actions" aria-label="Article pages">
-    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
-    <a class="dk-button" href="/articles/2/" aria-label="Page 2" aria-current="page">2</a>
-    <a class="dk-button" href="/articles/3/" aria-label="Page 3">3</a>
-</nav>
-```
+`dk-button-accent` fills the one action a view leads with in the accent, and an accent button is
+never a toggle.
 
-A button for the place the visitor is in, such as the open page in a row of page numbers, carries
-`aria-current`, `"page"` or the kind of place it is. Page numbers that each lead to an address are
-links drawn as buttons, as above, each number written in its link with no `dk-button-label`, as
-this reference's other links drawn as buttons are, and the open page's number stays a link. A list
-of more than a few pages writes its numbers as a [row of page numbers](#a-row-of-page-numbers), so
-the row stays short on a phone.
-`Button` writes the same attribute with `current`, for a row a page's own script pages in place. A
-current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
-page's text at the strong weight on the highlight, over an accent line at its foot in place of its
-edge there, and as tall as any other button. `aria-current="false"` or an empty value draws a plain
-button. A current text button keeps its link look, in the page's text at the strong weight, a
-current accent button is drawn without its fill, as a current place, and an off one draws its line
-in the line color. A current button is never a toggle and never the accent, so a place and a
-setting never look alike. In forced colors it stands on the system's `Highlight` with its foot line
-in `HighlightText`.
+`dk-button-large` is a bigger target for the action a page leads with, such as the way into a demo,
+with or without the accent. `dk-button-tall` takes the larger target, `--dk-target-large`, for what
+a screen is for where it is pressed at arm's length, as on a phone passed around a table. It sets
+the height, and the least width with it, so it goes with `dk-button-large` or without.
 
-A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
-default arrow under a pointer and drops the cues of a press, as an off one does, since the place the
-visitor is in offers nothing new to press: it does not move or lose its shadow when held, and a
-current accent button takes no underline under a pointer. A busy current button still shows the
-wait. A button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand and the cues,
-since it can still be pressed to do something, such as picking today in a calendar. A selected tab
-and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps the hand, since
-a press turns it off. Pills, the tab bar and the strip's and footer's links keep the browser's link
-pointer.
+`dk-button-text` draws a button as a link, for an action that sits beside a block or on a line of
+its own, such as showing the markup under a demo. It is never the accent button, never a toggle,
+never large and never tall. A text button is as wide as its words and stands at its column's start,
+so a grid or a flex column never stretches it across, while in an app's dock it spans the dock, or
+grows as its main action, with its words centered.
 
-#### A row of page numbers
+`dk-button-small` beside `dk-button-text` sets it at the small text size, for an action under a list
+such as Show more, and at least `--dk-target-small` wide, 1.5rem, and never under 24 pixels, so a
+short word keeps a 24 pixel target. Its height stays the button's, the target on a phone and in an
+app. A quiet Close is never small, and keeps its square.
 
-Pagination is a row of page numbers, each a link to its page of a long list.
+`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
+tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
+shows: muted with no underline, so it does not compete with the view's one strong action. It says
+one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
+does, and it is never off, since a Close always closes.
 
-<!-- example: pageNumbers -->
-
-```html
-<nav class="dk-page-numbers" aria-label="Article pages">
-    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
-    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 2 to 5 skipped</span></span>
-    <a class="dk-button" href="/articles/6/" aria-label="Page 6">6</a>
-    <a class="dk-button" href="/articles/7/" aria-label="Page 7" aria-current="page">7</a>
-    <a class="dk-button" href="/articles/8/" aria-label="Page 8">8</a>
-    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 9 to 19 skipped</span></span>
-    <a class="dk-button" href="/articles/20/" aria-label="Page 20">20</a>
-</nav>
-```
-
-A list paged at addresses of its own, such as the articles above, writes its numbers in a
-`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
-keep one width per digit with the least padding beside them. `pageWindow(current, total)` from
-`./controls` gives the numbers to write, in order: up to six pages every one, and from seven the
-first, the last, the current page and one either side, with a pair, the first and the last page of
-the run, for each run of pages left out between them, a run of one page included. A list of one
-page, or none, gives nothing, and draws no row, since a row of one number leads nowhere. A total
-that is not a whole number of zero or more, or a current page outside it, throws a `RangeError`
-naming both. It reads no page and keeps no state, so it runs where the page writes its HTML, at
-build time, in a server render or in the browser, and the row needs no script to work. It works from
-the numbers it shows, so a total of a million pages costs what seven do.
-
-Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
-over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
-page and "Pages 2 to 5 skipped" for more, in the page's own language. The keyboard never stops on a
-gap. Name the `nav` for what it pages, such as "Article pages", without the word "navigation",
-which a screen reader already says, and give two rows on one page, such as one above a list and one
-below it, two names. Each number keeps the link and the `aria-label` of a button for the current
-page, so voice control finds it by the number it shows.
-
-The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
-pages. Past that a row can take four or five lines there, since a number of five digits beside a
-gap and another number is wider than the column in a face as wide as DejaVu Sans. Firefox before
-128 reads no alternative text in `content`, so there it draws the ellipsis and a screen reader may
-say it beside the gap's words.
-
-#### A busy button
-
-<!-- example: busyButton -->
-
-```html
-<button
-    type="button"
-    class="dk-button dk-button-accent"
-    aria-disabled="true"
-    data-busy="Saving the rule."
->
-    <span class="dk-button-label">Save rule</span>
-</button>
-```
-
-A button whose press has started something still running, such as a save, is busy: marked
-`data-busy`, with the words to say as its value, and `aria-disabled="true"`, as `Button` writes them
-with `busy`. It is off at once, so a second press does nothing, but it keeps its look for
-`--dk-wait` before it is drawn off, so a fast save does not flash it gray, and the pointer shows the
-wait at once. The wait is a delay rather than a motion, so it stands under reduced motion and in
-forced colors, where the button then takes `GrayText` as an off one does. Drawn off, it also shows a
-row of three dots centered at its foot, so a visitor who sees it can tell a button at work from one
-that cannot be pressed. The dots pulse, never fainter than 3:1 on design-kit's grounds, and stand
-still under reduced motion and in forced colors. They take `--dk-fg`, the system's gray in forced
-colors, so a page that recolors a busy button's words, as on a dark band, sets `--dk-fg` there too.
-They sit in the band every button keeps below its words, so they never meet words that wrap or grow.
-They take no place in the row, so the button keeps its size, an icon alone or a text button
-included, and they hold no words, so its name stays as it was. Only a busy button marked off draws
-them, so markup that marks a button busy before an attach runs, or with no script, draws no dots on
-the accent's fill. A screen reader hears the off state at once, as it must for the press to be
-stopped.
-
-`attachBusy(button, { status, signal })` from `./controls`, or `useBusy()` in React, which speaks on
-the screen's `StatusProvider`, marks a busy button `aria-disabled` where the page has not, and takes
-away only that mark once the work is done. A press by pointer, Enter or Space, or by Enter in a
-field of the form it submits, is stopped before the button's own handlers and React's `onClick` hear
-it, though a capture listener further up still does. Once the wait the sheet holds the look back by
-has passed, the button's words are said once on the status line, politely, so they wait for words
-already there and the end of a progress beside them takes their place. `busy` set to true says
-"Saving.", which fits a save alone, so any other action, such as a delete or a send, gives its own
-words. A page that has a function for its line already, as `attachStatus` returns, gives it as
-`say`, which is the one used where both are given. Words not yet said when the work is done are
-dropped, so a result a toast says is never followed by a late "Saving." Taken down, by the function
-it returns or by its `signal`, as [Taking a control down](#taking-a-control-down) has it, it no
-longer stops a press, takes away the mark it set and drops words not yet said. A page that sets a
-transition of its own on a busy button replaces the wait, and the button is drawn off at once,
-though its dots still wait.
-
-The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
-They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
-`height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
-page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
-itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
-page places absolutely inside it sits against the button while it is busy.
+**What each state says**
 
 Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
 place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
 reason beside it. Busy is a button whose press is still being carried out, and it goes back to
 resting on its own once the work is done.
 
-```tsx
-import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
+A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
+in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
+all. A button with `aria-expanded="true"`, whose panel is open, is drawn as a pressed one, and a
+text button with it keeps its link look, since it has no padding around its words for the pressed
+look to fill and the open panel is the sign.
 
-export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void }) => {
-    const busy = useBusy<HTMLButtonElement>();
-    return (
-        <Button ref={busy} accent busy={saving ? 'Saving the round.' : false} onClick={save}>
-            Save the round
-        </Button>
-    );
-};
-```
+**A button that is off**
+
+Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
+button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
+aria-disabled one stays where the keyboard can reach it and find out why.
+
+The attribute does nothing by itself. A page that writes this markup makes its click handler check
+`aria-disabled` and return early, calling `preventDefault()` so a submit button does not submit.
+
+Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph the button's
+`aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
+a press shows the errors rather than doing nothing.
+
+**A row of buttons, and a full one**
+
+A row of buttons, such as a page's actions under its lead, sits in a `dk-actions`, as above. It
+spaces the buttons by `--dk-space-2` and wraps them onto rows the same step apart, where spaces
+between buttons would leave the rows touching. It sets no margin of its own. A form's buttons go in
+a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a bare button no room.
+
+`dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
+such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
+`dk-button-large` and `dk-button-tall`. In a row that wraps, such as a dialog's actions, a full
+button takes a row of its own, so several full buttons go in a `dk-actions`, which stands each on a
+row a step apart.
+
+**A button's words**
+
+A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
+as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
+writes the label around words alone, and a page writes it around the words of a button that holds an
+icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
+whole and wider than its place, but for one beside a text field, a value or a select in [a row of
+fields](#a-field-with-a-button-in-a-row), where the word breaks inside.
+
+Every button centers its words on each line they wrap to, as it centers a single line, and a full
+one does too. A text button sets words that wrap at its start, where a browser centers the lines of
+a `<button>`'s words, since it reads as a link, and it is never full, since it keeps its link's
+width.
+
+**A page's own look**
+
+A page with a look of its own for a button sets two custom properties and writes no rule over the
+`dk-` class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge that
+reads as something to press. `--dk-button-press` is how a button moves while it is held, as a whole
+`translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its shadow
+was.
+
+Neither is set by default, so a button has no shadow and is never moved. Set on a button's class,
+such as the accent's, a property gives that button a shadow of its own. The shadow takes no room, so
+a page leaves the gap under a row of buttons that it fills.
+
+A toggle that is on, and a button whose panel is open, rests where a held button lands, with its own
+inner edge in place of the shadow, and holding it down moves it no further. An off button and a text
+button take neither property. In forced colors the browser draws no shadow, so a button is not moved
+there.
 
 <details>
 <summary>How a button is drawn</summary>
@@ -1780,20 +1662,213 @@ text under a pointer and while held, open or off alike. It keeps a button's leas
 alone is as wide as the button is tall, and in forced colors its words take `ButtonText`, underlined
 under a pointer and while held.
 
-A page with a look of its own for a button sets two custom properties and writes no rule over the
-`dk-` class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge that
-reads as something to press. `--dk-button-press` is how a button moves while it is held, as a whole
-`translate`, such as `0 2px`. Held down, the shadow is dropped, so the button lands where its shadow
-was. Neither is set by default, so a button has no shadow and is never moved. Set on a button's
-class, such as the accent's, a property gives that button a shadow of its own. The shadow takes no
-room, so a page leaves the gap under a row of buttons that it fills.
-
-A toggle that is on, and a button whose panel is open, rests where a held button lands, with its
-own inner edge in place of the shadow, and holding it down moves it no further. An off button and
-a text button take neither property. In forced colors the browser draws no shadow, so a button is
-not moved there.
-
 </details>
+
+#### A button for the current page
+
+A button for the place the visitor is in, such as the open page in a row of page numbers, carries
+`aria-current`, `"page"` or the kind of place it is.
+
+<!-- example: currentButton -->
+
+```html
+<nav class="dk-actions" aria-label="Article pages">
+    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
+    <a class="dk-button" href="/articles/2/" aria-label="Page 2" aria-current="page">2</a>
+    <a class="dk-button" href="/articles/3/" aria-label="Page 3">3</a>
+</nav>
+```
+
+Page numbers that each lead to an address are links drawn as buttons, as above, each number written
+in its link with no `dk-button-label`, as this reference's other links drawn as buttons are, and the
+open page's number stays a link. A list of more than a few pages writes its numbers as a [row of
+page numbers](#a-row-of-page-numbers), so the row stays short on a phone.
+
+`Button` writes the same attribute with `current`, for a row a page's own script pages in place.
+`aria-current="false"` or an empty value draws a plain button.
+
+A current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
+page's text at the strong weight on the highlight, over an accent line at its foot in place of its
+edge there, and as tall as any other button. A current text button keeps its link look, in the
+page's text at the strong weight, a current accent button is drawn without its fill, as a current
+place, and an off one draws its line in the line color. A current button is never a toggle and never
+the accent, so a place and a setting never look alike. In forced colors it stands on the system's
+`Highlight` with its foot line in `HighlightText`.
+
+#### A row of page numbers
+
+Pagination is a row of page numbers, each a link to its page of a long list.
+
+<!-- example: pageNumbers -->
+
+```html
+<nav class="dk-page-numbers" aria-label="Article pages">
+    <a class="dk-button" href="/articles/" aria-label="Page 1">1</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 2 to 5 skipped</span></span>
+    <a class="dk-button" href="/articles/6/" aria-label="Page 6">6</a>
+    <a class="dk-button" href="/articles/7/" aria-label="Page 7" aria-current="page">7</a>
+    <a class="dk-button" href="/articles/8/" aria-label="Page 8">8</a>
+    <span class="dk-page-gap"><span class="dk-visually-hidden">Pages 9 to 19 skipped</span></span>
+    <a class="dk-button" href="/articles/20/" aria-label="Page 20">20</a>
+</nav>
+```
+
+A list paged at addresses of its own, such as the articles above, writes its numbers in a
+`dk-page-numbers` row, which draws as a `dk-actions` row whose numbers stand closer together and
+keep one width per digit with the least padding beside them.
+
+`pageWindow(current, total)` from `./controls` gives the numbers to write, in order: up to six pages
+every one, and from seven the first, the last, the current page and one either side, with a pair,
+the first and the last page of the run, for each run of pages left out between them, a run of one
+page included. A list of one page, or none, gives nothing, and draws no row, since a row of one
+number leads nowhere. A total that is not a whole number of zero or more, or a current page outside
+it, throws a `RangeError` naming both. It reads no page and keeps no state, so it runs where the
+page writes its HTML, at build time, in a server render or in the browser, and the row needs no
+script to work. It works from the numbers it shows, so a total of a million pages costs what seven
+do.
+
+Each run left out is a `span` with `dk-page-gap`, which draws an ellipsis a screen reader passes
+over, holding the words for it in a `dk-visually-hidden` span: "Page 2 skipped" for a run of one
+page and "Pages 2 to 5 skipped" for more, in the page's own language. The keyboard never stops on a
+gap.
+
+Name the `nav` for what it pages, such as "Article pages", without the word "navigation", which a
+screen reader already says, and give two rows on one page, such as one above a list and one below
+it, two names. Each number keeps the link and the `aria-label` of a button for the current page, so
+voice control finds it by the number it shows.
+
+#### A busy button
+
+A button whose press has started something still running, such as a save, is busy: marked
+`data-busy`, with the words to say as its value, and `aria-disabled="true"`, as `Button` writes them
+with `busy`.
+
+<!-- example: busyButton -->
+
+```html
+<button
+    type="button"
+    class="dk-button dk-button-accent"
+    aria-disabled="true"
+    data-busy="Saving the rule."
+>
+    <span class="dk-button-label">Save rule</span>
+</button>
+```
+
+```tsx
+import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
+
+export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void }) => {
+    const busy = useBusy<HTMLButtonElement>();
+    return (
+        <Button ref={busy} accent busy={saving ? 'Saving the round.' : false} onClick={save}>
+            Save the round
+        </Button>
+    );
+};
+```
+
+**Attaching**
+
+`attachBusy(button, { status, signal })` from `./controls`, or `useBusy()` in React, which speaks on
+the screen's `StatusProvider`, marks a busy button `aria-disabled` where the page has not, and takes
+away only that mark once the work is done. A page that has a function for its line already, as
+`attachStatus` returns, gives it as `say`, which is the one used where both are given.
+
+Taken down, by the function it returns or by its `signal`, as [Taking a control
+down](#taking-a-control-down) has it, it no longer stops a press, takes away the mark it set and
+drops words not yet said.
+
+**What a press does**
+
+It is off at once, so a second press does nothing, but it keeps its look for `--dk-wait` before it
+is drawn off, so a fast save does not flash it gray, and the pointer shows the wait at once.
+
+A press by pointer, Enter or Space, or by Enter in a field of the form it submits, is stopped before
+the button's own handlers and React's `onClick` hear it, though a capture listener further up still
+does. A screen reader hears the off state at once, as it must for the press to be stopped.
+
+**What is said**
+
+Once the wait the sheet holds the look back by has passed, the button's words are said once on the
+status line, politely, so they wait for words already there and the end of a progress beside them
+takes their place. `busy` set to true says "Saving.", which fits a save alone, so any other action,
+such as a delete or a send, gives its own words. Words not yet said when the work is done are
+dropped, so a result a toast says is never followed by a late "Saving."
+
+**How the wait looks**
+
+The wait is a delay rather than a motion, so it stands under reduced motion and in forced colors,
+where the button then takes `GrayText` as an off one does.
+
+Drawn off, it also shows a row of three dots centered at its foot, so a visitor who sees it can tell
+a button at work from one that cannot be pressed. The dots pulse, never fainter than 3:1 on
+design-kit's grounds, and stand still under reduced motion and in forced colors. They sit in the
+band every button keeps below its words, so they never meet words that wrap or grow. They take no
+place in the row, so the button keeps its size, an icon alone or a text button included, and they
+hold no words, so its name stays as it was.
+
+#### Edge cases of a button
+
+**A disabled button**
+
+The sheet draws a `disabled` button, and one inside a disabled fieldset, the same as an off one.
+
+**A button in a narrow place**
+
+A frame that sizes the button by its content, such as a table's cell, a float or an inline block,
+keeps a short word such as Remove whole. A track the page makes narrower than a short word, such as
+a `minmax(0, 1fr)` column beside others or in a table's cell, squeezes the button, and the word
+breaks inside it rather than running past its track.
+
+**A page without the base sheet**
+
+The label breaks the word on a page without the base sheet too. Such a page sets
+`box-sizing: border-box` itself, as the base sheet does, or a link drawn as a button runs past its
+place by its padding and its edge.
+
+**The pointer over a current button**
+
+A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
+default arrow under a pointer and drops the cues of a press, as an off one does, since the place the
+visitor is in offers nothing new to press: it does not move or lose its shadow when held, and a
+current accent button takes no underline under a pointer. A busy current button still shows the
+wait. A button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand and the cues,
+since it can still be pressed to do something, such as picking today in a calendar.
+
+A selected tab and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps
+the hand, since a press turns it off. Pills, the tab bar and the strip's and footer's links keep the
+browser's link pointer.
+
+**A long row of page numbers**
+
+The row holds three lines at most on a phone 320 pixels wide at twice the text size up to 9,999
+pages. Past that a row can take four or five lines there, since a number of five digits beside a gap
+and another number is wider than the column in a face as wide as DejaVu Sans.
+
+Firefox before 128 reads no alternative text in `content`, so there it draws the ellipsis and a
+screen reader may say it beside the gap's words.
+
+**What a page's own style does to a busy button**
+
+They take `--dk-fg`, the system's gray in forced colors, so a page that recolors a busy button's
+words, as on a dark band, sets `--dk-fg` there too.
+
+A page that sets a transition of its own on a busy button replaces the wait, and the button is drawn
+off at once, though its dots still wait.
+
+The dots are a busy button's `::after`, so a page draws nothing of its own there while it is busy.
+They set `content`, `position`, `inset-block-end`, `inset-inline`, `margin-inline`, `width`,
+`height`, `color`, `background` and `animation`, and `forced-color-adjust` in forced colors, so a
+page whose own rule draws something in a `dk-button`'s `::after` resets those it does not set
+itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
+page places absolutely inside it sits against the button while it is busy.
+
+**A busy button before its script runs**
+
+Only a busy button marked off draws them, so markup that marks a button busy before an attach runs,
+or with no script, draws no dots on the accent's fill.
 
 ### Fields
 
@@ -2785,6 +2860,9 @@ does on the page, and focus moves to the summary or the field in error in the fr
 
 ### Choice fields
 
+A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
+one, which would name the setting twice, once in its legend and once on its box.
+
 <!-- example: choiceField -->
 
 ```html
@@ -2830,67 +2908,6 @@ does on the page, and focus moves to the summary or the field in error in the fr
 </fieldset>
 ```
 
-A set of radios or checkboxes is a `fieldset` with the field's class and `.dk-choice-field`, whose
-legend is the field's label, then the hint and the error as a field has them, then the choices in
-`.dk-choices`, one under the other, or `.dk-choices-row` for a row that wraps. Each choice is a
-`label.dk-choice` holding a native radio or checkbox and its word in `span.dk-choice-words` right
-after the control, with a gloss in `.dk-choice-hint` after the word, inside that span, which is read
-as part of the choice's name. The hint and the error describe the set, through `aria-describedby` on
-the fieldset. A set of radios carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset
-while an error is drawn, since the keyboard enters a radio group at the chosen radio, wherever that
-is, and a radio takes no invalid state of its own. Each radio is described by the error as well,
-since a screen reader that lands on a radio may read nothing of its group. Checkboxes are each a
-stop of their own, so each carries `aria-invalid="true"` instead. The arrow keys move and check
-among radios, as the browser has them, and a choice a visitor cannot make uses `disabled` on its
-control.
-
-<details>
-<summary>How a choice is drawn</summary>
-
-A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
-and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
-keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
-choice that holds its words in `.dk-choice-words`, as the components and the markup above write
-them, sets its box beside the first line of its words instead: its control comes first, then its
-words, which keep the label's font family and size, then anything a page adds after them, such as a
-mark. A page that writes a choice by hand marks its words the same way to have its box set so. Words
-of one line sit in the middle of the choice with the control beside them, and words that wrap run
-down from beside the control, which stays in the middle of their first line whatever line height the
-words take. The box and the line it is set by take the label's type, so words given a font size of
-their own move the box off their line. The control, the words and anything after them stand on the
-first line's baseline, each a gap past the last however wide a field stretches the choice, so a mark
-taller than a line keeps the words and the box on its line. Such a choice's `::before` is
-design-kit's, where it draws a space of no width that holds the box on the words' first line, so a
-page sets no content there, and its display is design-kit's too, so a page sets none of its own on
-it. A choice written without `.dk-choice-words` keeps the box in the middle of everything it holds,
-and holds its words in the span right after its control. A word with no place to break, such as a
-column name from a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a
-row of choices or a column of them, without `:has()` too, so the choice never reaches past its
-field. A frame that sizes the field by its content still makes the choice as wide as its longest
-word, so a short word stays whole there, and a count a page adds after the words keeps its own size,
-though a choice with a count or another piece after its words may then break a short word there, as
-below. A mark a page draws as the choice's own `::after` stands after the words too, but design-kit
-cannot see it to have the words give way, so a word too long for the choice runs past it by the
-mark's width, and a page whose words may hold one writes the mark as an element after the words. The
-highlight reaches past the control by the choice's own padding, so the control stays in line with
-the legend, into the room around the field, which a container that clips must leave. A gloss is in
-the muted text at the caption size, and a choice whose control is disabled is in the muted text with
-no highlight. Every control of an invalid set draws a thin line in the danger color around it, and a
-dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's choice
-is the same label of a radio and its word, drawn by rules of its own as a pill word with the radio
-under it, as the Theme switch section says.
-
-</details>
-
-A choice that holds a count, an icon or anything else after its words is left out of a field's
-promise to keep a short word whole where a frame sizes the field by its content. Its words may break
-a short word in such a frame, while a long code still fits, so a page that draws one there gives the
-frame a width.
-
-A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
-one, which would name the setting twice, once in its legend and once on its box.
-
 **`ChoiceField` props**
 
 | `ChoiceField`         | Default      | What it does                                                                                       |
@@ -2906,11 +2923,70 @@ one, which would name the setting twice, once in its legend and once on its box.
 | `measure`             | as a field's | The named measure, on the fieldset                                                                 |
 
 Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
-`aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,
-`className` and `aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the
-choices apart.
+`aria-invalid`.
+
+A choice's own props go to its control, `ref` among them, except `style`, `className` and
+`aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the choices apart.
+
+**The markup**
+
+A set of radios or checkboxes is a `fieldset` with the field's class and `.dk-choice-field`, whose
+legend is the field's label, then the hint and the error as a field has them, then the choices in
+`.dk-choices`, one under the other, or `.dk-choices-row` for a row that wraps. Each choice is a
+`label.dk-choice` holding a native radio or checkbox and its word in `span.dk-choice-words` right
+after the control, with a gloss in `.dk-choice-hint` after the word, inside that span, which is read
+as part of the choice's name.
+
+**What a screen reader is told**
+
+The hint and the error describe the set, through `aria-describedby` on the fieldset. A set of radios
+carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset while an error is drawn,
+since the keyboard enters a radio group at the chosen radio, wherever that is, and a radio takes no
+invalid state of its own. Each radio is described by the error as well, since a screen reader that
+lands on a radio may read nothing of its group. Checkboxes are each a stop of their own, so each
+carries `aria-invalid="true"` instead.
+
+The arrow keys move and check among radios, as the browser has them, and a choice a visitor cannot
+make uses `disabled` on its control.
+
+<details>
+<summary>How a choice is drawn</summary>
+
+A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
+and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
+keyboard, as the ring does, so the whole word reads as one target with the ring on the control
+itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
+choice that holds its words in `.dk-choice-words`, as the components and the markup above write
+them, sets its box beside the first line of its words instead: its control comes first, then its
+words, which keep the label's font family and size, then anything a page adds after them, such as a
+mark. A page that writes a choice by hand marks its words the same way to have its box set so. Words
+of one line sit in the middle of the choice with the control beside them, and words that wrap run
+down from beside the control, which stays in the middle of their first line whatever line height the
+words take. The control, the words and anything after them stand on the first line's baseline, each
+a gap past the last however wide a field stretches the choice, so a mark taller than a line keeps
+the words and the box on its line.
+
+A word with no place to break, such as a column name from a spreadsheet, breaks inside the choice
+where it reaches the choice's edge, in a row of choices or a column of them, without `:has()` too,
+so the choice never reaches past its field. A frame that sizes the field by its content still makes
+the choice as wide as its longest word, so a short word stays whole there, and a count a page adds
+after the words keeps its own size, though a choice with a count or another piece after its words
+may then break a short word there, as below.
+
+The highlight reaches past the control by the choice's own padding, so the control stays in line
+with the legend, into the room around the field, which a container that clips must leave. A gloss is
+in the muted text at the caption size, and a choice whose control is disabled is in the muted text
+with no highlight. Every control of an invalid set draws a thin line in the danger color around it,
+and a dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's
+choice is the same label of a radio and its word, drawn by rules of its own as a pill word with the
+radio under it, as the Theme switch section says.
+
+</details>
 
 #### Choices as cards
+
+A set of choices a visitor picks between by a figure, such as the stock left of each product, draws
+its choices as cards with `.dk-choices-cards` beside `.dk-choices`.
 
 <!-- example: choiceCards -->
 
@@ -2949,18 +3025,19 @@ choices apart.
 </fieldset>
 ```
 
-A set of choices a visitor picks between by a figure, such as the stock left of each product, draws
-its choices as cards with `.dk-choices-cards` beside `.dk-choices`. The cards stand in columns that
-wrap, as many as fit at a tile's least width and one on a phone. Each card is the choice's own
-`label.dk-choice`, holding its title, then a figure in `span.dk-choice-figure`, then its hint in
-`.dk-choice-hint`, one under another inside `span.dk-choice-words`, in the order they are read. A
-hidden comma after the title keeps the title and the figure apart when read, and none comes between
-the figure and the hint, which read as one phrase, so the first card above is read as "DEMO-1, 5
-available of 5". The figure is in the mono face with figures of one width, so figures line up from
-card to card. A press anywhere on a card chooses it, and the arrow keys move among the cards as
-among any radios. The chosen card stands on the highlight with an edge twice as thick in the accent
-beside its filled dot, and the ring goes around the card in place of the control's. Under a pointer
-a card's edge turns to the text color and its ground stays clear, so only the chosen card is lit.
+The cards stand in columns that wrap, as many as fit at a tile's least width and one on a phone.
+Each card is the choice's own `label.dk-choice`, holding its title, then a figure in
+`span.dk-choice-figure`, then its hint in `.dk-choice-hint`, one under another inside
+`span.dk-choice-words`, in the order they are read. A hidden comma after the title keeps the title
+and the figure apart when read, and none comes between the figure and the hint, which read as one
+phrase, so the first card above is read as "DEMO-1, 5 available of 5". The figure is in the mono
+face with figures of one width, so figures line up from card to card.
+
+A press anywhere on a card chooses it, and the arrow keys move among the cards as among any radios.
+The chosen card stands on the highlight with an edge twice as thick in the accent beside its filled
+dot, and the ring goes around the card in place of the control's. Under a pointer a card's edge
+turns to the text color and its ground stays clear, so only the chosen card is lit.
+
 Checkboxes take the same cards, with no `role="radiogroup"` on their fieldset. The group's hint and
 error, and a choice that is off, work as in any set of choices.
 
@@ -2968,6 +3045,31 @@ A plain list of choices fits better for choices of a word or two with no figure 
 choices than fit on a phone's screen as cards, and for choices in a narrow column. Cards and a plain
 list both hold a value a form keeps. Where picking goes somewhere or does something at once, with no
 value held, [a list of options](#a-list-of-options) fits instead.
+
+#### Edge cases of a choice field
+
+**A count, an icon or a mark after the words**
+
+A choice that holds a count, an icon or anything else after its words is left out of a field's
+promise to keep a short word whole where a frame sizes the field by its content. Its words may break
+a short word in such a frame, while a long code still fits, so a page that draws one there gives the
+frame a width.
+
+A mark a page draws as the choice's own `::after` stands after the words too, but design-kit cannot
+see it to have the words give way, so a word too long for the choice runs past it by the mark's
+width, and a page whose words may hold one writes the mark as an element after the words.
+
+**A page's own style on a choice**
+
+The box and the line it is set by take the label's type, so words given a font size of their own
+move the box off their line. Such a choice's `::before` is design-kit's, where it draws a space of
+no width that holds the box on the words' first line, so a page sets no content there, and its
+display is design-kit's too, so a page sets none of its own on it.
+
+**A choice written without `dk-choice-words`**
+
+A choice written without `.dk-choice-words` keeps the box in the middle of everything it holds, and
+holds its words in the span right after its control.
 
 ### A checkbox field
 
