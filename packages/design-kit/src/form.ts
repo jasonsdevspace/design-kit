@@ -40,11 +40,11 @@ export type FormOptions = AttachOptions & {
     readonly say?: Say | undefined;
     /**
      * Gives the form's error summary. One with the class `dk-error-summary` stands inside the form,
-     * takes focus on its heading on any refusal it is shown for, and has its links followed to
-     * their fields. Unless the page gives `onInvalid`, it is design-kit's, filled from two fields
-     * in error up and emptied under two, whoever wrote what it held. One the page draws without the
-     * class takes focus itself, only on a refusal the page calls, as `useFormRefusal` does for it,
-     * since it does not hold the errors `attachForm` draws.
+     * or the part of one attached, takes focus on its heading on any refusal it is shown for, and
+     * has its links followed to their fields. Unless the page gives `onInvalid`, it is
+     * design-kit's, filled from two fields in error up and emptied under two, whoever wrote what it
+     * held. One the page draws without the class takes focus itself, only on a refusal the page
+     * calls, as `useFormRefusal` does for it, since it does not hold the errors `attachForm` draws.
      */
     readonly summary?: (() => Element | null) | undefined;
     /**

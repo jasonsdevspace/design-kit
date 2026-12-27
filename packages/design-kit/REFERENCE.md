@@ -2962,7 +2962,9 @@ It is a danger [callout](#callouts) with the class `dk-error-summary`, first ins
 an empty heading that takes focus from script and an empty list. It stands over the fields, so
 [fields side by side](#fields-side-by-side) go in a `dk-fields` row under it, never on the form
 itself. It stands inside the form it belongs to, so two forms on a page have one each. One outside
-the form is passed over, and focus goes to the first field in error. The page writes it hidden:
+the form is passed over, and focus goes to the first field in error. Where a page attaches a part of
+a form, the summary stands inside that part, and one outside it is passed over the same way. The
+page writes it hidden:
 
 <!-- example: errorSummary -->
 
@@ -3083,8 +3085,9 @@ focus stays where it is, and the field's name and error are said on the status l
 Focus goes to the summary's heading, which reads "Error: 3 fields need attention", and the status
 line says nothing, so nothing is heard twice. Reading on reaches the list. Where the page writes
 words of its own in the heading, or passes a `title`, they stay in place of the count. In markup the
-page writes the hidden "Error:" before its own words too, as
-`<span class="dk-visually-hidden">Error:</span>`, which `ErrorSummary` does itself.
+page writes them before the first refusal, since once `attachForm` has written the count there it
+takes the heading as its own and empties it. The page also writes the hidden "Error:" before its own
+words, as `<span class="dk-visually-hidden">Error:</span>`, which `ErrorSummary` does itself.
 
 **Its lines**
 

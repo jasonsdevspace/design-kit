@@ -309,8 +309,8 @@ Option D. The browser's constraints decide what is valid, and the kit draws the 
   `setCustomValidity` as the field changes.
 - A field with no id, nor a choice with one, is listed in a summary with no link, so a page that
   wants the link writes the id.
-- A summary outside its form is never filled, focused or followed, so a form in a dialog has its
-  summary in the dialog.
+- A summary outside its form, or outside the part of one a page attached, is never filled, focused
+  or followed, so a form in a dialog has its summary in the dialog.
 - Attaching a part of a form checks the whole of it, since the browser's check is off for the whole
   of it.
 
