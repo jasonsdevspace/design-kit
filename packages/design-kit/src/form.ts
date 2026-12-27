@@ -356,9 +356,11 @@ const findIn = (form: HTMLElement, selector: string): Element[] => {
         const held = [...one.querySelectorAll('input, select, textarea')];
         return (
             !own ||
-            (held.length > 0 ? held : [one]).some(
-                (field) => ((field as Partial<HTMLInputElement>).form ?? own) === own
-            )
+            (held.length > 0 ? held : [one]).some((field) => {
+                // A component's own `form` can be words, which say nothing of where it belongs.
+                const theirs = (field as Partial<HTMLInputElement>).form;
+                return theirs === own || theirs?.localName !== 'form';
+            })
         );
     });
 };

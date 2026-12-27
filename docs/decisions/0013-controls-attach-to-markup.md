@@ -1087,9 +1087,9 @@ As released in 0.9.22, which holds the code of 0.9.22-rc.0, every figure size-li
 
 In 0.9.23 a refused form takes the fields that belong to it, one tied to it from outside among them
 and one inside it tied to another form left out ([#1668]). Measured by size-limit over 0.9.22's
-build and over this change, every function of the controls goes from 22,971 bytes to 23,066, 26 over
-22.5 KiB, and `attachForm` alone from 7,364 to 7,463, with 729 to spare. On Jason's call the limit
-on every function rose to the first step that holds it, 22.75 KiB, 23,296 bytes, leaving 230 to
+build and over this change, every function of the controls goes from 22,971 bytes to 23,077, 37 over
+22.5 KiB, and `attachForm` alone from 7,364 to 7,474, with 718 to spare. On Jason's call the limit
+on every function rose to the first step that holds it, 22.75 KiB, 23,296 bytes, leaving 219 to
 spare. No other limit moves.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406

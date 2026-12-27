@@ -157,6 +157,18 @@ describe('a field tied to a refused form from outside', () => {
         expect(said).toEqual(['Grid: 3 fields need attention.']);
     });
 
+    it("is counted beside a component whose own `form` is words and not the form it's in", async () => {
+        document.body.innerHTML =
+            '<form id="f"><my-field id="own" tabindex="0" aria-label="Own" aria-invalid="true">' +
+            `</my-field></form><input id="after" aria-invalid="true" ${TIED}>`;
+        Object.assign(the('#own'), { form: '' });
+        const refuse = attachForm(the('form'), { say });
+        refuse();
+        await frame();
+        expect(said).toEqual(['Own: 2 fields need attention.']);
+        expect(document.activeElement?.id).toBe('own');
+    });
+
     it('is marked not in error as the form is attached, until the form is taken down', async () => {
         document.body.innerHTML =
             `<form id="f"></form>${FIELD('stays', TIED)}${FIELD('unties', TIED)}` + FIELD('other');
