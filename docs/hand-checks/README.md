@@ -1460,6 +1460,225 @@ words on the status line and where focus lands are as they were, and only the sc
     - **After.** DOM focus on Username, where it was on Save account or on nothing before, and the
       reader's place recorded beside it.
 
+### An error summary
+
+The page holds an invitation form with an error summary, a Name, a Game that is a set of radios, a
+closed section named More with an Email address in it, and Send the invitation, with room between
+the fields taller than a screen. All three are required. Open the short form opens a `dk-dialog`
+whose form has a summary of its own over a required Table name and a required House rule. Opened
+with `?pinned` after its address, the page pins its site header. It is served from a folder with
+design-kit installed, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Invite a player</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <header class="dk-site-header">
+            <a class="dk-site-brand" href="?">Scorekeeper</a>
+            <nav aria-label="Site">
+                <button
+                    type="button"
+                    class="dk-button dk-site-pages-button"
+                    popovertarget="site-pages"
+                >
+                    Pages
+                </button>
+                <ul class="dk-pills" role="list" id="site-pages" popover>
+                    <li><a class="dk-pill" href="?" aria-current="page">Plain header</a></li>
+                    <li><a class="dk-pill" href="?pinned">Pinned header</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Invite a player</h1>
+            <form id="invite">
+                <div class="dk-callout dk-callout-danger dk-error-summary" id="problems" hidden>
+                    <div class="dk-callout-body">
+                        <h2 class="dk-callout-title" tabindex="-1"></h2>
+                        <ul class="dk-stack dk-stack-pair" role="list"></ul>
+                    </div>
+                </div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="name">Name</label>
+                    <input class="dk-input" id="name" name="name" required />
+                </div>
+                <div class="lines"></div>
+                <fieldset class="dk-field dk-choice-field" id="game" role="radiogroup">
+                    <legend class="dk-field-label">Game</legend>
+                    <div class="dk-choices">
+                        <label class="dk-choice">
+                            <input type="radio" id="chess" name="game" value="chess" required />
+                            <span class="dk-choice-words">Chess</span>
+                        </label>
+                        <label class="dk-choice">
+                            <input type="radio" id="go" name="game" value="go" required />
+                            <span class="dk-choice-words">Go</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <div class="lines"></div>
+                <details>
+                    <summary>More</summary>
+                    <div class="dk-field">
+                        <label class="dk-field-label" for="email">Email address</label>
+                        <input class="dk-input" id="email" name="email" type="email" required />
+                    </div>
+                </details>
+                <div class="dk-actions">
+                    <button type="submit" class="dk-button">Send the invitation</button>
+                </div>
+            </form>
+            <button type="button" class="dk-button" id="edit">Open the short form</button>
+            <div class="lines"></div>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <dialog class="dk-dialog" id="table" aria-labelledby="table-title">
+            <h2 class="dk-dialog-title" id="table-title">The table</h2>
+            <form id="table-form">
+                <div
+                    class="dk-callout dk-callout-danger dk-error-summary"
+                    id="table-problems"
+                    hidden
+                >
+                    <div class="dk-callout-body">
+                        <h3 class="dk-callout-title" tabindex="-1"></h3>
+                        <ul class="dk-stack dk-stack-pair" role="list"></ul>
+                    </div>
+                </div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="table-name">Table name</label>
+                    <input class="dk-input" id="table-name" name="table" required />
+                </div>
+                <div class="lines"></div>
+                <div class="dk-field">
+                    <label class="dk-field-label" for="rule">House rule</label>
+                    <input class="dk-input" id="rule" name="rule" required />
+                </div>
+                <button type="submit" class="dk-button">Save table</button>
+            </form>
+            <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+        </dialog>
+        <script type="module">
+            import {
+                attachDialog,
+                attachForm,
+                attachSiteHeader,
+            } from './node_modules/@jasonsdevspace/design-kit/dist/controls.js';
+            const $ = (selector) => document.querySelector(selector);
+            for (const lines of document.querySelectorAll('.lines'))
+                for (let round = 1; round <= 30; round += 1) {
+                    const line = document.createElement('p');
+                    line.textContent = `Round ${round} of the game so far.`;
+                    lines.append(line);
+                }
+            for (const form of document.querySelectorAll('form')) {
+                // A form in the dialog speaks on the dialog's own line.
+                const line = form.closest('dialog')?.querySelector('[role="log"]');
+                attachForm(form, {
+                    status: line ?? $('.screen-status'),
+                    summary: () => form.querySelector('.dk-error-summary'),
+                });
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                });
+            }
+            const open = attachDialog($('#table'));
+            $('#edit').addEventListener('click', () => open());
+            if (location.search === '?pinned') {
+                $('.dk-site-header').classList.add('dk-site-header-pinned');
+                attachSiteHeader($('.dk-site-header'));
+            }
+        </script>
+    </body>
+</html>
+```
+
+The first three walks are walked with VoiceOver in Safari on an iPhone or an iPad, TalkBack in
+Chrome on an Android phone and VoiceOver in Safari on macOS. The next two are walked with no reader
+in Safari on an iPhone or an iPad and in Chrome on an Android phone, with no hardware keyboard
+attached, since the on-screen keyboard is part of them.
+
+- **The heading heard once.** It answers whether a refusal with three fields in error is heard once,
+  at the summary's heading, and whether reading on reaches the links.
+    - **Before.** The page loaded with the focus logger pasted, every field empty, and the reader on
+      Send the invitation. Logged: no `log` line yet.
+    - **Press Send the invitation,** with a double tap or VO-Space. Logged: an `h2 "Error: 3 fields
+need attention"` line, any `log` lines and the reader's words. MUST: the reader says `Error: 3
+fields need attention` once, as a heading. MUST: the focus log holds no `log` line.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Name: Enter a value.` as
+      a link. SHOULD: it says a list of three.
+    - **Move on twice more.** Logged: the reader's words. MUST: the reader says `Game: Choose an
+option.`, then `Email address: Enter a value.`, each as a link.
+    - **After.** The reader on the last link, where it was on Send the invitation before, and DOM
+      focus recorded beside it.
+- **Following a line.** It answers whether a link in the summary moves the reader to its field with
+  its error, in a text field, a set of radios and a closed section.
+    - **Before.** The page loaded with the focus logger pasted, Send the invitation pressed with
+      every field empty, and the reader on `Name: Enter a value.`.
+    - **Press the link.** Logged: an `input#name` line and the reader's words. MUST: the reader says
+      `Name` as a text field. SHOULD: it says `Enter a value` with it or after a pause. MUST: the
+      label, the error and the field are on the screen, above the keyboard where it opened.
+    - **Move back to the summary by its heading, and press `Game: Choose an option.`** Logged: an
+      `input#chess` line and the reader's words. MUST: the reader says `Chess` as a radio button in
+      a group named `Game`.
+    - **Move back to the summary by its heading, and press `Email address: Enter a value.`** Logged:
+      an `input#email` line and the reader's words. MUST: More is open, and the reader says `Email
+address` as a text field.
+    - **After.** DOM focus on Email address, where it was on the summary's heading before, and the
+      page's address as it was as the page loaded.
+- **All but one put right.** It answers whether a submit with one field left in error goes to that
+  field and says it, with the summary gone.
+    - **Before.** As at the end of the walk above, the summary shown with three lines.
+    - **Fill in Name and Email address, and leave Game with nothing chosen.** Logged: whether the
+      summary still holds three lines. MUST: it does.
+    - **Press Send the invitation.** Logged: an `input#chess` line, a `log "Game: Error: Choose an
+option."` line and the reader's words. MUST: the reader says `Game` and `Choose an option`.
+      MUST: the summary is gone from the screen.
+    - **After.** DOM focus on Chess, where it was on Send the invitation or on nothing before.
+- **With the keyboard open, under a pinned header.** It answers whether the summary's heading, and
+  then a field a line leads to, stand between a pinned header and the keyboard. It is walked on the
+  page opened with `?pinned`.
+    - **Before.** The page loaded with the focus logger pasted, More opened by hand, and every field
+      empty.
+    - **Tap Email address.** Logged: an `input#email` line. The keyboard opens.
+    - **Press Go on the keyboard.** Logged: an `h2 "Error: 3 fields need attention"` line, and
+      whether the keyboard closes. MUST: once the page settles, the heading is below the header.
+    - **Tap `Name: Enter a value.`** Logged: an `input#name` line, and whether the keyboard opens.
+      MUST: once the page settles, Name's label is below the header, and its error and its control
+      are above the keyboard.
+    - **After.** DOM focus on Name, where it was on nothing before.
+- **In a dialog.** It answers whether the summary of a form in a dialog takes focus inside it, and
+  whether a line scrolls the dialog's own box.
+    - **Before.** The page loaded with the focus logger pasted, and Open the short form tapped, so
+      the dialog shows its title, The table.
+    - **Scroll to Save table and tap it.** Logged: an `h3 "Error: 2 fields need attention"` line,
+      and whether the page behind the dialog moved. MUST: the heading is on the screen, inside the
+      dialog.
+    - **Tap `House rule: Enter a value.`** Logged: an `input#rule` line. MUST: once the dialog
+      settles, House rule's label, its error and its control are inside the dialog and above the
+      keyboard.
+    - **After.** DOM focus on House rule, where it was on nothing or on the dialog's title before.
+- **In a Windows contrast theme.** It answers whether the summary stands apart from the form, and
+  its heading and its links from each other, in a theme's own colors. It is walked with no reader in
+  Edge on Windows, in one dark contrast theme and one light one.
+    - **Before.** The page loaded in the theme, with no summary shown.
+    - **Press Enter in the empty Name field.** MUST: an edge shows around the summary, the heading
+      reads apart from the lines, and each line is drawn in the theme's link color.
+    - **Press Tab.** MUST: the ring is on the first link, and whole.
+    - **After.** The summary shown, where it was hidden before.
+
 ### Headings on a zoomed phone
 
 The page is a site header, a content page whose title is set at 3rem, a column the page pads itself

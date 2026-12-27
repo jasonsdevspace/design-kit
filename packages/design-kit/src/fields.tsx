@@ -8,7 +8,7 @@ import {
     useId,
 } from 'react';
 
-import { ChoiceLabel, filled, spaced } from './react-parts.js';
+import { breakable, ChoiceLabel, filled, spaced } from './react-parts.js';
 
 /*
  * The fields and their shared parts: the label, the hint, the error and the action beside a
@@ -113,25 +113,6 @@ const useField = (
         },
     };
 };
-
-/**
- * An error given as words, with a break allowed after each "@", as the controls draw their own, so
- * an address too long for its line breaks there, rather than at whichever letter or stop the line
- * runs out on. An error given as markup is the page's own and is left as it is.
- */
-const breakable = (error: ReactNode): ReactNode =>
-    typeof error === 'string'
-        ? error.split('@').map((part, at) =>
-              at === 0 ? (
-                  part
-              ) : (
-                  <Fragment key={at}>
-                      @<wbr />
-                      {part}
-                  </Fragment>
-              )
-          )
-        : error;
 
 /**
  * A field's hint and error, each drawn only when it holds something. The error sits above the

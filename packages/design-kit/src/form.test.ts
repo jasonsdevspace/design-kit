@@ -265,3 +265,179 @@ describe('a field inside one form tied to another', () => {
         expect(the('#coupon').getAttribute('aria-invalid')).toBe('false');
     });
 });
+
+describe('an error summary', () => {
+    const BOX = (title = '') =>
+        '<div class="dk-callout dk-callout-danger dk-error-summary" id="problems" hidden>' +
+        `<div class="dk-callout-body"><h2 class="dk-callout-title" tabindex="-1">${title}</h2>` +
+        '<ul role="list"></ul></div></div>';
+    const BUTTONS =
+        '<button id="save">Save</button><button id="draft" formnovalidate>Draft</button>' +
+        '<button id="reset" type="reset">Reset</button>';
+
+    let said: string[] = [];
+    const say = (message: string | (() => string | null)) => {
+        said.push(typeof message === 'function' ? (message() ?? '') : message);
+    };
+    const box = () => the('#problems');
+    const lines = () => [...box().querySelectorAll('li')].map((line) => line.textContent);
+
+    /** Draws a form with the summary given and two fields, one with no id, and attaches it. */
+    const draw = (summary = BOX(), options: Parameters<typeof attachForm>[1] = {}) => {
+        document.body.innerHTML =
+            `<form>${summary}${FIELD('name')}<label>Town <input data-town required></label>` +
+            `${BUTTONS}</form>`;
+        the('form').addEventListener('submit', (event) => {
+            event.preventDefault();
+        });
+        return attachForm(the('form'), { say, summary: () => box(), ...options });
+    };
+    const press = async (id: string) => {
+        the(id).focus();
+        the(id).click();
+        await frame();
+        // A reset is read in a task after it, once the page has had its say.
+        await new Promise((done) => setTimeout(done));
+    };
+
+    beforeEach(() => {
+        said = [];
+    });
+
+    it('takes focus on its heading, which counts the fields, and says nothing', async () => {
+        draw();
+        await press('#save');
+        expect(box().hidden).toBe(false);
+        expect(document.activeElement).toBe(the('#problems h2'));
+        expect(the('#problems h2').textContent).toBe('Error: 2 fields need attention');
+        expect(lines()).toEqual(['name: Enter a value.', 'Town: Enter a value.']);
+        expect(said).toEqual([]);
+    });
+
+    for (const { by, does, left } of [
+        { by: 'a submit that passes', left: 0, does: () => press('#save') },
+        { by: 'a submit marked formnovalidate', left: 0, does: () => press('#draft') },
+        { by: 'a reset', left: 0, does: () => press('#reset') },
+        {
+            by: 'a reset the page calls off',
+            left: 2,
+            does: () => {
+                the('form').addEventListener('reset', (event) => {
+                    event.preventDefault();
+                });
+                return press('#reset');
+            },
+        },
+    ])
+        it(`${left === 0 ? 'is emptied and hidden by' : 'stays whole through'} ${by}`, async () => {
+            draw();
+            await press('#save');
+            for (const field of document.querySelectorAll('input')) field.value = 'x';
+            expect(lines()).toHaveLength(2);
+            await does();
+            expect(lines()).toHaveLength(left);
+            expect(box().hidden).toBe(left === 0);
+            expect(the('#problems h2').textContent === '').toBe(left === 0);
+        });
+
+    it('is emptied, and an id it gave a field is taken back, as the form is taken down', async () => {
+        const down = new AbortController();
+        draw(BOX(), { signal: down.signal });
+        const before = box().outerHTML;
+        await press('#save');
+        const link = the('#problems li:last-child a').getAttribute('href');
+        expect(link).toBe(`#${the('[data-town]').id}`);
+        expect(link).not.toBe('#');
+        down.abort();
+        // A teardown runs a microtask after its signal aborts.
+        await Promise.resolve();
+        expect(box().outerHTML.replace('hidden=""', 'hidden')).toBe(
+            before.replace('hidden=""', 'hidden')
+        );
+        expect(the('[data-town]').hasAttribute('id')).toBe(false);
+        expect(the('#name').id).toBe('name');
+    });
+
+    it('keeps the words a page wrote in its heading', async () => {
+        draw(BOX('There is a problem'));
+        await press('#save');
+        expect(document.activeElement?.textContent).toBe('There is a problem');
+        expect(lines()).toHaveLength(2);
+        await press('#reset');
+        expect(the('#problems h2').textContent).toBe('There is a problem');
+        expect(box().hidden).toBe(true);
+    });
+
+    it('is left to the page to draw where the page draws its errors, and takes focus', async () => {
+        const refuse = draw(BOX(), {
+            onInvalid: (_, shown) => {
+                the('#problems h2').textContent = 'Two to fix';
+                the('#problems ul').innerHTML = '<li><a href="#name">Name</a></li>';
+                box().hidden = false;
+                expect(shown.map(({ name }) => name)).toEqual(['name', 'Town']);
+                refuse();
+            },
+        });
+        await press('#save');
+        expect(document.activeElement).toBe(the('#problems h2'));
+        expect(the('#problems h2').textContent).toBe('Two to fix');
+        expect(lines()).toEqual(['Name']);
+        the('#problems a').click();
+        expect(document.activeElement).toBe(the('#name'));
+    });
+
+    /** Follows the first line, and says whether the browser was left to follow it. */
+    const followed = (held: MouseEventInit = {}) =>
+        the('#problems a').dispatchEvent(
+            new MouseEvent('click', { bubbles: true, cancelable: true, ...held })
+        );
+
+    it('takes a plain click on a line itself, and opens a closed section around its field', async () => {
+        draw();
+        const section = document.createElement('details');
+        the('#name').before(section);
+        section.append(the('#name'));
+        await press('#save');
+        expect(followed()).toBe(false);
+        expect(section.open).toBe(true);
+        expect(document.activeElement).toBe(the('#name'));
+    });
+
+    for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const)
+        it(`leaves a click with ${key} held on a line to the browser`, async () => {
+            draw();
+            await press('#save');
+            expect(followed({ [key]: true })).toBe(true);
+            expect(document.activeElement).toBe(the('#problems h2'));
+        });
+
+    it('leaves a line to a field hidden by more than a closed section to the browser', async () => {
+        draw();
+        await press('#save');
+        the('#name').hidden = true;
+        expect(followed()).toBe(true);
+        expect(document.activeElement).toBe(the('#problems h2'));
+    });
+
+    // A page written for 0.9.23 or before, whose summary carries no class of design-kit's.
+    it('a page built with no dk-error-summary is never filled or followed', async () => {
+        const own =
+            '<div id="problems" tabindex="-1"><h2>There is a problem</h2>' +
+            '<ul><li><a href="#name">Fix it</a></li></ul></div>';
+        const refuse = draw(own);
+        const before = box().outerHTML;
+        await press('#save');
+        // Where the form draws the errors itself, focus goes to the field, and it is said.
+        expect(document.activeElement).toBe(the('#name'));
+        expect(said).toEqual(['name: Error: Enter a value. 2 fields need attention.']);
+        expect(the('[data-town]').hasAttribute('id')).toBe(false);
+        the('#save').focus();
+        refuse();
+        await frame();
+        expect(document.activeElement).toBe(box());
+        expect(said).toHaveLength(1);
+        expect(followed()).toBe(true);
+        expect(document.activeElement).toBe(box());
+        expect(box().outerHTML).toBe(before);
+    });
+});

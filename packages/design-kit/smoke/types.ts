@@ -5,12 +5,15 @@ import {
     ChoiceField,
     CopyButton,
     CopyStatus,
+    ErrorSummary,
+    type ErrorSummaryProps,
     InputField,
     PortfolioStrip,
     Progress,
     SelectField,
     StatusLine,
     StepperField,
+    type SummaryError,
     TextareaField,
     ValueField,
     type ArrivalKey,
@@ -498,6 +501,19 @@ export const onlyWords: FormOptions = {
 export const wordsOnly: FormOptions = {
     // @ts-expect-error The second list holds failures, not words.
     invalid: (_: readonly FieldFailure[], shown: readonly string[]) => shown,
+};
+
+// A summary takes the failures as they are handed, or an error a page writes by its field's id.
+export const listed = (shown: readonly FieldFailure[], props: ErrorSummaryProps) => {
+    const own: SummaryError = { field: 'email', name: 'Email', words: 'Already invited.' };
+    const names: readonly string[] = shown.map(({ name }) => name);
+    return [
+        ErrorSummary({ ...props, errors: [...shown, own], title: names[0], headingLevel: 3 }),
+        // @ts-expect-error A summary takes its role from nowhere, since nothing in it is live.
+        ErrorSummary({ errors: shown, role: 'alert' }),
+        // @ts-expect-error An error says what is wrong.
+        ErrorSummary({ errors: [{ field: 'email' }] }),
+    ];
 };
 
 // @ts-expect-error A failure is named as validity names it.

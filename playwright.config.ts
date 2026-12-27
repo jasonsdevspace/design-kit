@@ -232,6 +232,9 @@ export default defineConfig({
                 'design-kit/e2e/checkbox.spec.tsx',
                 // Focus on the first field in error after a submit by Enter.
                 'design-kit/e2e/checked.spec.tsx',
+                // Focus on a summary's heading and on the field a line leads to, by each engine's
+                // focus and scroll, a link Safari gives no focus among them.
+                'design-kit/e2e/error-summary.spec.tsx',
                 // Focus handed back inside a shadow root, from where Safari leaves it.
                 'design-kit/e2e/shadow.spec.ts',
                 // A signal's abort and what follows it, the dialog's close event among them.
@@ -367,6 +370,9 @@ export default defineConfig({
                 'design-kit/e2e/checkbox.spec.tsx',
                 // Focus on the first field in error after a submit by Enter.
                 'design-kit/e2e/checked.spec.tsx',
+                // Focus on a summary's heading and on the field a line leads to, by each engine's
+                // focus and scroll, a link Safari gives no focus among them.
+                'design-kit/e2e/error-summary.spec.tsx',
                 // Focus handed back inside a shadow root.
                 'design-kit/e2e/shadow.spec.ts',
                 // A signal's abort and what follows it, the dialog's close event among them.

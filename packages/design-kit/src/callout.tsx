@@ -33,7 +33,7 @@ const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' } as const;
  */
 const toneOf = (tone: CalloutTone): CalloutTone =>
     Object.hasOwn(TONE_WORDS, tone) ? tone : 'info';
-const titleOf = (level: CalloutProps['headingLevel']) =>
+export const titleOf = (level: CalloutProps['headingLevel']) =>
     level !== undefined && Object.hasOwn(HEADINGS, level) ? HEADINGS[level] : 'p';
 
 /**
@@ -102,7 +102,7 @@ const isEmpty = (live: CalloutProps['live'], holds: readonly boolean[]): boolean
  * space after it sits outside its hidden span, since a name read where layout is not run, as in
  * jsdom, trims a span's own spaces and would run the word into the title.
  */
-const wordOf = (spoken: string) =>
+export const wordOf = (spoken: string) =>
     spoken === '' ? null : (
         <>
             <span className="dk-visually-hidden">{spoken}</span>{' '}

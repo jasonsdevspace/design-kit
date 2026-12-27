@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.23
+**Status:** accepted, amended in 0.9.24
 
 ## Context
 
@@ -1101,6 +1101,13 @@ As released in 0.9.23, which holds the code of 0.9.23-rc.0, every figure size-li
 0.9.23-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,052 with
 332, `tokens.css` 2,716 with 356 and every function of the controls 23,077 with 219.
 
+After 0.9.23 the error summary of a refused form ([#1690]), measured by size-limit over a build of
+the change and over one of the code before it, takes every function of the controls from 23,077
+bytes to 23,501, 205 over 22.75 KiB, and `attachForm` alone from 7,474 to 7,950, with 242 to spare.
+On Jason's call the limit on every function rose to the first step that holds it, 23 KiB, 23,552
+bytes, leaving 51 to spare. No sheet changes, since the summary is drawn by classes the sheets have.
+Every other entry keeps its figure, and no other limit moves.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1216,6 +1223,7 @@ As released in 0.9.23, which holds the code of 0.9.23-rc.0, every figure size-li
 [#1668]: https://github.com/jasonsdevspace/design-kit/issues/1668
 [#1671]: https://github.com/jasonsdevspace/design-kit/issues/1671
 [#1672]: https://github.com/jasonsdevspace/design-kit/issues/1672
+[#1690]: https://github.com/jasonsdevspace/design-kit/issues/1690
 
 ## The sheets beside other systems
 
@@ -1417,3 +1425,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.23: for the limit of every function of the controls, raised to 22.75 KiB for a refused form
   that takes the fields that belong to it ([#1668]), with no other limit moved and the figures as
   0.9.23-rc.0 and 0.9.23 released them.
+- 0.9.24: for the limit of every function of the controls, raised to 23 KiB for a refused form's
+  error summary ([#1690]), with no other limit moved.
