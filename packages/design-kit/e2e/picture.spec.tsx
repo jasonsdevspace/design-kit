@@ -182,6 +182,38 @@ for (const dir of ['ltr', 'rtl'] as const) {
     });
 }
 
+test('gives a pictured dialog, sheet and side dialog the new theme in the frame the page takes it', async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Pictures',
+        body: DIALOGS,
+        theme: 'light',
+        // Slowed, so a color held for the length of a motion is still held as it is read.
+        css: ':root { --dk-duration-medium: 60s; --dk-duration-short: 60s; }',
+    });
+    const grounds = () =>
+        page.evaluate(
+            (kinds) =>
+                ['body', ...kinds.map((kind) => `#${kind}-dialog`)].map((name) => {
+                    const element = document.querySelector(name);
+                    if (!element) throw new Error(`expected ${name}`);
+                    return getComputedStyle(element).backgroundColor;
+                }),
+            Object.keys(KINDS)
+        );
+    const [before, ...light] = await grounds();
+    await page.evaluate(() => {
+        document.documentElement.dataset['theme'] = 'dark';
+    });
+    const [turned, ...dark] = await grounds();
+    expect(turned).not.toBe(before);
+    // The three share one ground in a theme, so a picture that lags differs from the centered one.
+    expect(new Set(light).size).toBe(1);
+    expect(new Set(dark).size).toBe(1);
+    expect(dark[0]).not.toBe(light[0]);
+});
+
 test('starts a dialog first in its picture at the top, and leaves a dialog in a picture that is not inert for a page to open', async ({
     page,
 }) => {

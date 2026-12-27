@@ -24,13 +24,14 @@ import { doubled, textSize } from './text-size.js';
  * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it
  * nor by a tap that starts while it moves into place, kept open on both when asked to stay, the
  * page behind it still, the sheet at the bottom edge clear of the home indicator and scrolling
- * inside itself, rising into place unless less motion is asked for, rising again when opened in the
- * task that closed it, a solid edge in forced colors outside WebKit, which draws none, its actions
- * stacked inside it on a 320px phone at twice the text size, no audit findings in either theme, and
- * a side panel full height at either side of the screen, by the page's direction, its foot kept
- * clear of the control in focus, with the same room above its rule as below, and a full button
- * filling the dialog, or taking a row of its own among its actions, with each line of its words
- * centered.
+ * inside itself, rising into place unless less motion is asked for, rising again in WebKit and
+ * Firefox when opened in the task that closed it, a sheet and a side panel leaving by the edge they
+ * came from in Chromium and at once in the other two, a solid edge in forced colors outside WebKit,
+ * which draws none, its actions stacked inside it on a 320px phone at twice the text size, no audit
+ * findings in either theme, and a side panel full height at either side of the screen, by the
+ * page's direction, its foot kept clear of the control in focus, with the same room above its rule
+ * as below, and a full button filling the dialog, or taking a row of its own among its actions,
+ * with each line of its words centered.
  */
 
 const OPTIONS = Array.from(
@@ -543,9 +544,9 @@ test('draws the sheet at the bottom edge, clear of the home indicator, scrolling
 });
 
 /**
- * The animations the sheet, or the dialog named, runs from here on, each by its name and the time
- * it ran when it ended, as the browser fires them, so a rise whose keyframes are gone or never start
- * is caught. Where each starts from, its first keyframe's translate, is kept as `from`.
+ * The moves of the sheet, or of the dialog named, from here on, each by the property that changes and
+ * the time it ran when it ended, as the browser fires them, so a rise whose rule is gone or never
+ * starts is caught. Where each starts from, its first keyframe's translate, is kept as `from`.
  */
 const listenForRise = (page: Page, dialog = '#round-options'): Promise<void> =>
     // By its id, since a closed dialog has no role to be found by.
@@ -553,12 +554,13 @@ const listenForRise = (page: Page, dialog = '#round-options'): Promise<void> =>
         const fired: [string, string, number][] = [];
         const from: string[] = [];
         Object.assign(window, { fired, from });
-        for (const type of ['animationstart', 'animationend'])
+        for (const type of ['transitionstart', 'transitionend'])
             element.addEventListener(type, (event) => {
-                const { animationName, elapsedTime } = event as AnimationEvent;
-                if (event.target !== element) return;
-                fired.push([type, animationName, elapsedTime]);
-                if (type === 'animationstart')
+                const { propertyName, elapsedTime } = event as TransitionEvent;
+                // A close changes other properties too, each with an event of its own.
+                if (event.target !== element || propertyName !== 'translate') return;
+                fired.push([type, propertyName, elapsedTime]);
+                if (type === 'transitionstart')
                     for (const animation of element.getAnimations())
                         from.push(
                             String(
@@ -577,12 +579,12 @@ test('rises the sheet into place, and opens it in place for less motion', async 
     await open(page);
     await listenForRise(page);
     await page.locator('#options').click();
-    // The time an animation ran is the browser's own count, so a slow run cannot change it.
+    // The time a transition ran is the browser's own count, so a slow run cannot change it.
     await expect
         .poll(() => fired(page))
         .toEqual([
-            ['animationstart', 'dk-sheet-rise', 0],
-            ['animationend', 'dk-sheet-rise', 0.25],
+            ['transitionstart', 'translate', 0],
+            ['transitionend', 'translate', 0.25],
         ]);
     await page.keyboard.press('Escape');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -590,8 +592,8 @@ test('rises the sheet into place, and opens it in place for less motion', async 
     await page.locator('#options').click();
     await expect.poll(async () => (await fired(page)).length).toBe(2);
     const [started, ended] = await fired(page);
-    expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-sheet-rise']);
-    expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-sheet-rise']);
+    expect(started?.slice(0, 2)).toEqual(['transitionstart', 'translate']);
+    expect(ended?.slice(0, 2)).toEqual(['transitionend', 'translate']);
     expect(ended?.[2]).toBeLessThan(0.001);
 });
 
@@ -622,6 +624,17 @@ const onScrim = (dialog: Locator, x: number, y: number): Promise<boolean> =>
             );
         },
         [x, y] as const
+    );
+
+/** Waits for a dialog to stand where it opens, past any animation of the page's own on it. */
+const arrive = (dialog: Locator): Promise<unknown> =>
+    dialog.evaluate((element) =>
+        Promise.all(
+            element
+                .getAnimations()
+                .filter((motion) => (motion as CSSTransition).transitionProperty === 'translate')
+                .map((motion) => motion.finished)
+        )
     );
 
 /** Ends a dialog's own motion at once, so it stands where it comes to rest. */
@@ -685,56 +698,75 @@ test('keeps a dialog open on a tap during an entrance the page writes with start
     });
 });
 
-test('guards the rise of a sheet opened again in the task that closed it', async ({ browser }) => {
-    await touching(browser, async (page) => {
-        await open(page, { css: SLOW });
-        const opener = page.locator('#options');
-        const rising = page.locator('#round-options');
-        await opener.tap();
-        await finish(rising);
-        // Opened again through the page's own button and its attachment.
-        await rising.evaluate((element: HTMLDialogElement) => {
-            element.close();
-            document.querySelector<HTMLButtonElement>('#options')?.click();
-        });
-        expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
-        await page.touchscreen.tap(195, 650);
-        await expect(sheet(page)).toBeVisible();
-        await finish(rising);
-        expect(await onScrim(rising, 195, 650), 'covered in place').toBe(false);
-        await page.touchscreen.tap(195, 20);
-        await expect(sheet(page)).toBeHidden();
-    });
-});
+/*
+ * Chromium draws a sheet and a side panel leaving, so one opened again in the task that closed it has
+ * not moved yet and stays in place. The other two engines take it away at once, and it opens anew.
+ */
+const REOPENS_ANEW = { tag: '@no-chromium' };
 
-test('moves a sheet into place again, and a dialog by an entrance the page writes, where it is opened again in the task that closed it with nothing given focus back', async ({
+test(
+    'guards the rise of a sheet opened again in the task that closed it',
+    REOPENS_ANEW,
+    async ({ browser }) => {
+        await touching(browser, async (page) => {
+            await open(page, { css: SLOW });
+            const opener = page.locator('#options');
+            const rising = page.locator('#round-options');
+            await opener.tap();
+            await finish(rising);
+            // Opened again through the page's own button and its attachment.
+            await rising.evaluate((element: HTMLDialogElement) => {
+                element.close();
+                document.querySelector<HTMLButtonElement>('#options')?.click();
+            });
+            expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
+            await page.touchscreen.tap(195, 650);
+            await expect(sheet(page)).toBeVisible();
+            await finish(rising);
+            expect(await onScrim(rising, 195, 650), 'covered in place').toBe(false);
+            await page.touchscreen.tap(195, 20);
+            await expect(sheet(page)).toBeHidden();
+        });
+    }
+);
+
+/** Whether a point is on the scrim once a dialog at rest is closed and opened again in one task. */
+const reopened = async (
+    page: Page,
+    id: string,
+    { css, x, y }: { readonly css: string; readonly x: number; readonly y: number }
+): Promise<boolean> => {
+    await open(page, { css });
+    const dialog = page.locator(id);
+    // Opened by its function alone, so nothing had focus as it opened and closing it hands focus to
+    // nothing, which would work out its style as closed.
+    await dialog.evaluate((element: HTMLDialogElement) => {
+        (window as unknown as KitWindow).kit.attachDialog(element)();
+    });
+    await finish(dialog);
+    expect(await onScrim(dialog, x, y), 'in place').toBe(false);
+    await dialog.evaluate((element: HTMLDialogElement) => {
+        const open = (window as unknown as KitWindow).kit.attachDialog(element);
+        element.close();
+        open();
+    });
+    return onScrim(dialog, x, y);
+};
+
+test(
+    'moves a sheet into place again where it is opened again in the task that closed it with nothing given focus back',
+    REOPENS_ANEW,
+    async ({ page }) => {
+        expect(await reopened(page, '#round-options', { css: SLOW, x: 195, y: 650 })).toBe(true);
+    }
+);
+
+test('moves a dialog by an entrance the page writes again, where it is opened again in the task that closed it with nothing given focus back', async ({
     page,
 }) => {
-    for (const [id, css, x, y] of [
-        ['#round-options', SLOW, 195, 650],
-        [
-            '#end-game',
-            '#end-game { transition: translate 60s; } @starting-style { #end-game:modal { translate: 0 100vh; } }',
-            195,
-            300,
-        ],
-    ] as const) {
-        await open(page, { css });
-        const dialog = page.locator(id);
-        // Opened by its function alone, so nothing had focus as it opened and closing it hands
-        // focus to nothing, which would work out its style as closed.
-        await dialog.evaluate((element: HTMLDialogElement) => {
-            (window as unknown as KitWindow).kit.attachDialog(element)();
-        });
-        await finish(dialog);
-        expect(await onScrim(dialog, x, y), `${id}, in place`).toBe(false);
-        await dialog.evaluate((element: HTMLDialogElement) => {
-            const open = (window as unknown as KitWindow).kit.attachDialog(element);
-            element.close();
-            open();
-        });
-        expect(await onScrim(dialog, x, y), `${id}, opened again`).toBe(true);
-    }
+    const css =
+        '#end-game { transition: translate 60s; } @starting-style { #end-game:modal { translate: 0 100vh; } }';
+    expect(await reopened(page, '#end-game', { css, x: 195, y: 300 })).toBe(true);
 });
 
 test('opens a dialog whose element has no getAnimations, as jsdom has none', async ({ page }) => {
@@ -794,9 +826,7 @@ test('closes a sheet on a tap on the scrim past an endless animation on what it 
             });
             const resting = page.locator('#round-options');
             await page.locator('#options').tap();
-            // Where the page's animation is on what the sheet holds, the rise still plays, so it
-            // ends first.
-            if (on !== '#round-options') await settle(resting);
+            await arrive(resting);
             expect(await onScrim(resting, 195, 20), on).toBe(true);
             await page.touchscreen.tap(195, 20);
             await expect(sheet(page), on).toBeHidden();
@@ -1499,7 +1529,8 @@ const BRANDS = Array.from(
  */
 const SIDE_BODY = `<main><h1>Results</h1>
 <p><button type="button" class="dk-button" id="filters-button">Filters</button>
-<button type="button" class="dk-button" id="cart-button">Cart</button></p>
+<button type="button" class="dk-button" id="cart-button">Cart</button>
+<button type="button" class="dk-button" id="sheet-button">Sort</button></p>
 ${'<p>A result.</p>'.repeat(40)}</main>
 <dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
 <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus>Filters</h2>
@@ -1511,11 +1542,17 @@ ${SIDE_CLOSE}
 <h2 class="dk-dialog-title" id="cart-title" tabindex="-1" autofocus>Cart</h2>
 ${SIDE_CLOSE}
 <p>Two items, ready to check out.</p>
+<ul><li>A blue mug</li><li>A green mug</li></ul>
 <form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button dk-button-accent" value="check-out">Check out</button></form>
+</dialog>
+<dialog class="dk-dialog dk-dialog-sheet" id="sheet" aria-labelledby="sheet-title">
+<h2 class="dk-dialog-title" id="sheet-title" tabindex="-1" autofocus>Sort</h2>
+<p>By price, low to high.</p>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Done</button></form>
 </dialog>`;
 
 const ATTACH_SIDE = `import { attachDialog } from './controls.js';
-for (const [button, dialog] of [['#filters-button', '#filters'], ['#cart-button', '#cart']])
+for (const [button, dialog] of [['#filters-button', '#filters'], ['#cart-button', '#cart'], ['#sheet-button', '#sheet']])
     document.querySelector(button).addEventListener('click', attachDialog(document.querySelector(dialog)));
 window.ready = true;`;
 
@@ -1565,6 +1602,343 @@ const atItsSide = async (page: Page, panel: Locator, side: 'left' | 'right'): Pr
     if (side === 'left') expect(drawn.x, 'its left').toBeCloseTo(0, 0);
     else expect(drawn.x + drawn.width, 'its right').toBeCloseTo(view.width, 0);
 };
+
+/** Each form that moves, the button that opens it, the direction read and the edge it leaves by. */
+const LEAVING = [
+    ['#filters', '#filters-button', 'ltr', 'left'],
+    ['#filters', '#filters-button', 'rtl', 'right'],
+    ['#cart', '#cart-button', 'ltr', 'right'],
+    ['#cart', '#cart-button', 'rtl', 'left'],
+    ['#sheet', '#sheet-button', 'ltr', 'bottom'],
+] as const;
+
+/** Where a dialog stands, how much of its scrim is drawn and whether anything of it is drawn. */
+const standing = (dialog: Locator) =>
+    dialog.evaluate((element) => {
+        const { left, top } = element.getBoundingClientRect();
+        return {
+            left,
+            top,
+            scrim: Number(getComputedStyle(element, '::backdrop').opacity),
+            drawn: getComputedStyle(element).display !== 'none',
+        };
+    });
+
+/** Holds a dialog's motion and its scrim's still at a share of the way through. */
+const holdAt = (dialog: Locator, share: number): Promise<void> =>
+    dialog.evaluate((element, part) => {
+        for (const motion of element.getAnimations({ subtree: true })) {
+            motion.pause();
+            motion.currentTime = Number(motion.effect?.getComputedTiming().endTime) * part;
+        }
+    }, share);
+
+/** Closes a dialog as the page does, and reads where it stands before anything is drawn. */
+const closed = async (dialog: Locator) => {
+    await dialog.evaluate((element: HTMLDialogElement) => {
+        element.close();
+    });
+    return standing(dialog);
+};
+
+/** Ends a dialog's motion and its scrim's, so what is left is what the page keeps. */
+const finishAll = (dialog: Locator): Promise<void> =>
+    dialog.evaluate((element) => {
+        for (const motion of element.getAnimations({ subtree: true })) motion.finish();
+    });
+
+test.describe('a side panel and a sheet as they leave', () => {
+    // Both motions slowed, so neither ends before it is read.
+    const STILL = ':root { --dk-duration-medium: 60s; --dk-duration-short: 60s; }';
+    // Only Chromium can hold a closed dialog over the page while it leaves.
+    const DRAWS_IT = { tag: ['@no-webkit', '@no-firefox'] };
+
+    test(
+        'leaves by the edge it came from with its scrim, no slower than it came',
+        DRAWS_IT,
+        async ({ page }) => {
+            for (const [id, button, dir, edge] of LEAVING) {
+                const at = `${id}, ${dir}`;
+                await openSides(page, { dir });
+                const leaving = page.locator(id);
+                await page.locator(button).click();
+                const came = await leaving.evaluate((element) =>
+                    Number(element.getAnimations()[0]?.effect?.getComputedTiming().endTime)
+                );
+                await settle(leaving);
+                const rest = await standing(leaving);
+                // Closed and read in one task, since the motion is too short to catch in two.
+                const left = await leaving.evaluate((element: HTMLDialogElement) => {
+                    element.close();
+                    const motions = element.getAnimations({ subtree: true });
+                    const times = motions.map(({ effect }) =>
+                        Number(effect?.getComputedTiming().endTime)
+                    );
+                    for (const motion of motions) motion.pause();
+                    return Math.max(...times);
+                });
+                expect(left, at).toBeGreaterThan(0);
+                expect(left, at).toBeLessThanOrEqual(came);
+                await holdAt(leaving, 0.5);
+                const halfway = await standing(leaving);
+                expect(halfway.drawn, at).toBe(true);
+                if (edge === 'bottom') expect(halfway.top, at).toBeGreaterThan(rest.top + 1);
+                else if (edge === 'left') expect(halfway.left, at).toBeLessThan(rest.left - 1);
+                else expect(halfway.left, at).toBeGreaterThan(rest.left + 1);
+                if (edge === 'bottom') expect(halfway.left, at).toBeCloseTo(rest.left, 0);
+                else expect(halfway.top, at).toBeCloseTo(rest.top, 0);
+                expect(halfway.scrim, at).toBeGreaterThan(0);
+                expect(halfway.scrim, at).toBeLessThan(1);
+                await finishAll(leaving);
+                expect((await standing(leaving)).drawn, at).toBe(false);
+            }
+        }
+    );
+
+    test(
+        'turns back from where it stands, closed partway through opening',
+        DRAWS_IT,
+        async ({ page }) => {
+            for (const [id, button, dir] of LEAVING) {
+                const at = `${id}, ${dir}`;
+                await openSides(page, { dir, css: STILL });
+                const moving = page.locator(id);
+                await page.locator(button).click();
+                await holdAt(moving, 0.3);
+                const before = await standing(moving);
+                const after = await closed(moving);
+                expect(after.drawn, at).toBe(true);
+                // A few hundredths of a second pass between the two readings.
+                expect(Math.abs(after.left - before.left), at).toBeLessThan(2);
+                expect(Math.abs(after.top - before.top), at).toBeLessThan(2);
+                await finishAll(moving);
+                expect((await standing(moving)).drawn, at).toBe(false);
+                // The page has its scrolling and its clicks back, with no scrim over it.
+                expect(await style(page.locator('html'), 'overflow-y'), at).toEqual({
+                    'overflow-y': 'visible',
+                });
+                await page.locator('h1').click();
+            }
+        }
+    );
+
+    test(
+        'turns back from where it stands, opened again partway through closing',
+        DRAWS_IT,
+        async ({ page }) => {
+            for (const [id, button, dir] of LEAVING) {
+                const at = `${id}, ${dir}`;
+                await openSides(page, { dir, css: STILL });
+                const moving = page.locator(id);
+                await page.locator(button).click();
+                await finish(moving);
+                const rest = await standing(moving);
+                await closed(moving);
+                await holdAt(moving, 0.6);
+                const before = await standing(moving);
+                await page.locator(button).evaluate((element: HTMLButtonElement) => {
+                    element.click();
+                });
+                const after = await standing(moving);
+                expect(Math.abs(after.left - before.left), at).toBeLessThan(2);
+                expect(Math.abs(after.top - before.top), at).toBeLessThan(2);
+                expect(Math.abs(after.scrim - before.scrim), at).toBeLessThan(0.05);
+                await finishAll(moving);
+                expect(await standing(moving), at).toEqual(rest);
+            }
+        }
+    );
+
+    test(
+        'keeps a side panel open on a tap on the scrim as it moves back into place, opened again partway through closing',
+        DRAWS_IT,
+        async ({ browser }) => {
+            await touching(browser, async (page) => {
+                await openSides(page, { css: STILL });
+                const moving = filters(page);
+                const opener = page.locator('#filters-button');
+                await opener.tap();
+                await finish(moving);
+                await closed(moving);
+                await holdAt(moving, 0.9);
+                await opener.evaluate((element: HTMLButtonElement) => {
+                    element.click();
+                });
+                expect(await onScrim(moving, 300, 350), 'moving back').toBe(true);
+                await page.touchscreen.tap(300, 350);
+                expect(await moving.evaluate((element: HTMLDialogElement) => element.open)).toBe(
+                    true
+                );
+                await finish(moving);
+                await page.touchscreen.tap(370, 350);
+                expect(await moving.evaluate((element: HTMLDialogElement) => element.open)).toBe(
+                    false
+                );
+            });
+        }
+    );
+
+    test('stays in place, opened again in the task that closed it', DRAWS_IT, async ({ page }) => {
+        for (const [id, button, dir] of LEAVING) {
+            await openSides(page, { dir, css: STILL });
+            const kept = page.locator(id);
+            await page.locator(button).click();
+            await finish(kept);
+            const rest = await standing(kept);
+            await kept.evaluate((element: HTMLDialogElement, opener) => {
+                element.close();
+                document.querySelector<HTMLButtonElement>(opener)?.click();
+            }, button);
+            expect(await standing(kept), `${id}, ${dir}`).toEqual(rest);
+        }
+    });
+
+    test(
+        'gives the page its focus, its clicks and its Tab from the start, with nothing of the panel to reach or hear',
+        DRAWS_IT,
+        async ({ page }) => {
+            for (const [id, button, dir] of LEAVING) {
+                const at = `${id}, ${dir}`;
+                await openSides(page, { dir, css: STILL });
+                const leaving = page.locator(id);
+                const opener = page.locator(button);
+                await opener.focus();
+                await page.keyboard.press('Enter');
+                await finish(leaving);
+                await page.keyboard.press('Escape');
+                // Over the page still, so the checks below are made on a panel that is drawn.
+                expect((await standing(leaving)).drawn, at).toBe(true);
+                await expect(opener, at).toBeFocused();
+                const session = await page.context().newCDPSession(page);
+                const { nodes } = await session.send('Accessibility.getFullAXTree');
+                const roles = nodes
+                    .filter(({ ignored }) => !ignored)
+                    .map(({ role }) => String(role?.value));
+                expect(roles, at).toContain('heading');
+                expect(roles, at).not.toContain('dialog');
+                await page.keyboard.press('Tab');
+                expect(
+                    await leaving.evaluate((element) => element.contains(document.activeElement)),
+                    at
+                ).toBe(false);
+                // In the middle of the leaving dialog's box, where the page's own words are under it.
+                const clicked = await leaving.evaluate((element) => {
+                    const { left, top, width, height } = element.getBoundingClientRect();
+                    const point = [left + width / 2, top + height / 2] as const;
+                    document.addEventListener(
+                        'click',
+                        (event) => Object.assign(window, { clicked: event.target }),
+                        { once: true }
+                    );
+                    return point;
+                });
+                await page.mouse.click(...clicked);
+                expect(
+                    await leaving.evaluate((element) => {
+                        const { clicked: target } = window as unknown as { clicked?: Node };
+                        return target !== undefined && !element.contains(target);
+                    }),
+                    at
+                ).toBe(true);
+                expect((await standing(leaving)).drawn, `${at}, after them`).toBe(true);
+            }
+        }
+    );
+
+    test(
+        "keeps a long side panel's actions at its foot as it leaves",
+        DRAWS_IT,
+        async ({ page }) => {
+            // Short enough that the panel scrolls, and tall enough that its actions stay at its foot.
+            await openSides(page, { height: 500, css: STILL });
+            const leaving = filters(page);
+            await page.locator('#filters-button').click();
+            await finish(leaving);
+            const foot = leaving.locator('.dk-dialog-actions');
+            expect(
+                await leaving.evaluate((element) => element.scrollHeight > element.clientHeight)
+            ).toBe(true);
+            const before = await box(foot, 'the foot');
+            await closed(leaving);
+            const after = await box(foot, 'the foot as the panel leaves');
+            expect(after.y).toBeCloseTo(before.y, 0);
+            expect(after.height).toBeCloseTo(before.height, 0);
+        }
+    );
+
+    test(
+        'never dims the page by two scrims, closed as a dialog beside it opens',
+        DRAWS_IT,
+        async ({ page }) => {
+            for (const [first, second] of [
+                ['#filters', '#cart'],
+                ['#cart', '#filters'],
+            ] as const) {
+                await openSides(page, { css: STILL });
+                await page.locator(`${first}-button`).click();
+                await finish(page.locator(first));
+                await page.locator(first).evaluate((element: HTMLDialogElement, next) => {
+                    element.close();
+                    document.querySelector<HTMLButtonElement>(next)?.click();
+                }, `${second}-button`);
+                const leaving = await standing(page.locator(first));
+                const opening = await standing(page.locator(second));
+                expect(leaving.drawn, first).toBe(true);
+                expect(opening.scrim, second).toBe(1);
+                expect(leaving.scrim, first).toBe(0);
+            }
+        }
+    );
+
+    test('shows what it holds until it has left, where the page empties it as it closes by waiting as the reference shows', async ({
+        page,
+    }) => {
+        await openSides(page, { css: STILL });
+        const leaving = cart(page);
+        const held = leaving.locator('ul > li');
+        await page.addScriptTag({
+            content: `const cart = document.querySelector('#cart');
+cart.addEventListener('close', async () => {
+    await Promise.allSettled(cart.getAnimations().map((a) => a.finished));
+    if (!cart.open) cart.querySelector('ul').replaceChildren();
+});`,
+        });
+        await page.locator('#cart-button').click();
+        await finish(leaving);
+        await closed(leaving);
+        // Past the close event, which comes a task after the close.
+        await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
+        if ((await standing(leaving)).drawn) await expect(held).not.toHaveCount(0);
+        await finishAll(leaving);
+        await expect(held).toHaveCount(0);
+    });
+
+    test('closes at once for less motion, and a centered dialog with motion on', async ({
+        page,
+    }) => {
+        await open(page, { css: STILL });
+        await page.locator('#end').click();
+        expect((await closed(page.locator('#end-game'))).drawn, 'centered').toBe(false);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (const [id, button, dir] of LEAVING) {
+            await openSides(page, { dir, css: STILL });
+            await page.locator(button).click();
+            await settle(page.locator(id));
+            expect((await closed(page.locator(id))).drawn, `${id}, ${dir}`).toBe(false);
+        }
+    });
+
+    // Neither can hold a closed dialog over the page yet. One that gains the motion fails here, and
+    // then joins the tests above.
+    test('closes at once in WebKit and Firefox', { tag: '@no-chromium' }, async ({ page }) => {
+        for (const [id, button, dir] of LEAVING) {
+            await openSides(page, { dir, css: STILL });
+            await page.locator(button).click();
+            await finish(page.locator(id));
+            expect((await closed(page.locator(id))).drawn, `${id}, ${dir}`).toBe(false);
+        }
+    });
+});
 
 test.describe('a side panel', () => {
     test('opens a side panel full height at the inline start, and an end panel at the end', async ({
@@ -1718,27 +2092,31 @@ test.describe('a side panel', () => {
         });
     });
 
-    test('slides a side panel in again where it is opened again in the task that closed it, at either side', async ({
-        page,
-    }) => {
-        for (const [dir, during] of [
-            ['ltr', 120],
-            ['rtl', 270],
-        ] as const) {
-            await openSides(page, { dir, css: SLOW });
-            // Pressed by script, so no press gives the button focus to hand back on close.
-            await page.evaluate(() => {
-                document.querySelector<HTMLButtonElement>('#filters-button')?.click();
-            });
-            await finish(filters(page));
-            expect(await onScrim(filters(page), during, 350), `${dir}, in place`).toBe(false);
-            await filters(page).evaluate((element: HTMLDialogElement) => {
-                element.close();
-                document.querySelector<HTMLButtonElement>('#filters-button')?.click();
-            });
-            expect(await onScrim(filters(page), during, 350), `${dir}, opened again`).toBe(true);
+    test(
+        'slides a side panel in again where it is opened again in the task that closed it, at either side',
+        REOPENS_ANEW,
+        async ({ page }) => {
+            for (const [dir, during] of [
+                ['ltr', 120],
+                ['rtl', 270],
+            ] as const) {
+                await openSides(page, { dir, css: SLOW });
+                // Pressed by script, so no press gives the button focus to hand back on close.
+                await page.evaluate(() => {
+                    document.querySelector<HTMLButtonElement>('#filters-button')?.click();
+                });
+                await finish(filters(page));
+                expect(await onScrim(filters(page), during, 350), `${dir}, in place`).toBe(false);
+                await filters(page).evaluate((element: HTMLDialogElement) => {
+                    element.close();
+                    document.querySelector<HTMLButtonElement>('#filters-button')?.click();
+                });
+                expect(await onScrim(filters(page), during, 350), `${dir}, opened again`).toBe(
+                    true
+                );
+            }
         }
-    });
+    );
 
     test('keeps a side panel open on a tap on what it holds with less motion, and closes it on a tap on the scrim after, at either side', async ({
         browser,
@@ -1799,8 +2177,8 @@ test.describe('a side panel', () => {
         await expect
             .poll(() => fired(page))
             .toEqual([
-                ['animationstart', 'dk-side-right', 0],
-                ['animationend', 'dk-side-right', 0.25],
+                ['transitionstart', 'translate', 0],
+                ['transitionend', 'translate', 0.25],
             ]);
         expect(
             await page.evaluate(() => (window as unknown as { from: string[] }).from),
@@ -2028,8 +2406,8 @@ test.describe('a side panel', () => {
         await atItsSide(page, filters(page), 'left');
         await expect.poll(async () => (await fired(page)).length).toBe(2);
         const [started, ended] = await fired(page);
-        expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-side-left']);
-        expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-side-left']);
+        expect(started?.slice(0, 2)).toEqual(['transitionstart', 'translate']);
+        expect(ended?.slice(0, 2)).toEqual(['transitionend', 'translate']);
         expect(ended?.[2]).toBeLessThan(0.001);
     });
 

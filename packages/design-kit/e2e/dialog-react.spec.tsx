@@ -12,7 +12,8 @@ import { servePage } from './page.js';
  * hydrated markup the server drew, which keeps the attribute. A title given no `tabIndex` opens on
  * the first field after the Close, and a question opens on its first answer given `autoFocus`,
  * however it is drawn. A title given `tabIndex={-1}` takes focus before a field given `autoFocus`
- * in a page React draws in the browser, where no attribute says the field asked for it. Each test
+ * in a page React draws in the browser, where no attribute says the field asked for it. A panel React
+ * takes away as it closes leaves nothing over the page. Each test
  * first checks the page drew as it says, since a page that hydrates badly is drawn again in the
  * browser and drops what the server wrote.
  */
@@ -134,4 +135,24 @@ test('opens on a title given tabIndex -1 before a field given autoFocus, as Reac
 }) => {
     await draw(page, 'client');
     await opensOn(page, 'named', page.locator('#named-title'));
+});
+
+test('leaves nothing over the page where React takes a side panel away as it closes', async ({
+    page,
+}) => {
+    await draw(page, 'client');
+    // Slowed, so a scrim left to a motion would still be over the page as it is looked for.
+    await page.addStyleTag({ content: ':root { --dk-duration-short: 60s; }' });
+    const opener = page.locator('#passing-opener');
+    const panel = page.locator('#passing');
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#passing-title')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page.locator('html')).toHaveCSS('overflow-y', 'visible');
+    // A click reaches the button, which opens the panel anew.
+    await opener.click();
+    await expect(panel).toBeVisible();
 });

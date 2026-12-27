@@ -220,3 +220,8 @@ costs, and the test behind it.
     in](0060-the-source-names-the-list-of-pieces-out-of-sight.md): `:--out-of-sight` in the source
     sheets, with the list put in as plain text by the build, over a copy in every rule, a script
     that rewrites the copies, the custom selectors plugin and a class for a name.
+61. [A side panel and a sheet move by one
+    transition](0061-a-side-panel-and-a-sheet-move-by-one-transition.md): one transition of
+    `translate` for the opening and the closing, drawn on the way out only where the browser can hold
+    a closed dialog over the page, over keyframes for the opening, a script that holds the close back
+    and no motion until every browser draws it.

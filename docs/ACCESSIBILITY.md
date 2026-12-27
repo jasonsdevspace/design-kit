@@ -203,6 +203,8 @@ README shows.
 - Before Firefox 128, which reads no empty alternative for generated content, the name of a radio
   or a checkbox in a choice that marks its words, as design-kit's components do, starts with the
   space of no width the choice draws to hold its box beside the words' first line.
+- Firefox before 129 does not read `@starting-style`, so a side panel and a sheet open there with no
+  motion.
 - In Chromium, which draws a picker's icon at the end of a dated field and cuts the field's words
   short at it, a 320 pixel screen at twice the text size leaves a dated field less room than its
   words take. A date fits there in the system typeface, empty or typed. A long month's name, a
