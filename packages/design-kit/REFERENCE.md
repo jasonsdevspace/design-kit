@@ -2424,91 +2424,9 @@ export const BidAndPlayer = () => (
 
 Form validation rests on the browser's own constraints. They decide what is valid, `required`,
 `type`, `pattern`, `min`, `max`, `minlength`, `maxlength` and `step`, and design-kit, never the
-browser's bubble, draws the errors, as record 21 has it. An attached form takes `noValidate` from
-script, or the form around an attached part of one, so a page without script still gets the
-browser's own check. On a submit design-kit reads the `validity` of each of the form's fields, the
-whole form even where a part of it is attached and fields tied to it from outside by `form` among
-them, before the page's handler, passing over a field marked off. Where any field fails it stops the
-submit, draws each failing field's error as a field draws its own, after its hint and marked as a
-set of choices marks one, and refuses. An error the page already drew for the field takes
-design-kit's words until the field passes. An attached stepper owns its error, so the form draws
-nothing on it and never marks it: as the form refuses, a stepper that fails shows its own error, for
-a blank or letters as for a value past its range, and takes back its own words not yet said, on its
-own line, on a page's and through a page's `say`, so the refusal is the one message said for a value
-typed past the range and submitted at once, by Enter or a press on the button. A form design-kit
-does not check, and a stepper the check passes over, as one marked off, leave the stepper's own
-words said. An error the stepper said before that, as focus left it, has been heard, and the refusal
-follows it. Where every field passes, the page's handler runs as ever, for the checks the
-constraints cannot express, such as two fields that must match or a name already taken, and it draws
-those errors and refuses itself, clearing its own errors as it checks again. A button marked
-`formnovalidate` submits unchecked and clears the errors design-kit drew. Those errors also go once
-their fields pass on a later checked submit, or the form is reset, unless the page calls the reset
-off, which leaves a stepper's own error too. A reset that goes through after a refusal, with no
-passing submit or reset since, says "Form cleared." on the status line, whoever drew the errors,
-since focus stays on the button and the errors go out of hearing, and a reset with no refusal
-standing says nothing. Errors a page drew are its own to clear on a reset. A form's own attach
-checks it where a part of it was attached first, so its options are the ones the check takes, and a
-refusal the page calls looks only in the part it attached. Fields not in error are marked
-`aria-invalid="false"` as the form is attached, so a browser does not read an empty required field
-as invalid before anything is submitted.
-
-The check runs only on a submit, never while someone is typing or as they leave a field, and checks
-beyond the browser's constraints are the page's.
-
-`attachForm` draws into the markup it finds, so a page lets it draw errors only in markup nothing
-will draw again, such as a page written by hand or the React components rendered to static HTML and
-attached from plain script. A form React still draws refuses through `useFormRefusal`, whose
-`onInvalid` hands the failures to the page to draw, since React writes a field's error, its id and
-the control's `aria-describedby` and `aria-invalid` again whenever the field's props change, and
-would find design-kit's words and marks in what it holds as its own. `attachForm` drawing its own
-errors in a form React still draws, as from an effect, is not supported.
-
-Each way a field fails takes words that say what to do: "Enter a value." for an empty field, "Choose
-an option." for an empty set or select and "Check the box to go on." for a box that stands alone, as
-[a checkbox field](#a-checkbox-field) draws one, "Enter an email address like name@example.com
-here." for a malformed address, "Enter the full web address, with https:// at the start." for a
-malformed web address, "Enter at least 8 characters." for one too short, "Enter 18 or more." for a
-number under its least, "Enter November 22, 2026 at 9:00 AM or later." for a date and time before
-its least, "Enter a whole number." for a fraction, and the page's own words from
-`setCustomValidity`. A number off its step is told the values it takes, counted from the browser's
-step base, its `min` where that parses, else its `value` attribute where that parses, else 0, as
-"Enter 2, or 2 plus a multiple of 5." or "Enter a multiple of 5.", with the step and its base
-written as their attributes write them, as a range failure's words write its limit, a `min` that
-does not parse left out, and any step equal to 1 read as "Enter a whole number." where the step base
-is a whole number. A dated field's limit is the wall time written, with no zone moving it, in the
-nearest `lang` around the field, past any shadow root it sits in, where that language is English and
-in US English otherwise, since the words around it are English, with "or later" or "or earlier"
-after it: a date as "November 22, 2026", a time as "9:00 AM", a date and time joined by "at", a
-month as "November 2026" and a week as "the week of November 23, 2026", from its Monday. It keeps
-the Gregorian calendar and Latin digits the field takes, whatever calendar or digits the language
-tag picks, so `lang="en-u-ca-buddhist"` still gives "November 22, 2026", and writes a year to four
-digits as the field does, so a month in year 1 is "January 0001" and never reads as a day. A limit
-past any date a script can hold is shown as written, and a fraction of a second is shown to the
-limit's own digits. A time whose limits both parse with its most before its least is a window
-overnight, and a time in its gap takes "Enter a time between 10:00 PM and 6:00 AM the next day."
-Safari and Firefox draw a month or week field as a text field, which has no limits to fail. A
-field's own words for a failure come first, as `data-error-value-missing="Enter your name."` on the
-control or on its set's fieldset, then the words a page gives the form as `errorWords`, as a page in
-another language gives them, then design-kit's. Each attribute is the failure's `validity` name in
-kebab case after `data-error-`, such as `data-error-pattern-mismatch` or `data-error-too-short`. A
-field with a `pattern` gives words of its own, since a pattern cannot be put in words, and without
-words of its own it asks for the format its hint shows. In React, `useFormRefusal` asks for
-`onInvalid`, since the markup is the page's: the failures go to it, the page sets its errors from
-them, keyed by each failure's `field`, which is a set's fieldset for a set, and the refusal follows
-once they are drawn. An attached stepper whose own error shows is left out of the failures, whatever
-its failure, since the stepper owns that error, as in a form design-kit draws, so `onInvalid` can be
-handed an empty list, where only such steppers fail, and the refusal still counts the stepper and
-names it. A page does not take an empty list for a pass, nor read the first failure as present. An
-error summary is built from the second list `onInvalid` is handed, `onInvalid(failures, shown)`,
-which holds every failure in the form's order, each with its `field`, its `control` and the words
-its field shows: the form's words for a failure in the first list, and a stepper's own error's
-words, without the "Error:" a screen reader alone is given, for one left out of it. A summary built
-from the first list would leave such a stepper out, with nothing said for it, since the summary
-takes focus and reads its own words. A page that takes one argument reads the first list alone, and
-`attachForm` given `onInvalid` hands both lists the same way. `onInvalid` is called only for a
-submit that fails, so the page's own submit handler clears the errors it set. `invalid`, the older
-name of `onInvalid`, still works in both, and where a page gives both names `onInvalid` alone is
-called.
+browser's bubble, draws the errors, as record 21 has it. The check runs only on a submit, never
+while someone is typing or as they leave a field, and checks beyond the browser's constraints are
+the page's.
 
 ```js
 import { attachForm } from '@jasonsdevspace/design-kit/controls';
@@ -2573,66 +2491,30 @@ export const PlayerForm = () => {
 };
 ```
 
-Each failure's field always has an id, made with `useId` where the page gives none, so a summary
-keys its items by `field.id` and links each to its control's id, or to its field's where the control
-has none, as a set's choices may.
-
-The error is not live, since a form that fails in several fields at once would speak over itself. On
-a submit that fails a check of the page's own, the page draws its errors and calls the function
-`attachForm(form, { status, summary })` from `./controls` returns, or the one
-`useFormRefusal({ onInvalid })` returns in React, which speaks on the screen's `StatusProvider`, and
-design-kit does the same itself for the browser's constraints, as above. Once the errors are drawn,
-a frame after the call in a page without React, and in React a frame after the render that draws
-them commits, even where the page set them after an await, as a page that saves to the browser's
-storage first does, focus moves to an error summary where the page names one that can take focus,
-passed over where it is hidden, inert, out of sight or not focusable as a field is, else the first
-field in error that can take focus, passing over one that is disabled, inert, marked off, itself or
-by its set, or out of sight, or in a set its checked radio or its first control that can take focus,
-since the set's fieldset takes none. A field is scrolled into view before focus lands on it: its
-legend or label, then its error, then the control, or the label a choice stands in, each by the
-least scroll that shows it, so all three are on the screen where it holds them, and nothing moves
-where they already are. Where the screen cannot hold all three, as for a choice far down a long set,
-the control that takes focus is on the screen, and its error too where the two fit. The control
-stops short of the screen's edge by its focus ring. A field wholly off the screen lands at the
-nearest edge of it, where the browser's own scroll for a focus puts such a field in the middle of
-the screen, in Chrome, in Safari and in Firefox since 117. The scroll stops short of the page's
-`scroll-padding`, so the label lands below [a pinned site header](#a-pinned-site-header). A page
-with a sticky header of its own sets `scroll-padding-top`, as it does for links within the page, or
-the label and error land under it. Inside a dialog, a panel or an app frame the scroll moves that
-box first, and the page around it where the box is itself out of view. It is a jump, on a page with
-`scroll-behavior: smooth` too. A field that already has focus, as after Enter pressed in it, is
-brought back the same way where its new error pushed it off the screen. A summary is scrolled to as
-the browser focuses it. Under jsdom, which has no `scrollIntoView`, focus moves and nothing scrolls.
-A set counts once, however many of its choices are marked. One message is said. Where focus moves to
-a summary, which reads its own words, nothing is said. Where focus moves to a field, or was already
-on it or on the summary, which a screen reader does not read again, the first field's name and error
-are said, its name without any part the label or legend hides from a screen reader, such as a
-required mark, with how many fields need attention where more are wrong, or its name and the count
-where it shows no error, and where focus was already on the summary and no field is marked, as for
-an error the page draws only in the summary, the summary's own words are said. VoiceOver on iOS
-reads a field's error only as a hint, after a pause, which other speech cuts off and which a visitor
-who turns hints off never hears, and focus moved by script may not land, so the error is always
-said. A screen reader that reads the error as focus lands hears it twice, which slows a visitor less
-than an error never heard. A reset that goes through calls off a refusal not yet landed, since it
-would say errors no longer shown. A second refusal calls off one not yet landed, moves focus and
-speaks again, so a visitor who submits again hears it again, and what each refusal returns calls off
-that refusal alone. Focus a visitor moved after the refusal was asked for stays where they put it,
-and a page that refuses later than it was asked passes `{ from }`, where focus was then, as
-`moveFocus` takes it. In React, `refuse` is called in the submit handler, after an await in it too,
-or in an effect with dependencies, never as the component renders nor in an effect that runs on
-every render, since refusing renders the component again. Errors set in a transition are refused
-inside the same `startTransition`, and errors drawn in another React root are not waited for.
-Refused with nothing wrong and no summary, focus stays where it is, and refused with fields in error
-that none can take focus in, as one out of sight, focus stays too and the first field's name and
-error are said, with the count where more are wrong. In React, a form with no `StatusProvider` above
-it and no `say` throws, since its refusal would reach no one. A form is attached as it is drawn,
-never from its submit handler, since design-kit's check and `noValidate` must already be in place
-when the first submit comes. A form the page attaches inside a frame of its own origin that it
-drives checks and refuses as it does on the page, and focus moves to the summary or the field in
-error in the frame.
-
 A page that has a function for its line already, as `attachStatus` returns, gives it to the form as
-`say`, which is the one used where `status` is given too.
+`say`, which is the one used where `status` is given too. `invalid`, the older name of `onInvalid`,
+still works in both, and where a page gives both names `onInvalid` alone is called.
+
+On a submit that fails a check of the page's own, the page draws its errors and calls the function
+`attachForm(form, { status, summary })` from `./controls` returns, or the one `useFormRefusal({
+onInvalid })` returns in React, which speaks on the screen's `StatusProvider`, and design-kit does
+the same itself for the browser's constraints, as above.
+
+A form is attached as it is drawn, never from its submit handler, since design-kit's check and
+`noValidate` must already be in place when the first submit comes. An attached form takes
+`noValidate` from script, or the form around an attached part of one, so a page without script still
+gets the browser's own check. Fields not in error are marked `aria-invalid="false"` as the form is
+attached, so a browser does not read an empty required field as invalid before anything is
+submitted. In React, a form with no `StatusProvider` above it and no `say` throws, since its refusal
+would reach no one.
+
+`attachForm` draws into the markup it finds, so a page lets it draw errors only in markup nothing
+will draw again, such as a page written by hand or the React components rendered to static HTML and
+attached from plain script. A form React still draws refuses through `useFormRefusal`, whose
+`onInvalid` hands the failures to the page to draw, since React writes a field's error, its id and
+the control's `aria-describedby` and `aria-invalid` again whenever the field's props change, and
+would find design-kit's words and marks in what it holds as its own. `attachForm` drawing its own
+errors in a form React still draws, as from an effect, is not supported.
 
 `attachForm(form, { status, signal })` is taken down by its `signal`, as [Taking a control
 down](#taking-a-control-down) has it. Its listeners come off, a refusal not yet landed and a reset
@@ -2641,6 +2523,150 @@ cleared.", and a refusal the page calls after does nothing. The form keeps desig
 `noValidate` and the `aria-invalid="false"` marks while any attach in it is still attached, and gets
 back its own `noValidate` and loses the marks once the last is taken down, so the browser checks it
 again. A signal already aborted leaves the form as its markup drew it.
+
+On a submit design-kit reads the `validity` of each of the form's fields, the whole form even where
+a part of it is attached and fields tied to it from outside by `form` among them, before the page's
+handler, passing over a field marked off. Where any field fails it stops the submit, draws each
+failing field's error as a field draws its own, after its hint and marked as a set of choices marks
+one, and refuses. An error the page already drew for the field takes design-kit's words until the
+field passes. A button marked `formnovalidate` submits unchecked and clears the errors design-kit
+drew. Those errors also go once their fields pass on a later checked submit, or the form is reset,
+unless the page calls the reset off, which leaves a stepper's own error too.
+
+Where every field passes, the page's handler runs as ever, for the checks the constraints cannot
+express, such as two fields that must match or a name already taken, and it draws those errors and
+refuses itself, clearing its own errors as it checks again. In React, `refuse` is called in the
+submit handler, after an await in it too, or in an effect with dependencies, never as the component
+renders nor in an effect that runs on every render, since refusing renders the component again.
+
+In React, `useFormRefusal` asks for `onInvalid`, since the markup is the page's: the failures go to
+it, the page sets its errors from them, keyed by each failure's `field`, which is a set's fieldset
+for a set, and the refusal follows once they are drawn. `onInvalid` is called only for a submit that
+fails, so the page's own submit handler clears the errors it set.
+
+Each way a field fails takes words that say what to do: "Enter a value." for an empty field, "Choose
+an option." for an empty set or select and "Check the box to go on." for a box that stands alone, as
+[a checkbox field](#a-checkbox-field) draws one, "Enter an email address like name@example.com
+here." for a malformed address, "Enter the full web address, with https:// at the start." for a
+malformed web address, "Enter at least 8 characters." for one too short, "Enter 18 or more." for a
+number under its least, "Enter November 22, 2026 at 9:00 AM or later." for a date and time before
+its least, "Enter a whole number." for a fraction, and the page's own words from
+`setCustomValidity`.
+
+A field's own words for a failure come first, as `data-error-value-missing="Enter your name."` on
+the control or on its set's fieldset, then the words a page gives the form as `errorWords`, as a
+page in another language gives them, then design-kit's. Each attribute is the failure's `validity`
+name in kebab case after `data-error-`, such as `data-error-pattern-mismatch` or
+`data-error-too-short`. A field with a `pattern` gives words of its own, since a pattern cannot be
+put in words, and without words of its own it asks for the format its hint shows.
+
+An error summary is built from the second list `onInvalid` is handed, `onInvalid(failures, shown)`,
+which holds every failure in the form's order, each with its `field`, its `control` and the words
+its field shows: the form's words for a failure in the first list, and a stepper's own error's
+words, without the "Error:" a screen reader alone is given, for one left out of it. A summary built
+from the first list would leave such a stepper out, with nothing said for it, since the summary
+takes focus and reads its own words. A page that takes one argument reads the first list alone, and
+`attachForm` given `onInvalid` hands both lists the same way.
+
+Each failure's field always has an id, made with `useId` where the page gives none, so a summary
+keys its items by `field.id` and links each to its control's id, or to its field's where the control
+has none, as a set's choices may.
+
+Once the errors are drawn, a frame after the call in a page without React, and in React a frame
+after the render that draws them commits, even where the page set them after an await, as a page
+that saves to the browser's storage first does, focus moves to an error summary where the page names
+one that can take focus, passed over where it is hidden, inert, out of sight or not focusable as a
+field is, else the first field in error that can take focus, passing over one that is disabled,
+inert, marked off, itself or by its set, or out of sight, or in a set its checked radio or its first
+control that can take focus, since the set's fieldset takes none.
+
+A field is scrolled into view before focus lands on it: its legend or label, then its error, then
+the control, or the label a choice stands in, each by the least scroll that shows it, so all three
+are on the screen where it holds them, and nothing moves where they already are. The scroll stops
+short of the page's `scroll-padding`, so the label lands below [a pinned site
+header](#a-pinned-site-header). A page with a sticky header of its own sets `scroll-padding-top`, as
+it does for links within the page, or the label and error land under it. A field that already has
+focus, as after Enter pressed in it, is brought back the same way where its new error pushed it off
+the screen. Focus a visitor moved after the refusal was asked for stays where they put it, and a
+page that refuses later than it was asked passes `{ from }`, where focus was then, as `moveFocus`
+takes it.
+
+The error is not live, since a form that fails in several fields at once would speak over itself.
+One message is said. Where focus moves to a summary, which reads its own words, nothing is said.
+Where focus moves to a field, or was already on it or on the summary, which a screen reader does not
+read again, the first field's name and error are said, its name without any part the label or legend
+hides from a screen reader, such as a required mark, with how many fields need attention where more
+are wrong, or its name and the count where it shows no error, and where focus was already on the
+summary and no field is marked, as for an error the page draws only in the summary, the summary's
+own words are said.
+
+VoiceOver on iOS reads a field's error only as a hint, after a pause, which other speech cuts off
+and which a visitor who turns hints off never hears, and focus moved by script may not land, so the
+error is always said. A screen reader that reads the error as focus lands hears it twice, which
+slows a visitor less than an error never heard. A second refusal calls off one not yet landed, moves
+focus and speaks again, so a visitor who submits again hears it again, and what each refusal returns
+calls off that refusal alone.
+
+A reset that goes through after a refusal, with no passing submit or reset since, says "Form
+cleared." on the status line, whoever drew the errors, since focus stays on the button and the
+errors go out of hearing, and a reset with no refusal standing says nothing. Errors a page drew are
+its own to clear on a reset. A reset that goes through calls off a refusal not yet landed, since it
+would say errors no longer shown.
+
+An attached stepper owns its error, so the form draws nothing on it and never marks it: as the form
+refuses, a stepper that fails shows its own error, for a blank or letters as for a value past its
+range, and takes back its own words not yet said, on its own line, on a page's and through a page's
+`say`, so the refusal is the one message said for a value typed past the range and submitted at
+once, by Enter or a press on the button. An error the stepper said before that, as focus left it,
+has been heard, and the refusal follows it. A form design-kit does not check, and a stepper the
+check passes over, as one marked off, leave the stepper's own words said.
+
+An attached stepper whose own error shows is left out of the failures, whatever its failure, since
+the stepper owns that error, as in a form design-kit draws, so `onInvalid` can be handed an empty
+list, where only such steppers fail, and the refusal still counts the stepper and names it. A page
+does not take an empty list for a pass, nor read the first failure as present.
+
+A set counts once, however many of its choices are marked. A form's own attach checks it where a
+part of it was attached first, so its options are the ones the check takes, and a refusal the page
+calls looks only in the part it attached.
+
+A number off its step is told the values it takes, counted from the browser's step base, its `min`
+where that parses, else its `value` attribute where that parses, else 0, as "Enter 2, or 2 plus a
+multiple of 5." or "Enter a multiple of 5.", with the step and its base written as their attributes
+write them, as a range failure's words write its limit, a `min` that does not parse left out, and
+any step equal to 1 read as "Enter a whole number." where the step base is a whole number.
+
+A dated field's limit is the wall time written, with no zone moving it, in the nearest `lang` around
+the field, past any shadow root it sits in, where that language is English and in US English
+otherwise, since the words around it are English, with "or later" or "or earlier" after it: a date
+as "November 22, 2026", a time as "9:00 AM", a date and time joined by "at", a month as "November
+2026" and a week as "the week of November 23, 2026", from its Monday. It keeps the Gregorian
+calendar and Latin digits the field takes, whatever calendar or digits the language tag picks, so
+`lang="en-u-ca-buddhist"` still gives "November 22, 2026", and writes a year to four digits as the
+field does, so a month in year 1 is "January 0001" and never reads as a day. A limit past any date a
+script can hold is shown as written, and a fraction of a second is shown to the limit's own digits.
+A time whose limits both parse with its most before its least is a window overnight, and a time in
+its gap takes "Enter a time between 10:00 PM and 6:00 AM the next day." Safari and Firefox draw a
+month or week field as a text field, which has no limits to fail.
+
+Refused with nothing wrong and no summary, focus stays where it is, and refused with fields in error
+that none can take focus in, as one out of sight, focus stays too and the first field's name and
+error are said, with the count where more are wrong.
+
+Errors set in a transition are refused inside the same `startTransition`, and errors drawn in
+another React root are not waited for.
+
+Where the screen cannot hold all three, as for a choice far down a long set, the control that takes
+focus is on the screen, and its error too where the two fit. The control stops short of the screen's
+edge by its focus ring. A field wholly off the screen lands at the nearest edge of it, where the
+browser's own scroll for a focus puts such a field in the middle of the screen, in Chrome, in Safari
+and in Firefox since 117. Inside a dialog, a panel or an app frame the scroll moves that box first,
+and the page around it where the box is itself out of view. It is a jump, on a page with
+`scroll-behavior: smooth` too. A summary is scrolled to as the browser focuses it. Under jsdom,
+which has no `scrollIntoView`, focus moves and nothing scrolls.
+
+A form the page attaches inside a frame of its own origin that it drives checks and refuses as it
+does on the page, and focus moves to the summary or the field in error in the frame.
 
 ### Choice fields
 
