@@ -6545,8 +6545,9 @@ closes.
 `moveFocus(target, { fallbacks })` from `./controls` moves focus to a control, given as an element
 or an id, once the change is drawn, one animation frame later, so a control the page draws in answer
 to the same press or key is there. Ask in the handler of the press or key that makes the change, or,
-where the change waits for an answer, once it is made. A heading takes focus only where it carries
-`tabindex="-1"`, so the page writes it on `players-heading` here:
+where the change waits for an answer, once it is made. Then read `activeOf()` in the press and pass
+it as `from`, so focus a visitor has moved while they waited stays where they put it. A heading
+takes focus only where it carries `tabindex="-1"`, so the page writes it on `players-heading` here:
 
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
@@ -6638,12 +6639,12 @@ A page that sets its state after an await, as a save to the browser's storage do
 finds the control drawn and on, though React draws that state in a task of its own and an animation
 frame can come before it. So does a page whose change is drawn by another component.
 
-Ask in a handler, after an await in it too, or in an effect with dependencies. Never ask as the
-component renders nor in an effect that runs on every render, since asking renders the component
-again. Where focus was is read as the request is asked, inside a shadow root too. A change made in a
-transition is asked for inside the same `startTransition`. A change React draws later, in a
-transition or behind a suspense, can also be asked for in an effect once it is drawn. A change drawn
-in another React root is not waited for.
+Ask in a handler, or in an effect with dependencies. After an await in the handler, pass as `from`
+what `activeOf()` gave before it. Never ask as the component renders nor in an effect that runs on
+every render, since asking renders the component again. Where focus was is read as the request is
+asked, inside a shadow root too. A change made in a transition is asked for inside the same
+`startTransition`. A change React draws later, in a transition or behind a suspense, can also be
+asked for in an effect once it is drawn. A change drawn in another React root is not waited for.
 
 A request takes the place of one the same `useFocusAfterDraw` has not yet landed, so the last asked
 for wins, and what it returns calls off that request alone. Between two components that each call
@@ -6790,12 +6791,12 @@ document.querySelector('#continue').addEventListener('click', () => {
 
 **`focusOnArrival` options**
 
-| Option      | Default                       | What it does                                                                                   |
-| ----------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| `fallbacks` | none                          | Where focus goes, in order, when the heading cannot take it                                    |
-| `from`      | what has focus as it is asked | Where focus was, which a page that removes the control before it calls gives as that control   |
-| `changed`   | `false`                       | Whether the view was already drawn and its key changed, as a press, Back or Forward changes it |
-| `signal`    | none                          | An `AbortSignal` that calls the request off before it lands                                    |
+| Option      | Default                       | What it does                                                                                                                                                    |
+| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fallbacks` | none                          | Where focus goes, in order, when the heading cannot take it                                                                                                     |
+| `from`      | what has focus as it is asked | Where focus was. A page that removes the control before it calls gives that control, or a view that comes more than five seconds after the press takes no focus |
+| `changed`   | `false`                       | Whether the view was already drawn and its key changed, as a press, Back or Forward changes it                                                                  |
+| `signal`    | none                          | An `AbortSignal` that calls the request off before it lands                                                                                                     |
 
 A view given `changed` lands with any view first drawn for that press, so the first in the page
 still takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is
@@ -6983,7 +6984,9 @@ cases](#edge-cases-of-moving-focus) list the rest.
 A control, or an element around the part, hidden by a class or a style is not seen, since only
 `hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
 body as it stops being drawn, and the watch lets it go, so nothing moves then or on a later change.
-A page that hides one that way moves focus itself, with `moveFocus` as the example here does.
+A page that hides one that way moves focus itself. Where focus is inside, it calls
+`moveFocus('results-heading')` in the task that adds the class, and leaves out the `from: null` of
+the example here, since focus is still on the control as that request lands.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
 before. So a page whose components stop their watches as they go, in a custom element's
