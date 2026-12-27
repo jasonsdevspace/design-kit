@@ -3546,7 +3546,7 @@ modal, so the browser holds focus inside, closes it on Escape and makes the page
 The scrim is the shade drawn over the page around it. design-kit has no React component for a
 dialog, so a page in React writes the same markup.
 
-This page has two dialogs, a question and a sheet of options, each with the button that opens it:
+This markup has two dialogs, a question and a sheet of options, each with the button that opens it:
 
 <!-- example: dialog -->
 
@@ -3593,8 +3593,9 @@ This page has two dialogs, a question and a sheet of options, each with the butt
 </dialog>
 ```
 
-The script attaches each dialog and opens it from its button, and ends the game where the question
-was answered with `end`:
+The script attaches each dialog and opens it from its button. `attachDialog` returns the function
+that opens the dialog, which takes the press's event so focus can go back to the button. The page
+ends the game where the question was answered with `end`:
 
 ```js
 // `endGame` is the page's own function, which ends the game.
@@ -3679,11 +3680,11 @@ export const EndGame = ({ onEnd }: { readonly onEnd: () => void }) => {
 
 **`attachDialog` options**
 
-| Option     | Default | What it does                                                                                                               |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `stay`     | `false` | Keeps the dialog open on Escape, a phone's Back and a tap on the scrim, for a dialog that must be answered                 |
-| `returnTo` | none    | A function that gives where focus goes as the dialog closes when nothing had focus as it opened, or what opened it is gone |
-| `signal`   | none    | An `AbortSignal` that takes the dialog down when it aborts                                                                 |
+| Option     | Default | What it does                                                                                                                                             |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stay`     | `false` | Keeps the dialog open on Escape, a phone's Back and a tap on the scrim, for a dialog that must be answered                                               |
+| `returnTo` | none    | A function that gives the element focus goes to as the dialog closes, where it opened with nothing to go back to or what opened it no longer takes focus |
+| `signal`   | none    | An `AbortSignal` that takes the dialog down when it aborts                                                                                               |
 
 **What it returns**
 
@@ -3731,8 +3732,8 @@ dialog, or a close with no answer would read as the "End the game" before it.
 
 **Closing it**
 
-`attachDialog` also closes the dialog on a tap on the scrim around it once the dialog is in place.
-The tap starts and ends there, so a drag out of the dialog closes nothing.
+`attachDialog` closes the dialog on a tap on the scrim around it too, once the dialog is in place.
+Only a tap that starts and ends there counts, so a drag out of the dialog closes nothing.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
 phone's Back and the scrim. In Chrome 125 to 133 a second Escape or Back closes it all the same, as
@@ -3742,8 +3743,9 @@ phone's Back and the scrim. In Chrome 125 to 133 a second Escape or Back closes 
 
 In a dialog that asks a question, the first answer takes focus as the dialog opens. So an answer
 that cannot be taken back comes last and the one that keeps things as they are first, and a press of
-Enter as the dialog opens changes nothing. A dialog that asks a question gives its first answer
-`autofocus` and its title no `tabindex`, so it opens on that answer however it is drawn.
+Enter as the dialog opens changes nothing. Such a dialog gives its title no `tabindex`, so it opens
+on that answer. Where something that takes focus comes before the answer, such as a link or a corner
+Close, the answer takes `autofocus`.
 
 A sheet whose title and options come before its first control gives its title `tabindex="-1"`, so it
 opens at its top with its title said, rather than scrolled to a control further down. `attachDialog`
@@ -3757,12 +3759,12 @@ In a dialog React draws in the browser, `autoFocus` writes no attribute, so a ti
 
 **Where focus goes as it closes**
 
-Focus goes back to what opened the dialog when it closes, however it is closed. Where nothing had
-focus as it opened, or what focus returns to is gone from the page by the time it closes, focus goes
-to what `returnTo` gives. After that comes each frame the opener sat inside, as [the edge
-cases](#edge-cases-of-a-dialog) say, and last the app frame's body or the main content, where that
-takes focus, as the skip link's `tabindex="-1"` lets it. Every piece ends there where nothing nearer
-takes focus.
+Focus goes back to what opened the dialog when it closes, however it is closed. Where it opened with
+nothing to go back to, or what opened it takes no focus by the time it closes, focus goes to what
+`returnTo` gives, then to what had focus as the dialog opened, where that was something else. After
+that comes each frame the opener sat inside, as [the edge cases](#edge-cases-of-a-dialog) say, and
+last the [app frame](#app-frame)'s body or the main content, where that takes focus, as the skip
+link's `tabindex="-1"` lets it. Every piece ends there where nothing nearer takes focus.
 
 A dialog whose answer removes what opened it, such as a Delete that takes its row, gives `returnTo`
 the next row's control or the list's heading, so focus stays where the visitor was working rather
@@ -3947,9 +3949,10 @@ size. It is drawn on the raised ground with the raised shadow, square, over a sc
 with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
 dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
 Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
-Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
-edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
-left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
+On a screen at least 30rem tall, the foot stands on the raised ground with a 1px `--dk-line` edge
+above it, on a short panel too. It slides in from its edge over `--dk-duration-medium` as it opens,
+mirrored right to left, and opens in place for a visitor who asks for less motion. It leaves with no
+motion.
 
 </details>
 
@@ -3997,8 +4000,9 @@ what it closes:
 ```
 
 The dialog is attached as any [dialog](#dialog) is. The panel is one a button opens in place,
-pushing the page down. That button, which the markup leaves out, names the panel in `aria-controls`
-and says in `aria-expanded` whether it starts open, and the panel is attached by it:
+pushing the page down. That button, which the markup leaves out, names the panel, as
+`aria-controls="round-tips"`, and says in `aria-expanded` whether it starts open, `true` for this
+one. The panel is attached by it:
 
 ```js
 import { attachPanel } from '@jasonsdevspace/design-kit/controls';
@@ -4027,7 +4031,8 @@ the button down, as a page does before it removes the button, after which `set` 
 The first button attached for a panel starts it as its markup says, and a button attached for it
 later, one drawn again among them, marks itself as the panel is and leaves the panel alone. A button
 attached again returns the same, and one with no `aria-controls` is refused with an error that says
-so.
+so. A press of the panel's button does nothing while it is off, with `aria-disabled="true"`, and
+focus never goes back to it.
 
 A button taken from the page without being taken down stays held by design-kit until it is, so a
 page takes a button down before it removes it. A button taken down, by its signal or `detach`, takes
@@ -4050,8 +4055,7 @@ attached to stay, which must be answered, has none.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
 name of its own. Escape with focus in a panel or on its button closes the innermost such panel and
-marks the press handled, so a dialog around the panel stays open. A press of a button that is off,
-with `aria-disabled="true"`, does nothing, and focus never goes back to one.
+marks the press handled, so a dialog around the panel stays open.
 
 A panel no button opens is closed by the page's own script, which moves focus to what comes after
 the panel, or to the heading before it where nothing follows.
@@ -4140,10 +4144,11 @@ it puts back on what had focus as the dialog opened counts as the browser's hand
 
 **An opener inside a frame**
 
-Where a dialog's opener sat inside frames, each of them is tried once what `returnTo` gives takes no
-focus, as they were when the dialog opened, the innermost first. So an opener that went with the
-page its frame left hands focus to that frame. The app frame's body or the main content comes after
-them, the page's before the dialog's own where a dialog inside a frame was opened from the page.
+Where a dialog's opener sat inside frames as the dialog opened, each of them is tried after what
+`returnTo` gives and what had focus as the dialog opened, the innermost first. So an opener that
+went with the page its frame left hands focus to that frame. The app frame's body or the main
+content comes after them, the page's before the dialog's own where a dialog inside a frame was
+opened from the page.
 
 Since such a frame is of the page's origin, `returnTo` can give a place in its next page, such as
 its heading, which is nearer than the frame, and that is why it comes first.
@@ -4194,9 +4199,9 @@ id as missing while it is open.
 **An Escape a panel leaves alone**
 
 A panel leaves alone an Escape the page has already handled, one that ends typing in a script such
-as Japanese, one on a panel's button that is off, one in an open dialog or an open popover inside
-the panel, and one on a search with words in it or on a combobox or a button whose list or menu is
-open.
+as Japanese, one in an open dialog or an open popover inside the panel, and one on a search with
+words in it or on a combobox or a button whose list or menu is open. An Escape on a panel's button
+that is off closes only an open panel around that button.
 
 Those checks read where the key was pressed, inside a page's own component where the component's
 shadow root is open, and the component's host among them, so a component that marks its host as an
@@ -4221,9 +4226,9 @@ it stays as it is for the page to hide.
 
 **A panel whose button takes no focus**
 
-Where the button that opened a panel takes no focus as the panel closes, focus goes to the first
-other attached button that names it, else the first thing after the panel the keyboard reaches by
-Tab, in the order the page draws it, else the app frame's body or the page's main content.
+Where focus goes back as a panel closes and the button that opened it takes no focus, it goes to the
+first other attached button that names it, else the first thing after the panel the keyboard reaches
+by Tab, in the order the page draws it, else the app frame's body or the page's main content.
 
 In that order a control slotted into a widget after its panel, one inside a following widget's open
 shadow root, a following frame and a custom element whose closed shadow root takes focus for it come
@@ -9744,8 +9749,9 @@ delegates focus hands it on, or where it has focus already. One that refuses foc
 though focus is inside it, as a section with no tabindex is. Where a page's own listener moves focus
 elsewhere as one is tried, it goes no further and that focus stays. A walk that focuses nothing is
 not taken for a handback, so a `moveFocus` asked before it leaves alone what the page focused. A
-dialog lists what the browser handed focus to as it closed last, so where its opener has gone and
-nothing else takes focus, a `moveFocus` asked in the task that closed it still lands.
+dialog also tries what the browser handed focus to as it closed, after what its `returnTo` gives, so
+where its opener has gone and nothing nearer takes focus, a `moveFocus` asked in the task that
+closed it still lands.
 
 ### Whose options apply
 
