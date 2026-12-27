@@ -2833,7 +2833,7 @@
     }
 
     /*
-     * A table scrolls inside its frame when it is wider than the measure, so the page never does.
+     * A table scrolls inside its frame when it is wider than its column, so the page never does.
      * The frame is a named region with a tabindex of 0, so a keyboard can reach it and scroll it.
      * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
      * padding, so its text lines up with the prose around it. Figures sit to the right, never
