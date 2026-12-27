@@ -121,17 +121,12 @@
 }
 
 /*
- * The drawing on the page for an address the site does not have, no wider than a hero's picture
- * stands beside its words, which the hero draws across its figure. It keeps its colors in forced
- * colors, on a ground of its own, as the tiles' drawings do.
+ * The drawing on the page for an address the site does not have, no wider in one column than a
+ * hero draws it beside the words. Across a tablet's column it would push the parts of the site
+ * after it off the first screen.
  */
-.site-loose-tile {
-    max-width: var(--dk-hero-picture-size, 28rem);
-}
-
 .site-loose-tile svg {
-    forced-color-adjust: none;
-    background: var(--dk-bg);
+    max-width: 28rem;
 }
 
 /*
