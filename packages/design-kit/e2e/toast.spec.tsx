@@ -2474,7 +2474,7 @@ test("keeps a toast with no action on one row in an app's frame narrower than th
     await expect(toast(page)).toHaveAttribute('data-rows', '1');
 });
 
-/** How far the room for the message's words stands from the toast's start and from its end. */
+/** How far the room for the message's words stands from the toast's left edge and from its right. */
 const room = async (page: Page): Promise<[number, number]> => {
     const card = await box(toast(page), 'the toast');
     const drawn = await box(message(page), 'the message');

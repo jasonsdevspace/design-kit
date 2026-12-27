@@ -7,9 +7,9 @@ import { doubled } from './text-size.js';
 /*
  * A link hidden until it takes focus: out of sight and taking no room while hidden, still in the
  * accessibility tree, and once focused, by the keyboard or a script, shown where it stands on a
- * line of its own, with the kit's ring, at a field's height, at a thumb's target on a phone and in
- * an app, clear of its neighbors and inside the column at a narrow width and a large text size. And
- * a skip link, shown where the strip's links start in either direction.
+ * line of its own, with design-kit's ring, at a field's height, at a thumb's target on a phone and
+ * in an app, clear of its neighbors and inside the column at a narrow width and a large text size.
+ * A skip link shows where the strip's links start in either direction.
  */
 
 const LINK = '<a class="dk-hidden-until-focus" href="#contents">Back to contents</a>';

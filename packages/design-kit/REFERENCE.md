@@ -1071,9 +1071,10 @@ fragment, switches a script draws late, and a page that runs to a phone's edges.
 **A focused skip link**
 
 Shown, the skip link stands within the strip's first row at the column's inset, where the strip's
-links start, its ring clear of the rule, and wraps where its row is too narrow for its words. It has
-a transparent edge, which forced colors draw in the link's color, so a page that resets the link's
-border loses its box there.
+links start, its ring clear of the rule, and wraps where its row is too narrow for its words. It
+takes its side from the `dir` on the link or on anything above it, not from the CSS `direction`
+property, so a page read right to left sets `dir="rtl"`. It has a transparent edge, which forced
+colors draw in the link's color, so a page that resets the link's border loses its box there.
 
 In Chrome, a click on plain text in the main content gives it focus too, and the next Tab goes to
 its first control, where Firefox and Safari go on from the click.
