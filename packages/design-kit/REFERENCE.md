@@ -2427,8 +2427,9 @@ A refused form is one whose submit is stopped because a field in it is wrong. Fo
 on the browser's own constraints. They decide what is valid, `required`, `type`, `pattern`, `min`,
 `max`, `minlength`, `maxlength` and `step`, and design-kit, never the browser's bubble, draws the
 errors, as record 21 has it. design-kit then moves focus to what is wrong and says it on the status
-line. The check runs only on a submit, never while someone is typing or as they leave a field, and
-checks beyond the browser's constraints are the page's.
+line, unless focus moves to an error summary, which reads its own words. The check runs only on a
+submit, never while someone is typing or as they leave a field, and checks beyond the browser's
+constraints are the page's.
 
 In markup a page writes itself, `attachForm` checks the form, draws its errors and says the refusal
 on the screen's own status line. The HTML of a field with its error is under [Fields](#fields).
@@ -2444,8 +2445,8 @@ form.addEventListener('submit', (event) => {
 });
 ```
 
-In React the page draws the errors, from the failures `useFormRefusal` hands it. This form draws
-each field's error, and a summary of every failure over its fields:
+In React the page draws the errors in design-kit's place, from the failures `useFormRefusal` hands
+it. This form draws each field's error, and a summary of every failure over its fields:
 
 ```tsx
 import { type FormEvent, useRef, useState } from 'react';
@@ -2501,22 +2502,23 @@ export const PlayerForm = () => {
 
 **`attachForm` and `useFormRefusal` options**
 
-| Option       | Taken by     | Default                                          | What it does                                                                                                                                            |
-| ------------ | ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`     | `attachForm` | none                                             | The status line the refusal is said on                                                                                                                  |
-| `say`        | both         | none, and in React the screen's `StatusProvider` | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too |
-| `summary`    | both         | none                                             | A function that gives the error summary focus moves to                                                                                                  |
-| `errorWords` | both         | design-kit's words                               | Words for the ways a field fails, in place of design-kit's                                                                                              |
-| `onInvalid`  | both         | none, and required in React                      | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself                                                  |
-| `invalid`    | both         | none                                             | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                            |
-| `signal`     | `attachForm` | none                                             | An `AbortSignal` that takes the form down when it aborts                                                                                                |
+| Option       | Taken by     | Default                                               | What it does                                                                                                                                                                               |
+| ------------ | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`     | `attachForm` | none                                                  | The status line the refusal is said on                                                                                                                                                     |
+| `say`        | both         | none, and in React the screen's `StatusProvider`      | A function that says the refusal, for a page that has one for its line already, as `attachStatus` returns, and the one used where `status` is given too                                    |
+| `summary`    | both         | none                                                  | A function that gives the error summary focus moves to                                                                                                                                     |
+| `errorWords` | both         | design-kit's words                                    | Words for the ways a field fails, in place of design-kit's                                                                                                                                 |
+| `onInvalid`  | both         | none, and required in React unless `invalid` is given | Called as `onInvalid(failures, shown)` on a submit that fails, for a page that draws the errors itself. With `attachForm` the page then calls `refuse`, which `useFormRefusal` does for it |
+| `invalid`    | both         | none                                                  | The older name of `onInvalid`, which still works. Where a page gives both names, `onInvalid` alone is called                                                                               |
+| `signal`     | `attachForm` | none                                                  | An `AbortSignal` that takes the form down when it aborts                                                                                                                                   |
 
 **What each returns**
 
-`attachForm(form, { status, summary })` from `./controls` returns the function that refuses the
-form, for a check of the page's own. `useFormRefusal({ onInvalid })` returns a ref for the form and
-that function, `refuse`, which speaks on the screen's `StatusProvider`. What each refusal returns
-calls off that refusal alone.
+`attachForm(form, { status, summary })` from `./controls` returns a function, `refuse`, for a check
+of the page's own. `useFormRefusal({ onInvalid })` returns a ref for the form and the same function,
+which speaks on the screen's `StatusProvider`. Calling it moves focus to what is wrong and says it.
+It does not stop the submit, which the page's handler does with `event.preventDefault()`. What it
+returns calls off that refusal alone.
 
 **Attaching**
 
@@ -2532,10 +2534,10 @@ attached from plain script. `attachForm` drawing its own errors in a form React 
 an effect, is not supported.
 
 A form React still draws refuses through `useFormRefusal`, whose `onInvalid` hands the failures to
-the page to draw. React writes a field's error, its id and the control's `aria-describedby` and
-`aria-invalid` again whenever the field's props change, and would find design-kit's words and marks
-in what it holds as its own. In React, a form with no `StatusProvider` above it and no `say` throws,
-since its refusal would reach no one.
+the page to draw. The page draws them since React writes a field's error, its id and the control's
+`aria-describedby` and `aria-invalid` again whenever the field's props change, and would find
+design-kit's words and marks in what it holds as its own. In React, a form with no `StatusProvider`
+above it and no `say` throws, since its refusal would reach no one.
 
 **Taking it down**
 
@@ -2557,8 +2559,8 @@ own, after its hint and marked as a set of choices marks one, and refuses. An er
 drew for the field takes design-kit's words until the field passes. Where every field passes, the
 page's handler runs as ever.
 
-The errors design-kit drew go once their fields pass on a later checked submit, or the form is
-reset. A button marked `formnovalidate` submits unchecked and clears them.
+The errors design-kit drew go once their fields pass on a later checked submit, or a reset goes
+through. A button marked `formnovalidate` submits unchecked and clears them.
 
 **Checks a page adds itself**
 
@@ -2574,15 +2576,16 @@ render, since refusing renders the component again.
 
 **Errors drawn in React**
 
-`useFormRefusal` asks for `onInvalid`, since the markup is the page's. The failures go to it, and
-the page sets its errors from them, keyed by each failure's `field`, which is a set's fieldset for a
-set. The refusal follows once they are drawn. `onInvalid` is called only for a submit that fails, so
-the page's own submit handler clears the errors it set. A form that holds an attached stepper can
-hand it an empty list, as [the edge cases](#edge-cases-of-a-refused-form) say.
+`useFormRefusal` asks for `onInvalid`, since the markup is the page's. The first list it is handed
+holds the failures to draw, and the page sets its errors from them, keyed by each failure's `field`,
+which is a set's fieldset for a set. The refusal follows once they are drawn. `onInvalid` is called
+only for a submit that fails, so the page's own submit handler clears the errors it set. Where a
+form holds an attached stepper, `onInvalid` can be handed an empty first list, as [the edge
+cases](#edge-cases-of-a-refused-form) say.
 
 **The words of an error**
 
-Each way a field fails takes words that say what to do:
+Each way a field fails takes words that say what to do, these among them:
 
 | What is wrong                                                                          | Words                                                     |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -2692,8 +2695,8 @@ does not take an empty list for a pass, nor read the first failure as present.
 **Which fields are checked**
 
 The check reads the whole form, even where a part of it is attached, and the fields tied to it from
-outside by `form`. It passes over a field marked off. A set counts once, however many of its choices
-are marked.
+outside by `form`. It passes over a field marked off. In the number of fields said to need
+attention, a set counts once, however many of its choices are marked invalid.
 
 **A part of a form attached**
 
