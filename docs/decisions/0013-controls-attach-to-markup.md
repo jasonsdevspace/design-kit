@@ -1093,8 +1093,9 @@ another form left out ([#1668]). On Jason's call the limit on every function ros
 that holds it, 22.75 KiB, 23,296 bytes, leaving 219 to spare. `components.css` goes from 15,909 to
 16,052, with 332, for a hero's drawing held to the screen ([#1662]) and to the system's setting in a
 contrast theme ([#1661]), an app bar's action on a row of its own ([#1671]) and the room above a
-side panel's actions ([#1672]). `base.css` stays at 1,495, with 41, and `tokens.css` at 2,716, with 356. Every other entry keeps the figure 0.9.22 released, and no other limit moves. The package packs
-to 121,364 bytes, where 0.9.22 packs to 120,948 by the same command.
+side panel's actions ([#1672]). `base.css` stays at 1,495 with 41 to spare and `tokens.css` at 2,716
+with 356 to spare. Every other entry keeps the figure 0.9.22 released, and no other limit moves. The
+package packs to 121,364 bytes, where 0.9.22 packs to 120,948 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

@@ -9,24 +9,25 @@ entry as the notes.
 
 ## 0.9.23-rc.0
 
-A refused form takes the fields that belong to it, wherever they stand on the page. An app bar moves
-its action to a row of its own before it breaks a word of the title, and what a side panel holds no
-longer ends on the line above its actions. A hero's drawing fits the screen where the hero is one
-column, and an inline drawing in a hero or a subject follows the system's light or dark setting in a
-contrast theme. The longest sections of the reference open with what a piece is, an example and its
-options. A page that follows the 0.9.22 reference changes nothing, and Upgrading names one thing to
-check. No class, token or export is added or removed, and no token's value changes. The theme script
-is unchanged, so `themeScriptHash` is the same.
+A refused form focuses and counts the fields that belong to it, wherever they stand on the page. An
+app bar moves its action to a row of its own before it breaks a word of the title, and what a side
+panel holds no longer ends on the line above its actions. A hero's drawing fits the screen where the
+hero is one column, and an inline drawing in a hero or a subject follows the system's light or dark
+setting in a contrast theme. The longest sections of the reference open with what a piece is, an
+example and its options. A page that follows the 0.9.22 reference changes nothing, and Upgrading
+names one thing to check. No class, token or export is added or removed, and no token's value
+changes. The theme script is unchanged, so `themeScriptHash` is the same.
 
 - **Upgrading.** A page whose own rules keep a `dk-app-title` on one line and cut it with an
-  ellipsis sets `flex-basis: 0` on the title too, or the action moves under it.
+  ellipsis sets `flex-basis: 0` on the title too, inside `@media (width >= 16rem)`, or the action
+  moves under it. On a narrower screen the title already has a row of its own.
 - **Sheets.** What changes in `components.css`:
     - **An app bar.** The action in a `dk-app-bar` takes a row of its own under the title where the
       title's longest word would not fit beside it, where the page sets a large text size on its
       root too. A second row adds its own height and `--dk-space-2` between the two, so the focus
-      ring of a control on the first row is whole. A bar of one row already past its least height
-      can grow by up to 8px. A bar in a picture, or with its title in an element of the page's own,
-      draws as before.
+      ring of a control on the first row is whole. A bar of one row grows by up to 8px where what it
+      holds comes within 8px of the bar's least height or passes it. A bar in a picture, or with its
+      title in an element of the page's own, draws as before.
     - **A side panel.** On a screen at least 30rem tall, where the actions of a `dk-dialog-side` or
       a `dk-dialog-side-end` draw a line above them, they take a margin of `--dk-space-5`, so the
       panel's last line or callout ends as far above the line as the actions start below it. A
@@ -34,8 +35,9 @@ is unchanged, so `themeScriptHash` is the same.
     - **A hero's drawing.** Under 48rem, which a wide screen reaches at a large text size, an inline
       `svg` with a `viewBox` in a `dk-band-hero` or in its `figure` is no taller than three quarters
       of the screen. It narrows to suit and starts where the words do. One that names a `width` or
-      `height`, or that a page's rule gives a `width`, keeps that box, with the drawing centered in
-      it. On a phone held upright only a tall drawing changes.
+      `height` keeps the column's full width, and one that a page's rule gives a `width` keeps that
+      width, each with the drawing centered in it. On a phone held upright only a tall drawing
+      changes.
     - **A drawing in a contrast theme.** An inline `svg` with a `viewBox` in a `dk-band-hero`, in
       its `figure` or in a `dk-subject` takes its tokens' light or dark values from the system and
       not from the saved theme. A shape in `currentColor` draws as before.
