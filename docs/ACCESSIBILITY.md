@@ -157,6 +157,17 @@ Safari on an iPad and on a Mac, and NVDA in Chrome on Windows. The look at [a Wi
 theme](hand-checks/README.md#a-windows-contrast-theme) was made on Windows too. Nothing was found
 wrong. No log was kept, and the versions of the readers and browsers were not recorded.
 
+Before 0.9.23, two of the guide's walks were made on 0.9.23-rc.0, reported on December 27, 2026: the
+refusal heard once, of [a refused form](hand-checks/README.md#a-refused-form), and the panel opened,
+and Show results, of [a side panel with its
+Clear](hand-checks/README.md#a-side-panel-with-its-clear). A refused form with a field tied to it
+from outside was walked beside them, to hear that the field takes focus and is counted. Each was
+walked with TalkBack in Chrome on a Pixel 10 Pro Fold, VoiceOver in Safari and in Chrome on an iPad
+Pro and VoiceOver in Safari on a Mac. An app bar at twice the text size was looked at with no
+reader. Nothing was found wrong. No log was kept, and the versions of the readers and browsers were
+not recorded. NVDA was not walked, and no look was made at a contrast theme, where browser tests
+hold what the release changes.
+
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac

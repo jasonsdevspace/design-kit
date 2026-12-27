@@ -7,6 +7,114 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.23
+
+The code, styles and types of `0.9.23-rc.0`, so a page on that prerelease changes nothing.
+size-limit holds the budgets `0.9.23-rc.0` held, and every figure is the one it gives.
+
+For a page coming from 0.9.22, the release adds what follows. A refused form focuses and counts the
+fields that belong to it, wherever they stand on the page. An app bar moves its action to a row of
+its own before it breaks a word of the title, and what a side panel holds no longer ends on the line
+above its actions. A hero's drawing fits the screen where the hero is one column, and an inline
+drawing in a hero or a subject follows the system's light or dark setting in a contrast theme. The
+longest sections of the reference open with what a piece is, an example and its options. A page that
+follows the 0.9.22 reference changes nothing, and Upgrading names one thing to check. No class,
+token or export is added or removed, and no token's value changes. The theme script is unchanged, so
+`themeScriptHash` is the same.
+
+- **Upgrading.** A page whose own rules keep a `dk-app-title` on one line and cut it with an
+  ellipsis sets `flex-basis: 0` on the title too, inside `@media (width >= 16rem)`, or the action
+  moves under it. On a narrower screen the title already has a row of its own.
+- **Sheets.** What changes in `components.css`:
+    - **An app bar.** The action in a `dk-app-bar` takes a row of its own under the title where the
+      title's longest word would not fit beside it, where the page sets a large text size on its
+      root too. A second row adds its own height and `--dk-space-2` between the two, so the focus
+      ring of a control on the first row is whole. A bar of one row grows by up to 8px where what it
+      holds comes within 8px of the bar's least height or passes it. A bar in a picture, or with its
+      title in an element of the page's own, draws as before.
+    - **A side panel.** On a screen at least 30rem tall, where the actions of a `dk-dialog-side` or
+      a `dk-dialog-side-end` draw a line above them, they take a margin of `--dk-space-5`, so the
+      panel's last line or callout ends as far above the line as the actions start below it. A
+      shorter screen and every other dialog look as before.
+    - **A hero's drawing.** Under 48rem, which a wide screen reaches at a large text size, an inline
+      `svg` with a `viewBox` in a `dk-band-hero` or in its `figure` is no taller than three quarters
+      of the screen. It narrows to suit and starts where the words do. One that names a `width` or
+      `height` keeps the column's full width, and one that a page's rule gives a `width` keeps that
+      width, each with the drawing centered in it. On a phone held upright only a tall drawing
+      changes.
+    - **A drawing in a contrast theme.** An inline `svg` with a `viewBox` in a `dk-band-hero`, in
+      its `figure` or in a `dk-subject` takes its tokens' light or dark values from the system and
+      not from the saved theme. A shape in `currentColor` draws as before.
+- **Controls.** A refusal from `attachForm` takes the fields tied to the form from outside with the
+  `form` attribute together with those inside it, in the page's order, for focus and for the count
+  it says. It passes over a field or a set inside the form that is tied to another, which the other
+  form's refusal takes. The `aria-invalid="false"` marks go by the same rule, from the time the form
+  is attached until it is taken down, so a field tied to a form that is not attached is no longer
+  marked. A refusal the page calls for an attached part of a form still looks only in that part.
+- **React.** `useFormRefusal` refuses and marks the same fields.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.22` tag and over this release,
+  gives `components.css` at 16,052 bytes, up from 15,909, `attachForm` alone at 7,474, up from
+  7,364, and every function of the controls together at 23,077, up from 22,971. The limit on that
+  last set is raised from 23,040 bytes to 23,296. Every other entry keeps its figure and its limit,
+  and the package packs to 121,352 bytes, up from 120,948.
+- **Docs.** The longest sections of the reference open with what a piece is, an example and its
+  options or props, and end with what a page meets less often, under a heading named for the piece,
+  such as Edge cases of a dialog. Every heading of 0.9.22 keeps its anchor. The links pinned to a
+  tag point at `design-kit-v0.9.23`.
+    - **A refused form.** The options of `attachForm` and `useFormRefusal` and the words for the
+      common failures have tables. A summary takes focus on a refusal the page calls, as
+      `useFormRefusal` does for it, and where `attachForm` draws the errors itself focus goes to the
+      first field in error. The form draws on an attached stepper where the page shows its own error
+      there or refuses the value with `setCustomValidity` and the stepper finds nothing else wrong
+      with it. `errorWords` takes a function of the control for a failure as well as words.
+    - **A dialog, a side panel and a corner Close.** The options of `attachDialog` have a table.
+      `returnTo` is used where what opened a dialog takes no focus, hidden or disabled as well as
+      gone, and what had focus as the dialog opened is tried after it. An answer takes `autofocus`
+      where something that takes focus comes before it. A side panel's foot has its edge on a short
+      panel too, on a screen at least 30rem tall. An Escape on a panel's button that is off closes
+      an open panel around that button. How TalkBack with Chrome on Android reads a dialog as it
+      opens is in the accessibility notes alone.
+    - **A toast and a callout.** The props of `Toast` and `Callout` stand near the top, and what
+      `attachToast` takes and returns comes right after its examples. A message leaves focus where
+      it is, except that one with no action moves focus from the action it replaces to the toast's
+      Close, which comes after the action in the Tab order. As a toast leaves, focus can go back to
+      what had it the last time a message came with focus outside the toast. A toast takes a row of
+      its own above the dock where the body is short of room or is not the frame's own child, and on
+      a short screen. The room under the body's last line is a margin, not padding. A toast under a
+      dialog is dimmed by its scrim, and a screen reader cannot reach it.
+    - **Buttons and choice fields.** Buttons, a busy button, a row of page numbers and choice fields
+      each have an example in React, and the options of `attachBusy` have a table. Only the page
+      ends a busy button's wait, by taking `data-busy` away, with an `aria-disabled` it wrote
+      itself, or by setting `busy` to false. A button's least width is its least height, but a text
+      button has none unless it is small or quiet, and a tall button in a `dk-app-dock-inline` row
+      takes the target's, and one in a button grid its column's. `ChoiceField` writes the `role` of
+      its fieldset itself. The error describes each checkbox of a set too, a dialog in an app gives
+      a choice the larger target, and cards stand in as many columns as their width has room for.
+    - **Moving focus after a change.** The section opens with which case calls for it, shows
+      `useFocusAfterDraw` and `focusOnArrival` in examples that say what each needs on the page,
+      such as a heading's `tabindex`, and has tables for the options of `moveFocus`,
+      `focusOnArrival` and `keepFocus`. The last request asked wins within one `useFocusAfterDraw`,
+      and between two components the first to land does. `keepFocus` reads its target and fallbacks
+      as focus lands, goes on to the app frame's body as well as the main content, sees a disabled
+      `<fieldset>` around the control, and can move focus on from where its last landing still
+      stands in. `activeOf` follows focus into an open shadow root alone, the key of
+      `useArrivalFocus` can be `null` or `undefined`, and a change, a drop, Back and Forward are
+      named among what focus on arrival listens for. A page that asks after a wait passes `from`,
+      and one that hides a control by a class calls `moveFocus` without it.
+    - **The page chrome.** The parts come in the order a page draws them, and the skip link, the
+      strip and the footer each have their example and props together. The footer has a second line
+      only where the demo has a privacy notice, and no link to the portfolio. `toolsWaiting` keeps
+      the room of `toolsRoom` where a page gives one, and one row otherwise. Without script
+      `PortfolioStrip` draws a line in that room's place, which a page that writes the markup writes
+      itself, and a copy of the switches in the room takes both classes there. On a phone held on
+      its side a site's header, a content page and a band clear the phone's edges too, as the strip
+      and the footer do. That NVDA is untested with a pinned site header and with a page's contents
+      is in the accessibility notes alone.
+    - **A hero, a subject and an app bar.** The hero says how tall a drawing stands, and that a page
+      makes one smaller with `max-width`. A hero and a subject say how a drawing's colors follow a
+      contrast theme, and what a color of the page's own needs to follow it. The app frame says when
+      the bar's action takes a row of its own.
+
 ## 0.9.23-rc.0
 
 A refused form focuses and counts the fields that belong to it, wherever they stand on the page. An
