@@ -565,14 +565,16 @@ test('breaks a title of one word longer than the bar', async ({ page }) => {
     expect(await sideways(page)).toBe(0);
 });
 
-test("keeps the ring of a control on the first of a bar's two rows within the screen", async ({
+test("keeps the ring of a control on the first of a bar's two rows clear of the screen's edge and of the row under it", async ({
     page,
     browserName,
 }) => {
     await writePage(page, {
         width: 320,
         title: 'Tournament',
-        body: barred(action('Back') + heading('Tournament') + action('Start a new game')),
+        body: barred(
+            `<button type="button" class="dk-button">Back</button>${heading('Tournament')}<button type="button" class="dk-button dk-button-accent">Start a new game</button>`
+        ),
     });
     const { title, after } = await barParts(page);
     expect(after.y, 'the bar has two rows').toBeGreaterThanOrEqual(bottom(title) - 1);
@@ -583,7 +585,9 @@ test("keeps the ring of a control on the first of a bar's two rows within the sc
     const reach =
         parseFloat(ring['outline-width'] ?? '') + parseFloat(ring['outline-offset'] ?? '');
     expect(reach).toBeGreaterThan(0);
-    expect((await box(button, 'the way back')).y).toBeGreaterThanOrEqual(reach);
+    const back = await box(button, 'the way back');
+    expect.soft(back.y, 'from the edge of the screen').toBeGreaterThanOrEqual(reach);
+    expect(after.y - bottom(back), 'to the row under it').toBeGreaterThanOrEqual(reach);
 });
 
 test("gives an action too long to share a row one of its own, and leaves the title's words whole", async ({
@@ -605,6 +609,19 @@ test("gives an action too long to share a row one of its own, and leaves the tit
     }
 });
 
+/** A theme switch as the reference writes it, shown as its attach function leaves it. */
+const SWITCH =
+    `<div class="dk-theme-switch"><span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>` +
+    `<button type="button" class="dk-theme-switch-button" id="theme-button" aria-labelledby="theme-name theme-button" aria-expanded="false" aria-controls="theme-choices">System</button>` +
+    `<div class="dk-theme-switch-choices" id="theme-choices" role="radiogroup" aria-labelledby="theme-name">` +
+    ['System', 'Light', 'Dark']
+        .map(
+            (name) =>
+                `<label class="dk-theme-switch-choice"><input type="radio" name="theme"${name === 'System' ? ' checked' : ''}><span>${name}</span></label>`
+        )
+        .join('') +
+    `</div></div>`;
+
 test('leaves what follows the title where it places itself, on a bar with room for both', async ({
     page,
 }) => {
@@ -623,9 +640,7 @@ test('leaves what follows the title where it places itself, on a bar with room f
     await writePage(page, {
         width: 390,
         title: 'Round 3',
-        body: barred(
-            `${heading('Round 3')}<fieldset class="dk-theme-switch"><legend class="dk-visually-hidden">Theme</legend><label class="dk-theme-switch-option"><input type="radio" name="theme" checked><span>Light</span></label></fieldset>`
-        ),
+        body: barred(`${heading('Round 3')}${SWITCH}`),
     });
     const { title, after } = await barParts(page);
     expect(after.x - (title.x + title.width), 'from the title to the switch').toBeLessThan(

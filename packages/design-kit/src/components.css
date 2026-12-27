@@ -4210,14 +4210,15 @@
     /*
      * The title asks for the room of its longest word, and the bar wraps, so an action that would
      * break that word moves to a row under it, whether the words, the browser or the page made the
-     * room short. A word longer than the bar still breaks. A picture is left out, so a page that
-     * shows one keeps the bar it drew. So is a title in an element of the page's own, which a bar
-     * that wraps would measure with all its words on one line, and move the action down from a row
-     * the two share.
+     * room short. The gap between the rows holds the focus ring of a control on the first, which
+     * the row under it would cover. A word longer than the bar still breaks. A picture is left out,
+     * so a page that shows one keeps the bar it drew. So is a title in an element of the page's
+     * own, which a bar that wraps would measure with all its words on one line, and move the action
+     * down from a row the two share.
      */
     :where(.dk-app-bar:has(> .dk-app-title):not(.dk-picture, .dk-picture *)) {
         flex-wrap: wrap;
-        gap: 0 var(--dk-space-3);
+        gap: var(--dk-space-2) var(--dk-space-3);
     }
 
     :where(.dk-app-bar:not(.dk-picture, .dk-picture *) > .dk-app-title) {
