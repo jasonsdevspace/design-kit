@@ -5951,7 +5951,7 @@
     /*
      * A dialog: the native element opened as a modal, which holds focus inside, closes on Escape
      * and makes the page behind it inert. It sits on the raised ground with the raised shadow and
-     * an edge forced colors keep, over a scrim in the kit's scrim color, in the middle of the
+     * an edge forced colors keep, over a scrim in design-kit's scrim color, in the middle of the
      * screen, and scrolls inside itself when it holds more than the screen does. While one is open
      * as a modal the page behind it does not scroll. The scrim comes at once, and fades as a sheet
      * or a side panel leaves, unless a dialog beside it opens, whose own scrim would dim the page

@@ -1863,6 +1863,9 @@ so the phones reach it too:
             $('#options').addEventListener('click', attachDialog($('#round-options')));
             const less = matchMedia('(prefers-reduced-motion: reduce)').matches;
             $('#motion').textContent = less ? 'Motion is off.' : 'Motion is on.';
+            // Slows a close, so the page can be touched while the sheet is still leaving.
+            if (location.search === '?slow')
+                document.documentElement.style.setProperty('--dk-duration-short', '3s');
         </script>
     </body>
 </html>
@@ -1913,15 +1916,16 @@ left and right, a swipe down then left in TalkBack, and Escape on a keyboard.
       gone again. The motion setting is put back where it was changed.
 - **The page touched as the sheet leaves.** It answers whether TalkBack has the page back as soon as
   the sheet closes. It is walked with TalkBack in Chrome on an Android phone alone, with motion on,
-  since Safari closes the sheet at once.
-    - **Before.** The page loaded, `Motion is on.` on the screen, the sheet opened from Options, and
-      the reader on `Round options`.
-    - **Press the phone's Back,** by its button or a swipe in from the side. MUST: the sheet drops
-      back below the screen, with its scrim, and the page is still this one.
-    - **Touch Options** at once, with one finger. Logged: the reader's words. MUST: the reader says
-      `Options, button`, and nothing the sheet holds.
-    - **Double tap.** MUST: the sheet rises again, and the reader says `Round options`.
-    - **After.** The sheet is open, where Back had closed it.
+  since Safari closes the sheet at once. The page is loaded with `?slow` at the end of its address,
+  which makes the closing last three seconds, since it is over too soon to touch the page otherwise.
+    - **Before.** The page loaded with `?slow`, `Motion is on.` on the screen, the sheet opened from
+      Options, and the reader on `Round options`.
+    - **Press the phone's Back,** by its button or a swipe in from the side with two fingers. MUST:
+      the sheet drops back below the screen, with its scrim, and the page is still this one.
+    - **Touch `Ana deals the next round.`** with one finger while the sheet is still leaving.
+      Logged: the reader's words. MUST: the reader says `Ana deals the next round.`, and nothing the
+      sheet holds.
+    - **After.** The sheet is gone, and the reader is on `Ana deals the next round.`.
 
 ### A side panel with its Clear
 
@@ -2002,6 +2006,9 @@ folder with design-kit installed, such as with `npx vite --host`, so the phones 
                 $('#filter-in-stock').checked = false;
                 say('Filters cleared.');
             });
+            // Slows a close, so the page can be touched while the panel is still leaving.
+            if (location.search === '?slow')
+                document.documentElement.style.setProperty('--dk-duration-short', '3s');
         </script>
     </body>
 </html>
@@ -2031,12 +2038,17 @@ sheet](#a-dialog-and-a-sheet) is none here.
     - **After.** The reader is on `The shop has twelve mugs.`, where it was on Filters.
 - **The page touched as the panel leaves.** It answers whether TalkBack has the page back as soon as
   the panel closes, where the panel still stands over it. It is walked with TalkBack in Chrome on an
-  Android phone alone, with motion on, since Safari closes the panel at once.
-    - **Before.** The panel opened from Filters, and the reader on `Filters` as its heading.
-    - **Press the phone's Back,** by its button or a swipe in from the side. MUST: the panel slides
-      out by the left edge, with its scrim, and the page is still this one.
-    - **Touch `The shop has twelve mugs.`** at once, with one finger. Logged: the reader's words.
-      MUST: the reader says `The shop has twelve mugs.`, and nothing the panel holds.
+  Android phone alone, with motion on, since Safari closes the panel at once. The page is loaded
+  with `?slow` at the end of its address, which makes the closing last three seconds, since it is
+  over too soon to touch the page otherwise.
+    - **Before.** The page loaded with `?slow`, the place of `The shop has twelve mugs.` on the
+      screen noted, since the panel covers it, the panel opened from Filters, and the reader on
+      `Filters` as its heading.
+    - **Press the phone's Back,** by its button or a swipe in from the side with two fingers. MUST:
+      the panel slides out by the left edge, with its scrim, and the page is still this one.
+    - **Touch the place of `The shop has twelve mugs.`** with one finger while the panel is still
+      leaving, though it still covers the words. Logged: the reader's words. MUST: the reader says
+      `The shop has twelve mugs.`, and nothing the panel holds.
     - **After.** The panel is gone, and the reader is on the page's words, where it was in the panel.
 - **The choices cleared.** It answers whether Clear is heard from inside the open panel, and leaves
   the reader on it with the choices put back.

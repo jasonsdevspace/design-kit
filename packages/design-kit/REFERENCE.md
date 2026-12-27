@@ -4660,10 +4660,11 @@ page that empties it then would show it leave blank, so the page waits for its m
 leaves it alone where it has been opened again meanwhile:
 
 ```js
-const filters = document.querySelector('#filters');
-filters.addEventListener('close', async () => {
-    await Promise.allSettled(filters.getAnimations().map((a) => a.finished));
-    if (!filters.open) filters.querySelector('.results').replaceChildren();
+// A cart in a side panel, with its items in a list.
+const cart = document.querySelector('#cart');
+cart.addEventListener('close', async () => {
+    await Promise.allSettled(cart.getAnimations().map((a) => a.finished));
+    if (!cart.open) cart.querySelector('ul').replaceChildren();
 });
 ```
 

@@ -24,14 +24,14 @@ import { doubled, textSize } from './text-size.js';
  * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it
  * nor by a tap that starts while it moves into place, kept open on both when asked to stay, the
  * page behind it still, the sheet at the bottom edge clear of the home indicator and scrolling
- * inside itself, rising into place unless less motion is asked for, rising again in WebKit and Firefox
- * when opened in the task that closed it, a sheet and a side panel leaving by the edge they came from
- * in Chromium and at once in the other two, a solid edge in forced colors outside WebKit, which draws none, its actions
- * stacked inside it on a 320px phone at twice the text size, no audit findings in either theme, and
- * a side panel full height at either side of the screen, by the page's direction, its foot kept
- * clear of the control in focus, with the same room above its rule as below, and a full button
- * filling the dialog, or taking a row of its own among its actions, with each line of its words
- * centered.
+ * inside itself, rising into place unless less motion is asked for, rising again in WebKit and
+ * Firefox when opened in the task that closed it, a sheet and a side panel leaving by the edge they
+ * came from in Chromium and at once in the other two, a solid edge in forced colors outside WebKit,
+ * which draws none, its actions stacked inside it on a 320px phone at twice the text size, no audit
+ * findings in either theme, and a side panel full height at either side of the screen, by the
+ * page's direction, its foot kept clear of the control in focus, with the same room above its rule
+ * as below, and a full button filling the dialog, or taking a row of its own among its actions,
+ * with each line of its words centered.
  */
 
 const OPTIONS = Array.from(
@@ -1542,6 +1542,7 @@ ${SIDE_CLOSE}
 <h2 class="dk-dialog-title" id="cart-title" tabindex="-1" autofocus>Cart</h2>
 ${SIDE_CLOSE}
 <p>Two items, ready to check out.</p>
+<ul><li>A blue mug</li><li>A green mug</li></ul>
 <form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button dk-button-accent" value="check-out">Check out</button></form>
 </dialog>
 <dialog class="dk-dialog dk-dialog-sheet" id="sheet" aria-labelledby="sheet-title">
@@ -1893,28 +1894,23 @@ test.describe('a side panel and a sheet as they leave', () => {
         page,
     }) => {
         await openSides(page, { css: STILL });
-        const leaving = filters(page);
-        const held = leaving.locator('.dk-choices');
-        await leaving.evaluate((element: HTMLDialogElement) => {
-            const empty = async () => {
-                await Promise.allSettled(element.getAnimations().map((a) => a.finished));
-                if (!element.open) element.querySelector('.dk-choices')?.replaceChildren();
-                Object.assign(window, { emptied: true });
-            };
-            element.addEventListener('close', () => {
-                void empty();
-            });
+        const leaving = cart(page);
+        const held = leaving.locator('ul > li');
+        await page.addScriptTag({
+            content: `const cart = document.querySelector('#cart');
+cart.addEventListener('close', async () => {
+    await Promise.allSettled(cart.getAnimations().map((a) => a.finished));
+    if (!cart.open) cart.querySelector('ul').replaceChildren();
+});`,
         });
-        const button = page.locator('#filters-button');
-        await button.click();
+        await page.locator('#cart-button').click();
         await finish(leaving);
         await closed(leaving);
         // Past the close event, which comes a task after the close.
         await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
-        if ((await standing(leaving)).drawn) await expect(held.locator('*')).not.toHaveCount(0);
+        if ((await standing(leaving)).drawn) await expect(held).not.toHaveCount(0);
         await finishAll(leaving);
-        await page.waitForFunction(() => 'emptied' in window);
-        await expect(held.locator('*')).toHaveCount(0);
+        await expect(held).toHaveCount(0);
     });
 
     test('closes at once for less motion, and a centered dialog with motion on', async ({

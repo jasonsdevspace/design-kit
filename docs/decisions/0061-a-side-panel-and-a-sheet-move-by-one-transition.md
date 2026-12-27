@@ -30,8 +30,9 @@ closing at once there costs a visitor nothing.
 ## Decision
 
 Option A. Each form keeps its closed place as its own `translate`, and an open one has none.
-`@starting-style` gives an opening the closed place to start from, in every browser. Since both ways
-change the one property, each picks up where the other stands.
+`@starting-style` gives an opening the closed place to start from, in every browser at the floor but
+Firefox 126 to 128, which open a panel and a sheet at once. Since both ways change the one property,
+each picks up where the other stands.
 
 The closing rule names no list of what to hold. It transitions `all` with `step-end` and
 `allow-discrete`, so the dialog keeps its place above the page, its height and its display until the

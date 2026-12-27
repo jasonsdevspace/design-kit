@@ -267,7 +267,8 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
         else restoring.delete(dialog);
         // A dialog closed in this task counts as closed only once its style is worked out, which
         // nothing may have done since, so reading its animations does it here. Otherwise a sheet's
-        // rise or a side panel's slide that has ended is kept, and the dialog opens at rest. Read
+        // rise or a side panel's slide that has ended is kept, and the dialog opens at rest. Both
+        // still open at rest in Chrome and Edge, where the closing has not moved them yet. Read
         // only where the element has them, which jsdom, where pages run unit tests, does not.
         (dialog as Partial<HTMLDialogElement>).getAnimations?.();
         dialog.showModal();
