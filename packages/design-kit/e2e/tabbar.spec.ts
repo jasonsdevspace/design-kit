@@ -23,8 +23,9 @@ import { doubled } from './text-size.js';
  * of the screen is where Safari differs: at the bottom while the page scrolls and on a page shorter
  * than the screen, clear of the home indicator, the page's last line scrolled clear of it, the
  * current link told apart by more than its color, forced colors included, from two to five links
- * sharing a phone's narrowest width, a long label wrapping at a doubled text size with the bar
- * grown to hold it, every link at the larger target, the app's column on a wide screen, the last
+ * sharing a phone's narrowest width, every word of a label whole at a doubled text size, in a
+ * second row where one cannot hold them, with only a word longer than the bar broken, the bar grown
+ * to hold a long label, every link at the larger target, the app's column on a wide screen, the last
  * row of an app's frame and the keyboard's last stops there, nothing on paper, and no audit
  * findings in either theme.
  */
@@ -278,6 +279,99 @@ test(
     }
 );
 
+/** The words of the bar's labels that are drawn on more than one line. */
+const brokenWords = (page: Page): Promise<string[]> =>
+    links(page).evaluateAll((drawn) =>
+        drawn.flatMap((link) => {
+            const label = link.lastChild as Text;
+            return [...label.data.matchAll(/\S+/g)]
+                .filter(({ 0: word, index }) => {
+                    const range = document.createRange();
+                    range.setStart(label, index);
+                    range.setEnd(label, index + word.length);
+                    return new Set([...range.getClientRects()].map((line) => line.top)).size > 1;
+                })
+                .map(([word]) => word);
+        })
+    );
+
+/** How many rows the bar's links stand in. */
+const rows = (page: Page): Promise<number> =>
+    links(page).evaluateAll(
+        (drawn) => new Set(drawn.map((link) => Math.round(link.getBoundingClientRect().top))).size
+    );
+
+for (const count of [3, 4, 5]) {
+    test(`keeps every word of ${String(count)} labels whole on a 320px phone at twice the text size, whichever is current`, async ({
+        page,
+        browserName,
+    }) => {
+        // Standings is wider than a third of the bar in any typeface, current or not.
+        const places = ['Play', 'Standings', 'Players', 'Options', 'About'].slice(0, count);
+        await open(page, { width: 320, places });
+        await doubled(page, browserName);
+        // WebKit has no forced colors to draw.
+        for (const forced of browserName === 'webkit' ? [false] : [false, true]) {
+            if (forced) await forceColors(page);
+            for (const dir of ['ltr', 'rtl']) {
+                for (const [current, place] of places.entries()) {
+                    await links(page).evaluateAll(
+                        (drawn, { at, way }) => {
+                            document.documentElement.dir = way;
+                            for (const [index, link] of drawn.entries())
+                                if (index === at) link.setAttribute('aria-current', 'page');
+                                else link.removeAttribute('aria-current');
+                        },
+                        { at: current, way: dir }
+                    );
+                    const drawn = `${place} current, ${dir}${forced ? ', forced colors' : ''}`;
+                    expect(await brokenWords(page), drawn).toEqual([]);
+                    expect(await sideways(page), drawn).toBe(0);
+                }
+            }
+        }
+    });
+}
+
+test('breaks a word longer than the whole bar inside its link, with no sideways scroll', async ({
+    page,
+    browserName,
+}) => {
+    const word = 'Donaudampfschifffahrtsgesellschaft';
+    await open(page, { width: 320, places: ['Play', word, 'Players'] });
+    await doubled(page, browserName);
+    expect(await brokenWords(page)).toEqual([word]);
+    expect(await sideways(page)).toBe(0);
+    const past = await links(page)
+        .nth(1)
+        .evaluate((link) => {
+            const label = document.createRange();
+            label.selectNodeContents(link.lastChild as Text);
+            const words = label.getBoundingClientRect();
+            const held = link.getBoundingClientRect();
+            return Math.max(held.left - words.left, words.right - held.right);
+        });
+    expect(past, 'how far the label runs out of its link').toBeLessThanOrEqual(0);
+});
+
+test("keeps an icon that is an img at its own width in the middle of its link, as an svg's is", async ({
+    page,
+}) => {
+    await open(page);
+    const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>')}`;
+    const link = links(page).nth(1);
+    await link.evaluate(async (element, src) => {
+        const image = new Image(24, 24);
+        image.src = src;
+        await image.decode();
+        element.querySelector('svg')?.replaceWith(image);
+    }, picture);
+    const icon = await box(link.locator('img'), 'the icon');
+    const held = await box(link, 'the link');
+    expect(icon.width).toBe(24);
+    expect(icon.x + icon.width / 2).toBeCloseTo(held.x + held.width / 2, 0);
+});
+
 test(
     'draws every link at the larger target or taller, with its icon over its label',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -381,6 +475,56 @@ for (const width of [390, 320]) {
             parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
         );
         expect(kept).toBeGreaterThanOrEqual(drawn.height);
+    });
+}
+
+// Arial, or the face a system draws for it at the same widths, so every engine and system wraps the
+// tabs into the same two rows.
+const TWO_ROWS = 'html { font-size: 200%; } .dk-tabbar { font-family: Arial, sans-serif; }';
+
+for (const { bar: drawn, places, frame } of [
+    { bar: 'a bar of two rows', places: PLACES, frame: false },
+    {
+        bar: 'a bar of two rows, one with a label on two lines',
+        places: ['Play', 'Games played', 'Players', 'Settings'],
+        frame: false,
+    },
+    { bar: "a bar of two rows in an app's frame", places: PLACES, frame: true },
+]) {
+    test(`scrolls what the keyboard reaches clear of ${drawn}`, async ({ page, browserName }) => {
+        const css = `${SAFE_CSS} ${TWO_ROWS}`;
+        if (frame)
+            await writePage(page, {
+                width: 320,
+                height: 900,
+                css,
+                title: 'History',
+                body: `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">History</h1></header><main class="dk-app-body" tabindex="0"><p><a href="#first">The first game</a></p>${lines(20)}<p><a href="#middle">A game in the middle</a></p>${lines(20)}</main>${tabBar(places, 'dk-app-tabs ')}</div>`,
+            });
+        else await open(page, { width: 320, height: 900, css, places });
+        expect(await rows(page)).toBe(2);
+        const link = page.getByRole('link', { name: 'A game in the middle' });
+        const top = (await box(bar(page), 'the bar')).y;
+        // The link at the foot of the screen, under a bar the page scrolls behind, then reached by
+        // the keyboard from the link before it.
+        await link.evaluate((element) => {
+            const scroller = element.closest('.dk-app-body') ?? window;
+            scroller.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
+        });
+        await page.getByRole('link', { name: 'The first game' }).evaluate((element) => {
+            element.focus({ preventScroll: true });
+        });
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link).toBeFocused();
+        // WebKit scrolls a focused control into view in a task after the focus, not with it, so
+        // the link is read again until that scroll lands, where one read could come before it.
+        await expect.poll(async () => bottom(await box(link, 'the link'))).toBeLessThanOrEqual(top);
+        if (frame) return;
+        // A browser may scroll a link further than it needs, so the room the page keeps is held too.
+        const kept = await page.evaluate(() =>
+            parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
+        );
+        expect(kept).toBeGreaterThanOrEqual((await box(bar(page), 'the bar')).height);
     });
 }
 
