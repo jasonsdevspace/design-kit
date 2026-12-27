@@ -99,6 +99,15 @@
     }
 
     /*
+     * Right to left the strip's links start at the right, and so does the link they follow. What a
+     * phone keeps can differ from side to side, so it takes that side's own inset.
+     */
+    :where(.dk-skip:dir(rtl)):focus-visible {
+        right: var(--dk-band-right);
+        left: auto;
+    }
+
+    /*
      * A link hidden until it takes focus, which then shows where it stands, on its own line. It is
      * hidden as hidden words are, in the base.
      */
@@ -4958,7 +4967,8 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0 var(--dk-space-2);
-        padding: var(--dk-space-1) var(--dk-space-1) var(--dk-space-1) var(--dk-app-side);
+        padding: var(--dk-space-1);
+        padding-inline-start: var(--dk-app-side);
         border: 1px solid var(--dk-line);
         border-radius: var(--dk-radius-large);
         background: var(--dk-raised);

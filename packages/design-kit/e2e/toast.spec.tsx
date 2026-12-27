@@ -41,12 +41,12 @@ import { textSize } from './text-size.js';
  * off, gone or on a page since loaded, left in the frame where a page's listener moves it there in
  * Firefox, and to a frame of another origin by pointer or past it by a key in Firefox, a long
  * message wrapping with its action in reach and its buttons wrapped inside it on a 320px phone at
- * twice the text size, its message as far from either edge there, its buttons kept together in
- * their group, or as they were without it, its place above an app's dock or at the foot of a page,
- * nothing drawn before a message or printed, the same function returned when attached again, a
- * solid edge in forced colors outside WebKit, which draws none, and no audit findings in either
- * theme. A toast the page attaches inside a frame of its own origin is reached by F8 pressed in the
- * frame and hands focus back to the control there.
+ * twice the text size, its message as far from either edge there and as far from its start in
+ * either direction, its buttons kept together in their group, or as they were without it, its place
+ * above an app's dock or at the foot of a page, nothing drawn before a message or printed, the same
+ * function returned when attached again, a solid edge in forced colors outside WebKit, which draws
+ * none, and no audit findings in either theme. A toast the page attaches inside a frame of its own
+ * origin is reached by F8 pressed in the frame and hands focus back to the control there.
  */
 
 const TOAST = renderToStaticMarkup(<Toast />);
@@ -2498,17 +2498,39 @@ test('stands its message as far from either edge on a 320px phone at twice the t
     expect(Math.abs(end - start)).toBeLessThanOrEqual(1);
 });
 
+/** A toast written before its buttons had a group. */
+const FLAT = TOAST.replace('<div class="dk-toast-buttons">', '').replace(
+    /<\/div><\/div>$/,
+    '</div>'
+);
+
+for (const [name, markup] of [
+    ['with its buttons in their group', TOAST],
+    ['written without the group', FLAT],
+] as const)
+    test(`stands its message as far from its start right to left as left to right, ${name}`, async ({
+        page,
+    }) => {
+        await open(page, { body: PAGE.replace(TOAST, markup) });
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        const [start, end] = await room(page);
+        expect(end, 'the buttons are at the end').toBeGreaterThan(start);
+        await page.evaluate(() => {
+            document.documentElement.dir = 'rtl';
+        });
+        const [left, right] = await room(page);
+        expect(Math.abs(right - start), 'from the start').toBeLessThanOrEqual(1);
+        expect(Math.abs(left - end), 'from the end').toBeLessThanOrEqual(1);
+    });
+
 test('keeps the layout it had for a toast written without its group of buttons', async ({
     page,
     browserName,
 }) => {
     test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
-    const flat = TOAST.replace('<div class="dk-toast-buttons">', '').replace(
-        /<\/div><\/div>$/,
-        '</div>'
-    );
-    expect(flat).not.toContain('dk-toast-buttons');
-    await open(page, { width: 320, body: PAGE.replace(TOAST, flat) });
+    expect(FLAT).not.toContain('dk-toast-buttons');
+    await open(page, { width: 320, body: PAGE.replace(TOAST, FLAT) });
     await textSize(page, 2);
     await show(page, 'Round 3 saved.', 'Undo');
     await settled(page);

@@ -8,7 +8,8 @@ import { doubled } from './text-size.js';
  * A link hidden until it takes focus: out of sight and taking no room while hidden, still in the
  * accessibility tree, and once focused, by the keyboard or a script, shown where it stands on a
  * line of its own, with the kit's ring, at a field's height, at a thumb's target on a phone and in
- * an app, clear of its neighbors and inside the column at a narrow width and a large text size.
+ * an app, clear of its neighbors and inside the column at a narrow width and a large text size. And
+ * a skip link, shown where the strip's links start in either direction.
  */
 
 const LINK = '<a class="dk-hidden-until-focus" href="#contents">Back to contents</a>';
@@ -393,3 +394,40 @@ test(
         );
     }
 );
+
+/** What a phone on its side keeps at each side, more at one than the other. */
+const SAFE = { left: 20, right: 50 };
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`shows the skip link where the strip's links start, clear of the safe area at that side, ${dir}`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, {
+            width: 700,
+            title: 'Players',
+            css: `:root { --dk-safe-left: ${String(SAFE.left)}px; --dk-safe-right: ${String(SAFE.right)}px; }`,
+            body:
+                '<a class="dk-skip" href="#main-content">Skip to content</a>' +
+                '<div class="dk-strip"><nav class="dk-strip-links" aria-label="Portfolio"><a href="#home">Home</a> <a href="#about">About</a></nav></div>' +
+                '<main class="dk-page" id="main-content" tabindex="-1"><h1>Players</h1></main>',
+        });
+        await page.evaluate((way) => {
+            document.documentElement.dir = way;
+        }, dir);
+        const skip = page.locator('.dk-skip');
+        await page.keyboard.press(tabKey(browserName));
+        await expect(skip).toBeFocused();
+        const [shown, first] = await Promise.all([
+            rect(skip),
+            rect(page.locator('.dk-strip-links a').first()),
+        ]);
+        if (dir === 'ltr') {
+            expect(shown.left, "the links' start").toBeCloseTo(first.left, 0);
+            expect(shown.left, 'the safe area').toBeGreaterThanOrEqual(SAFE.left);
+        } else {
+            expect(shown.right, "the links' start").toBeCloseTo(first.right, 0);
+            expect(shown.right, 'the safe area').toBeLessThanOrEqual(700 - SAFE.right);
+        }
+        expect(shown.width, 'as wide as its words, not the row').toBeLessThan(350);
+    });
