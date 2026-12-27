@@ -755,11 +755,10 @@ itself. One that leads elsewhere names it, as in
 **The strip**
 
 The strip says whose demo the page is. It holds a navigation landmark named Portfolio, with the
-author's name linking to the portfolio, as in the footer, then "How it works" and "Source on
-GitHub". On the demo's explainer, the page "How it works" leads to, the explainer's link carries
-`aria-current="page"`. A demo with switches of its own, such as a theme switch or a button that
-starts a tour, puts them in a section after the links, named for them. A demo with none leaves the
-section out:
+author's name linking to the portfolio, then "How it works" and "Source on GitHub". On the demo's
+explainer, the page "How it works" leads to, the explainer's link carries `aria-current="page"`. A
+demo with switches of its own, such as a theme switch or a button that starts a tour, puts them in a
+section after the links, named for them. A demo with none leaves the section out:
 
 <!-- example: strip -->
 
@@ -833,16 +832,16 @@ export const ExplainerStrip = () => (
 
 **`PortfolioStrip` props**
 
-| `PortfolioStrip` | Default                       | What it does                                                          |
-| ---------------- | ----------------------------- | --------------------------------------------------------------------- |
-| `about`          | required                      | The demo's explainer, relative or absolute                            |
-| `source`         | required                      | The demo's repository                                                 |
-| `current`        | none                          | `'about'` marks the explainer's link as the current page              |
-| `tools`          | none                          | The demo's own switches, in a section after the links                 |
-| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                  |
-| `toolsWaiting`   | `false`                       | Keeps one row of room, unnamed, while `tools` draws nothing           |
-| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room   |
-| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in the room. Empty draws none |
+| `PortfolioStrip` | Default                       | What it does                                                                   |
+| ---------------- | ----------------------------- | ------------------------------------------------------------------------------ |
+| `about`          | required                      | The demo's explainer, relative or absolute                                     |
+| `source`         | required                      | The demo's repository                                                          |
+| `current`        | none                          | `'about'` marks the explainer's link as the current page                       |
+| `tools`          | none                          | The demo's own switches, in a section after the links                          |
+| `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                           |
+| `toolsWaiting`   | `false`                       | Keeps the room of `toolsRoom`, or one row, while `tools` draws nothing         |
+| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room            |
+| `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in place of the room. Empty draws none |
 
 With `tools` undefined, null, false, an empty string, or a list or a fragment of only those, the
 strip draws no section for them, so a demo can pass `hasTour && <Tour />`.
@@ -853,10 +852,10 @@ can pass, names nothing, so the section goes unnamed and is no landmark, as the 
 
 **The footer**
 
-The footer is two lines. The first is a line of links: "How it works", the demo's source as "Source
-on GitHub", its license, then any links of the demo's own. The second line holds the demo's notice
-of what it counts of a visit, then a link to its privacy notice, "Privacy". The notice is a whole
-sentence with a period at its end, so a screen reader does not run it into the link. In the markup,
+The footer opens with a line of links: "How it works", the demo's source as "Source on GitHub", its
+license, then any links of the demo's own. A demo with a privacy notice has a second line, a
+sentence on what the demo counts of a visit, then a link to that notice, "Privacy". The sentence is
+whole, with a period at its end, so a screen reader does not run it into the link. In the markup,
 any of the footer's links can be marked as the current page with `aria-current="page"`, as the strip
 marks "How it works" on the explainer.
 
@@ -1114,9 +1113,9 @@ where focus alone can leave a long one partway down.
 <summary>Switches that arrive after the page</summary>
 
 A demo whose switches are drawn by a script that has not run yet keeps their room, so nothing below
-the strip moves when they come. The section has no name and holds only the room, so it is no
-landmark and a screen reader finds nothing in it. When the switches come they take the room's place,
-and the section takes its name.
+the strip moves when they come. The section has no name, so it is no landmark, and a screen reader
+finds nothing in the room. When the switches come they take the room's place, and the section takes
+its name.
 
 <!-- example: stripWaiting -->
 
@@ -1158,32 +1157,30 @@ twice the text size with the wider text spacing in a wide font, moves what is be
 room holds a copy of its name and button. The words of the switches in the room stay in the strip's
 text, though no screen reader reads them.
 
-Without script the switches never come, so the room holds nothing, whatever it was handed, and the
-line for that visitor takes its place.
+Without script the switches never come, so the room is not drawn, whatever it was handed. In the
+room's place `PortfolioStrip` draws a line inside `noscript`, "With scripts on, the demo's switches
+sit here.", which a page words for itself or turns off with an empty `toolsNoscript`. A page that
+writes the markup writes that line itself, as a `<p class="dk-strip-noscript">` inside a `noscript`
+after the room. A switch drawn into a template and copied out by the page's script leaves its own
+such line behind, so the room's line is the one a visitor reads.
 
 On a wide screen the room has no width of its own, so a demo whose switches would make the strip
 wrap names their width in `--dk-strip-tools`, in the strip's own text size, such as
 `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come as
 after. Under 40rem they take a row of their own and the width is left aside.
 
-The room `PortfolioStrip` draws carries a line inside `noscript`, "With scripts on, the demo's
-switches sit here.", for the visitor the switches never come for, which a page words for itself or
-turns off with an empty `toolsNoscript`. A page that writes the markup writes that line itself, as a
-`<p class="dk-strip-noscript">` inside a `noscript` after the room. A switch drawn into a template
-and copied out by the page's script leaves its own such line behind, so the room's line is the one a
-visitor reads.
-
 </details>
 
 **A phone's edges and a band of the page's own**
 
 On a page that says `viewport-fit=cover`, the strip starts its links below what a phone held upright
-keeps at its top, and on a phone held on its side the strip, the footer, an explainer and its header
-start their content past what the phone keeps at each side, where that is more than the column's
-inset. Unless a tab bar follows the footer, its last line ends a step above what the phone keeps at
-its foot, whether a toast, a dialog or a script comes after it or nothing does. On a page that ends
-in a [tab bar](#tab-bar), whose column already clears the phone's sides and whose bar clears its
-foot, the chrome pads for neither again.
+keeps at its top, and on a phone held on its side the strip, the footer, a [site's
+header](#site-header), an explainer and its header, a [content page](#content-pages) and a
+[band](#bands-and-groups-of-sections) start their content past what the phone keeps at each side,
+where that is more than the column's inset. Unless a tab bar follows the footer, its last line ends
+a step above what the phone keeps at its foot, whether a toast, a dialog or a script comes after it
+or nothing does. On a page that ends in a [tab bar](#tab-bar), whose column already clears the
+phone's sides and whose bar clears its foot, the chrome pads for neither again.
 
 `--dk-band-left` and `--dk-band-right` hold where that content starts, so a page's own band that
 runs the width of the page, such as a colored section, lines its content up with the strip by
