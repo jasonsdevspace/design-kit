@@ -1,9 +1,11 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { CSSProperties, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ChoiceField, InputField, StepperField } from '../src/react.js';
 import {
+    box,
+    capture,
     channels,
     contrast,
     forceColors,
@@ -36,7 +38,8 @@ import { doubled } from './text-size.js';
  * the row keeps its labels, its values and its fields whole under the wider text spacing a reader
  * may set. A field's placeholder, in a row or not, is read at 4.5 to 1 in both themes, quieter than
  * what a visitor types, in a page's own quiet text, and in the browser's own color in forced
- * colors.
+ * colors. A select's arrow stands in the room kept for it at the end its words run toward, whichever
+ * way the page, what holds the field or the select reads.
  */
 
 /** Attaches each stepper, which shows its buttons. */
@@ -705,3 +708,74 @@ test("keeps the browser's own placeholder in forced colors", async ({ page, brow
     });
     expect(drawn).toEqual(await placeholders(page));
 });
+
+/** A field whose select shows an option too long for it, the select or what holds it given a dir. */
+const sort = ({ around = '', own = '' } = {}): string =>
+    `<main class="dk-page"${around}><h1>Rounds</h1><div class="dk-field"><label class="dk-field-label" for="sort">Sort</label><select class="dk-select" id="sort"${own}><option>The newest round first, then by the name of the player who dealt it</option></select></div></main>`;
+
+/**
+ * The first and last columns a select's arrow is drawn in, from the select's left edge, read from
+ * what changes on the screen once the arrow is taken away. The words are out of sight in both
+ * pictures, since a select's words can be drawn a shade apart from one picture to the next.
+ */
+const arrowOf = async (select: Locator): Promise<{ left: number; right: number }> => {
+    const shot = async (css: string) => {
+        await select.evaluate((element, rules) => {
+            element.style.cssText = `transition: none; color: transparent; ${rules}`;
+        }, css);
+        // One pixel to a CSS pixel, so a column is a distance the page's own lengths compare with.
+        return (await capture(select, { scale: 'css' })).toString('base64');
+    };
+    const shots = [await shot(''), await shot('background-image: none')];
+    return select.page().evaluate(async (pictures) => {
+        const [drawn, bare] = await Promise.all(
+            pictures.map(async (data) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${data}`;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = image.width;
+                canvas.height = image.height;
+                const context = canvas.getContext('2d');
+                context?.drawImage(image, 0, 0);
+                return context?.getImageData(0, 0, image.width, image.height);
+            })
+        );
+        if (!drawn || !bare) throw new Error('expected two pictures');
+        const columns = [...drawn.data.keys()]
+            // Past the faint change a background makes to the smoothing of the rounded corners.
+            .filter((at) => Math.abs((drawn.data[at] ?? 0) - (bare.data[at] ?? 0)) > 32)
+            .map((at) => Math.floor(at / 4) % drawn.width);
+        if (columns.length === 0) throw new Error('expected an arrow');
+        return { left: Math.min(...columns), right: Math.max(...columns) + 1 };
+    }, shots);
+};
+
+for (const [name, end, parts, root] of [
+    ['on a page that reads right to left', 'left', {}, 'rtl'],
+    ['in an element that reads right to left', 'left', { around: ' dir="rtl"' }, ''],
+    ['on a select that reads right to left', 'left', { own: ' dir="rtl"' }, ''],
+    ['on a page that reads left to right', 'right', {}, ''],
+] as const)
+    test(`stands a select's arrow in the room kept for it, clear of the words, ${name}`, async ({
+        page,
+    }) => {
+        await writePage(page, { width: 320, title: 'Rounds', body: sort(parts) });
+        await page.evaluate((dir) => {
+            document.documentElement.dir = dir;
+        }, root);
+        const select = page.locator('#sort');
+        const { width } = await box(select, 'the select');
+        const room = await style(select, 'padding-left', 'padding-right');
+        const left = pixels(room['padding-left']);
+        const right = pixels(room['padding-right']);
+        const arrow = await arrowOf(select);
+        // The words are drawn between the two rooms, and the one the arrow has is the wider.
+        if (end === 'left') {
+            expect(left, 'the room is on the left').toBeGreaterThan(right);
+            expect(arrow.right, 'clear of the words').toBeLessThanOrEqual(left);
+        } else {
+            expect(right, 'the room is on the right').toBeGreaterThan(left);
+            expect(arrow.left, 'clear of the words').toBeGreaterThanOrEqual(width - right);
+        }
+    });
