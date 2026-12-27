@@ -390,6 +390,15 @@ const heading = (words: string): string => `<h1 class="dk-app-title">${words}</h
 const action = (words: string): string =>
     `<button type="button" class="dk-button dk-button-text">${words}</button>`;
 
+/** How far the focus ring of a control that has focus reaches past its box. */
+const ringReach = async (control: Locator): Promise<number> => {
+    const ring = await style(control, 'outline-width', 'outline-offset');
+    const reach =
+        parseFloat(ring['outline-width'] ?? '') + parseFloat(ring['outline-offset'] ?? '');
+    expect(reach, 'the ring is drawn outside the control').toBeGreaterThan(0);
+    return reach;
+};
+
 /** The bar's parts as they are drawn, the title and what follows it. */
 const barParts = async (page: Page) => ({
     title: await box(page.locator('.dk-app-title'), 'the title'),
@@ -581,13 +590,52 @@ test("keeps the ring of a control on the first of a bar's two rows clear of the 
     await page.keyboard.press(tabKey(browserName));
     const button = page.getByRole('button', { name: 'Back' });
     await expect(button).toBeFocused();
-    const ring = await style(button, 'outline-width', 'outline-offset');
-    const reach =
-        parseFloat(ring['outline-width'] ?? '') + parseFloat(ring['outline-offset'] ?? '');
-    expect(reach).toBeGreaterThan(0);
+    const reach = await ringReach(button);
     const back = await box(button, 'the way back');
     expect.soft(back.y, 'from the edge of the screen').toBeGreaterThanOrEqual(reach);
     expect(after.y - bottom(back), 'to the row under it').toBeGreaterThanOrEqual(reach);
+});
+
+for (const [where, safe] of [
+    ['on a screen with no top safe area', 0],
+    ['below the top safe area', SAFE.top],
+] as const)
+    test(`keeps the ring of a control over the title's own row whole under 16rem, ${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, {
+            width: 150,
+            title: 'Round 3',
+            css: `:root { --dk-safe-top: ${String(safe)}px; }`,
+            body: barred(action('Back') + heading('Round 3') + action('Scores')),
+        });
+        const title = await box(page.locator('.dk-app-title'), 'the title');
+        for (const name of ['Back', 'Scores']) {
+            await page.keyboard.press(tabKey(browserName));
+            const button = page.getByRole('button', { name });
+            await expect(button).toBeFocused();
+            const reach = await ringReach(button);
+            const drawn = await box(button, name);
+            expect(title.y, `${name} is over the title`).toBeGreaterThanOrEqual(bottom(drawn) - 1);
+            expect
+                .soft(drawn.y - safe, `${name}, from the safe area's edge`)
+                .toBeGreaterThanOrEqual(reach);
+            expect
+                .soft(title.y - bottom(drawn), `${name}, to the title`)
+                .toBeGreaterThanOrEqual(reach);
+        }
+    });
+
+test('keeps no room for a ring in a pictured bar under 16rem', async ({ page }) => {
+    await writePage(page, {
+        width: 150,
+        title: 'Pieces',
+        body: barred(heading('Round 3') + action('Scores'), true),
+    });
+    const { title, after, top } = await barParts(page);
+    expect(Math.abs(after.y - top.y), 'from the top of the bar').toBeLessThan(1);
+    expect(Math.abs(title.y - bottom(after)), 'to the title').toBeLessThan(1);
 });
 
 test("gives an action too long to share a row one of its own, and leaves the title's words whole", async ({
