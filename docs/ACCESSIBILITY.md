@@ -90,6 +90,11 @@ no walk kept. [A panel under its button](hand-checks/README.md#a-panel-under-its
 was walked with VoiceOver on an iPhone and TalkBack on a Pixel before 0.9.17, and with VoiceOver in
 Safari on a Mac, with no log kept.
 
+The walks kept for a part named by its loading line read its name in the browser's tree, with no
+reader. Chrome, Firefox and Safari each pass the Web Platform Tests for a name taken from a hidden
+element `aria-labelledby` points to, in their stable runs of December 2 and 3, 2026. Those tests
+read the name the browser works out too, not what a screen reader says.
+
 Before 0.9.18, the pages of [an answer to a press](hand-checks/README.md#an-answer-to-a-press), [a
 refused form](hand-checks/README.md#a-refused-form) and [a part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) were checked on 0.9.18-rc.0. The readers were
@@ -311,6 +316,9 @@ README shows.
   words said twice put in twice. The VoiceOver tests workflow hears two pages on a Mac on each push
   to main, where a failure turns its run red and blocks nothing, and the screen readers
   themselves are walked by hand, as [Checked by hand](#checked-by-hand) records.
+- NVDA is untested with a [pinned site
+  header](../packages/design-kit/REFERENCE.md#a-pinned-site-header) and with [a page's
+  contents](../packages/design-kit/REFERENCE.md#a-pages-contents).
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.
 - A page that sets its own palette, or the ground of a dark part, answers for the contrast of its
