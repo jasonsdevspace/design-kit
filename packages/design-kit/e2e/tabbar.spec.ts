@@ -306,7 +306,7 @@ for (const count of [3, 4, 5]) {
         page,
         browserName,
     }) => {
-        // Standings is wider than a third of the bar in any typeface, current or not.
+        // Standings is wider than an even share of the bar less its padding, current or not.
         const places = ['Play', 'Standings', 'Players', 'Options', 'About'].slice(0, count);
         await open(page, { width: 320, places });
         await doubled(page, browserName);
@@ -370,6 +370,42 @@ test("keeps an icon that is an img at its own width in the middle of its link, a
     const held = await box(link, 'the link');
     expect(icon.width).toBe(24);
     expect(icon.x + icon.width / 2).toBeCloseTo(held.x + held.width / 2, 0);
+});
+
+test('stands a badge after a label in the middle of its link', async ({ page }) => {
+    await open(page);
+    const link = links(page).nth(1);
+    await link.evaluate((element) => {
+        element.insertAdjacentHTML('beforeend', '<span class="dk-badge">3</span>');
+    });
+    const badge = await box(link.locator('.dk-badge'), 'the badge');
+    const held = await box(link, 'the link');
+    expect(badge.width).toBeLessThan(held.width / 2);
+    expect(badge.x + badge.width / 2).toBeCloseTo(held.x + held.width / 2, 0);
+});
+
+test('keeps a label in a span inside its link, where its word is longer than the bar', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { width: 320 });
+    const link = links(page).nth(1);
+    await link.evaluate((element) => {
+        const label = document.createElement('span');
+        label.textContent = 'Donaudampfschifffahrtsgesellschaft';
+        element.lastChild?.replaceWith(label);
+    });
+    await doubled(page, browserName);
+    // The words are measured and not the span's box, which can be narrower than what it holds.
+    const past = await link.evaluate((element) => {
+        const label = document.createRange();
+        label.selectNodeContents(element.querySelector('span') as HTMLElement);
+        const words = label.getBoundingClientRect();
+        const held = element.getBoundingClientRect();
+        return Math.max(held.left - words.left, words.right - held.right);
+    });
+    expect(past, 'how far the label runs out of its link').toBeLessThanOrEqual(0);
+    expect(await sideways(page)).toBe(0);
 });
 
 test(
@@ -529,7 +565,7 @@ for (const { bar: drawn, places, frame } of [
 }
 
 test(
-    'scrolls with the page on a phone at twice the text size, where its labels wrap further',
+    'scrolls with the page on a phone at twice the text size, where its tabs can outgrow the room kept for them',
     { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page, browserName }) => {
         const places = ['Play', 'Games played before', 'Players', 'Stats'];

@@ -222,11 +222,14 @@ README shows.
 - In Firefox before 152 and Safari before 26.2, which cannot size a field to its content, a
   `ValueField` and a read-only select are one field tall, and a long value scrolls inside it, and
   on a desktop browser it can be dragged taller by its handle.
-- On a page that scrolls whole and is 18rem wide or more, the room kept for a tab bar holds two rows
-  of tabs, with the labels of one row on two lines. A taller bar, such as one of three rows, can
-  leave what the keyboard reaches partly under it. CSS cannot read its height, so the reference asks
-  for short labels. An app's frame keeps clear of its tab bar at any size, since the bar has a row
-  of its own.
+- On a page that scrolls whole, the room kept for a tab bar holds two rows of tabs, with the labels
+  of one row on two lines. Where a page sets its own root to about twice the usual size, five long
+  labels can take three rows on a phone, and the bar can then leave what the keyboard reaches partly
+  or wholly under it. CSS cannot read the bar's height, so the reference asks such a page for fewer
+  links or shorter words. On a screen 18rem wide or less by the browser's own text size the bar
+  scrolls with the page and covers nothing. An app's frame keeps clear of its tab bar at any size,
+  since the bar has a row of its own. Where a page sets its own root that large, that row can end
+  below a short screen, and the page scrolls to it.
 - The room kept for a toast is measured as it shows and while it stays, up to five rows, so a toast
   whose message runs past five rows can leave what the keyboard reaches partly under it. The
   reference asks for a short sentence.

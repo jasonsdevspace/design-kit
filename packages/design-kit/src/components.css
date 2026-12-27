@@ -4639,8 +4639,10 @@
 
     /*
      * On a screen too short to give a bar a row of its own, it scrolls with the page, and so it
-     * does on a phone at a large text size, under 18rem wide, where its tabs can take more rows
-     * than the page keeps room for and it would cover what the keyboard reaches.
+     * does on a phone at a large text size, 18rem wide or less, where its tabs can take more rows
+     * than the page keeps room for and it would cover what the keyboard reaches. The query reads
+     * the browser's text size and never a root size the page sets, so on such a page the bar stays
+     * stuck.
      */
     @media (max-height: 24rem), (max-width: 18rem) {
         :where(.dk-tabbar-page > .dk-tabbar) {
@@ -4775,9 +4777,10 @@
 
     /*
      * A link: room for an icon over its label, at the larger target or taller, so a label that
-     * wraps at a large text size grows the bar and cuts nothing off. The label is stretched across
-     * the link and centered by its text, since a label centered as an item keeps the width of its
-     * longest word and runs out of the link where that word is longer than the bar.
+     * wraps at a large text size grows the bar and cuts nothing off. A label written as bare text
+     * is stretched across the link and centered by its text, since centered as an item it keeps the
+     * width of its longest word, which no largest width can hold, and runs out of the link where
+     * that word is longer than the bar.
      */
     :where(.dk-tabbar a) {
         display: flex;
@@ -4803,9 +4806,14 @@
         outline-offset: calc(-1 * var(--dk-ring-width));
     }
 
-    /* An icon keeps its own width in the middle of the link, where an img would stretch. */
-    :where(.dk-tabbar a > svg, .dk-tabbar a > img) {
+    /*
+     * An icon, a badge or a label in an element of its own stands in the middle of the link, where
+     * it would sit at the link's start or stretch across it. It is never wider than the link, so a
+     * word in it longer than the bar breaks.
+     */
+    :where(.dk-tabbar a > *) {
         align-self: center;
+        max-width: 100%;
     }
 
     :where(.dk-tabbar a > svg) {
