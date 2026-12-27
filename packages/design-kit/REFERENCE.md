@@ -9088,15 +9088,15 @@ has, which design-kit neither specifies nor extends.
 <details>
 <summary>How a table is drawn</summary>
 
-A frame is as wide as the column that holds it at most, so a table wider than that scrolls inside
-it. On a content page it can take the page's column, past the measure its prose holds to, and in an
-explainer's section it holds to the measure, as the section does. A table is in the small text, with
-each row ruled in the line color. Its column headers are the muted text at medium weight, and a
-row's header is at medium weight too. The outer cells keep no padding on their outer side, so the
-table's text lines up with the prose around it. Which side is outer follows the `dir` on the frame
-or above it. A table turned by CSS `direction` alone, with no `dir`, is not followed. It keeps its
-outer padding on the wrong side, its pinned column unpinned and its frame's room for that column
-where nothing covers it, as [Decision
+A frame is as wide as what holds it, so a table wider than that scrolls inside it. On a content page
+it takes the page's column, past the measure its prose holds to, and in an explainer's section it
+holds to the measure, as the section does. A table is in the small text, with each row ruled in the
+line color. Its column headers are the muted text at medium weight, and a row's header is at medium
+weight too. The outer cells keep no padding on their outer side, so the table's text lines up with
+the prose around it. Which side is outer follows the `dir` on the frame or above it. A table turned
+by CSS `direction` alone, with no `dir`, is not followed. It keeps its outer padding on the wrong
+side, its pinned column unpinned and its frame's room for that column where nothing covers it, as
+[Decision
 0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md)
 says. At 48rem wide or less the cells keep a step closer to each other, so a table of a word and
 four figures of up to three digits, with headers as long as "Average", fits a 320px phone at the
