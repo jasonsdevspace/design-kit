@@ -180,6 +180,17 @@ should format what is typed, which is a page's own choice. No log was kept, and 
 readers and browsers were not recorded. NVDA was not walked, and no look was made at a contrast
 theme.
 
+Before 0.9.25, the guide's walks of [a waiting line in a kept
+room](hand-checks/README.md#a-waiting-line-in-a-kept-room) were made for the first time, on
+0.9.25-rc.0, reported on December 28, 2026. Each sitting walked [a waiting line drawn with the
+first HTML](hand-checks/README.md#a-waiting-line-drawn-with-the-first-html) too, as the baseline
+the room is judged against. The readers were TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in
+Safari and in Chrome on an iPad Pro, which stood in for the iPhone the guide names, and VoiceOver in
+Safari on a Mac, where the page was walked with scripts off too. Nothing was found wrong. No log was
+kept, and the versions of the readers and browsers were not recorded. NVDA and JAWS were not walked,
+so a line said twice or not at all with NVDA in Firefox, the pairing the guide names as most at
+risk, is not ruled out.
+
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
