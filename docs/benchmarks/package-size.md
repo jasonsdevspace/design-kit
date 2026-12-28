@@ -6,16 +6,16 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-27 | `bdbd0a52` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-28 | `3b9b6571` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.23`, 118.5 KB packed. The sheets a page loads come to 19.1 KB gzipped together. Since the record of version 0.9.22 on 2026-12-26 at `ec3f3d7a`, it packs 118.5 KB where it packed 118.1 KB, and the sheets together came to 18.9 KB.
+`@jasonsdevspace/design-kit@0.9.24`, 120.7 KB packed. The sheets a page loads come to 19.3 KB gzipped together. Since the record of version 0.9.23 on 2026-12-27 at `bdbd0a52`, it packs 120.7 KB where it packed 118.5 KB, and the sheets together came to 19.1 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
 | dist/base.css       | 4.8 KB   | 1.5 KB  |
-| dist/components.css | 125.1 KB | 15.8 KB |
+| dist/components.css | 126.2 KB | 16.0 KB |
 | dist/tokens.css     | 14.8 KB  | 2.7 KB  |
 
 The modules a page's build imports:
@@ -36,12 +36,13 @@ The modules a page's build imports:
 | dist/controls.js        | 0.9 KB  | 0.3 KB  |
 | dist/copy.js            | 3.1 KB  | 1.1 KB  |
 | dist/dialog.js          | 6.0 KB  | 1.9 KB  |
-| dist/fields.js          | 7.9 KB  | 2.1 KB  |
-| dist/find.js            | 6.5 KB  | 2.2 KB  |
+| dist/error-summary.js   | 1.3 KB  | 0.6 KB  |
+| dist/fields.js          | 7.7 KB  | 2.1 KB  |
+| dist/find.js            | 6.6 KB  | 2.2 KB  |
 | dist/focus-hook.js      | 1.3 KB  | 0.5 KB  |
 | dist/focus.js           | 5.0 KB  | 1.6 KB  |
 | dist/form-hook.js       | 2.0 KB  | 0.7 KB  |
-| dist/form.js            | 14.1 KB | 4.2 KB  |
+| dist/form.js            | 16.6 KB | 4.9 KB  |
 | dist/frames-held.js     | 1.6 KB  | 0.6 KB  |
 | dist/hold-hook.js       | 1.1 KB  | 0.5 KB  |
 | dist/hook-ref.js        | 1.0 KB  | 0.4 KB  |
@@ -61,8 +62,8 @@ The modules a page's build imports:
 | dist/progress-hook.js   | 1.0 KB  | 0.4 KB  |
 | dist/progress.js        | 2.7 KB  | 1.0 KB  |
 | dist/put-in.js          | 0.0 KB  | 0.1 KB  |
-| dist/react-parts.js     | 1.0 KB  | 0.4 KB  |
-| dist/react.js           | 0.7 KB  | 0.3 KB  |
+| dist/react-parts.js     | 1.2 KB  | 0.5 KB  |
+| dist/react.js           | 0.8 KB  | 0.4 KB  |
 | dist/request.js         | 2.8 KB  | 1.1 KB  |
 | dist/roving-hook.js     | 1.4 KB  | 0.5 KB  |
 | dist/roving.js          | 7.1 KB  | 2.2 KB  |
@@ -97,19 +98,20 @@ Every other file the package carries, which a page never loads:
 | dist/busy-hook.d.ts       | 0.6 KB  | 0.4 KB  |
 | dist/busy.d.ts            | 1.2 KB  | 0.6 KB  |
 | dist/button.d.ts          | 4.7 KB  | 1.5 KB  |
-| dist/callout.d.ts         | 2.4 KB  | 1.0 KB  |
+| dist/callout.d.ts         | 2.9 KB  | 1.2 KB  |
 | dist/checkbox-field.d.ts  | 2.5 KB  | 0.9 KB  |
 | dist/chrome.d.ts          | 7.1 KB  | 2.0 KB  |
 | dist/contents.d.ts        | 0.7 KB  | 0.4 KB  |
 | dist/controls.d.ts        | 1.5 KB  | 0.5 KB  |
 | dist/copy.d.ts            | 2.1 KB  | 0.8 KB  |
 | dist/dialog.d.ts          | 2.0 KB  | 0.8 KB  |
+| dist/error-summary.d.ts   | 2.1 KB  | 0.9 KB  |
 | dist/fields.d.ts          | 10.7 KB | 2.8 KB  |
-| dist/find.d.ts            | 9.6 KB  | 3.2 KB  |
+| dist/find.d.ts            | 9.7 KB  | 3.2 KB  |
 | dist/focus-hook.d.ts      | 1.1 KB  | 0.5 KB  |
 | dist/focus.d.ts           | 9.6 KB  | 3.2 KB  |
 | dist/form-hook.d.ts       | 1.1 KB  | 0.6 KB  |
-| dist/form.d.ts            | 4.1 KB  | 1.4 KB  |
+| dist/form.d.ts            | 4.7 KB  | 1.6 KB  |
 | dist/frames-held.d.ts     | 1.1 KB  | 0.5 KB  |
 | dist/hold-hook.d.ts       | 1.1 KB  | 0.5 KB  |
 | dist/hook-ref.d.ts        | 1.2 KB  | 0.6 KB  |
@@ -129,8 +131,8 @@ Every other file the package carries, which a page never loads:
 | dist/progress-hook.d.ts   | 0.6 KB  | 0.4 KB  |
 | dist/progress.d.ts        | 1.6 KB  | 0.7 KB  |
 | dist/put-in.d.ts          | 0.2 KB  | 0.2 KB  |
-| dist/react-parts.d.ts     | 1.6 KB  | 0.8 KB  |
-| dist/react.d.ts           | 1.2 KB  | 0.4 KB  |
+| dist/react-parts.d.ts     | 1.9 KB  | 0.9 KB  |
+| dist/react.d.ts           | 1.3 KB  | 0.5 KB  |
 | dist/request.d.ts         | 4.2 KB  | 1.7 KB  |
 | dist/roving-hook.d.ts     | 0.6 KB  | 0.4 KB  |
 | dist/roving.d.ts          | 1.9 KB  | 0.8 KB  |

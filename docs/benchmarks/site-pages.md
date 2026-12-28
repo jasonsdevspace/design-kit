@@ -6,24 +6,24 @@ Each page of design-kit.dev, built and served locally, on a first visit as Light
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-27 | `f660cb9a` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-28 | `3a1a0937` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.23 of the kit. Since the record on 2026-12-26 at `e405b3d3`, when the site drew from version 0.9.22 of the kit, the pages download 675.6 KB together where they downloaded 673.6 KB.
+Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.24 of the kit. Since the record on 2026-12-27 at `f660cb9a`, when the site drew from version 0.9.23 of the kit, the pages download 678.7 KB together where they downloaded 675.6 KB.
 
 | Page               | Accessibility | Performance | Largest paint | Layout shift | Downloads | Requests |
 | ------------------ | ------------- | ----------- | ------------- | ------------ | --------- | -------- |
-| /                  | 100           | 100         | 903 ms        | 0.000        | 40.0 KB   | 4        |
-| /tokens/           | 100           | 100         | 903 ms        | 0.000        | 42.9 KB   | 4        |
-| /controls/         | 100           | 100         | 903 ms        | 0.000        | 73.9 KB   | 7        |
-| /app-pieces/       | 100           | 100         | 903 ms        | 0.000        | 46.7 KB   | 4        |
-| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 51.9 KB   | 6        |
-| /page-chrome/      | 100           | 100         | 903 ms        | 0.000        | 43.2 KB   | 4        |
-| /explainer-pieces/ | 100           | 100         | 903 ms        | 0.000        | 41.1 KB   | 4        |
-| /behavior/         | 100           | 100         | 903 ms        | 0.000        | 49.9 KB   | 5        |
-| /together/         | 100           | 100         | 902 ms        | 0.000        | 47.2 KB   | 5        |
-| /own-palette/      | 100           | 100         | 904 ms        | 0.000        | 43.1 KB   | 5        |
-| /how-it-works/     | 100           | 100         | 903 ms        | 0.000        | 40.8 KB   | 4        |
-| /privacy/          | 100           | 100         | 903 ms        | 0.000        | 38.9 KB   | 4        |
-| /releases/         | 100           | 100         | 902 ms        | 0.000        | 38.5 KB   | 4        |
-| /404.html          | 100           | 100         | 903 ms        | 0.000        | 39.3 KB   | 4        |
-| /releases/7/       | 100           | 100         | 903 ms        | 0.000        | 38.4 KB   | 4        |
+| /                  | 100           | 100         | 939 ms        | 0.000        | 40.1 KB   | 4        |
+| /tokens/           | 100           | 100         | 904 ms        | 0.000        | 43.1 KB   | 4        |
+| /controls/         | 100           | 100         | 903 ms        | 0.000        | 74.1 KB   | 7        |
+| /app-pieces/       | 100           | 100         | 903 ms        | 0.000        | 46.9 KB   | 4        |
+| /layouts/          | 100           | 100         | 903 ms        | 0.000        | 52.0 KB   | 6        |
+| /page-chrome/      | 100           | 100         | 903 ms        | 0.000        | 43.3 KB   | 4        |
+| /explainer-pieces/ | 100           | 100         | 903 ms        | 0.000        | 41.2 KB   | 4        |
+| /behavior/         | 100           | 100         | 903 ms        | 0.000        | 50.5 KB   | 5        |
+| /together/         | 100           | 100         | 903 ms        | 0.000        | 47.4 KB   | 5        |
+| /own-palette/      | 100           | 100         | 903 ms        | 0.000        | 43.2 KB   | 5        |
+| /how-it-works/     | 100           | 100         | 903 ms        | 0.000        | 40.9 KB   | 4        |
+| /privacy/          | 100           | 100         | 903 ms        | 0.000        | 39.1 KB   | 4        |
+| /releases/         | 100           | 100         | 903 ms        | 0.000        | 38.6 KB   | 4        |
+| /404.html          | 100           | 100         | 903 ms        | 0.000        | 39.5 KB   | 4        |
+| /releases/7/       | 100           | 100         | 902 ms        | 0.000        | 38.7 KB   | 4        |
