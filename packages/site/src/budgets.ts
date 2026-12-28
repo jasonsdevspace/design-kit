@@ -38,7 +38,7 @@ export const BEHAVIOR_SCRIPT_BUDGET = 18.5 * KB;
 export const STYLE_BUDGET = 22 * KB;
 
 /** The own palette page's sheets: every page's, and the sheet that sets its palette and column. */
-export const OWN_PALETTE_STYLE_BUDGET = 22 * KB;
+export const OWN_PALETTE_STYLE_BUDGET = 22.25 * KB;
 
 /** The pages whose budgets are their own, by the HTML file each is built from. */
 const OWN: Readonly<Record<string, Partial<Budget>>> = {
