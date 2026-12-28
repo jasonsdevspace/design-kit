@@ -1,6 +1,6 @@
 # 31. A box out of sight has no width, so it scrolls nothing
 
-**Status:** accepted, amended in 0.9.12
+**Status:** accepted, amended in 0.9.25
 
 ## Context
 
@@ -121,7 +121,10 @@ The paths are in `packages/design-kit`.
   sideways or down, draws a callout marked empty whose message holds a space in each setup, which
   only the rule for the mark takes out of sight, and reads a row's name, an error's description and
   a callout's status in every way of writing, in all three engines. It also reads the box of a link
-  hidden until focused at no width and a pixel of height in each setup.
+  hidden until focused at no width and a pixel of height in each setup. It draws a [kept
+  room](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md) under a loading line
+  and under waiting statuses in each setup too, its copy clipped and a status still waiting held
+  out of flow inside it, and finds no scroll.
   `e2e/hidden-until-focus.spec.ts` shows that link in its place on focus, by the keyboard and by a
   script, clear of its neighbors and at its target, in all three engines.
 - `e2e/table.spec.ts` draws hidden words in rows on a page and in a section read either way, in a
@@ -168,3 +171,4 @@ The paths are in `packages/design-kit`.
 
 - 0.9.12: to quote an error's hidden "Error:" without the space after it, which sits outside the
   hidden span.
+- 0.9.25: for a kept room's cases in `e2e/hidden.spec.ts`, by record 62.

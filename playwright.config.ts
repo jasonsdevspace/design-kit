@@ -280,6 +280,14 @@ export default defineConfig({
                 // A waiting line in the first HTML, shown and joining each engine's tree at its
                 // wait, and gone with script off.
                 'design-kit/e2e/waiting.spec.tsx',
+                // A busy part's loading line, its wait and its width, by each engine's animation
+                // delay and layout.
+                'design-kit/e2e/loading.spec.tsx',
+                // A kept room's stand-ins, by each engine's hold of a `position` from a keyframe
+                // through its delay by backwards fill, its static position of an absolutely
+                // positioned grid child, its cyclic percentages and a popover's sizing, and its
+                // `sideways-rl`.
+                'design-kit/e2e/room.spec.tsx',
                 // The kit's sheets and tokens inside a shadow root, by each engine's matching of
                 // the host from a shadow tree's sheet.
                 'design-kit/e2e/widget.spec.ts',
@@ -450,6 +458,14 @@ export default defineConfig({
                 // A waiting line in the first HTML, shown and joining each engine's tree at its
                 // wait, and gone with script off.
                 'design-kit/e2e/waiting.spec.tsx',
+                // A busy part's loading line, its wait and its width, by each engine's animation
+                // delay and layout.
+                'design-kit/e2e/loading.spec.tsx',
+                // A kept room's stand-ins, by each engine's hold of a `position` from a keyframe
+                // through its delay by backwards fill, its static position of an absolutely
+                // positioned grid child, its cyclic percentages and a popover's sizing, and its
+                // `sideways-rl`.
+                'design-kit/e2e/room.spec.tsx',
                 // The kit's sheets and tokens inside a shadow root, by each engine's matching of
                 // the host from a shadow tree's sheet.
                 'design-kit/e2e/widget.spec.ts',

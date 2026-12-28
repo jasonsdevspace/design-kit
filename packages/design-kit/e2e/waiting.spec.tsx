@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { waiting } from '../examples/examples.js';
-import { hearing, KIT, servePage, writePage } from './page.js';
+import { waiting, waitingRoom } from '../examples/examples.js';
+import { hearing, KIT, ORIGIN, servePage, writePage } from './page.js';
 
 /*
  * The waiting lines a page writes in its first HTML, as the reference draws them, each a status of
@@ -14,10 +14,27 @@ import { hearing, KIT, servePage, writePage } from './page.js';
  * the statuses again says them a second time, and the statuses leave sight and the tree as their
  * element takes a shadow root, open or closed. Drawn inside a shadow root, open or closed, that
  * holds the kit's sheets, on a host page that loads none, each status keeps its line out of sight
- * until its own wait, as on a page.
+ * until its own wait, as on a page. The waits, reduced motion and script off are read for the
+ * statuses written alone and for them in a kept room after a copy, where with script off neither
+ * the copy nor a status is in sight or in the tree, and the `<noscript>` line after them is drawn
+ * and reached. Written alone, the statuses keep the control after them where it is across their
+ * waits.
  */
 
 const STATUSES = renderToStaticMarkup(waiting);
+
+/**
+ * The statuses as the reference writes them on their own, and in a kept room after a copy of what
+ * the script draws, under a heading of the part's own, with the `<noscript>` line after the room.
+ */
+const MARKUPS = {
+    'as written alone': { body: STATUSES, heading: '' },
+    'in a kept room': {
+        body: renderToStaticMarkup(waitingRoom),
+        heading: '\n  - region "Basket":\n    - heading "Basket" [level=2]',
+    },
+} as const;
+type Markup = keyof typeof MARKUPS;
 
 /** The waits the reference sets on its later statuses, by classes of the page's. */
 const WAITS = '.first-visit { --dk-wait: 5s; } .stalled { --dk-wait: 20s; }';
@@ -39,10 +56,10 @@ const STILL = '<script>for (const wait of document.getAnimations()) wait.pause()
  * Draws the store's first screen, its statuses under its heading, with the rules given, and each
  * line's wait held still where it starts where asked.
  */
-const draw = (page: Page, css = WAITS, still = false) =>
+const draw = (page: Page, css = WAITS, still = false, markup: Markup = 'as written alone') =>
     writePage(page, {
         title: 'Store',
-        body: `<main><h1>Store</h1>${STATUSES}${still ? STILL : ''}</main>`,
+        body: `<main><h1>Store</h1>${MARKUPS[markup].body}${still ? STILL : ''}<button type="button" id="after">Checkout</button></main>`,
         css,
     });
 
@@ -101,63 +118,111 @@ const treeWords = async (page: Page): Promise<string[]> => {
 const wordsBy = (count: number): string[] =>
     LINES.map((line, index) => (index < count ? line : ''));
 
-test('keeps every status empty until its wait, then shows each line at its own wait', async ({
-    page,
-    browserName,
-}) => {
-    await draw(page, WAITS, true);
-    // Every wait was held still before the first frame, so none has ended. Each moment is read before a line's wait ends and after it, the reference's 400ms, five
-    // seconds and twenty.
-    for (const [time, count] of [
-        [0, 0],
-        [399, 0],
-        [401, 1],
-        [4999, 1],
-        [5001, 2],
-        [19_999, 2],
-        [20_001, 3],
-    ] as const) {
-        await at(page, time);
-        expect(await snapshots(page), `at ${String(time)}ms`).toEqual(heldBy(count));
-        if (browserName === 'chromium') {
-            expect(await treeWords(page), `at ${String(time)}ms`).toEqual(wordsBy(count));
+for (const markup of Object.keys(MARKUPS) as Markup[])
+    test(`keeps every status empty until its wait, then shows each line at its own wait, ${markup}`, async ({
+        page,
+        browserName,
+    }) => {
+        await draw(page, WAITS, true, markup);
+        // Every wait was held still before the first frame, so none has ended. Each moment is read before a line's wait ends and after it, the reference's 400ms, five
+        // seconds and twenty.
+        for (const [time, count] of [
+            [0, 0],
+            [399, 0],
+            [401, 1],
+            [4999, 1],
+            [5001, 2],
+            [19_999, 2],
+            [20_001, 3],
+        ] as const) {
+            await at(page, time);
+            expect(await snapshots(page), `at ${String(time)}ms`).toEqual(heldBy(count));
+            if (browserName === 'chromium') {
+                expect(await treeWords(page), `at ${String(time)}ms`).toEqual(wordsBy(count));
+            }
         }
-    }
-});
+    });
 
-for (const motion of ['no-preference', 'reduce'] as const) {
-    test(`keeps a status empty for its wait, then shows its line, with motion ${motion}`, async ({
+for (const markup of Object.keys(MARKUPS) as Markup[])
+    for (const motion of ['no-preference', 'reduce'] as const) {
+        test(`keeps a status empty for its wait, then shows its line, with motion ${motion}, ${markup}`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion: motion });
+            // Ten seconds of wait, so the status is read before it ends with time to spare.
+            await draw(page, ':root { --dk-wait: 10s; }', false, markup);
+            expect(await snapshots(page)).toEqual(heldBy(0));
+            await draw(page, ':root { --dk-wait: 50ms; }', false, markup);
+            await expect.poll(() => snapshots(page)).toEqual(heldBy(3));
+        });
+    }
+
+for (const markup of Object.keys(MARKUPS) as Markup[])
+    test(`takes every status out of sight and out of the tree with script off, ${markup}`, async ({
+        browser,
+        browserName,
+    }) => {
+        const plain = await browser.newContext({ javaScriptEnabled: false });
+        try {
+            const page = await plain.newPage();
+            // Served and loaded, so the browser's own parser, with scripts off, draws the
+            // `<noscript>` line, which a page the test writes in never holds. No wait, so a status
+            // still in the tree would hold its words.
+            await page.route(`${ORIGIN}/`, (route) =>
+                route.fulfill({
+                    contentType: 'text/html',
+                    body:
+                        '<!doctype html><html lang="en" data-theme="light"><head><title>Store</title>' +
+                        `<style>${KIT}:root { --dk-wait: 0s; }</style></head><body><main><h1>Store</h1>` +
+                        `${MARKUPS[markup].body}<button type="button" id="after">Checkout</button></main></body></html>`,
+                })
+            );
+            await page.goto(`${ORIGIN}/`);
+            for (const status of await page.locator('.dk-waiting, .dk-room-copy').all()) {
+                await expect(status).toBeHidden();
+            }
+            await expect(page.locator('main')).toMatchAriaSnapshot(
+                `- main:\n  - heading "Store" [level=1]${MARKUPS[markup].heading}\n  - button "Checkout"`
+            );
+            // Playwright's snapshot leaves out what a `<noscript>` holds, so its line is found by a
+            // press at its center instead.
+            const noscriptHit = await page.locator('p.dk-muted').evaluate((line) => {
+                const drawn = line.getBoundingClientRect();
+                const hit = document.elementFromPoint(
+                    drawn.left + drawn.width / 2,
+                    drawn.top + drawn.height / 2
+                );
+                return hit !== null && line.contains(hit);
+            });
+            expect(noscriptHit, 'the noscript line reached at its center').toBe(true);
+            if (browserName === 'chromium') expect(await treeWords(page)).toEqual([]);
+        } finally {
+            await plain.close();
+        }
+    });
+
+for (const markup of Object.keys(MARKUPS) as Markup[])
+    test(`keeps the control after the statuses where it is across their waits, ${markup}`, async ({
         page,
     }) => {
-        await page.emulateMedia({ reducedMotion: motion });
-        // Ten seconds of wait, so the status is read before it ends with time to spare.
-        await draw(page, ':root { --dk-wait: 10s; }');
-        expect(await snapshots(page)).toEqual(heldBy(0));
-        await draw(page, ':root { --dk-wait: 50ms; }');
-        await expect.poll(() => snapshots(page)).toEqual(heldBy(3));
-    });
-}
-
-test('takes every status out of sight and out of the tree with script off', async ({
-    browser,
-    browserName,
-}) => {
-    const plain = await browser.newContext({ javaScriptEnabled: false });
-    try {
-        const page = await plain.newPage();
-        // No wait, so a status still in the tree would hold its words.
-        await draw(page, ':root { --dk-wait: 0s; }');
-        for (const status of await page.locator('.dk-waiting').all()) {
-            await expect(status).toBeHidden();
+        await draw(page, WAITS, true, markup);
+        const top = () =>
+            page
+                .locator('#after')
+                .evaluate((button) => Math.round(button.getBoundingClientRect().top));
+        await at(page, 0);
+        const before = await top();
+        for (const time of [401, 5001, 20_001]) {
+            await at(page, time);
+            expect(await top(), `at ${String(time)}ms`).toBe(before);
         }
-        await expect(page.locator('main')).toMatchAriaSnapshot(
-            '- main:\n  - heading "Store" [level=1]'
-        );
-        if (browserName === 'chromium') expect(await treeWords(page)).toEqual([]);
-    } finally {
-        await plain.close();
-    }
-});
+        if (markup === 'as written alone') return;
+        // The basket drawn in the room in place of its copy and the statuses, in one change.
+        await page.locator('.dk-room').evaluate((room) => {
+            room.innerHTML = room.querySelector('.dk-room-copy')?.innerHTML ?? '';
+        });
+        expect(await top(), 'once the basket comes').toBe(before);
+    });
 
 /**
  * A page that keeps the element its first HTML drew, and one whose script draws the statuses again

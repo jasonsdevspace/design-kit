@@ -1968,6 +1968,31 @@ export const loading: ReactElement = (
 );
 
 /**
+ * A part of the page waiting for its content in a room kept by a copy of it, the line drawn over
+ * the copy, so nothing below the part moves when the content comes.
+ */
+export const loadingRoom: ReactElement = (
+    <article aria-labelledby="product-facts" aria-busy="true">
+        <h2 id="product-facts">Product</h2>
+        <div className="dk-room">
+            <div className="dk-room-copy" aria-hidden="true" inert>
+                <dl className="dk-terms">
+                    <div>
+                        <dt>Price</dt>
+                        <dd>$24</dd>
+                    </div>
+                    <div>
+                        <dt>Ships</dt>
+                        <dd>In two days</dd>
+                    </div>
+                </dl>
+            </div>
+            <p className="dk-loading">Loading the product.</p>
+        </div>
+    </article>
+);
+
+/**
  * A part of the page waiting for content whose title is not yet known, an article named by its
  * loading line for the wait, which a page can move focus to.
  */
@@ -2005,6 +2030,49 @@ export const waiting: ReactElement = (
             </p>
         </noscript>
     </>
+);
+
+/**
+ * The same waiting lines in a room kept by a copy of what the script draws, where they share one
+ * place and the latest to show is in sight. The part takes no `aria-busy`, and the line for a
+ * browser with scripts off follows the room.
+ */
+export const waitingRoom: ReactElement = (
+    <section aria-labelledby="store-basket">
+        <h2 id="store-basket">Basket</h2>
+        <div className="dk-room">
+            <div className="dk-room-copy" aria-hidden="true" inert>
+                <dl className="dk-terms">
+                    <div>
+                        <dt>Items</dt>
+                        <dd>None yet</dd>
+                    </div>
+                    <div>
+                        <dt>Delivery</dt>
+                        <dd>Free on orders over $40</dd>
+                    </div>
+                </dl>
+            </div>
+            <div className="dk-waiting" role="status">
+                <p className="dk-loading">Preparing the store.</p>
+            </div>
+            <div className="dk-waiting first-visit" role="status">
+                <p className="dk-loading">
+                    A first visit takes longer, while the store is set up in this browser.
+                </p>
+            </div>
+            <div className="dk-waiting stalled" role="status">
+                <p className="dk-loading">
+                    This is taking longer than it should. Reload the page to try again.
+                </p>
+            </div>
+        </div>
+        <noscript>
+            <p className="dk-muted">
+                The store needs JavaScript. Turn it on in this browser and reload the page.
+            </p>
+        </noscript>
+    </section>
 );
 
 /** An import working through a file, its label, its bar and the words that say how far it has come. */
@@ -2075,8 +2143,10 @@ export const EXAMPLES = {
     copyButton,
     statusLine,
     loading,
+    loadingRoom,
     loadingByLine,
     waiting,
+    waitingRoom,
     progress,
     codeHead,
     codeTabs,

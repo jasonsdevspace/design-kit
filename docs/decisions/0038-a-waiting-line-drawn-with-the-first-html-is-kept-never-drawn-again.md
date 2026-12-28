@@ -1,6 +1,6 @@
 # 38. A waiting line drawn with the first HTML is kept, never drawn again
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.25
 
 ## Context
 
@@ -80,6 +80,12 @@ line and never says the waiting words again.
 - A script blocker that leaves `(scripting: none)` false shows the statuses and the `<noscript>`
   line together, and the reload line gives a way forward.
 - A status inside a part marked busy is out of the tree and never heard.
+- In a kept room, as [record 62](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md)
+  has it, a status takes no room until its wait, held out of flow by an animation of no length on
+  the status, delayed by the same `--dk-wait` its line reads, whose keyframe holds through the
+  delay by backwards fill. So it still reads only that property, set on the status rather than its
+  line. Once its line shows, the status comes into flow and the earlier one leaves sight but stays
+  in the tree.
 - The line is heard because it joins a live region's tree as its wait ends, with no change to the
   DOM. Whether a reader speaks such a line has been checked in no browser's tree but Chromium's, so
   it rests on the hand checks below. NVDA and JAWS have not been walked on it.
@@ -94,9 +100,11 @@ The paths are in `packages/design-kit`.
   browser's own tree over CDP. It keeps the wait under reduced motion, finds no status in sight or
   in the tree with script off, says only the page's own words on the screen's status line once a
   page that kept the element draws its content, and takes the statuses out of sight and the tree as
-  their element takes an open or a closed shadow root.
-- The `<noscript>` line is drawn by the browser's own parser, which a browser test's script-off
-  context does not run, so it is a hand check.
+  their element takes an open or a closed shadow root. It reads the waits, reduced motion and
+  script off for the statuses in a kept room after a copy as well, and with script off finds
+  neither the copy nor a status in sight or in the tree, and the `<noscript>` line drawn and
+  reached at its center, for the statuses alone and in a room.
+- Whether the `<noscript>` line is read is a hand check.
 
 Under [Steps to check by hand](../hand-checks/README.md#a-waiting-line-drawn-with-the-first-html),
 each with what follows if it fails:
@@ -110,6 +118,23 @@ each with what follows if it fails:
 - **Heard or read once while the page loads,** behind a slow script. Where a pairing does both, the
   reference narrows its promise to the pairings that pass.
 
+Under [A waiting line in a kept room](../hand-checks/README.md#a-waiting-line-in-a-kept-room), the
+statuses in a room after a copy, each pairing walked beside the same page without a room:
+
+- **Each line heard once as it shows,** with NVDA in Firefox and in Chrome, JAWS in Chrome,
+  VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel. NVDA with
+  Firefox is the most at risk, since a frame rebuilt as a status comes into flow may make a reader
+  say a line twice or not at all. A line said twice, an earlier line said again or a line not said
+  at all, where the same pairing says each line once on the page without a room, narrows the
+  reference's promise for statuses in a room to the pairings that pass.
+- **A line under the reader's place as the next one shows,** with VoiceOver on an iPhone and
+  TalkBack on a Pixel. Where a reader resting on a line cannot reach the line in sight after it, or
+  says the earlier line again, the reference says so for that pairing.
+- **The `<noscript>` line read with script off,** in each browser. Where a reader does not reach
+  it after the room, the reference says so for that browser.
+
 ## Amendments
 
 - 0.9.12: accepted, for a status a page writes with `dk-waiting` in its first HTML.
+- 0.9.25: by record 62, for a status in a kept room, which takes no room until its wait and still
+  reads only `--dk-wait`, and for its hand checks.

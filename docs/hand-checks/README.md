@@ -832,6 +832,7 @@ after it starts, in one change. It is served from a folder with design-kit insta
 <html lang="en">
     <head>
         <title>Store</title>
+        <meta name="viewport" content="width=device-width" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
@@ -898,7 +899,7 @@ after it starts, in one change. It is served from a folder with design-kit insta
     - **After.** The product drawn and every line gone, where none showed before.
 - **The page's own line with script off.** It answers whether the `<noscript>` line shows and is
   read with script off. It is walked in each browser. That no waiting line shows or is read there is
-  held by a browser test, whose pages never draw a `<noscript>`.
+  held by a browser test.
     - **Before.** JavaScript turned off, seen in the browser's settings, and the page not loaded.
     - **Load the page.** MUST: the `<noscript>` line shows.
     - **Move on to the line after the heading,** with the reader's next item command. Logged: the
@@ -907,6 +908,122 @@ after it starts, in one change. It is served from a folder with design-kit insta
 
 NVDA and JAWS read a page into a view of their own once it has loaded, so there a line may be read
 in place rather than said as it shows, which the second walk allows.
+
+### A waiting line in a kept room
+
+The page is the one above with the three waiting lines in a `dk-room` after a copy of the basket the
+script draws, in a part with no `aria-busy`, and the `<noscript>` line after the room. Each status
+is out of flow until its wait, then comes into flow and takes the earlier one's place in sight. Its
+script puts the basket in the room in place of the copy and the statuses 60 seconds after it
+starts, in one change, so a walk on a phone ends before it comes. Each pairing walks the page above,
+without a room, in the same sitting, as the baseline the room is judged against. It is served as
+the page above is:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Store</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+        <style>
+            .first-visit {
+                --dk-wait: 5s;
+            }
+
+            .stalled {
+                --dk-wait: 20s;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Store</h1>
+            <section aria-labelledby="store-basket">
+                <h2 id="store-basket">Basket</h2>
+                <div class="dk-room">
+                    <div class="dk-room-copy" aria-hidden="true" inert>
+                        <dl class="dk-terms">
+                            <div>
+                                <dt>Items</dt>
+                                <dd>None yet</dd>
+                            </div>
+                            <div>
+                                <dt>Delivery</dt>
+                                <dd>Free on orders over $40</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <div class="dk-waiting" role="status">
+                        <p class="dk-loading">Preparing the store.</p>
+                    </div>
+                    <div class="dk-waiting first-visit" role="status">
+                        <p class="dk-loading">
+                            A first visit takes longer, while the store is set up in this browser.
+                        </p>
+                    </div>
+                    <div class="dk-waiting stalled" role="status">
+                        <p class="dk-loading">
+                            This is taking longer than it should. Reload the page to try again.
+                        </p>
+                    </div>
+                </div>
+                <noscript>
+                    <p class="dk-muted">
+                        The store needs JavaScript. Turn it on in this browser and reload the page.
+                    </p>
+                </noscript>
+            </section>
+        </main>
+        <script type="module">
+            setTimeout(() => {
+                const room = document.querySelector('.dk-room');
+                room.innerHTML =
+                    '<dl class="dk-terms"><div><dt>Items</dt><dd>One mug</dd></div>' +
+                    '<div><dt>Delivery</dt><dd>Free on orders over $40</dd></div></dl>';
+            }, 60000);
+        </script>
+    </body>
+</html>
+```
+
+- **Each line heard once as it shows.** It answers whether each waiting line in the room is said
+  once as it shows, and never again as the next one takes its place or the basket draws. It is
+  walked with NVDA in Firefox and in Chrome, JAWS in Chrome, VoiceOver in Safari on macOS and on an
+  iPhone, and TalkBack in Chrome on a Pixel. NVDA with Firefox is the most at risk, since a frame
+  rebuilt as a status comes into flow may make a reader say a line twice or not at all.
+    - **Before.** The reader on the browser's address bar, the page not loaded, and for NVDA its
+      Automatic Say All on page load off, seen in its Browse Mode settings.
+    - **Load the page,** and leave the reader where it lands.
+    - **Wait 65 seconds.** Logged: the reader's words. MUST: the first line is said once, as it
+      shows or read in place, never both. MUST: the second and the third line are each said once as
+      they show, at 5 seconds and 20. MUST: as each shows, only the new line's words are said, never
+      an earlier line's again. MUST: nothing is said as the basket draws.
+    - **After.** The basket drawn in the room and every line gone, where none showed before.
+- **A line under the reader's place as the next one shows.** It answers, on a phone, what a reader
+  resting on a waiting line does as the next line takes its place. It is walked with VoiceOver on
+  an iPhone and TalkBack on a Pixel.
+    - **Before.** The page not loaded.
+    - **Load the page.**
+    - **Swipe right until the reader says `Preparing the store.`,** before 5 seconds. Logged: the
+      reader's words at each swipe.
+    - **Wait until 25 seconds after the load.** Logged: the reader's words, and where its highlight
+      stands as each later line shows. MUST: each new line is said once. Logged: whether the earlier
+      line is said again, and whether the highlight leaves the screen.
+    - **Swipe right until the reader says `This is taking longer than it should.`** Logged: the
+      reader's words at each swipe. MUST: the line is reached, with the second line passed on the
+      way.
+    - **After.** The third line in sight, where the first was.
+- **The page's own line with script off.** It answers whether the `<noscript>` line after the room
+  shows and is read with script off. It is walked in each browser. That no copy and no waiting line
+  shows or is read there is held by a browser test.
+    - **Before.** JavaScript turned off, seen in the browser's settings, and the page not loaded.
+    - **Load the page.** MUST: the `<noscript>` line shows.
+    - **Move on to the line after the Basket heading,** with the reader's next item command.
+      Logged: the reader's words. MUST: the reader says `The store needs JavaScript.`.
+    - **After.** The `<noscript>` line shown, where nothing showed before.
 
 ### A part that keeps focus
 

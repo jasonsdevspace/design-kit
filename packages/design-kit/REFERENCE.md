@@ -1555,6 +1555,25 @@ of the page chrome](#edge-cases-of-the-page-chrome) describes. In a [site's head
 the copy, its button holding the word that draws widest, stays beside the switch it sizes, once the
 switch shows, so the tools keep one width whatever word the switch's button names.
 
+A part with something in its place while it comes, a busy part's [loading
+line](#a-part-of-the-page-that-is-loading) or the [waiting
+lines](#a-waiting-line-drawn-with-the-first-html) of the first HTML, keeps its room in an element
+with the `dk-room` class that holds the copy and what stands in for the part, as the examples in
+those sections show. In a room the copy draws as one box, where elsewhere it draws none, and holds
+the same pieces the part will hold, one or several, laid out and spaced as the part's will be. The
+room is as tall as the tallest of what it holds, since all of it is drawn in one place, and only the
+line, or the latest waiting line to show, is in sight. A line asks for no width of its own, so a
+room in a holder sized by what it holds, such as a table cell, is as wide as the copy, and the line
+wraps at that width. The room keeps the part's height only while the copy is the tallest of what it
+holds. A line that wraps past the copy's lines, or a later waiting line taller than the copy, makes
+the room taller while it waits, and what is below it rises when the content comes. So a line takes
+words no longer than the copy, such as "Loading." beside a price.
+
+When the part comes, the page keeps the `dk-room` and puts the part in it, in place of the copy and
+what stood in for it, in one change. Unlike a site header's tools, which keep their copy beside the
+switch, the room is left with no copy. It is then a plain box, so the part flows as it would
+anywhere, with its pieces spaced as they would be outside the room and its margins kept inside it.
+
 A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
 own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside
 a site's header.
@@ -7858,7 +7877,35 @@ line's wait is timed from when it first matches. The line shows only once the wa
 stands under reduced motion and in forced colors. The line is words in the muted text, with no
 spinner, since its words already show what is happening. To keep the room the content will take,
 so nothing below it moves when it comes, the page writes a copy of it in its place, as [Keeping a
-part's room](#keeping-a-parts-room) has it.
+part's room](#keeping-a-parts-room) has it:
+
+<!-- example: loadingRoom -->
+
+```html
+<article aria-labelledby="product-facts" aria-busy="true">
+    <h2 id="product-facts">Product</h2>
+    <div class="dk-room">
+        <div class="dk-room-copy" aria-hidden="true" inert="">
+            <dl class="dk-terms">
+                <div>
+                    <dt>Price</dt>
+                    <dd>$24</dd>
+                </div>
+                <div>
+                    <dt>Ships</dt>
+                    <dd>In two days</dd>
+                </div>
+            </dl>
+        </div>
+        <p class="dk-loading">Loading the product.</p>
+    </div>
+</article>
+```
+
+The `dk-room` holds the copy and the line, under the heading, which stays as the content comes. The
+line draws over the copy and is shorter than it, so the part keeps the content's height while it
+waits, as [Keeping a part's room](#keeping-a-parts-room) says. When the content comes, the page
+draws it in the room in place of the copy and the line.
 
 Once the content is drawn, the page takes the line out and the mark away in one change, since the
 line shows at once the moment the mark goes. Where the wait fails, the page puts a danger callout
@@ -7979,6 +8026,65 @@ waits longer by a class of the page's that sets `--dk-wait`, as above. The last 
 a long wait, which covers a script that is blocked or fails. A page sets only `--dk-wait` on a
 status, never `animation` on a line, since a page rule that sets it wins and shows the line early.
 The wait is a delay, so it stands under reduced motion and in forced colors.
+
+<!-- example: waitingRoom -->
+
+```html
+<section aria-labelledby="store-basket">
+    <h2 id="store-basket">Basket</h2>
+    <div class="dk-room">
+        <div class="dk-room-copy" aria-hidden="true" inert="">
+            <dl class="dk-terms">
+                <div>
+                    <dt>Items</dt>
+                    <dd>None yet</dd>
+                </div>
+                <div>
+                    <dt>Delivery</dt>
+                    <dd>Free on orders over $40</dd>
+                </div>
+            </dl>
+        </div>
+        <div class="dk-waiting" role="status"><p class="dk-loading">Preparing the store.</p></div>
+        <div class="dk-waiting first-visit" role="status">
+            <p class="dk-loading">
+                A first visit takes longer, while the store is set up in this browser.
+            </p>
+        </div>
+        <div class="dk-waiting stalled" role="status">
+            <p class="dk-loading">
+                This is taking longer than it should. Reload the page to try again.
+            </p>
+        </div>
+    </div>
+    <noscript>
+        <p class="dk-muted">
+            The store needs JavaScript. Turn it on in this browser and reload the page.
+        </p>
+    </noscript>
+</section>
+```
+
+```css
+.first-visit {
+    --dk-wait: 5s;
+}
+
+.stalled {
+    --dk-wait: 20s;
+}
+```
+
+A page that keeps the room of what its script draws writes the statuses straight in a `dk-room`,
+after a copy of that content, as [Keeping a part's room](#keeping-a-parts-room) has it. The later
+waits take the same classes and the same rules. In a room the statuses share one place, with the
+latest to show in sight in place of the one before. A status takes no room until its wait has
+passed, so the room keeps the copy's height while the copy is the tallest of what it holds. The
+class that sets `--dk-wait` goes on the status there, not its line, since the status waits by it
+too, and a page sets no `animation` on a status. A waiting line holds words alone, with no link or
+button, since an earlier line goes out of sight but stays in the tab order. The part around the
+room takes no `aria-busy`, since readers hold back what a busy part holds, so none of the lines
+would be heard. The `<noscript>` line follows the room, as it follows the statuses anywhere.
 
 With scripts off, `(scripting: none)` takes every waiting status out of sight and out of the tree,
 and the `<noscript>` line after them says what to do. A script blocker that leaves scripting on
