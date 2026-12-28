@@ -7,6 +7,45 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.25-rc.0
+
+A part that keeps its room while it loads can hold its copy and its loading line or waiting lines in
+a `dk-room`, which draws the line over the copy. Nothing below the part moves as a line shows or as
+the part comes, while the copy is the tallest of what the room holds. A page takes the room by
+wrapping its copy and its line or statuses in one, so a page written as the 0.9.24 reference shows
+draws as before and has nothing to change. The class `dk-room` is added. No class, token or export
+is removed, and no token's value changes. The theme script is unchanged, so
+`themeScriptHash` is the same.
+
+- **Sheets.** The class `dk-room` is added. It holds a part's `dk-room-copy`, a busy part's
+  `.dk-loading` line or the `dk-waiting` statuses drawn with the first HTML, and then the part.
+  Before, a copy and a loading line or waiting lines written side by side stood one after another in
+  flow, so the part's place was as tall as all of them together, and what followed moved up when the
+  part came. While a copy or a status is in a room, the room is as tall as the tallest of what it
+  holds, and only the line, or the latest waiting line to show, is in sight. A waiting status in a
+  room takes no room until its wait has passed. A room in a holder sized by what it holds, such as a
+  table cell, is as wide as the copy at every stage, and the line wraps at that width. A line that
+  wraps past the copy's lines, or a later waiting line taller than the copy, makes the room taller
+  while it waits, and what is below it rises when the content comes. So a line takes words no
+  longer than the copy, such as "Loading." beside a price. The page keeps the room and puts the part
+  in it, in place of the copy and what stood in for it, in one change. The room is then a plain box,
+  whose pieces stand the steps they would outside it, as the copy's do. In a room, `--dk-wait` goes
+  on the status, not its line, and a page sets no `animation` on a status. A busy part or a waiting
+  status written without a `dk-room` draws as before, and a page that wants the fix wraps its copy
+  and its line or statuses in one.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.24` tag and over this release,
+  gives `components.css` at 16,397 bytes, up from 16,236. The limit on it is raised from 16,384
+  bytes to 16,640. Every other entry keeps its figure and its limit, and the package packs to
+  123,826 bytes, up from 123,646.
+- **Docs.** The links pinned to a tag point at `design-kit-v0.9.25-rc.0`. What the reference now
+  says:
+    - **Keeping a part's room.** How a `dk-room` holds the copy and what stands in for the part,
+      that a line takes words no longer than the copy, and that the room is left with no copy once
+      the part comes.
+    - **A part of the page that is loading.** An example of the line drawn over a copy in a room.
+    - **A waiting line drawn with the first HTML.** An example of the statuses sharing one place in
+      a room, with the rules for their later waits, in a part with no `aria-busy`.
+
 ## 0.9.24
 
 The code, styles and types of `0.9.24-rc.0`, so a page on that prerelease changes nothing.
