@@ -1120,11 +1120,13 @@ As released in 0.9.24, which holds the code of 0.9.24-rc.0, every figure size-li
 0.9.24-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,236 with
 148, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
 
-After 0.9.24 a kept room whose stand-ins share one place ([#1712], [#1713]), measured by size-limit
-over a build of the change and over one at 3bb428c, takes `components.css` from 16,236 bytes to
-16,397, 13 over 16 KiB. On Jason's call the limit rose to the first step that holds it, 16.25 KiB,
-16,640 bytes, leaving 243 to spare. `base.css` stays at 1,495 with 41 to spare and `tokens.css` at
-2,716 with 356. Every other entry keeps its figure, and no other limit moves.
+As released in 0.9.25-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.24` tag, `components.css` goes from 16,236 bytes to 16,397, 13 over 16 KiB, for a
+kept room whose stand-ins share one place ([#1712], [#1713]). On Jason's call the limit rose to the
+first step that holds it, 16.25 KiB, 16,640 bytes, leaving 243 to spare. `base.css` stays at 1,495
+with 41 to spare, `tokens.css` at 2,716 with 356 and every function of the controls at 23,514 with
+38 to spare. Every other entry keeps the figure 0.9.24 released, and no other limit moves. The
+package packs to 123,826 bytes, where 0.9.24 packs to 123,646 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1454,4 +1456,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   error summary ([#1690]), with no other limit moved and the figures as 0.9.24-rc.0 and
   0.9.24 released them.
 - 0.9.25: for the limit of `components.css`, raised to 16.25 KiB for a kept room whose stand-ins
-  share one place ([#1712], [#1713]), with no other limit moved.
+  share one place ([#1712], [#1713]), with no other limit moved and the figures as 0.9.25-rc.0
+  released them.
