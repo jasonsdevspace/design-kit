@@ -201,19 +201,28 @@ for (const markup of Object.keys(MARKUPS) as Markup[])
         }
     });
 
-test('keeps the control after the statuses where it is across their waits, written alone', async ({
-    page,
-}) => {
-    await draw(page, WAITS, true);
-    const top = () =>
-        page.locator('#after').evaluate((button) => Math.round(button.getBoundingClientRect().top));
-    await at(page, 0);
-    const before = await top();
-    for (const time of [401, 5001, 20_001]) {
-        await at(page, time);
-        expect(await top(), `at ${String(time)}ms`).toBe(before);
-    }
-});
+for (const markup of Object.keys(MARKUPS) as Markup[])
+    test(`keeps the control after the statuses where it is across their waits, ${markup}`, async ({
+        page,
+    }) => {
+        await draw(page, WAITS, true, markup);
+        const top = () =>
+            page
+                .locator('#after')
+                .evaluate((button) => Math.round(button.getBoundingClientRect().top));
+        await at(page, 0);
+        const before = await top();
+        for (const time of [401, 5001, 20_001]) {
+            await at(page, time);
+            expect(await top(), `at ${String(time)}ms`).toBe(before);
+        }
+        if (markup === 'as written alone') return;
+        // The basket drawn in the room in place of its copy and the statuses, in one change.
+        await page.locator('.dk-room').evaluate((room) => {
+            room.innerHTML = room.querySelector('.dk-room-copy')?.innerHTML ?? '';
+        });
+        expect(await top(), 'once the basket comes').toBe(before);
+    });
 
 /**
  * A page that keeps the element its first HTML drew, and one whose script draws the statuses again

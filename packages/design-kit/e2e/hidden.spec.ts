@@ -16,8 +16,8 @@ import { KIT, lengthOf, ORIGIN, softly, writeCase } from './page.js';
  * alone, and one written by hand with an empty message beside its actions or a detail is drawn.
  * Hidden words still name a row and start an error, and an empty live callout is still a status
  * before and after its words come, in every way of writing. A kept room is drawn there too, under
- * a loading line and under waiting statuses, the earlier stand-ins clipped and a later status
- * held out of flow inside it.
+ * a loading line and under waiting statuses, its copy clipped and a status still waiting held out
+ * of flow inside it.
  */
 
 const RULES = {

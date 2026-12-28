@@ -7,14 +7,16 @@ import { doubled, textSize } from './text-size.js';
 /*
  * A kept room, a `dk-room` that holds a part's room copy, what stands in for the part while it
  * comes, and the part once drawn. Under a busy part's loading line or a pair of waiting statuses,
- * nothing after the room moves as a line shows or when the part comes, at 1280 pixels, under WCAG
- * text spacing, and in Chromium at twice the text size and with a value or a word longer than the
- * column. Only the latest line to show is in sight, inside the room, in every writing mode either
- * way, and neither the page nor the section scrolls. A status still waiting takes no room in a box
- * that scrolls or in a popover. A holder sized by what it holds is as wide as the copy at every
- * stage. Once drawn, the part reaches past the room, and a part of several pieces is whole in it.
- * Each case draws the stand-ins with every wait held still where it starts, reads them at moments
- * set on that still clock, and draws the part in one change.
+ * where the copy is taller than every line, nothing after the room moves as the first line shows,
+ * past the later waits or when the part comes, at 1280 pixels, under WCAG text spacing, and in
+ * Chromium at twice the text size and with a value or a word longer than the column. Only the
+ * latest line to show is in sight, inside the room, in every writing mode either way, and neither
+ * the page nor the section scrolls. A status still waiting takes no room in a box that scrolls or
+ * in a popover. A holder sized by what it holds is as wide as the copy at every stage. Once drawn,
+ * the part reaches past the room, a part of several pieces is whole in it, and its pieces stand
+ * the steps they would in its section outside the room. Each case draws the stand-ins with every
+ * wait held still where it starts, reads them at moments set on that still clock, and draws the
+ * part in one change.
  */
 
 /** A list of two terms, the part each room keeps, with the second value given. */
@@ -160,6 +162,12 @@ for (const standIn of Object.keys(STAND_INS) as StandIn[])
                 await at(page, 401);
                 expect(await shownLine(page), `${where}, the line in sight`).toBeGreaterThan(0);
                 expect(await afterTop(page), `${where}, as the line shows`).toBe(before);
+                // Past the later status's wait and past the reference's longest, where the copy is
+                // taller than every line.
+                for (const time of [10_001, 20_001]) {
+                    await at(page, time);
+                    expect(await afterTop(page), `${where}, at ${String(time)}ms`).toBe(before);
+                }
                 await drawPart(page, terms(model));
                 expect(await afterTop(page), `${where}, once the part comes`).toBe(before);
                 expect(await sideways(page), where).toBe(0);
@@ -256,7 +264,9 @@ for (const [holder, around] of Object.entries(SCROLLERS))
         await textSize(page, 2);
         await draw(
             page,
-            around(`<div class="dk-room" id="room">${copyOf(terms())}${LONG_LATER}</div>`),
+            around(
+                `<div class="dk-room" id="room">${copyOf(terms(LONG_VALUE))}${LONG_LATER}</div>`
+            ),
             { width: 320, css: SPACED }
         );
         await page.evaluate(() => {
@@ -270,7 +280,12 @@ for (const [holder, around] of Object.entries(SCROLLERS))
         await at(page, 401);
         expect(await shownLine(page), 'the line in sight').toBeGreaterThan(0);
         expect(await scrollHeight(), 'as the first line shows').toBe(waiting);
-        await drawPart(page, terms());
+        // The copy is taller than the later line, so the room keeps its height as that line shows.
+        for (const time of [10_001, 20_001]) {
+            await at(page, time);
+            expect(await scrollHeight(), `at ${String(time)}ms`).toBe(waiting);
+        }
+        await drawPart(page, terms(LONG_VALUE));
         expect(await scrollHeight(), 'once the part comes').toBe(waiting);
     });
 
@@ -422,3 +437,31 @@ for (const [how, pieces] of [
             });
             expect(seen, 'each piece in sight inside the room').toEqual([true, true]);
         });
+
+for (const standIn of Object.keys(STAND_INS) as StandIn[])
+    test(`spaces a part of several pieces in the room as its section spaces them, under ${standIn}`, async ({
+        page,
+    }) => {
+        const pieces = `<p>The device this page controls.</p>${terms()}`;
+        const gaps = () =>
+            page.evaluate(() => {
+                const [heading, words, list] = ['h2', 'p', 'dl'].map((tag) => {
+                    const found = document.querySelector(`section ${tag}`);
+                    if (!found) throw new Error(`expected a ${tag}`);
+                    return found.getBoundingClientRect();
+                });
+                if (!heading || !words || !list) throw new Error('expected three pieces');
+                return [words.top - heading.bottom, list.top - words.bottom].map(Math.round);
+            });
+        await writePage(page, {
+            title: 'Device',
+            body: `<main class="dk-page"><h1>Devices</h1><section aria-labelledby="device"><h2 id="device">Device</h2>${pieces}</section></main>`,
+        });
+        const outside = await gaps();
+        await draw(page, part(standIn, pieces));
+        await at(page, 0);
+        await drawPart(page, pieces);
+        expect(await gaps(), 'the gaps in the room, against the same pieces outside it').toEqual(
+            outside
+        );
+    });

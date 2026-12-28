@@ -2033,8 +2033,8 @@ export const waiting: ReactElement = (
 );
 
 /**
- * The same waiting lines in a room kept by a copy of what the script draws, in a part with no
- * `aria-busy`, so they share one place, the latest in sight, and the line for a browser with
+ * The same waiting lines in a room kept by a copy of what the script draws, so they share one
+ * place, the latest in sight, in a part with no `aria-busy`, with the line for a browser with
  * scripts off after the room.
  */
 export const waitingRoom: ReactElement = (

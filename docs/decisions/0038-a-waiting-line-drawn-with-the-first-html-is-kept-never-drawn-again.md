@@ -81,9 +81,11 @@ line and never says the waiting words again.
   line together, and the reload line gives a way forward.
 - A status inside a part marked busy is out of the tree and never heard.
 - In a kept room, as [record 62](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md)
-  has it, a status takes no room until its wait, held out of flow by a keyframe delayed by the same
-  `--dk-wait`, so it still reads only that property, set on the status rather than its line. Once
-  its line shows, the status comes into flow and the earlier one leaves sight but stays in the tree.
+  has it, a status takes no room until its wait, held out of flow by an animation of no length on
+  the status, delayed by the same `--dk-wait` its line reads, whose keyframe holds through the
+  delay by backwards fill. So it still reads only that property, set on the status rather than its
+  line. Once its line shows, the status comes into flow and the earlier one leaves sight but stays
+  in the tree.
 - The line is heard because it joins a live region's tree as its wait ends, with no change to the
   DOM. Whether a reader speaks such a line has been checked in no browser's tree but Chromium's, so
   it rests on the hand checks below. NVDA and JAWS have not been walked on it.
@@ -117,13 +119,19 @@ each with what follows if it fails:
   reference narrows its promise to the pairings that pass.
 
 Under [A waiting line in a kept room](../hand-checks/README.md#a-waiting-line-in-a-kept-room), the
-statuses in a room after a copy:
+statuses in a room after a copy, each pairing walked beside the same page without a room:
 
 - **Each line heard once as it shows,** with NVDA in Firefox and in Chrome, JAWS in Chrome,
   VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel. NVDA with
-  Firefox is the most at risk, since a frame rebuilt as a status comes into flow may be said twice.
-  Where a pairing says a line twice, or says an earlier one again, the stable release waits until
-  the cause is found, since the room is what changed.
+  Firefox is the most at risk, since a frame rebuilt as a status comes into flow may make a reader
+  say a line twice or not at all. A line said twice, an earlier line said again or a line not said
+  at all, where the same pairing says each line once on the page without a room, narrows the
+  reference's promise for statuses in a room to the pairings that pass.
+- **A line under the reader's place as the next one shows,** with VoiceOver on an iPhone and
+  TalkBack on a Pixel. Where a reader resting on a line cannot reach the line in sight after it, or
+  says the earlier line again, the reference says so for that pairing.
+- **The `<noscript>` line read with script off,** in each browser. Where a reader does not reach
+  it after the room, the reference says so for that browser.
 
 ## Amendments
 

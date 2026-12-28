@@ -123,8 +123,8 @@ The paths are in `packages/design-kit`.
   a callout's status in every way of writing, in all three engines. It also reads the box of a link
   hidden until focused at no width and a pixel of height in each setup. It draws a [kept
   room](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md) under a loading line
-  and under waiting statuses in each setup too, its earlier stand-ins clipped and a later status
-  held out of flow inside it, and finds no scroll.
+  and under waiting statuses in each setup too, its copy clipped and a status still waiting held
+  out of flow inside it, and finds no scroll.
   `e2e/hidden-until-focus.spec.ts` shows that link in its place on focus, by the keyboard and by a
   script, clear of its neighbors and at its target, in all three engines.
 - `e2e/table.spec.ts` draws hidden words in rows on a page and in a section read either way, in a

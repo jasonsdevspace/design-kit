@@ -1121,11 +1121,10 @@ As released in 0.9.24, which holds the code of 0.9.24-rc.0, every figure size-li
 148, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
 
 After 0.9.24 a kept room whose stand-ins share one place ([#1712], [#1713]), measured by size-limit
-over a build of the change and over one of the code before it, takes `components.css` from 16,236
-bytes to 16,342, with 42 to spare under 16 KiB, under the median piece of 183 bytes the record last
-gave. On Jason's call the limit rose to the next step, 16.25 KiB, 16,640 bytes, leaving 298 to
-spare. `base.css` stays at 1,495 with 41 to spare and `tokens.css` at 2,716 with 356. Every other
-entry keeps its figure, and no other limit moves.
+over a build of the change and over one at 3bb428c, takes `components.css` from 16,236 bytes to
+16,391, 7 over 16 KiB. On Jason's call the limit rose to the first step that holds it, 16.25 KiB,
+16,640 bytes, leaving 249 to spare. `base.css` stays at 1,495 with 41 to spare and `tokens.css` at
+2,716 with 356. Every other entry keeps its figure, and no other limit moves.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

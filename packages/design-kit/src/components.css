@@ -207,18 +207,22 @@
     }
 
     /*
-     * A kept room holds a part's room copy, what stands in for the part while it comes, and the
-     * part once drawn. While a copy or a waiting status is in it, each child takes a column as wide
-     * as the room, in one row as tall as the tallest, and only the last column is in sight. The copy
-     * is one box ahead of the rest, so its loading line, or the latest waiting status to show, is
-     * that column, and the columns before it are clipped on both axes, since the inline axis runs
-     * down the page in a vertical writing mode. A status takes no room and no column until its
-     * wait, held out of flow inside the room by a keyframe with no length, delayed as its line is,
-     * and takes no press until then, since its box lies over the line in sight.
-     * A line or a status asks for no width of its own, so a holder sized by what it holds is as
-     * wide as the copy, and stays so once the part comes. The grid goes with the copy, so a part of
-     * several pieces flows as it would anywhere, and the room is its own formatting context, so
-     * the part's margins stay inside it as the copy's do.
+     * A kept room holds a part's room copy, what stands in for the part while it comes, and then
+     * the part. It is its own formatting context at every stage, so the part's margins stay inside
+     * it as the copy's do. While a copy or a waiting status is in it, it is a grid of one row, each
+     * child a column as wide as the room, pushed to the end, so only the last column is in sight,
+     * and the columns before it overflow toward the start, where no scroll reaches, under a clip on
+     * both axes, since the inline axis runs down the page in a vertical writing mode. The room is
+     * the containing block of a status still waiting. The copy draws as one box, and its
+     * `!important` wins over the room copy's `display: contents` above, at the same weight, by
+     * coming later. Its order puts it ahead of the rest, so the loading line, or the latest waiting
+     * status to show, is the last column. A line or a status asks for no width of its own, so a
+     * holder sized by what it holds is as wide as the copy. A status is held out of flow, inside
+     * the room and out of reach of a press, since it lies over the line in sight, by an animation
+     * of no length delayed by the same --dk-wait its line reads, whose keyframe holds through the
+     * delay by backwards fill. A loading line alone does not turn the grid on, since a line with no
+     * copy has no room to keep. Once the copy and the statuses go, the room is a plain box again,
+     * so a part of several pieces flows as it would anywhere and can reach past the room.
      */
     :where(.dk-room) {
         display: flow-root;
@@ -2246,7 +2250,9 @@
                 :is(.dk-explainer, .dk-page, .dk-band, .dk-sections) > section,
                 .dk-panel,
                 .dk-app-body,
-                .dk-dialog
+                .dk-dialog,
+                .dk-room:not(:has(> .dk-room-copy, > .dk-waiting)),
+                .dk-room > .dk-room-copy
             )
             > :not(dialog, [popover])
     ) {
@@ -6253,26 +6259,28 @@
 
     /*
      * The flow in what holds a column of pieces, an explainer, a content page and each of their
-     * sections, a band and its sections, a stack, a section in a group, a panel, an app's body and
-     * a dialog: each piece stands its container's step, --dk-flow-step, from the one before it, and
-     * the first sits at the top. A piece out of sight adds no step of its own: one visually hidden
-     * or hidden, a link hidden until focused that has no focus, an empty live callout marked so, a
-     * picture for the theme the root does not name, a dialog, which the browser draws out of the
-     * flow unless an inert picture draws it in place, or a popover, which it draws in the top layer
-     * when open and not at all when closed. One hidden until found is in sight, since the browser
-     * draws it as a box. A step that differs is taken from the piece in sight before it,
-     * over one piece out of sight between them, and after two in a row a piece takes the step it
-     * would after any other. Every rule that passes over them names them all, as do the rules for
-     * the first and last piece in sight of a footer, a table, a dock and an app's body, and the
-     * line between rows. A dialog or a popover in one of these containers is left alone, and no
-     * step lands on one, so it keeps the place the browser and its own rules give it, in the middle
-     * of the screen. The flow comes near the end of the sheet, after every piece's own rules, so a
-     * piece's own margin never cancels the step above it, and the room under each is set further
-     * up. The steps that differ follow it: the short step under a title, a heading's own, the
-     * further step above a dialog's actions, an explainer's sections and a content page's, and the
-     * smallest step under an eyebrow, a breadcrumb, a section's number and a section's subheading.
-     * The pieces that space by their own gaps, a hero, a group of sections, a split row and a
-     * band's heading row, then take no step, wherever they are written.
+     * sections, a band and its sections, a stack, a section in a group, a panel, an app's body, a
+     * dialog, and a kept room's copy and the room itself once neither a copy nor a status is in it,
+     * so the part's pieces stand as its copy's did and as they would outside the room: each piece
+     * stands its container's step, --dk-flow-step, from the one before it, and the first sits at
+     * the top. A piece out of sight adds no step of its own: one visually hidden or hidden, a link
+     * hidden until focused that has no focus, an empty live callout marked so, a picture for the
+     * theme the root does not name, a dialog, which the browser draws out of the flow unless an
+     * inert picture draws it in place, or a popover, which it draws in the top layer when open and
+     * not at all when closed. One hidden until found is in sight, since the browser draws it as a
+     * box. A step that differs is taken from the piece in sight before it, over one piece out of
+     * sight between them, and after two in a row a piece takes the step it would after any other.
+     * Every rule that passes over them names them all, as do the rules for the first and last piece
+     * in sight of a footer, a table, a dock and an app's body, and the line between rows. A dialog
+     * or a popover in one of these containers is left alone, and no step lands on one, so it keeps
+     * the place the browser and its own rules give it, in the middle of the screen. The flow comes
+     * near the end of the sheet, after every piece's own rules, so a piece's own margin never
+     * cancels the step above it, and the room under each is set further up. The steps that differ
+     * follow it: the short step under a title, a heading's own, the further step above a dialog's
+     * actions, an explainer's sections and a content page's, and the smallest step under an
+     * eyebrow, a breadcrumb, a section's number and a section's subheading. The pieces that space
+     * by their own gaps, a hero, a group of sections, a split row and a band's heading row, then
+     * take no step, wherever they are written.
      */
     :where(
         :is(
@@ -6283,7 +6291,9 @@
                 :is(.dk-explainer, .dk-page, .dk-band, .dk-sections) > section,
                 .dk-panel,
                 .dk-app-body,
-                .dk-dialog
+                .dk-dialog,
+                .dk-room:not(:has(> .dk-room-copy, > .dk-waiting)),
+                .dk-room > .dk-room-copy
             )
             > :not(dialog, [popover])
     ) {
@@ -6299,7 +6309,9 @@
                 :is(.dk-explainer, .dk-page, .dk-band, .dk-sections) > section,
                 .dk-panel,
                 .dk-app-body,
-                .dk-dialog
+                .dk-dialog,
+                .dk-room:not(:has(> .dk-room-copy, > .dk-waiting)),
+                .dk-room > .dk-room-copy
             )
             > :not(:--out-of-sight)
             ~ :not(dialog, [popover])
