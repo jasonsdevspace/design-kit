@@ -168,6 +168,18 @@ reader. Nothing was found wrong. No log was kept, and the versions of the reader
 not recorded. NVDA was not walked, and no look was made at a contrast theme, where browser tests
 hold what the release changes.
 
+Before 0.9.24, a test page of its own was walked on 0.9.24-rc.0, reported on December 27, 2026, by
+steps written for that page and not by the guide's. It held a form refused with several mistakes and
+its error summary, a form refused with one mistake, a side panel at the left and one at the right
+and a sheet, each closed every way it can be, a page in Arabic, read right to left, and the theme
+switch. It also held a tab bar of four links and one of five, each tried at the usual text size and
+at the largest, and an app bar with a Back button, tried at the largest. The readers were TalkBack
+in Chrome on an Android phone, VoiceOver in Safari and in Chrome on an iPad and VoiceOver in Safari
+on a Mac. No fault was named. One question came up, on whether the test page's phone number field
+should format what is typed, which is a page's own choice. No log was kept, and the versions of the
+readers and browsers were not recorded. NVDA was not walked, and no look was made at a contrast
+theme.
+
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
 status line](hand-checks/README.md#two-parts-on-one-status-line) in VoiceOver in WebKit on a Mac
