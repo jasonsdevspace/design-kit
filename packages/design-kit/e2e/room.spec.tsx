@@ -9,14 +9,14 @@ import { doubled, textSize } from './text-size.js';
  * comes, and the part once drawn. Under a busy part's loading line or a pair of waiting statuses,
  * where the copy is taller than every line, nothing after the room moves as the first line shows,
  * past the later waits or when the part comes, at 1280 pixels, under WCAG text spacing, and in
- * Chromium at twice the text size and with a value or a word longer than the column. Only the
- * latest line to show is in sight, inside the room, in every writing mode either way, and neither
- * the page nor the section scrolls. A status still waiting takes no room in a box that scrolls or
- * in a popover. A holder sized by what it holds is as wide as the copy at every stage. Once drawn,
- * the part reaches past the room, a part of several pieces is whole in it, and its pieces stand
- * the steps they would in its section outside the room. Each case draws the stand-ins with every
- * wait held still where it starts, reads them at moments set on that still clock, and draws the
- * part in one change.
+ * Chromium at twice the text size and with a value or a word longer than the column, and under a
+ * loading line in every writing mode under text spacing. Only the latest line to show is in sight,
+ * inside the room, in every writing mode either way, and neither the page nor the section scrolls.
+ * A status still waiting takes no room in a box that scrolls or in a popover. A holder sized by
+ * what it holds is as wide as the copy at every stage. Once drawn, the part reaches past the room,
+ * a part of several pieces is whole in it, and its pieces stand the steps they would in its section
+ * outside the room. Each case draws the stand-ins with every wait held still where it starts, reads
+ * them at moments set on that still clock, and draws the part in one change.
  */
 
 /** A list of two terms, the part each room keeps, with the second value given. */
@@ -244,10 +244,36 @@ for (const standIn of ['a loading line', 'three statuses at their waits'] as con
                 }
             });
 
+for (const mode of MODES)
+    test(`moves nothing after the room as a loading line shows and the part comes, in each writing mode, ${mode}`, async ({
+        page,
+    }) => {
+        await draw(
+            page,
+            `<section aria-busy="true" style="writing-mode: ${mode}">` +
+                `<div class="dk-room" id="room">${copyOf(terms())}${LINE}</div></section>` +
+                '<button type="button" class="dk-button" id="after">Restart</button>',
+            { width: 320, css: SPACED }
+        );
+        const after = () =>
+            page.locator('#after').evaluate((button) => {
+                const drawn = button.getBoundingClientRect();
+                return [Math.round(drawn.left), Math.round(drawn.top)];
+            });
+        await at(page, 0);
+        const before = await after();
+        await at(page, 401);
+        expect(await shownLine(page), 'the line in sight').toBeGreaterThan(0);
+        expect(await after(), 'as the line shows').toEqual(before);
+        await drawPart(page, terms());
+        expect(await after(), 'once the part comes').toEqual(before);
+    });
+
 /** A later status long enough to reach past the room were it laid out while it waits. */
 const LONG_LATER = TWO.replace(
     'try again.',
-    'try again. A first visit sets the store up in this browser, which can take a minute.'
+    'try again. A first visit sets the store up in this browser, which can take a minute, and ' +
+        'a slow connection can take longer still, so the page keeps trying while it waits.'
 );
 
 /** The holders that scroll, each around the room given. */
@@ -275,15 +301,30 @@ for (const [holder, around] of Object.entries(SCROLLERS))
         });
         const scrollHeight = () =>
             page.locator('#box').evaluate((box) => Math.round(box.scrollHeight));
+        /** The block size of the room, of its copy and of its later status, as drawn. */
+        const sizes = () =>
+            page.evaluate(() =>
+                ['#room', '#room .dk-room-copy', '#room .later'].map((wanted) => {
+                    const found = document.querySelector(wanted);
+                    if (!found) throw new Error(`expected ${wanted}`);
+                    return Math.round(found.getBoundingClientRect().height);
+                })
+            );
         await at(page, 0);
         const waiting = await scrollHeight();
+        const [room = 0, , later = 0] = await sizes();
+        expect(later, 'the later status, taller than the room while it waits').toBeGreaterThan(
+            room
+        );
         await at(page, 401);
         expect(await shownLine(page), 'the line in sight').toBeGreaterThan(0);
         expect(await scrollHeight(), 'as the first line shows').toBe(waiting);
-        // The copy is taller than the later line, so the room keeps its height as that line shows.
+        // Once the later status shows, the room is as tall as the taller of its copy and that line.
         for (const time of [10_001, 20_001]) {
             await at(page, time);
-            expect(await scrollHeight(), `at ${String(time)}ms`).toBe(waiting);
+            const [shown = 0, copy = 0, line = 0] = await sizes();
+            expect(shown, `at ${String(time)}ms, the room`).toBe(Math.max(copy, line));
+            expect(await scrollHeight(), `at ${String(time)}ms`).toBe(waiting + shown - room);
         }
         await drawPart(page, terms(LONG_VALUE));
         expect(await scrollHeight(), 'once the part comes').toBe(waiting);

@@ -245,6 +245,11 @@
     :where(.dk-room > :is(.dk-loading, .dk-waiting)) {
         inline-size: 0;
         min-inline-size: 100%;
+        /*
+         * A line's own inline margins, such as a visitor's paragraph spacing in a vertical writing
+         * mode, would add to the room's length beside the copy's, so they go.
+         */
+        margin-inline: 0 !important;
     }
 
     :where(.dk-room > .dk-waiting) {

@@ -62,6 +62,7 @@ Option A:
 :where(.dk-room > :is(.dk-loading, .dk-waiting)) {
     inline-size: 0;
     min-inline-size: 100%;
+    margin-inline: 0 !important;
 }
 
 :where(.dk-room > .dk-waiting) {
@@ -85,11 +86,13 @@ same `--dk-wait` its line reads, whose keyframe holds through the delay by backw
 takes no room and no column until its line shows. The room is its containing block, so the waiting
 box stays inside the room and under its clip. It takes no press until then either, since its box
 lies over the line in sight. A line or a status asks for no width of its own, so a holder sized by
-what it holds is as wide as the copy, and a line wraps at that width. The grid holds only while a
-copy or a status is in the room, so a part of several pieces flows as it would anywhere and can
-reach past the room, and the room is its own formatting context at every stage, so the part's
-margins stay inside it. A loading line alone does not turn the grid on, since a line with no copy
-has no room to keep, and a busy part with no copy draws as the last release drew it.
+what it holds is as wide as the copy, and a line wraps at that width. Its own inline margins go too,
+since in a vertical writing mode a visitor's paragraph spacing lies on the inline axis and would add
+to the room's length beside the copy's. The grid holds only while a copy or a status is in the room,
+so a part of several pieces flows as it would anywhere and can reach past the room, and the room is
+its own formatting context at every stage, so the part's margins stay inside it. A loading line
+alone does not turn the grid on, since a line with no copy has no room to keep, and a busy part with
+no copy draws as the last release drew it.
 
 The copy, and the room once neither a copy nor a status is in it, join the containers of the flow,
 as a stack does, so the pieces of the part stand the steps they would outside the room, and the
@@ -109,6 +112,9 @@ the part in it in place of the copy and the stand-ins, in one change.
   reference showed draws as it did.
 - `!important` on the copy's `display` wins over the copy's own `display: contents !important`,
   and the `(scripting: none)` rule after it, at the same weight, still takes the copy away.
+- `!important` on a line's inline margins wins over text spacing set with `!important` outside any
+  layer, as a bookmarklet sets it, since an important declaration in a layer outranks one outside
+  every layer.
 - Unlike a site header's tools, which keep their copy beside the switch, a `dk-room` is left with
   no copy once the part comes.
 - An earlier waiting line leaves sight but not the tab order, so a waiting line holds words alone.
@@ -118,7 +124,7 @@ the part in it in place of the copy and the stand-ins, in one change.
 - Holding every line in flow from the start was turned down for the same reason the issue was
   filed: it would grow the room on every load, where a later line grows it only on a load slow
   enough to show that line.
-- `components.css` grows by 155 bytes, to 16,391 measured by size-limit, 7 over 16 KiB, so the
+- `components.css` grows by 161 bytes, to 16,397 measured by size-limit, 13 over 16 KiB, so the
   limit rose to 16.25 KiB on Jason's call, as record 13 gives. No script changes.
 
 ## How it is tested
@@ -130,14 +136,18 @@ The paths are in `packages/design-kit`.
   all three engines, under a loading line and under two statuses, with the copy taller than every
   line, it finds the control after the room where it was at 1280 pixels and under text spacing at
   320 pixels, and in Chromium at twice the text size, with a value longer than the column too. In
-  every writing mode either way it finds only the latest line overlapping the room and reached at
-  its center, with nothing scrolled. In Chromium it finds the scroll height of a box that scrolls
-  and of a popover the same at the start, as the first line shows, past the later waits and once
-  the part comes, and a word longer than the column wrapped with nothing moved. In all three
-  engines it finds the room the copy's width in a table cell, an inline block, a flex item, a
-  popover and a `min-content` box at every stage, a piece of the drawn part placed past the room
-  reached, a part of several pieces, loose or in one box, whole inside the room, and a paragraph
-  and a list in the room standing the steps they stand in the same section outside it.
+  every writing mode under text spacing at 320 pixels, it finds the control after a room under a
+  loading line where it was as the line shows and once the part comes. In every writing mode either
+  way it finds only the latest line overlapping the room and reached at its center, with nothing
+  scrolled. In Chromium it finds the scroll height of a box that scrolls and of a popover the same
+  at the start, as the first line shows and once the part comes. There, under a later status taller
+  than the room while it waits, it finds the room as tall as the taller of the copy and that status
+  past the later waits, and the holder's scroll height grown by the room's growth alone. In Chromium
+  it also finds a word longer than the column wrapped with nothing moved. In all three engines it
+  finds the room the copy's width in a table cell, an inline block, a flex item, a popover and a
+  `min-content` box at every stage, a piece of the drawn part placed past the room reached, a part
+  of several pieces, loose or in one box, whole inside the room, and a paragraph and a list in the
+  room standing the steps they stand in the same section outside it.
 - `e2e/waiting.spec.tsx` reads the waits, reduced motion and script off for the statuses in a room
   after a copy as for them alone. With script off it finds neither the copy nor a status in sight
   or in the tree, and the `<noscript>` line after the room drawn and reached at its center. It
