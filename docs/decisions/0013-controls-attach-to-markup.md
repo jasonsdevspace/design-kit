@@ -1128,6 +1128,10 @@ with 41 to spare, `tokens.css` at 2,716 with 356 and every function of the contr
 38 to spare. Every other entry keeps the figure 0.9.24 released, and no other limit moves. The
 package packs to 123,826 bytes, where 0.9.24 packs to 123,646 by the same command.
 
+As released in 0.9.25, which holds the code of 0.9.25-rc.0, every figure size-limit gives is as
+0.9.25-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,397 with
+243, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1457,4 +1461,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   0.9.24 released them.
 - 0.9.25: for the limit of `components.css`, raised to 16.25 KiB for a kept room whose stand-ins
   share one place ([#1712], [#1713]), with no other limit moved and the figures as 0.9.25-rc.0
-  released them.
+  and 0.9.25 released them.
