@@ -15,7 +15,9 @@ import { KIT, lengthOf, ORIGIN, softly, writeCase } from './page.js';
  * focused is drawn as hidden words are, a callout marked empty stays out of sight by its mark
  * alone, and one written by hand with an empty message beside its actions or a detail is drawn.
  * Hidden words still name a row and start an error, and an empty live callout is still a status
- * before and after its words come, in every way of writing.
+ * before and after its words come, in every way of writing. A kept room is drawn there too, under
+ * a loading line and under waiting statuses, the earlier stand-ins clipped and a later status
+ * held out of flow inside it.
  */
 
 const RULES = {
@@ -28,6 +30,14 @@ const RULES = {
     'a skip link': '<a class="dk-skip" href="#top">Skip to content</a>',
     'a link hidden until focused':
         '<a class="dk-hidden-until-focus" href="#top">Back to contents</a>',
+    'a kept room under a line':
+        '<div class="dk-room"><div class="dk-room-copy" aria-hidden="true" inert><p style="margin: 0">Players</p></div>' +
+        '<p class="dk-loading">Loading the players, which can take a minute on a slow connection.</p></div>',
+    'a kept room under statuses':
+        '<div class="dk-room"><div class="dk-room-copy" aria-hidden="true" inert><p style="margin: 0">Players</p></div>' +
+        '<div class="dk-waiting" role="status"><p class="dk-loading">Preparing the players.</p></div>' +
+        '<div class="dk-waiting" style="--dk-wait: 10s" role="status"><p class="dk-loading">' +
+        'This is taking longer than it should. Reload the page to try again.</p></div></div>',
 } as const;
 
 /** The rules whose box is also read, by the selector given, as drawn the way hidden words are. */

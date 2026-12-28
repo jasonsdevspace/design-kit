@@ -14,7 +14,8 @@ import { textSize } from './text-size.js';
  * at 320px with twice the text size, with no audit findings. A part named by its line keeps that
  * name, read from Chromium's own tree, while the line waits out of the tree and once it shows, with
  * no audit findings, and takes its heading's name, its role and focus in the one change that takes
- * the line out.
+ * the line out. Outside a kept room, a busy part's line in an inline block keeps it as wide as the
+ * line's words.
  */
 
 const BODY = `<main><h1>Shop</h1>${renderToStaticMarkup(loading)}</main>`;
@@ -86,6 +87,25 @@ test('keeps its words whole under wider spacing and at 320px with twice the text
     await expect.poll(() => shown(page)).toBe('visible');
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-loading')).toEqual([]);
+});
+
+test('keeps a busy part in an inline block as wide as its line, outside a kept room', async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Loading',
+        body: `<main><h1>Shop</h1><div id="holder" style="display: inline-block">${renderToStaticMarkup(loading)}</div></main>`,
+    });
+    const [holder, words] = await page.evaluate(() => {
+        const line = document.querySelector('.dk-loading');
+        const box = document.querySelector('#holder');
+        if (!line || !box) throw new Error('expected the line in its holder');
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return [box.getBoundingClientRect().width, range.getBoundingClientRect().width];
+    });
+    expect(words, 'the words of the line').toBeGreaterThan(0);
+    expect(holder).toBeGreaterThanOrEqual(words - 0.5);
 });
 
 /** A band a visitor would jump to, named by its loading line while it waits. */

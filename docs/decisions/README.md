@@ -225,3 +225,7 @@ costs, and the test behind it.
     `translate` for the opening and the closing, drawn on the way out only where the browser can hold
     a closed dialog over the page, over keyframes for the opening, a script that holds the close back
     and no motion until every browser draws it.
+62. [A kept room's stand-ins share one place, the latest in
+    sight](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md): a `dk-room` whose
+    copy and stand-ins each take a column as wide as the room, the last in sight and a waiting
+    status out of flow until its wait, over a rule on the busy part and a one-cell stack.
