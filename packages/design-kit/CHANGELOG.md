@@ -39,7 +39,7 @@ changes. The theme script is unchanged, so `themeScriptHash` is the same.
 - **Package.** size-limit, run over a build at the `design-kit-v0.9.24` tag and over this release,
   gives `components.css` at 16,397 bytes, up from 16,236. The limit on it is raised from 16,384
   bytes to 16,640. Every other entry keeps its figure and its limit, and the package packs to
-  123,826 bytes, up from 123,646.
+  123,815 bytes, up from 123,646.
 - **Docs.** The links pinned to a tag point at `design-kit-v0.9.25`. What the reference now
   says:
     - **Keeping a part's room.** How a `dk-room` holds the copy and what stands in for the part,
