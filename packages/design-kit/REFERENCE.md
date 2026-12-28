@@ -1559,18 +1559,20 @@ A part with something in its place while it comes, a busy part's [loading
 line](#a-part-of-the-page-that-is-loading) or the [waiting
 lines](#a-waiting-line-drawn-with-the-first-html) of the first HTML, keeps its room in an element
 with the `dk-room` class that holds the copy and what stands in for the part, as the examples in
-those sections show. There the copy is one box, which holds the same pieces the part will hold, one
-or several, laid out and spaced as the part's will be. The room is as tall as the tallest of what it
-holds, drawn in one place, with only the line, or the latest waiting line to show, in sight. A line
-asks for no width of its own, so a room in a holder sized by what it holds, such as a table cell, is
-as wide as the copy, and the line wraps at that width. The room keeps the part's height only while
-the copy is the tallest of what it holds. A line that wraps past the copy's lines, or a later
-waiting line taller than the copy, makes the room taller while it waits, and what is below it rises
-when the content comes. So a line takes words no longer than the copy, such as "Loading." beside a
-price. The page keeps the `dk-room` and puts the part in it, in place of the copy and what stood
-in for it, in one change. A `dk-room` drops its copy when the part comes, unlike a site header's
-tools. With the copy gone the room is a plain box, so the part flows as it would anywhere, its
-pieces spaced as they would be outside the room, and its margins stay inside it.
+those sections show. In a room the copy draws as one box, where elsewhere it draws none, and holds
+the same pieces the part will hold, one or several, laid out and spaced as the part's will be. The
+room is as tall as the tallest of what it holds, since all of it is drawn in one place, and only the
+line, or the latest waiting line to show, is in sight. A line asks for no width of its own, so a
+room in a holder sized by what it holds, such as a table cell, is as wide as the copy, and the line
+wraps at that width. The room keeps the part's height only while the copy is the tallest of what it
+holds. A line that wraps past the copy's lines, or a later waiting line taller than the copy, makes
+the room taller while it waits, and what is below it rises when the content comes. So a line takes
+words no longer than the copy, such as "Loading." beside a price.
+
+When the part comes, the page keeps the `dk-room` and puts the part in it, in place of the copy and
+what stood in for it, in one change. Unlike a site header's tools, which keep their copy beside the
+switch, the room is left with no copy. It is then a plain box, so the part flows as it would
+anywhere, with its pieces spaced as they would be outside the room and its margins kept inside it.
 
 A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
 own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside
@@ -7901,9 +7903,9 @@ part's room](#keeping-a-parts-room) has it:
 ```
 
 The `dk-room` holds the copy and the line, under the heading, which stays as the content comes. The
-line draws over the copy, so the part keeps the content's height while it waits, as [Keeping a
-part's room](#keeping-a-parts-room) says. When the content comes, the page draws it in the room in
-place of the copy and the line.
+line draws over the copy and is shorter than it, so the part keeps the content's height while it
+waits, as [Keeping a part's room](#keeping-a-parts-room) says. When the content comes, the page
+draws it in the room in place of the copy and the line.
 
 Once the content is drawn, the page takes the line out and the mark away in one change, since the
 line shows at once the moment the mark goes. Where the wait fails, the page puts a danger callout
@@ -8074,15 +8076,15 @@ The wait is a delay, so it stands under reduced motion and in forced colors.
 ```
 
 A page that keeps the room of what its script draws writes the statuses straight in a `dk-room`,
-after a copy of that content, as [Keeping a part's room](#keeping-a-parts-room) has it, with the
-same classes, and the same rules for them, for the later waits. In a kept room the statuses share
-one place, the latest to show in sight in place of the one before, and a status takes no room until
-its wait has passed, so the room keeps the copy's height while the copy is the tallest of what it
-holds. There the class that sets `--dk-wait` goes on the status, not its line, since the status
-waits by it too, and a page sets no `animation` on a status. A waiting line holds words alone, since
-an earlier line leaves sight but not the tab order. The part around the room takes no `aria-busy`,
-since a waiting status never sits inside a busy part. The `<noscript>` line follows the room, as it
-follows the statuses anywhere.
+after a copy of that content, as [Keeping a part's room](#keeping-a-parts-room) has it. The later
+waits take the same classes and the same rules. In a room the statuses share one place, with the
+latest to show in sight in place of the one before. A status takes no room until its wait has
+passed, so the room keeps the copy's height while the copy is the tallest of what it holds. The
+class that sets `--dk-wait` goes on the status there, not its line, since the status waits by it
+too, and a page sets no `animation` on a status. A waiting line holds words alone, with no link or
+button, since an earlier line goes out of sight but stays in the tab order. The part around the
+room takes no `aria-busy`, since readers hold back what a busy part holds, so none of the lines
+would be heard. The `<noscript>` line follows the room, as it follows the statuses anywhere.
 
 With scripts off, `(scripting: none)` takes every waiting status out of sight and out of the tree,
 and the `<noscript>` line after them says what to do. A script blocker that leaves scripting on

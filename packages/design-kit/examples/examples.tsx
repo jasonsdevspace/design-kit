@@ -2033,9 +2033,9 @@ export const waiting: ReactElement = (
 );
 
 /**
- * The same waiting lines in a room kept by a copy of what the script draws, so they share one
- * place, the latest in sight, in a part with no `aria-busy`, with the line for a browser with
- * scripts off after the room.
+ * The same waiting lines in a room kept by a copy of what the script draws, where they share one
+ * place and the latest to show is in sight. The part takes no `aria-busy`, and the line for a
+ * browser with scripts off follows the room.
  */
 export const waitingRoom: ReactElement = (
     <section aria-labelledby="store-basket">

@@ -992,16 +992,15 @@ the page above is:
 - **Each line heard once as it shows.** It answers whether each waiting line in the room is said
   once as it shows, and never again as the next one takes its place or the basket draws. It is
   walked with NVDA in Firefox and in Chrome, JAWS in Chrome, VoiceOver in Safari on macOS and on an
-  iPhone, and TalkBack in Chrome on a Pixel, and on the page above with the same pairing. NVDA with
-  Firefox is the most at risk, since a frame rebuilt as a status comes into flow may make a reader
-  say a line twice or not at all.
+  iPhone, and TalkBack in Chrome on a Pixel. NVDA with Firefox is the most at risk, since a frame
+  rebuilt as a status comes into flow may make a reader say a line twice or not at all.
     - **Before.** The reader on the browser's address bar, the page not loaded, and for NVDA its
       Automatic Say All on page load off, seen in its Browse Mode settings.
     - **Load the page,** and leave the reader where it lands.
     - **Wait 65 seconds.** Logged: the reader's words. MUST: the first line is said once, as it
       shows or read in place, never both. MUST: the second and the third line are each said once as
-      they show, at 5 seconds and 20, and only the new line's words, never an earlier line's again.
-      MUST: nothing is said as the basket draws.
+      they show, at 5 seconds and 20. MUST: as each shows, only the new line's words are said, never
+      an earlier line's again. MUST: nothing is said as the basket draws.
     - **After.** The basket drawn in the room and every line gone, where none showed before.
 - **A line under the reader's place as the next one shows.** It answers, on a phone, what a reader
   resting on a waiting line does as the next line takes its place. It is walked with VoiceOver on
@@ -1010,9 +1009,9 @@ the page above is:
     - **Load the page.**
     - **Swipe right until the reader says `Preparing the store.`,** before 5 seconds. Logged: the
       reader's words at each swipe.
-    - **Wait until 25 seconds.** Logged: the reader's words, and where its highlight stands as each
-      later line shows. MUST: each new line is said once. Logged: whether the earlier line is said
-      again, and whether the highlight leaves the screen.
+    - **Wait until 25 seconds after the load.** Logged: the reader's words, and where its highlight
+      stands as each later line shows. MUST: each new line is said once. Logged: whether the earlier
+      line is said again, and whether the highlight leaves the screen.
     - **Swipe right until the reader says `This is taking longer than it should.`** Logged: the
       reader's words at each swipe. MUST: the line is reached, with the second line passed on the
       way.

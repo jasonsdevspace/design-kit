@@ -109,8 +109,8 @@ the part in it in place of the copy and the stand-ins, in one change.
   reference showed draws as it did.
 - `!important` on the copy's `display` wins over the copy's own `display: contents !important`,
   and the `(scripting: none)` rule after it, at the same weight, still takes the copy away.
-- A `dk-room` drops its copy when the part comes, unlike a site header's tools, which keep theirs
-  beside the switch.
+- Unlike a site header's tools, which keep their copy beside the switch, a `dk-room` is left with
+  no copy once the part comes.
 - An earlier waiting line leaves sight but not the tab order, so a waiting line holds words alone.
 - A status in a room still waits by `--dk-wait` alone, set on the status. A page rule that sets
   `animation` on it wins and draws it in flow from the start, as record 16 has a page change a
