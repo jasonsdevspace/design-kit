@@ -1,14 +1,14 @@
 {
     "recorded": {
         "date": "2026-12-28",
-        "commit": "3b9b6571",
-        "machine": "Apple M2 Max, 12 cores",
-        "node": "v24.22.2"
+        "commit": "9ecdaac",
+        "machine": "Apple M4, 10 cores",
+        "node": "v24.24.0"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.24",
-    "size": 123646,
-    "sheets": 19715,
+    "version": "0.9.25",
+    "size": 123815,
+    "sheets": 19872,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -117,8 +117,8 @@
         },
         {
             "path": "dist/components.css",
-            "size": 129270,
-            "gzip": 16420
+            "size": 130051,
+            "gzip": 16579
         },
         {
             "path": "dist/contents.d.ts",
@@ -678,7 +678,7 @@
         {
             "path": "package.json",
             "size": 2578,
-            "gzip": 827
+            "gzip": 828
         },
         {
             "path": "README.md",
@@ -687,10 +687,10 @@
         }
     ],
     "since": {
-        "date": "2026-12-27",
-        "commit": "bdbd0a52",
-        "version": "0.9.23",
-        "size": 121352,
-        "sheets": 19518
+        "date": "2026-12-28",
+        "commit": "3b9b6571",
+        "version": "0.9.24",
+        "size": 123646,
+        "sheets": 19715
     }
 }

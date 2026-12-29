@@ -7,7 +7,7 @@ relies on for services such as e-commerce, holds web content to the WCAG success
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
 its own conformance. This statement was last checked on December 28, 2026, against design-kit at
-0.9.24.
+0.9.25.
 
 ## How it is checked
 
@@ -186,10 +186,10 @@ room](hand-checks/README.md#a-waiting-line-in-a-kept-room) were made for the fir
 first HTML](hand-checks/README.md#a-waiting-line-drawn-with-the-first-html) too, as the baseline
 the room is judged against. The readers were TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in
 Safari and in Chrome on an iPad Pro, which stood in for the iPhone the guide names, and VoiceOver in
-Safari on a Mac, where the page was walked with scripts off too. Nothing was found wrong. No log was
-kept, and the versions of the readers and browsers were not recorded. NVDA and JAWS were not walked,
-so a line said twice or not at all with NVDA in Firefox, the pairing the guide names as most at
-risk, is not ruled out.
+Safari on a Mac, where the page was walked with scripts off too, and NVDA in Chrome on Windows.
+Nothing was found wrong. No log was kept, and the versions of the readers and browsers were not
+recorded. NVDA in Firefox and JAWS in Chrome were not walked, so a line said twice or not at all
+with NVDA in Firefox, the pairing the guide names as most at risk, is not ruled out.
 
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
