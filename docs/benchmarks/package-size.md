@@ -4,18 +4,18 @@ Run `npm run bench:package` to reproduce it. The raw results are in [package-siz
 
 What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
 
-| Recorded   | Commit     | Machine                | Node     |
-| ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-28 | `3b9b6571` | Apple M2 Max, 12 cores | v24.22.2 |
+| Recorded   | Commit    | Machine            | Node     |
+| ---------- | --------- | ------------------ | -------- |
+| 2026-12-28 | `9ecdaac` | Apple M4, 10 cores | v24.24.0 |
 
-`@jasonsdevspace/design-kit@0.9.24`, 120.7 KB packed. The sheets a page loads come to 19.3 KB gzipped together. Since the record of version 0.9.23 on 2026-12-27 at `bdbd0a52`, it packs 120.7 KB where it packed 118.5 KB, and the sheets together came to 19.1 KB.
+`@jasonsdevspace/design-kit@0.9.25`, 120.9 KB packed. The sheets a page loads come to 19.4 KB gzipped together. Since the record of version 0.9.24 on 2026-12-28 at `3b9b6571`, it packs 120.9 KB where it packed 120.7 KB, and the sheets together came to 19.3 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
 | dist/base.css       | 4.8 KB   | 1.5 KB  |
-| dist/components.css | 126.2 KB | 16.0 KB |
+| dist/components.css | 127.0 KB | 16.2 KB |
 | dist/tokens.css     | 14.8 KB  | 2.7 KB  |
 
 The modules a page's build imports:
