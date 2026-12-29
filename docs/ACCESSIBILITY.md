@@ -185,8 +185,8 @@ room](hand-checks/README.md#a-waiting-line-in-a-kept-room) were made for the fir
 0.9.25-rc.0, reported on December 28, 2026. Each sitting walked [a waiting line drawn with the
 first HTML](hand-checks/README.md#a-waiting-line-drawn-with-the-first-html) too, as the baseline
 the room is judged against. The readers were TalkBack in Chrome on a Pixel 10 Pro, VoiceOver in
-Safari and in Chrome on an iPad Pro, which stood in for the iPhone the guide names, and VoiceOver in
-Safari on a Mac, where the page was walked with scripts off too, and NVDA in Chrome on Windows.
+Safari and in Chrome on an iPad Pro, which stood in for the iPhone the guide names, VoiceOver in
+Safari on a Mac and NVDA in Chrome on Windows. Each sitting walked the page with script off too.
 Nothing was found wrong. No log was kept, and the versions of the readers and browsers were not
 recorded. NVDA in Firefox and JAWS in Chrome were not walked, so a line said twice or not at all
 with NVDA in Firefox, the pairing the guide names as most at risk, is not ruled out.
