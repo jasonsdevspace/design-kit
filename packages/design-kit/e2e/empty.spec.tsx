@@ -25,9 +25,11 @@ import { doubled } from './text-size.js';
  * An empty state, as the reference draws it: in a list's place with no ground, no edge and no room
  * at its sides, its words starting where a row's title does, muted at the body size, its button a
  * plain one under them, whole on a 320px phone at twice the text size and under wider spacing with
- * no audit findings in either theme or in forced colors, and the reference's saved games, a search
- * that matches nothing drawing it and saying so on the status line, and clearing the search
- * bringing the list back with focus on the search field.
+ * no audit findings in either theme or in forced colors, a word longer than its line broken to fit
+ * on that phone, alone and in a panel, while words that fit are drawn at the same size as before in
+ * a flex row, a grid and an inline block that size it by what it holds, and the reference's saved
+ * games, a search that matches nothing drawing it and saying so on the status line, and clearing
+ * the search bringing the list back with focus on the search field.
  */
 
 const EMPTY = renderToStaticMarkup(empty);
@@ -137,6 +139,58 @@ test('stays whole on a 320px phone at twice the text size', async ({ page, brows
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-empty, .dk-empty > *')).toEqual([]);
 });
+
+/** An empty state whose words hold a name of thirty letters, which has no place to break. */
+const LONG = EMPTY.replace('No players yet.', 'No games for Wolfeschlegelsteinhausenberger yet.');
+
+for (const [holder, around] of [
+    ['alone', (empty: string) => empty],
+    ['in a panel', (empty: string) => `<div class="dk-panel">${empty}</div>`],
+] as const)
+    test(`breaks a word longer than its line ${holder} on a 320px phone at twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        await draw(page, around(LONG), { width: 320 });
+        await doubled(page, browserName);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '.dk-empty, .dk-empty > *')).toEqual([]);
+    });
+
+/** An empty state whose words and button fit, each a word that sets its least width. */
+const FITS =
+    '<div class="dk-empty"><p>No tournaments scheduled</p><button type="button" class="dk-button"><span class="dk-button-label">Schedule</span></button></div>';
+
+/**
+ * The empty state without the two rules that break a long word, as it was drawn before them, so a
+ * holder sized by what it holds draws it at the same size with them as without.
+ */
+const UNBROKEN = '.dk-empty { overflow-wrap: normal; } .dk-empty > * { max-inline-size: none; }';
+
+for (const [holder, around] of [
+    [
+        'a flex row that squeezes it',
+        (empty: string) =>
+            `<div style="display: flex"><p style="flex: 1 1 600px; margin: 0">Beside it</p>${empty}</div>`,
+    ],
+    [
+        'a grid of two auto columns',
+        (empty: string) =>
+            `<div style="display: grid; grid-template-columns: auto auto"><p style="margin: 0">Words beside it long enough to take its room</p>${empty}</div>`,
+    ],
+    ['an inline block', (empty: string) => `<div style="display: inline-block">${empty}</div>`],
+] as const)
+    test(`draws words that fit as wide and as tall as before in ${holder}`, async ({ page }) => {
+        const sizes = async (css: string) => {
+            await draw(page, around(FITS), { width: 320, css });
+            return [
+                await box(page.locator('.dk-empty')),
+                await box(page.locator('.dk-empty > p')),
+                await box(page.locator('.dk-empty > .dk-button')),
+            ].map(({ width, height }) => [Math.round(width), Math.round(height)]);
+        };
+        expect(await sizes('')).toEqual(await sizes(UNBROKEN));
+    });
 
 test('stays whole under wider text spacing', async ({ page }) => {
     await draw(page, EMPTY, { css: SPACED, width: 320 });
