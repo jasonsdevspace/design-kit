@@ -216,13 +216,14 @@ section and the room it, an explainer or a footer page ends on pass over it, as 
 piece out of sight on screen, so the page prints with the room it has without that piece. The class
 hides by `display: none !important`, so a display the page gives the piece, in its own rules or a
 style attribute, does not bring it back on paper. The steps that differ under a title, a heading, an
-eyebrow or a field's intro, and after a section or a group of sections, do not pass over it, so on
-paper the piece after one written right after those takes the flow's step, in place of the shorter
-one or on top of the section's step. Write it after the first piece of its container, or inside an
-element of its own. `components.css` already leaves off paper the theme switch, the copy button, the
-skip link, a tab bar, a toast and a site header's pages and tools, so none of those needs the class.
-A page that keeps its own print rule, such as Tailwind's `print:hidden`, spaces as it did, with the
-end room on the hidden piece.
+eyebrow or a field's intro do not pass over it, so on paper the piece after one written right after
+those takes the flow's step rather than the shorter one. Nor does the rule that draws a button right
+after a section or a group of sections as a block, so on paper a button written after the marked
+piece there stands the flow's step below the section's, where a block's step folds into it. Write it
+after the first piece of its container, or inside an element of its own. `components.css` already
+leaves off paper the theme switch, the copy button, the skip link, a tab bar, a toast and a site
+header's pages and tools, so none of those needs the class. A page that keeps its own print rule,
+such as Tailwind's `print:hidden`, spaces as it did, with the end room on the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -8441,12 +8442,13 @@ own.
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. The first piece in
 sight after a section or a group of sections, such as a row of page numbers after the last one,
-stands the same step from it, a button as well as a block, so it reads as the page's own and not as
-the end of that section. A band in a content page keeps its own room in place of that step. It ends
-on a band's room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a
-margin of that room and the footer's step under its last piece in sight, which the footer's own step
-and a step out of sight fold into, so with no footer after it a content page ends a footer's step
-further down than a band. A band last in the page keeps its own room and takes no more. A page in a
+stands the same step from it, so it reads as the page's own and not as the end of that section. A
+bare `dk-button` there takes a line of its own and stands that step too, so a row of buttons goes in
+a `dk-actions`. A band in a content page keeps its own room in place of that step. It ends on a
+band's room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of
+that room and the footer's step under its last piece in sight, which the footer's own step and a
+step out of sight fold into, so with no footer after it a content page ends a footer's step further
+down than a band. A band last in the page keeps its own room and takes no more. A page in a
 `dk-picture`, or one that is the picture, has no footer after it, so it ends at its last piece. In a
 [footer page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps
 the margin from folding, so its last piece keeps the band's room alone and the footer's own step
@@ -8675,14 +8677,15 @@ as fit at `--dk-sections-least` or more, 20rem until a page sets it, one to a ro
 `h2`, at the title size and `--dk-space-3` over its text, and its prose held to the measure. A group
 in a content page, a band or an app's `dk-app-body` stands a section's step from what comes before
 it, or the flow's step under the heading that names it, so a group and a section under it read as
-one page. The first piece in sight after a group or a band's section stands the same step from it, a
-button as well as a block, so a row that follows reads as the band's own, and a form after a group
-in an app's body as a part of its own rather than one more row of the group's last section. The
-app's body draws a group's steps as a page does, and a group's sections there take an `h2` under the
-app bar's `h1`, or an `h3` under a heading that names the group. A section straight in an app's body
-keeps the flow's step. A heading out of sight adds no step, so a group under one starts where a
-group with no heading does. A section's heading at the title size, in a group, in a band, on a
-content page or in an explainer, draws a little smaller on a screen too narrow for the visitor's
+one page. The first piece in sight after a group or a band's section stands the same step from it,
+so a row that follows reads as the band's own, and a form after a group in an app's body as a part
+of its own rather than one more row of the group's last section. The app's body draws a group's
+steps as a page does, and a group's sections there take an `h2` under the app bar's `h1`, or an `h3`
+under a heading that names the group. A bare `dk-button` right after a group takes a line of its own
+and stands that step too, and a row of buttons goes in a `dk-actions`. A section straight in an
+app's body keeps the flow's step. A heading out of sight adds no step, so a group under one starts
+where a group with no heading does. A section's heading at the title size, in a group, in a band, on
+a content page or in an explainer, draws a little smaller on a screen too narrow for the visitor's
 text size, as at twice the size on a 320px phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so

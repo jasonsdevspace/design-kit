@@ -130,6 +130,10 @@ const RULES: Readonly<
         body: `<main class="dk-page" id="held"><p>Ana</p>${SECTION}</main>`,
         steps: ['var(--dk-space-7)'],
     },
+    "a button after a content page's group, drawn as a block": {
+        body: `<main class="dk-page" id="held"><p>Ana</p>${GROUP}<button type="button" class="dk-button">Start</button><p>Ben</p></main>`,
+        steps: ['var(--dk-space-7)', 'var(--dk-space-7)', 'var(--dk-space-4)'],
+    },
     "the room above a band's group": {
         body: `<section class="dk-band" id="held"><p>Ana</p>${GROUP}</section>`,
         steps: ['var(--dk-space-7)'],

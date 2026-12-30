@@ -1430,12 +1430,15 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
         PASSES,
     ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog, [popover])':
         PASSES,
-    // The piece after a content page's or a band's section or group, or an app body's group, which
-    // takes no step of its own, so an inline piece stands the room under them as a block does.
-    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections):not(HIDDEN) + :is(HIDDEN)':
+    // A button right after a content page's or a band's section or group, or an app body's group,
+    // over one piece out of sight between, drawn as a block so its step folds into the room under
+    // them. It sets a display and no step, so whatever the page hides between moves no step.
+    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections) + :is(HIDDEN)':
         PASSES,
-    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections):not(HIDDEN) + :not(dialog, [popover])':
+    ':is(HIDDEN) + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)':
         PASSES,
+    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections) + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)':
+        'a section or a group and the button right after it, drawn as a block, which sets no step a piece between could move',
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,
@@ -1756,12 +1759,12 @@ describe('neighbors', () => {
         ).toEqual([[':where(.dk-hidden-in-print)', 'display: none !important;', '@media print']]);
     });
 
-    it('gives the piece after a section or a group no step of its own after the very pieces that keep the room under them, on screen and on paper', () => {
+    it('draws a button after a section or a group as a block after the very pieces that keep the room under them, on screen and on paper', () => {
         const tidy = (selector: string) =>
             selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
         const rules = rulesOf(sourceSheet('components.css')).map(({ selector, body }) => ({
             selector: tidy(selector),
-            body: body.trim(),
+            body: body.replace(/\s+/g, ' ').trim(),
         }));
         // What each branch of a rule's :where() names first, the pieces it draws or steps from.
         const anchors = (selector: string) =>
@@ -1776,7 +1779,7 @@ describe('neighbors', () => {
         expect(room).toBeDefined();
         expect(more).toEqual([]);
         expect(ruled('margin-block-end: 0;')).toEqual([[room]]);
-        expect(ruled('margin-block-start: 0;')).toEqual([[room, room]]);
+        expect(ruled('display: flex; inline-size: fit-content;')).toEqual([[room, room]]);
     });
 
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {

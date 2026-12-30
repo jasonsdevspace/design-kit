@@ -146,6 +146,16 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
   `dialog:not(.dk-picture[inert] *)`. It stands its step by a rule of its own, since no step of the
   flow lands on a dialog, and it is a piece in sight to every other rule, the room kept for a
   shown toast under it where it is last in a pictured frame's body.
+- From 0.9.26 a `dk-button` right after a content page's or a band's section or group, or an app
+  body's group, is drawn as a block as wide as its words, and so is a link hidden until focused
+  while it has focus. A block's start margin folds into the room under the section, where an inline
+  box's adds to it, so the button stands the section's step below it, as a paragraph does. The rule
+  passes over one piece out of sight, as the steps that differ do, but takes no guard on the
+  section and no copy on paper. It sets a display rather than a step, and a fold reads the boxes
+  the browser draws, so a section or a group hidden by `hidden`, a page's own `display: none` or
+  `dk-hidden-in-print` on paper leaves the piece after it the step it would take anyway. A full
+  button keeps its width. Two bare buttons, or a button and words, right after a section no
+  longer share a line, and the reference writes a row of buttons in a `dk-actions`.
 
 ## How it is tested
 
@@ -182,6 +192,12 @@ The paths are in `packages/design-kit`.
   in sight on screen.
 - `src/scope.test.ts` holds the print copies to their screen rules with the paper list in place of
   the list, and the class to `display: none !important` on paper alone.
+- `e2e/app.spec.ts` stands a button, a link button and a focused link hidden until focus after a
+  group in a page, a band and an app's body at the section's step, and the piece after a section or
+  a group hidden by `hidden`, a page's own rule or `dk-hidden-in-print` on paper at the step it
+  takes with the section left out. `e2e/out-of-sight.spec.ts` draws a button after a content page's
+  group with each piece out of sight in turn. `src/scope.test.ts` holds the rule's list of sections
+  and groups to the one that keeps the room under them.
 
 ## Sources
 
@@ -207,11 +223,7 @@ The paths are in `packages/design-kit`.
   60](0060-the-source-names-the-list-of-pieces-out-of-sight.md) has it. The two lists of a hero of
   words alone stay written out. Also for the entry of a link hidden until focused, which asks for
   `:focus` on the link in place of `:focus-within`, for [#1639].
-- 0.9.26: for the piece after a content page's or a band's section or group, or an app body's
-  group, which takes no step of its own, so a button stands the section's step below them as a
-  block does, for [#1744]. It passes over one piece out of sight and takes no copy on paper, as the
-  steps that differ do, so on paper a piece marked hidden in print right after a section or a group
-  leaves the piece after it the flow's step past the section's.
+- 0.9.26: for a button right after a section or a group of sections, drawn as a block, for [#1744].
 
 [#1639]: https://github.com/jasonsdevspace/design-kit/issues/1639
 [#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744

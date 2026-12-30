@@ -6458,25 +6458,29 @@
     }
 
     /*
-     * The piece after one of them takes no step of its own, over one piece out of sight between,
-     * so the room under it stands alone. A block's step would fold into that room, but an inline
-     * piece's, such as a button's, would add to it. A section or a group out of sight leaves the
-     * piece after it its step. It names the same pieces as the rule above, so the two never drift.
+     * A button right after one of them, or a link hidden until focused once it shows there, over
+     * one piece out of sight between, is drawn as a block as wide as its words, so its step folds
+     * into the room under them as a block's does, where an inline box's margin would add to that
+     * room. It changes the display rather than the margin, since a fold reads the boxes the
+     * browser draws, so however the page hides a section or a group, the piece after it keeps its
+     * step. A full button is already as wide as what holds it. It names the same pieces as the
+     * rule above.
      */
     :where(
         :is(
                 :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
                 .dk-app-body > .dk-sections
-            ):not(:--out-of-sight)
+            )
             + :is(:--out-of-sight)
-            + :not(dialog, [popover]),
+            + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within),
         :is(
                 :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
                 .dk-app-body > .dk-sections
-            ):not(:--out-of-sight)
-            + :not(dialog, [popover])
+            )
+            + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)
     ) {
-        margin-block-start: 0;
+        display: flex;
+        inline-size: fit-content;
     }
 
     /*

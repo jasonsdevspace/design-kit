@@ -1729,7 +1729,9 @@ const groupGaps = (page: Page) =>
             before: edge('#group').top - edge('#before').bottom,
             between: sections.slice(1).flatMap((section, index) => {
                 const above = sections[index];
-                return above && section.top >= above.bottom ? [section.top - above.bottom] : [];
+                return above && Math.abs(section.top - above.top) >= 1
+                    ? [section.top - above.bottom]
+                    : [];
             }),
             after: edge('#after').top - edge('#group').bottom,
         };
@@ -1800,34 +1802,79 @@ const hiddenGroup = (): string => group().replace('id="group"', 'id="group" hidd
 
 const START = '<button type="button" class="dk-button" id="after">Start a round</button>';
 
-for (const [kind, held, from, step] of [
-    [
-        'a button after a group written hidden, a section before it, in a page',
-        `<main class="dk-page"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</main>`,
-        '#from',
-        'var(--dk-space-7)',
-    ],
-    [
-        'a button after a group written hidden, a section before it, in a band',
-        `<main class="dk-page"><section class="dk-band" aria-label="Rounds"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</section></main>`,
-        '#from',
-        'var(--dk-space-7)',
-    ],
-    [
-        "a button after a group written hidden, a paragraph before it, in an app's body",
-        holding(`<p id="from">Ana leads.</p>${hiddenGroup()}${START}`),
-        '#from',
-        'var(--dk-space-4)',
-    ],
-    [
-        'a link hidden until focused after a group, once it takes focus, in a page',
-        `<main class="dk-page"><p>Ana leads.</p>${group()}<a class="dk-hidden-until-focus" href="#rounds" id="after">Skip to the rounds</a><p>Round 3.</p></main>`,
-        '#group',
-        'var(--dk-space-7)',
-    ],
+/** A page's own rule that hides the piece marked gone, as a utility class such as Tailwind's does. */
+const GONE = '#gone { display: none }';
+
+const SECTION = '<section id="next"><h2>Rules</h2><p>Two decks.</p></section>';
+
+for (const { kind, held, from, step, css = '', medium = 'screen' } of [
+    {
+        kind: 'a button after a group written hidden, a section before it, in a page',
+        held: `<main class="dk-page"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</main>`,
+        from: '#from',
+        step: 'var(--dk-space-7)',
+    },
+    {
+        kind: 'a button after a group written hidden, a section before it, in a band',
+        held: `<main class="dk-page"><section class="dk-band" aria-label="Rounds"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</section></main>`,
+        from: '#from',
+        step: 'var(--dk-space-7)',
+    },
+    {
+        kind: "a button after a group written hidden, a paragraph before it, in an app's body",
+        held: holding(`<p id="from">Ana leads.</p>${hiddenGroup()}${START}`),
+        from: '#from',
+        step: 'var(--dk-space-4)',
+    },
+    {
+        kind: 'a link hidden until focused after a group, once it takes focus, in a page',
+        held: `<main class="dk-page"><p>Ana leads.</p>${group()}<a class="dk-hidden-until-focus" href="#rounds" id="after">Skip to the rounds</a><p>Round 3.</p></main>`,
+        from: '#group',
+        step: 'var(--dk-space-7)',
+    },
+    {
+        kind: 'a section after a section hidden in print, on paper, a lead before them, in a page',
+        held: `<main class="dk-page"><p class="dk-lead" id="from">Ana leads.</p><section class="dk-hidden-in-print"><h2>Scores</h2><p>Ana leads.</p></section>${SECTION.replace('id="next"', 'id="after"')}</main>`,
+        from: '#from',
+        step: 'var(--dk-space-7)',
+        medium: 'print',
+    },
+    {
+        kind: "a paragraph after a group hidden in print, on paper, in an app's body",
+        held: holding(
+            `<p id="from">Ana leads.</p>${group().replace('class="dk-sections"', 'class="dk-sections dk-hidden-in-print"')}<p id="after">Round 3.</p>`
+        ),
+        from: '#from',
+        step: 'var(--dk-space-4)',
+        medium: 'print',
+    },
+    {
+        kind: "a paragraph after a group the page's own rule hides, in an app's body",
+        held: holding(
+            `<p id="from">Ana leads.</p>${group().replace('id="group"', 'id="gone"')}<p id="after">Round 3.</p>`
+        ),
+        from: '#from',
+        step: 'var(--dk-space-4)',
+        css: GONE,
+    },
+    {
+        kind: "a section after a section the page's own rule hides, in a page",
+        held: `<main class="dk-page"><p id="from">Ana leads.</p><section id="gone"><h2>Scores</h2><p>Ana leads.</p></section>${SECTION.replace('id="next"', 'id="after"')}</main>`,
+        from: '#from',
+        step: 'var(--dk-space-7)',
+        css: GONE,
+    },
+    {
+        kind: "a button after a group the page's own rule hides, in a page",
+        held: `<main class="dk-page"><p id="from">Ana leads.</p>${group().replace('id="group"', 'id="gone"')}${START}</main>`,
+        from: '#from',
+        step: 'var(--dk-space-4)',
+        css: GONE,
+    },
 ] as const)
     test(`stands ${kind} the step from the piece in sight before it`, async ({ page }) => {
-        await writePage(page, { width: 390, title: 'Round 3', body: held });
+        await page.emulateMedia({ media: medium });
+        await writePage(page, { width: 390, title: 'Round 3', body: held, css });
         if (kind.includes('focus')) await page.locator('#after').focus();
         const gap = await page.evaluate(
             (above) =>
@@ -1838,7 +1885,52 @@ for (const [kind, held, from, step] of [
         expect(gap).toBeCloseTo(await lengthOf(page, step), 0);
     });
 
-/** What a group can be followed by and still end its holder, each with the media it holds on. */
+test("stands each of two bare buttons after a group on a line of its own, the first a section's step below the group", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Round 3',
+        body: `<main class="dk-page"><p>Ana leads.</p>${group()}${START} <button type="button" class="dk-button" id="second">Skip a round</button></main>`,
+    });
+    const [after, second, drawn] = await Promise.all([
+        box(page.locator('#after')),
+        box(page.locator('#second')),
+        box(page.locator('#group')),
+    ]);
+    expect(after.y - (drawn.y + drawn.height)).toBeCloseTo(
+        await lengthOf(page, 'var(--dk-space-7)'),
+        0
+    );
+    expect(second.y).toBeGreaterThanOrEqual(after.y + after.height);
+});
+
+test('keeps a full button after a group as wide as what holds it', async ({ page }) => {
+    for (const [holder, hold] of GROUP_HOLDERS) {
+        await writePage(page, {
+            width: 390,
+            title: 'Round 3',
+            body: hold(
+                `<p id="before">Ana leads.</p>${group()}<button type="button" class="dk-button dk-button-full" id="after">Start a round</button>`
+            ),
+        });
+        const widths = await page.locator('#after').evaluate((button) => {
+            const holder = button.parentElement;
+            if (!holder) throw new Error('expected the button held');
+            const style = getComputedStyle(holder);
+            return {
+                button: button.getBoundingClientRect().width,
+                room:
+                    holder.clientWidth -
+                    Number.parseFloat(style.paddingLeft) -
+                    Number.parseFloat(style.paddingRight),
+            };
+        });
+        expect(widths.button, holder).toBeCloseTo(widths.room, 0);
+    }
+});
+
+/** What can follow a group and leave it the last piece in sight, each with the media where it does. */
 const ENDS = [
     ['last in what holds it', '', ['screen', 'print']],
     ['followed only by a hidden piece', '<p hidden>Kept for later.</p>', ['screen', 'print']],

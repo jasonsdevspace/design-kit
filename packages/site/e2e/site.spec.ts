@@ -413,19 +413,7 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
                             siblings.slice(0, siblings.indexOf(block)).some(shown)
                         );
                     })
-                    .filter((block) => {
-                        // A section or a group keeps the step under it, so the piece right after
-                        // one takes none of its own and the step is the margin under that one.
-                        const siblings = [...(block.parentElement?.children ?? [])];
-                        const above = siblings.slice(0, siblings.indexOf(block)).findLast(shown);
-                        return (
-                            parseFloat(getComputedStyle(block).marginTop) === 0 &&
-                            !(
-                                above?.matches('section, .dk-sections') &&
-                                parseFloat(getComputedStyle(above).marginBottom) > 0
-                            )
-                        );
-                    })
+                    .filter((block) => parseFloat(getComputedStyle(block).marginTop) === 0)
                     .map(
                         (block) =>
                             `${block.tagName.toLowerCase()}.${[...block.classList].join('.')}`
