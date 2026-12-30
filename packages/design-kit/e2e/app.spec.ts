@@ -1736,8 +1736,10 @@ test("stands a group of sections in an app's body a section's step from the piec
                 'a fieldset',
                 '<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>',
             ],
-            // A button is drawn inline, so its margin and one under the group would add up.
-            ['a button', '<button type="button" class="dk-button" id="after">Start</button>'],
+            [
+                'a fieldset past a template',
+                '<template><p>Row</p></template><fieldset id="after"><legend>Theme</legend></fieldset>',
+            ],
             [
                 'a fieldset past a hidden piece',
                 '<p hidden>Kept for later.</p><fieldset id="after"><legend>Theme</legend></fieldset>',
