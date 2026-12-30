@@ -16,7 +16,7 @@ import {
     tabKey,
     writePage,
 } from './page.js';
-import { brokenWords, cutOff, footRoom, lineTops } from './spacing.js';
+import { brokenWords, cutOff, footRoom, lineTops, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
@@ -1700,7 +1700,21 @@ const group = (level: 'h2' | 'h3' = 'h2'): string =>
 const holding = (held: string): string =>
     `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header><main class="dk-app-body">${held}</main></div>`;
 
-/** The gaps down the body: before the group, between its sections, and after it. */
+/** The three that space a group of sections alike, each holding the pieces given. */
+const GROUP_HOLDERS = [
+    ['a page', (held: string) => `<main class="dk-page">${held}</main>`],
+    [
+        'a band',
+        (held: string) =>
+            `<main class="dk-page"><section class="dk-band" aria-label="Rounds">${held}</section></main>`,
+    ],
+    ["an app's body", holding],
+] as const;
+
+/**
+ * The gaps down the holder: before the group, between those of its sections that stand one under
+ * another, and after it.
+ */
 const groupGaps = (page: Page) =>
     page.evaluate(() => {
         const edge = (selector: string) => {
@@ -1713,84 +1727,190 @@ const groupGaps = (page: Page) =>
         );
         return {
             before: edge('#group').top - edge('#before').bottom,
-            between: sections
-                .slice(1)
-                .map((section, index) => section.top - (sections[index]?.bottom ?? Number.NaN)),
+            between: sections.slice(1).flatMap((section, index) => {
+                const above = sections[index];
+                return above && section.top >= above.bottom ? [section.top - above.bottom] : [];
+            }),
             after: edge('#after').top - edge('#group').bottom,
         };
     });
 
-test("stands a group of sections in an app's body a section's step from the pieces before and after it, as its sections stand apart", async ({
+test("stands a group of sections in a page, a band or an app's body a section's step from the pieces before and after it, a button too, as its sections stand apart", async ({
     page,
     browserName,
 }) => {
     // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
-    for (const [width, doubling] of [
-        [1280, false],
-        [320, false],
-        [1280, true],
-        [320, true],
+    for (const [width, doubling, css] of [
+        [1280, false, ''],
+        [320, false, ''],
+        [320, false, SPACED],
+        [1280, true, ''],
+        [320, true, ''],
     ] as const)
-        for (const [next, after] of [
-            [
-                'a fieldset',
-                '<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>',
-            ],
-            [
-                'a fieldset past a template',
-                '<template><p>Row</p></template><fieldset id="after"><legend>Theme</legend></fieldset>',
-            ],
-            [
-                'a fieldset past a hidden piece',
-                '<p hidden>Kept for later.</p><fieldset id="after"><legend>Theme</legend></fieldset>',
-            ],
-        ] as const) {
-            await writePage(page, {
-                width,
-                title: 'Round 3',
-                body: holding(`<p id="before">Ana leads the round.</p>${group()}${after}`),
-            });
-            if (doubling) await doubled(page, browserName);
-            const at = `${next} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
-            const step = await lengthOf(page, 'var(--dk-space-7)');
-            const gaps = await groupGaps(page);
-            for (const between of gaps.between) expect(between, at).toBeCloseTo(step, 0);
-            expect(gaps.before, at).toBeCloseTo(step, 0);
-            expect(gaps.after, at).toBeCloseTo(step, 0);
-        }
+        for (const [holder, hold] of GROUP_HOLDERS)
+            for (const [next, after] of [
+                [
+                    'a fieldset',
+                    '<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>',
+                ],
+                [
+                    'a fieldset past a template',
+                    '<template><p>Row</p></template><fieldset id="after"><legend>Theme</legend></fieldset>',
+                ],
+                [
+                    'a fieldset past a hidden piece',
+                    '<p hidden>Kept for later.</p><fieldset id="after"><legend>Theme</legend></fieldset>',
+                ],
+                ['a paragraph', '<p id="after">Ana leads the round.</p>'],
+                [
+                    'a button',
+                    '<button type="button" class="dk-button" id="after">Start a round</button>',
+                ],
+                [
+                    'a link button',
+                    '<a class="dk-button" href="#rounds" id="after">See the rounds</a>',
+                ],
+                [
+                    'a button past a hidden piece',
+                    '<p hidden>Kept for later.</p><button type="button" class="dk-button" id="after">Start a round</button>',
+                ],
+                [
+                    'a button past a closed dialog',
+                    '<dialog class="dk-dialog"><p>Sure?</p></dialog><button type="button" class="dk-button" id="after">Start a round</button>',
+                ],
+            ] as const) {
+                await writePage(page, {
+                    width,
+                    title: 'Round 3',
+                    body: hold(`<p id="before">Ana leads the round.</p>${group()}${after}`),
+                    css,
+                });
+                if (doubling) await doubled(page, browserName);
+                const at = `${next} in ${holder} at ${String(width)}px${doubling ? ', twice the text size' : ''}${css ? ', wider text spacing' : ''}`;
+                const step = await lengthOf(page, 'var(--dk-space-7)');
+                const gaps = await groupGaps(page);
+                for (const between of gaps.between) expect(between, at).toBeCloseTo(step, 0);
+                expect(gaps.before, at).toBeCloseTo(step, 0);
+                expect(gaps.after, at).toBeCloseTo(step, 0);
+            }
 });
 
-for (const [last, after] of [
-    ['last in the body', ''],
-    ['followed only by a hidden piece', '<p hidden>Kept for later.</p>'],
-    ['followed only by a closed dialog', '<dialog class="dk-dialog"><p>Sure?</p></dialog>'],
+/** A group written hidden, which the browser does not draw. */
+const hiddenGroup = (): string => group().replace('id="group"', 'id="group" hidden');
+
+const START = '<button type="button" class="dk-button" id="after">Start a round</button>';
+
+for (const [kind, held, from, step] of [
+    [
+        'a button after a group written hidden, a section before it, in a page',
+        `<main class="dk-page"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</main>`,
+        '#from',
+        'var(--dk-space-7)',
+    ],
+    [
+        'a button after a group written hidden, a section before it, in a band',
+        `<main class="dk-page"><section class="dk-band" aria-label="Rounds"><section id="from"><h2>Scores</h2><p>Ana leads.</p></section>${hiddenGroup()}${START}</section></main>`,
+        '#from',
+        'var(--dk-space-7)',
+    ],
+    [
+        "a button after a group written hidden, a paragraph before it, in an app's body",
+        holding(`<p id="from">Ana leads.</p>${hiddenGroup()}${START}`),
+        '#from',
+        'var(--dk-space-4)',
+    ],
+    [
+        'a link hidden until focused after a group, once it takes focus, in a page',
+        `<main class="dk-page"><p>Ana leads.</p>${group()}<a class="dk-hidden-until-focus" href="#rounds" id="after">Skip to the rounds</a><p>Round 3.</p></main>`,
+        '#group',
+        'var(--dk-space-7)',
+    ],
+] as const)
+    test(`stands ${kind} the step from the piece in sight before it`, async ({ page }) => {
+        await writePage(page, { width: 390, title: 'Round 3', body: held });
+        if (kind.includes('focus')) await page.locator('#after').focus();
+        const gap = await page.evaluate(
+            (above) =>
+                (document.querySelector('#after')?.getBoundingClientRect().top ?? Number.NaN) -
+                (document.querySelector(above)?.getBoundingClientRect().bottom ?? Number.NaN),
+            from
+        );
+        expect(gap).toBeCloseTo(await lengthOf(page, step), 0);
+    });
+
+/** What a group can be followed by and still end its holder, each with the media it holds on. */
+const ENDS = [
+    ['last in what holds it', '', ['screen', 'print']],
+    ['followed only by a hidden piece', '<p hidden>Kept for later.</p>', ['screen', 'print']],
+    [
+        'followed only by a closed dialog',
+        '<dialog class="dk-dialog"><p>Sure?</p></dialog>',
+        ['screen', 'print'],
+    ],
     [
         'followed only by an empty live callout',
         '<div class="dk-callout" role="status" data-empty></div>',
+        ['screen', 'print'],
     ],
-] as const)
-    test(`keeps no step under a group of sections ${last} in an app's body`, async ({ page }) => {
-        await writePage(page, {
-            width: 390,
-            height: 500,
-            title: 'Round 3',
-            body: holding(`${LINES}${group()}${after}`),
+    [
+        'followed only by a piece hidden in print',
+        '<p class="dk-hidden-in-print">Get in touch.</p>',
+        ['print'],
+    ],
+] as const;
+
+for (const [last, after, media] of ENDS)
+    for (const medium of media)
+        test(`keeps no step under a group of sections ${last} in an app's body, on ${medium === 'print' ? 'paper' : 'screen'}`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ media: medium });
+            await writePage(page, {
+                width: 390,
+                height: 500,
+                title: 'Round 3',
+                body: holding(`${LINES}${group()}${after}`),
+            });
+            // The body scrolls, so what it holds ends where its scroll height says, past the
+            // body's own padding, and a margin under the group would lengthen it.
+            const room = await page.locator('.dk-app-body').evaluate((body) => {
+                const group = body.querySelector('#group');
+                if (!group) throw new Error('expected the group drawn');
+                const style = getComputedStyle(body);
+                const end =
+                    group.getBoundingClientRect().bottom -
+                    body.getBoundingClientRect().top -
+                    Number.parseFloat(style.borderTopWidth) +
+                    body.scrollTop;
+                return body.scrollHeight - end - Number.parseFloat(style.paddingBottom);
+            });
+            expect(Math.abs(room)).toBeLessThanOrEqual(1);
         });
-        // The body scrolls, so what it holds ends where its scroll height says, past the body's
-        // own padding, and a margin under the group would lengthen it.
-        const room = await page.locator('.dk-app-body').evaluate((body) => {
-            const group = body.querySelector('#group');
-            if (!group) throw new Error('expected the group drawn');
-            const style = getComputedStyle(body);
-            const end =
-                group.getBoundingClientRect().bottom -
-                body.getBoundingClientRect().top -
-                Number.parseFloat(style.borderTopWidth) +
-                body.scrollTop;
-            return body.scrollHeight - end - Number.parseFloat(style.paddingBottom);
-        });
-        expect(Math.abs(room)).toBeLessThanOrEqual(1);
-    });
+
+for (const [holder, hold] of GROUP_HOLDERS.slice(0, 2))
+    for (const [last, after, media] of ENDS.slice(1))
+        for (const medium of media)
+            test(`keeps no step under a group of sections ${last} in ${holder}, on ${medium === 'print' ? 'paper' : 'screen'}`, async ({
+                page,
+            }) => {
+                await page.emulateMedia({ media: medium });
+                const toFooter = async (held: string): Promise<number> => {
+                    await writePage(page, {
+                        width: 390,
+                        title: 'Round 3',
+                        body: `${hold(`<p>Ana leads the round.</p>${group()}${held}`)}<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+                    });
+                    return page.evaluate(
+                        () =>
+                            (document.querySelector('#page-footer')?.getBoundingClientRect().top ??
+                                Number.NaN) -
+                            (document.querySelector('#group')?.getBoundingClientRect().bottom ??
+                                Number.NaN)
+                    );
+                };
+                const alone = await toFooter('');
+                expect(await toFooter(after)).toBeCloseTo(alone, 0);
+            });
 
 test("stands a group of sections under the heading that names it at the flow's step, in an app's body as in a page", async ({
     page,

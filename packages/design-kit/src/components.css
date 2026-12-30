@@ -6438,8 +6438,8 @@
     /*
      * A content page's or a band's sections, and a group of sections in an app's body, stand a
      * section's step from what comes before them, and keep that step under them for the next piece
-     * in sight, which its own step folds into, passing over pieces out of sight and a script, style,
-     * template or link. A band keeps its room. A bare section in an app's body keeps the flow's step.
+     * in sight, passing over pieces out of sight and a script, style, template or link. A band keeps
+     * its room. A bare section in an app's body keeps the flow's step.
      */
     :where(
         :is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections),
@@ -6455,6 +6455,28 @@
         ):has(~ :not(:--out-of-sight):not(script, style, template, link))
     ) {
         margin-block-end: var(--dk-space-7);
+    }
+
+    /*
+     * The piece after one of them takes no step of its own, over one piece out of sight between,
+     * so the room under it stands alone. A block's step would fold into that room, but an inline
+     * piece's, such as a button's, would add to it. A section or a group out of sight leaves the
+     * piece after it its step. It names the same pieces as the rule above, so the two never drift.
+     */
+    :where(
+        :is(
+                :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+                .dk-app-body > .dk-sections
+            ):not(:--out-of-sight)
+            + :is(:--out-of-sight)
+            + :not(dialog, [popover]),
+        :is(
+                :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+                .dk-app-body > .dk-sections
+            ):not(:--out-of-sight)
+            + :not(dialog, [popover])
+    ) {
+        margin-block-start: 0;
     }
 
     /*

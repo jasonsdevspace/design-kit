@@ -1,6 +1,6 @@
 # 32. A step between neighbors passes over one piece out of sight
 
-**Status:** accepted, amended in 0.9.21
+**Status:** accepted, amended in 0.9.26
 
 ## Context
 
@@ -207,5 +207,11 @@ The paths are in `packages/design-kit`.
   60](0060-the-source-names-the-list-of-pieces-out-of-sight.md) has it. The two lists of a hero of
   words alone stay written out. Also for the entry of a link hidden until focused, which asks for
   `:focus` on the link in place of `:focus-within`, for [#1639].
+- 0.9.26: for the piece after a content page's or a band's section or group, or an app body's
+  group, which takes no step of its own, so a button stands the section's step below them as a
+  block does, for [#1744]. It passes over one piece out of sight and takes no copy on paper, as the
+  steps that differ do, so on paper a piece marked hidden in print right after a section or a group
+  leaves the piece after it the flow's step past the section's.
 
 [#1639]: https://github.com/jasonsdevspace/design-kit/issues/1639
+[#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744

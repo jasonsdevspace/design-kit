@@ -1430,6 +1430,12 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
         PASSES,
     ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog, [popover])':
         PASSES,
+    // The piece after a content page's or a band's section or group, or an app body's group, which
+    // takes no step of its own, so an inline piece stands the room under them as a block does.
+    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections):not(HIDDEN) + :is(HIDDEN)':
+        PASSES,
+    ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections):not(HIDDEN) + :not(dialog, [popover])':
+        PASSES,
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,
@@ -1748,6 +1754,29 @@ describe('neighbors', () => {
         expect(
             hiding.map(({ selector, body, within }) => [selector, body.trim(), within.at(-1)])
         ).toEqual([[':where(.dk-hidden-in-print)', 'display: none !important;', '@media print']]);
+    });
+
+    it('gives the piece after a section or a group no step of its own after the very pieces that keep the room under them, on screen and on paper', () => {
+        const tidy = (selector: string) =>
+            selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+        const rules = rulesOf(sourceSheet('components.css')).map(({ selector, body }) => ({
+            selector: tidy(selector),
+            body: body.trim(),
+        }));
+        // What each branch of a rule's :where() names first, the pieces it draws or steps from.
+        const anchors = (selector: string) =>
+            split(selector.slice(':where('.length, -1)).map((branch) =>
+                branch.slice(0, closing(branch, branch.indexOf('(')) + 1)
+            );
+        const ruled = (body: string) =>
+            rules
+                .filter((rule) => rule.body === body && rule.selector.includes('.dk-app-body >'))
+                .map(({ selector }) => anchors(selector));
+        const [room, ...more] = ruled('margin-block-end: var(--dk-space-7);').flat();
+        expect(room).toBeDefined();
+        expect(more).toEqual([]);
+        expect(ruled('margin-block-end: 0;')).toEqual([[room]]);
+        expect(ruled('margin-block-start: 0;')).toEqual([[room, room]]);
     });
 
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
