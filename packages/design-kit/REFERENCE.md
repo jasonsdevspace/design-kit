@@ -8470,11 +8470,14 @@ in a content page, a band or an app's `dk-app-body` stands a section's step from
 it, or the flow's step under the heading that names it, so a group and a section under it read as
 one page. The first piece in sight after a group or a band's section stands the same step from it,
 so a row that follows reads as the band's own, and a form after a group in an app's body as a part
-of its own rather than one more row of the group's last section. A section straight in an app's body
-keeps the flow's step. A heading out of sight adds no step, so a group under one starts where a
-group with no heading does. A section's heading at the title size, in a group, in a band, on a
-content page or in an explainer, draws a little smaller on a screen too narrow for the visitor's
-text size, as at twice the size on a 320px phone, so a word as long as "infrastructure" stays whole.
+of its own rather than one more row of the group's last section. In an app's body a group's sections
+take an `h2` under the app bar's `h1`, or an `h3` under a heading that names the group, and the
+piece after the group takes its step past one piece out of sight between them at most. A section
+straight in an app's body keeps the flow's step. A heading out of sight adds no step, so a group
+under one starts where a group with no heading does. A section's heading at the title size, in a
+group, in a band, on a content page or in an explainer, draws a little smaller on a screen too
+narrow for the visitor's text size, as at twice the size on a 320px phone, so a word as long as
+"infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main

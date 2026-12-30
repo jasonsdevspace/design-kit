@@ -6370,10 +6370,17 @@
         margin-block-end: var(--dk-space-7);
     }
 
+    /*
+     * In an app's body the step under a group goes on the next piece in sight, over one piece out
+     * of sight between, rather than on the group, since the end margin of a group would not fold
+     * into the start margin of an inline piece such as a button, and on paper there is then no
+     * margin to leave under a group whose followers do not print.
+     */
     :where(
-        .dk-app-body > .dk-sections:has(~ :not(:--out-of-sight):not(script, style, template, link))
+        .dk-app-body > .dk-sections + :not(:--out-of-sight),
+        .dk-app-body > .dk-sections + :is(:--out-of-sight) + :not(:--out-of-sight)
     ) {
-        margin-block-end: var(--dk-space-7);
+        margin-block-start: var(--dk-space-7);
     }
 
     /*

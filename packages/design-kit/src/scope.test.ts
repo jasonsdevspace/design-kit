@@ -1417,8 +1417,11 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // stack, a plain form.
     ':not(HIDDEN) ~ :not(dialog, [popover])': PASSES,
     ':not(HIDDEN) ~ :is(section, .dk-sections)': PASSES,
-    // The room above a group of sections in an app's body.
+    // The room above a group of sections in an app's body, and above the next piece after it.
     ':not(HIDDEN) ~ .dk-sections': PASSES,
+    '.dk-sections + :not(HIDDEN)': PASSES,
+    '.dk-sections + :is(HIDDEN)': PASSES,
+    ':is(HIDDEN) + :not(HIDDEN)': PASSES,
     ':not(HIDDEN) ~ h3': PASSES,
     // A dialog an inert picture draws open in its place, which no modal centers.
     ':not(HIDDEN) ~ .dk-dialog': PASSES,

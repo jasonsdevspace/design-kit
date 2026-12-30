@@ -1684,10 +1684,17 @@ test("fills the app body's column with a full button, its wrapped words centered
     }
 });
 
-/** A group of three sections, each a heading and a line, as the reference writes one. */
-const GROUP = `<div class="dk-sections" id="group">${['Scores', 'Players', 'Rules']
-    .map((name) => `<section><h2>${name}</h2><p>What the round holds for ${name}.</p></section>`)
-    .join('')}</div>`;
+/**
+ * A group of three sections, each a heading and a line, as the reference writes one: an `h2` under
+ * the app bar's `h1`, or an `h3` under a heading that names the group.
+ */
+const group = (level: 'h2' | 'h3' = 'h2'): string =>
+    `<div class="dk-sections" id="group">${['Scores', 'Players', 'Rules']
+        .map(
+            (name) =>
+                `<section><${level}>${name}</${level}><p>What the round holds for ${name}.</p></section>`
+        )
+        .join('')}</div>`;
 
 /** A frame whose body holds the pieces given. */
 const holding = (held: string): string =>
@@ -1723,22 +1730,32 @@ test("stands a group of sections in an app's body a section's step from the piec
         [320, false],
         [1280, true],
         [320, true],
-    ] as const) {
-        await writePage(page, {
-            width,
-            title: 'Round 3',
-            body: holding(
-                `<p id="before">Ana leads the round.</p>${GROUP}<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>`
-            ),
-        });
-        if (doubling) await doubled(page, browserName);
-        const at = `${String(width)}px${doubling ? ', twice the text size' : ''}`;
-        const step = await lengthOf(page, 'var(--dk-space-7)');
-        const gaps = await groupGaps(page);
-        for (const between of gaps.between) expect(between, at).toBeCloseTo(step, 0);
-        expect(gaps.before, at).toBeCloseTo(step, 0);
-        expect(gaps.after, at).toBeCloseTo(step, 0);
-    }
+    ] as const)
+        for (const [next, after] of [
+            [
+                'a fieldset',
+                '<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>',
+            ],
+            // A button is drawn inline, so its margin and one under the group would add up.
+            ['a button', '<button type="button" class="dk-button" id="after">Start</button>'],
+            [
+                'a fieldset past a hidden piece',
+                '<p hidden>Kept for later.</p><fieldset id="after"><legend>Theme</legend></fieldset>',
+            ],
+        ] as const) {
+            await writePage(page, {
+                width,
+                title: 'Round 3',
+                body: holding(`<p id="before">Ana leads the round.</p>${group()}${after}`),
+            });
+            if (doubling) await doubled(page, browserName);
+            const at = `${next} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
+            const step = await lengthOf(page, 'var(--dk-space-7)');
+            const gaps = await groupGaps(page);
+            for (const between of gaps.between) expect(between, at).toBeCloseTo(step, 0);
+            expect(gaps.before, at).toBeCloseTo(step, 0);
+            expect(gaps.after, at).toBeCloseTo(step, 0);
+        }
 });
 
 for (const [last, after] of [
@@ -1755,7 +1772,7 @@ for (const [last, after] of [
             width: 390,
             height: 500,
             title: 'Round 3',
-            body: holding(`${LINES}${GROUP}${after}`),
+            body: holding(`${LINES}${group()}${after}`),
         });
         // The body scrolls, so what it holds ends where its scroll height says, past the body's
         // own padding, and a margin under the group would lengthen it.
@@ -1785,9 +1802,35 @@ test("stands a group of sections under the heading that names it at the flow's s
             return group.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
         });
     };
-    const held = `<h2 id="before">This round</h2>${GROUP}`;
+    const held = `<h2 id="before">This round</h2>${group('h3')}`;
     const inPage = await under(`<main class="dk-page">${held}</main>`);
     const inBody = await under(holding(held));
     expect(inBody).toBeCloseTo(inPage, 0);
     expect(inBody).toBeLessThan(await lengthOf(page, 'var(--dk-space-7)'));
+});
+
+test("keeps no step under a group of sections in an app's body on paper, where only a piece hidden in print follows it", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Round 3',
+        body: holding(
+            `<p>Ana leads the round.</p>${group()}<p class="dk-hidden-in-print">On screen alone.</p>`
+        ),
+    });
+    await page.emulateMedia({ media: 'print' });
+    // The body prints whole, so what it holds ends one padding above its foot.
+    const room = await page.locator('.dk-app-body').evaluate((body) => {
+        const held = body.querySelector('#group');
+        if (!held) throw new Error('expected the group drawn');
+        const style = getComputedStyle(body);
+        return (
+            body.getBoundingClientRect().bottom -
+            Number.parseFloat(style.borderBottomWidth) -
+            Number.parseFloat(style.paddingBottom) -
+            held.getBoundingClientRect().bottom
+        );
+    });
+    expect(Math.abs(room)).toBeLessThanOrEqual(1);
 });
