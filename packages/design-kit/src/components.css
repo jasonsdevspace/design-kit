@@ -6349,11 +6349,15 @@
     }
 
     /*
-     * A content page's or a band's sections stand a section's step from what comes before them,
-     * and keep that step under them for the next piece in sight, which its own step folds into,
-     * passing over pieces out of sight and a script, style, template or link. A band keeps its room.
+     * A content page's or a band's sections, and a group of sections in an app's body, stand a
+     * section's step from what comes before them, and keep that step under them for the next piece
+     * in sight, which its own step folds into, passing over pieces out of sight and a script, style,
+     * template or link. A band keeps its room. A bare section in an app's body keeps the flow's step.
      */
-    :where(:is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections)) {
+    :where(
+        :is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections),
+        .dk-app-body > :not(:--out-of-sight) ~ .dk-sections
+    ) {
         margin-block-start: var(--dk-space-7);
     }
 
@@ -6366,17 +6370,23 @@
         margin-block-end: var(--dk-space-7);
     }
 
+    :where(
+        .dk-app-body > .dk-sections:has(~ :not(:--out-of-sight):not(script, style, template, link))
+    ) {
+        margin-block-end: var(--dk-space-7);
+    }
+
     /*
      * A group right under the heading that names it, or a section right under a band's own
      * heading, stands the flow's step below it. A content page's sections keep their room under
      * its headings.
      */
     :where(
-        :is(.dk-page, .dk-band)
+        :is(.dk-page, .dk-band, .dk-app-body)
             > :is(h2, h3):not(:--out-of-sight)
             + :is(:--out-of-sight)
             + .dk-sections,
-        :is(.dk-page, .dk-band) > :is(h2, h3):not(:--out-of-sight) + .dk-sections,
+        :is(.dk-page, .dk-band, .dk-app-body) > :is(h2, h3):not(:--out-of-sight) + .dk-sections,
         .dk-band > :is(h2, h3):not(:--out-of-sight) + :is(:--out-of-sight) + section,
         .dk-band > :is(h2, h3):not(:--out-of-sight) + section
     ) {

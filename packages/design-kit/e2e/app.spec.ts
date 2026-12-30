@@ -31,8 +31,8 @@ import { doubled, textSize } from './text-size.js';
  * screen and the full width of a phone, a long title wrapping, one long word breaking inside the
  * bar on a 320px phone at twice the text size, an action moved to a row of its own before it breaks
  * a word of the title, the keyboard going bar, body, dock, the frame printing whole, a full button
- * filling the body's column with each line of its words centered, and no audit findings in either
- * theme.
+ * filling the body's column with each line of its words centered, a group of sections standing a
+ * section's step from the pieces around it as in a page, and no audit findings in either theme.
  */
 
 /** What the phone keeps at each edge, set as a page sets the kit's tokens. */
@@ -1682,4 +1682,112 @@ test("fills the app body's column with a full button, its wrapped words centered
             if (doubling) expect(drawn.lines, at).toBeGreaterThan(1);
         }
     }
+});
+
+/** A group of three sections, each a heading and a line, as the reference writes one. */
+const GROUP = `<div class="dk-sections" id="group">${['Scores', 'Players', 'Rules']
+    .map((name) => `<section><h2>${name}</h2><p>What the round holds for ${name}.</p></section>`)
+    .join('')}</div>`;
+
+/** A frame whose body holds the pieces given. */
+const holding = (held: string): string =>
+    `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header><main class="dk-app-body">${held}</main></div>`;
+
+/** The gaps down the body: before the group, between its sections, and after it. */
+const groupGaps = (page: Page) =>
+    page.evaluate(() => {
+        const edge = (selector: string) => {
+            const found = document.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector} drawn`);
+            return found.getBoundingClientRect();
+        };
+        const sections = [...document.querySelectorAll('#group > section')].map((section) =>
+            section.getBoundingClientRect()
+        );
+        return {
+            before: edge('#group').top - edge('#before').bottom,
+            between: sections
+                .slice(1)
+                .map((section, index) => section.top - (sections[index]?.bottom ?? Number.NaN)),
+            after: edge('#after').top - edge('#group').bottom,
+        };
+    });
+
+test("stands a group of sections in an app's body a section's step from the pieces before and after it, as its sections stand apart", async ({
+    page,
+    browserName,
+}) => {
+    // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
+    for (const [width, doubling] of [
+        [1280, false],
+        [320, false],
+        [1280, true],
+        [320, true],
+    ] as const) {
+        await writePage(page, {
+            width,
+            title: 'Round 3',
+            body: holding(
+                `<p id="before">Ana leads the round.</p>${GROUP}<fieldset id="after"><legend>Theme</legend><p>Light or dark.</p></fieldset>`
+            ),
+        });
+        if (doubling) await doubled(page, browserName);
+        const at = `${String(width)}px${doubling ? ', twice the text size' : ''}`;
+        const step = await lengthOf(page, 'var(--dk-space-7)');
+        const gaps = await groupGaps(page);
+        for (const between of gaps.between) expect(between, at).toBeCloseTo(step, 0);
+        expect(gaps.before, at).toBeCloseTo(step, 0);
+        expect(gaps.after, at).toBeCloseTo(step, 0);
+    }
+});
+
+for (const [last, after] of [
+    ['last in the body', ''],
+    ['followed only by a hidden piece', '<p hidden>Kept for later.</p>'],
+    ['followed only by a closed dialog', '<dialog class="dk-dialog"><p>Sure?</p></dialog>'],
+    [
+        'followed only by an empty live callout',
+        '<div class="dk-callout" role="status" data-empty></div>',
+    ],
+] as const)
+    test(`keeps no step under a group of sections ${last} in an app's body`, async ({ page }) => {
+        await writePage(page, {
+            width: 390,
+            height: 500,
+            title: 'Round 3',
+            body: holding(`${LINES}${GROUP}${after}`),
+        });
+        // The body scrolls, so what it holds ends where its scroll height says, past the body's
+        // own padding, and a margin under the group would lengthen it.
+        const room = await page.locator('.dk-app-body').evaluate((body) => {
+            const group = body.querySelector('#group');
+            if (!group) throw new Error('expected the group drawn');
+            const style = getComputedStyle(body);
+            const end =
+                group.getBoundingClientRect().bottom -
+                body.getBoundingClientRect().top -
+                Number.parseFloat(style.borderTopWidth) +
+                body.scrollTop;
+            return body.scrollHeight - end - Number.parseFloat(style.paddingBottom);
+        });
+        expect(Math.abs(room)).toBeLessThanOrEqual(1);
+    });
+
+test("stands a group of sections under the heading that names it at the flow's step, in an app's body as in a page", async ({
+    page,
+}) => {
+    const under = async (body: string): Promise<number> => {
+        await writePage(page, { width: 1280, title: 'Round 3', body });
+        return page.evaluate(() => {
+            const heading = document.querySelector('#before');
+            const group = document.querySelector('#group');
+            if (!heading || !group) throw new Error('expected the heading and the group drawn');
+            return group.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
+        });
+    };
+    const held = `<h2 id="before">This round</h2>${GROUP}`;
+    const inPage = await under(`<main class="dk-page">${held}</main>`);
+    const inBody = await under(holding(held));
+    expect(inBody).toBeCloseTo(inPage, 0);
+    expect(inBody).toBeLessThan(await lengthOf(page, 'var(--dk-space-7)'));
 });
