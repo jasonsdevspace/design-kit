@@ -31,6 +31,22 @@ export const rolesIn = (declared: Declared) =>
         });
 
 /**
+ * The color roles by family, each family in the order the cards show it, so a role a later version
+ * adds joins the roles it is drawn beside and no row of cards holds two families.
+ */
+export const FAMILIES: readonly (readonly [string, readonly string[]])[] = [
+    ['grounds', ['bg', 'surface', 'raised']],
+    ['text', ['fg', 'muted']],
+    ['edges', ['line', 'control', 'bar']],
+    ['accent', ['accent', 'on-accent', 'highlight']],
+    ['status', ['success', 'success-bg', 'danger', 'danger-bg', 'warning', 'warning-bg']],
+];
+
+/** The family of a role, or one of its own, after the others, for a role no family names. */
+export const familyOf = (role: string): string =>
+    FAMILIES.find(([, roles]) => roles.includes(role))?.[0] ?? role;
+
+/**
  * A column of a table, what its header shows where that is more than its name, and whether it holds
  * figures, which sit to the right.
  */
@@ -90,15 +106,31 @@ export const Table = ({
     </>
 );
 
+/** The color roles the sheet declares, family by family, each family in the sheet's own order. */
+const byFamily = (declared: Declared) => {
+    const roles = rolesIn(declared);
+    const order = [
+        ...new Set([
+            ...FAMILIES.map(([family]) => family),
+            ...roles.map(({ role }) => familyOf(role)),
+        ]),
+    ];
+    return roles
+        .map((each) => ({ ...each, family: familyOf(each.role) }))
+        .toSorted((a, b) => order.indexOf(a.family) - order.indexOf(b.family))
+        .map((each, at, all) => ({ ...each, starts: all[at - 1]?.family !== each.family }));
+};
+
 /**
  * Each color role as a card: a swatch of it in light beside one in dark, its name, what it draws,
  * and its value in each theme under that theme's swatch, named by the theme. The swatches say nothing a
- * reader does not hear in the values, so a screen reader passes them by.
+ * reader does not hear in the values, so a screen reader passes them by. The first card of each
+ * family starts a row.
  */
 export const Colors = ({ declared }: { readonly declared: Declared }) => (
     <ul className="site-roles" role="list">
-        {rolesIn(declared).map(({ role, draws }) => (
-            <li key={role}>
+        {byFamily(declared).map(({ role, draws, starts }) => (
+            <li key={role} className={starts ? 'site-role-family' : undefined}>
                 <span className="site-role-swatches" aria-hidden="true">
                     {THEMES.map((theme) => (
                         <span

@@ -7,6 +7,7 @@ import { forceColors } from '../../design-kit/e2e/reflow.js';
 import { SPACED } from '../../design-kit/e2e/spacing.js';
 import { textSize } from '../../design-kit/e2e/text-size.js';
 import { THEMES } from '../../design-kit/examples/palette.js';
+import { familyOf } from '../src/tokens.js';
 import { expectGrid, RELEASED } from './contrast.js';
 import { OWN_PALETTE } from './pages.js';
 
@@ -704,7 +705,7 @@ test.describe('the tokens page', () => {
         expect(values.filter((value) => /\s{2}|\n|\(\s|\s\)/.test(value))).toEqual([]);
     });
 
-    test('sets each color card with its swatches beside its words on a phone, and in full rows wide', async ({
+    test('sets each color card with its swatches beside its words on a phone, and each family in rows of its own wide', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
@@ -723,17 +724,22 @@ test.describe('the tokens page', () => {
         expect(narrow.length).toBeGreaterThan(10);
         expect(narrow.filter(Boolean)).toEqual([]);
         await page.setViewportSize({ width: 1280, height: 900 });
-        const rows = await page.locator('.site-roles > li').evaluateAll((cards) => {
-            const tops = cards.map((card) => Math.round(card.getBoundingClientRect().top));
-            return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
-        });
-        // Four columns, set where four fit, which the roles fill row by row.
+        const cards = await page.locator('.site-roles > li').evaluateAll((all) =>
+            all.map((card) => ({
+                top: Math.round(card.getBoundingClientRect().top),
+                role: (card.querySelector('code')?.textContent ?? '').replace(/^--dk-/, ''),
+            }))
+        );
+        // Four columns, set where four fit, and each family of roles starts a row of its own.
         const columns = await page
             .locator('.site-roles')
             .evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length);
         expect(columns).toBe(4);
+        const rows = [...new Set(cards.map(({ top }) => top))].map((top) => [
+            ...new Set(cards.filter((card) => card.top === top).map(({ role }) => familyOf(role))),
+        ]);
         expect(rows.length).toBeGreaterThan(1);
-        expect(rows.filter((count) => count !== columns)).toEqual([]);
+        expect(rows.filter((families) => families.length > 1)).toEqual([]);
     });
 
     test("ends the section of sizes, type and motion with its tests' disclosure, then the link back to the contents", async ({

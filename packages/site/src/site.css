@@ -669,8 +669,9 @@
 /*
  * Each color role as a card: its light and dark swatches side by side across the top, then its
  * name, what it draws and its two values, light under the light swatch and dark under the dark.
- * The cards take as many columns as fit, and four where four fit, which the roles fill in whole
- * rows on a wide screen. The section that holds them is the width they are measured against.
+ * The cards take as many columns as fit, and four where four fit, and each family of roles starts
+ * a row of its own, so a role a release adds joins its family and no row holds two. The section
+ * that holds them is the width they are measured against.
  */
 section:has(> .site-roles) {
     container-type: inline-size;
@@ -700,6 +701,10 @@ section:has(> .site-roles) {
     padding-bottom: var(--dk-space-3);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-large);
+}
+
+.site-role-family {
+    grid-column-start: 1;
 }
 
 .site-roles > li > :not(.site-role-swatches) {
@@ -956,6 +961,9 @@ section:has(> .site-roles) {
 }
 .site-swatch-control {
     background: var(--dk-control);
+}
+.site-swatch-bar {
+    background: var(--dk-bar);
 }
 .site-swatch-accent {
     background: var(--dk-accent);
