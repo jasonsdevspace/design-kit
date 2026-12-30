@@ -1994,8 +1994,8 @@ export const loadingRoom: ReactElement = (
 
 /**
  * A part whose height depends on its data, waiting in a room that keeps its copy once the part
- * comes. The copy is written for the longest likely data and comes first, and the part will be one
- * element.
+ * comes. The copy is written for the data most visitors have at the narrowest width and comes
+ * first, and the part will be one element.
  */
 export const keptRoom: ReactElement = (
     <section aria-labelledby="device-facts" aria-busy="true">

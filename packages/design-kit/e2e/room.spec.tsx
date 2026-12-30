@@ -511,9 +511,9 @@ for (const standIn of Object.keys(STAND_INS) as StandIn[])
  * A room marked dk-room-keep-copy keeps its copy once the part comes. The page swaps the stand-ins
  * for the part, one element, and leaves the copy where it is, so the room stays as tall as the
  * taller of the two, nothing after it moves for a part no taller than its copy, and a taller part
- * moves it by its extra height and no more. The room no longer clips, its least and full widths
- * are each the larger of copy and part, and the copy stays out of the tree, the tab order and the
- * way of a press.
+ * moves what is after it by its extra height and no more. The room no longer clips, its least and
+ * full widths are each the larger of copy and part, and the copy stays out of the tree, the tab
+ * order and the way of a press.
  */
 
 /** A room that keeps its copy, holding the copy and what stands in for the part. */

@@ -207,7 +207,7 @@
     }
 
     /*
-     * A kept room holds a part's room copy, what stands in for the part while it comes, and then
+     * A room holds a part's room copy, what stands in for the part while it comes, and then
      * the part. It is its own formatting context at every stage, so the part's margins stay inside
      * it as the copy's do. While a copy or a waiting status is in it, it is a grid of one row, each
      * child a column as wide as the room, pushed to the end, so only the last column is in sight,
@@ -249,18 +249,18 @@
 
     /*
      * A room marked to keep its copy holds the copy once a part whose height depends on its data
-     * comes, so the room stays as tall as the taller of the two and nothing below it moves. With no
-     * line or status left in it, it is a grid of one cell, and the copy and the part, one element,
-     * both sit in that cell from its top, each at its own height, so the room is as wide and as tall
-     * as the larger of the two, in a holder sized by what it holds too, and the part is not
-     * clipped. The track is 100%, as the loading grid's is, so the room's least width is the
-     * larger of the two as well and a squeezed holder never breaks the part's words, while a wide
-     * table in the part still scrolls inside the room. A float would add the copy's width to a part
-     * that is inline or makes its own formatting context. Each child's block margins go, as the
-     * flow's rules take them from a part in a room with no copy, so the part starts at the copy's
-     * top. The copy clips what it holds, since a serial it keeps on one line, hidden, would widen
-     * the page. A room whose copy the page has taken away, for a message in the part's place, is
-     * a plain box.
+     * comes, so the room stays as tall as the taller of the two and nothing below it moves for a
+     * part no taller than the copy. With no line or status left in it, it is a grid of one cell,
+     * and the copy and the part, one element, both sit in that cell from its top, each at its own
+     * height, so the room is as wide and as tall as the larger of the two, in a holder sized by
+     * what it holds too, and the part is not clipped. The track is 100%, as the loading grid's is,
+     * so the room's least width is the larger of the two as well and a squeezed holder never breaks
+     * the part's words, while a wide table in the part still scrolls inside the room. A float would
+     * add the copy's width to a part that is inline or makes its own formatting context. Each
+     * child's block margins go, as the flow takes the first piece's start margin in a room with no
+     * copy, so the part starts at the copy's top. The copy clips what it holds, since a serial it
+     * keeps on one line, hidden, would widen the page. A room whose copy the page has taken away,
+     * for a message in the part's place, is a plain box.
      */
     :where(
         .dk-room.dk-room-keep-copy:has(> .dk-room-copy):not(:has(> .dk-loading, > .dk-waiting))
