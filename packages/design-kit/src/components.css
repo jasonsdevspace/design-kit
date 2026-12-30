@@ -5672,16 +5672,13 @@
 
     /*
      * A row that is off, a link or a button, is drawn as an off button is, in the muted color with
-     * nothing to press, and takes no underline. In forced colors a button row takes the links'
-     * color, as the link rows beside it do, and an off row takes the system's gray.
+     * nothing to press, and its title is drawn after the title's own rule, below. In forced colors
+     * a button row takes the links' color, as the link rows beside it do, and an off row takes the
+     * system's gray.
      */
     :where(.dk-row:is(:disabled, [aria-disabled='true'])) {
         color: var(--dk-muted);
         cursor: default;
-    }
-
-    :where(.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
-        text-decoration: none;
     }
 
     @media (forced-colors: active) {
@@ -5715,12 +5712,14 @@
     }
 
     /*
-     * An off row's title drops to the normal weight, as an off button's words do, so an off row in
-     * a list of options, whose live titles are in the accent, differs from a live one by more than
-     * its hue. It follows the title's own rule, since neither carries specificity and the later
-     * one wins.
+     * An off row's title takes no underline, under a pointer, a press or the keyboard, and drops to
+     * the normal weight, as an off button's words do, so an off row in a list of options, whose
+     * live titles are in the accent, differs from a live one by more than its hue. It follows the
+     * title's own rule and the underlines above, since none carries specificity and the later one
+     * wins.
      */
     :where(.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
+        text-decoration: none;
         font-weight: var(--dk-weight-normal);
     }
 

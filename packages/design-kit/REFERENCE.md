@@ -3414,7 +3414,8 @@ with the radio under it, as the Theme switch section says.
 A choice a visitor cannot make for now, such as a filter that would find nothing once another is
 chosen, is off. Its control takes `aria-disabled="true"` in place of `disabled`, so it stays where
 it is in the tab order and keeps focus if it had it, where a disabled control would drop focus to
-the page.
+the page. Say why it is off in a `.dk-choice-hint` gloss after its word, such as "None with Acme",
+which is read as part of its name.
 
 ```html
 <fieldset class="dk-field dk-choice-field" id="brand">
@@ -3426,7 +3427,10 @@ the page.
         </label>
         <label class="dk-choice">
             <input type="checkbox" name="brand" value="bolt" aria-disabled="true" />
-            <span class="dk-choice-words">Bolt</span>
+            <span class="dk-choice-words">
+                Bolt
+                <span class="dk-choice-hint">None with Acme</span>
+            </span>
         </label>
     </div>
 </fieldset>
@@ -3445,8 +3449,48 @@ for (const control of document.querySelectorAll('.dk-choice > input')) {
 
 That one handler covers Space, a click on the words, a tap and the arrow keys on a radio, since
 each sends the control a `click`. Undoing the press on `change` comes too late, after a screen
-reader has said the new state and the form's value has changed. In React a choice in `choices`
-takes `'aria-disabled': true` and the same `onClick` among its own props, which go to its control.
+reader has said the new state and the form's value has changed.
+
+A choice that is already checked when it goes off stays checked, and unlike a disabled one it still
+goes with the form, so the page unchecks it as it turns it off, or leaves it out of what it sends.
+
+In React a choice in `choices` takes the attribute and both handlers among its own props, which go
+to its control. React builds a box's or a radio's `onChange` from the same `click`, so it runs with
+the new state before the browser puts the control back, and a page that held that state would show
+the choice as made while its box stays as it was. So `onChange` returns early while the choice is
+off, as `onClick` stops the press:
+
+```tsx
+import { useState } from 'react';
+
+import { ChoiceField } from '@jasonsdevspace/design-kit/react';
+
+export const BrandFilter = ({ boltFinds }: { boltFinds: boolean }) => {
+    const [bolt, setBolt] = useState(false);
+    return (
+        <ChoiceField
+            label="Brand"
+            name="brand"
+            type="checkbox"
+            choices={[
+                {
+                    value: 'bolt',
+                    label: 'Bolt',
+                    hint: boltFinds ? undefined : 'None with Acme',
+                    checked: bolt,
+                    'aria-disabled': !boltFinds,
+                    onClick: (event) => {
+                        if (!boltFinds) event.preventDefault();
+                    },
+                    onChange: (event) => {
+                        if (boltFinds) setBolt(event.currentTarget.checked);
+                    },
+                },
+            ]}
+        />
+    );
+};
+```
 
 An off choice is drawn as a disabled one is, its words in the muted color with no highlight under
 a pointer and the plain pointer on its words and its box, and an off card takes no edge under a
@@ -3610,12 +3654,13 @@ it sits, since a word such as "above" holds only for a reader who sees the page 
 refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
 a visitor can never change uses `disabled` on its control, since `aria-disabled` alone would leave
 it toggling. A box that goes off while a visitor is in the form, and keeps focus, takes
-`aria-disabled="true"` with the press stopped in a `click` handler, as [a choice that is
-off](#a-choice-that-is-off) is. A checkbox has no read-only state, so `CheckboxField` with
-`readOnly` draws its state in words, "On" or "Off" unless given others, as a value a visitor reads,
-as a read-only select does, with a hidden field carrying the box's value while it is checked, so the
-form sends what the box would. A read-only box is never refused, since no one could change it, so it
-takes no `required` and says nothing of being required.
+`aria-disabled="true"` with the press stopped in a `click` handler, and in React an `onChange` that
+returns early while it is off, as [a choice that is off](#a-choice-that-is-off) has them. A checkbox
+has no read-only state, so `CheckboxField` with `readOnly` draws its state in words, "On" or "Off"
+unless given others, as a value a visitor reads, as a read-only select does, with a hidden field
+carrying the box's value while it is checked, so the form sends what the box would. A read-only box
+is never refused, since no one could change it, so it takes no `required` and says nothing of being
+required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -10016,8 +10061,9 @@ its own padding, since it cuts the row and its ring at its edge.
 #### A row that is off
 
 A row a visitor cannot use for now, such as a filter that would find nothing once another is
-chosen, is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. An off
-link row has no `href`, and the page puts its `href` back once the row is on:
+chosen, is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. Say why
+it is off in its `dk-row-detail`, such as "None with Acme", as for a button that is off. An off link
+row has no `href`, and the page puts its `href` back once the row is on:
 
 ```html
 <ul class="dk-rows" role="list" aria-label="Brands">
@@ -10029,7 +10075,11 @@ link row has no `href`, and the page puts its `href` back once the row is on:
     </li>
     <li>
         <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
-            <span class="dk-row-text"><span class="dk-row-title">Bolt</span></span>
+            <span class="dk-row-text">
+                <span class="dk-row-title">Bolt</span>
+                <span class="dk-visually-hidden">,</span>
+                <span class="dk-row-detail">None with Acme</span>
+            </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
         </a>
     </li>
@@ -10038,7 +10088,10 @@ link row has no `href`, and the page puts its `href` back once the row is on:
 
 A link with an `href` still opens by a middle click, from its menu or by a drag to the tab bar,
 which no script stops. A link with no `href` is no link to a screen reader and no stop for the
-keyboard, so the row takes `role="link"` and `tabindex="0"` to stay both. A page whose own script
+keyboard, so the row takes `role="link"` and `tabindex="0"` to stay both. To turn a row off, the
+page sets `tabindex="0"` and `role="link"` before it takes the `href` away, and to turn it on, it
+puts the `href` back before it takes them away, since a focused link left for a moment with neither
+an `href` nor a `tabindex` drops focus to the page. A page whose own script
 handles a row's press, as a router does, checks `aria-disabled` in its `click` handler and returns
 early, calling `preventDefault()`, and so does a button row's handler, as for
 [a button that is off](#buttons). A button row takes `disabled` in place of `aria-disabled` only

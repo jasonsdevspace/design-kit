@@ -4,8 +4,8 @@ import { box, colorOf, forceColors, ringByKeyboard, style, writePage } from './p
 
 /*
  * A row that is off, a link or a button, in a plain list and in a list of options: a link row
- * marked aria-disabled in the muted color with the plain pointer and no underline under a pointer
- * or a press, the off link row the reference writes with no href keeping its stop and the ring a
+ * marked aria-disabled in the muted color with the plain pointer and no underline under a pointer,
+ * a press or, in a list of options, the keyboard, the off link row the reference writes with no href keeping its stop and the ring a
  * live link row has, both in the system's gray in forced colors, and every off row's title at the
  * normal weight where a live one's is at the medium weight.
  */
@@ -67,6 +67,22 @@ test('draws a link row that is off as an off button row is, with no underline un
         await page.mouse.down();
         await expect(title, `${name}, pressed`).toHaveCSS('text-decoration-line', 'none');
         await page.mouse.up();
+    }
+});
+
+test('draws no underline on an off link row in a list of options after the keyboard, where a live one takes it', async ({
+    page,
+    browserName,
+}) => {
+    await open(page);
+    const options = page.getByRole('list', { name: 'Options' });
+    const live = options.getByRole('link', { name: 'Options, live link' });
+    await ringByKeyboard(live, browserName);
+    await expect(live.locator('.dk-row-title')).toHaveCSS('text-decoration-line', 'underline');
+    for (const name of ['Options, off link', 'Options, off link with no address']) {
+        const row = options.getByRole('link', { name, exact: true });
+        await ringByKeyboard(row, browserName);
+        await expect(row.locator('.dk-row-title'), name).toHaveCSS('text-decoration-line', 'none');
     }
 });
 
