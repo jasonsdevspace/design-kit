@@ -820,16 +820,13 @@ test('fades a box marked aria-disabled in a choice to half and draws it in the m
         });
     }
     const bare = page.locator('#Bare');
-    expect(await style(bare, 'opacity', 'accent-color', 'cursor')).toEqual({
-        opacity: '1',
-        'accent-color': 'auto',
-        cursor: 'default',
-    });
+    const live = await style(page.locator('#Acme'), 'opacity', 'accent-color');
+    expect(live['opacity']).toBe('1');
+    expect(live['accent-color']).not.toBe(muted);
+    // A bare box is drawn as a live one is, but for its pointer.
+    expect(await style(bare, 'opacity', 'accent-color')).toEqual(live);
+    await expect(bare).toHaveCSS('cursor', 'default');
     await expect(labelOf(page, 'Bare')).toHaveCSS('cursor', 'default');
-    expect(await style(page.locator('#Acme'), 'opacity', 'accent-color')).toEqual({
-        opacity: '1',
-        'accent-color': 'auto',
-    });
 });
 
 test(

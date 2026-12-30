@@ -43,6 +43,7 @@ both themes.
         - [An error summary](#an-error-summary)
         - [Edge cases of a refused form](#edge-cases-of-a-refused-form)
     - [Choice fields](#choice-fields)
+        - [A choice that is off](#a-choice-that-is-off)
         - [Choices as cards](#choices-as-cards)
         - [Edge cases of a choice field](#edge-cases-of-a-choice-field)
     - [A checkbox field](#a-checkbox-field)
@@ -116,6 +117,7 @@ both themes.
     - [Tab bar](#tab-bar)
     - [Button grid](#button-grid)
     - [Rows](#rows)
+        - [A row that is off](#a-row-that-is-off)
         - [An empty state](#an-empty-state)
         - [A row with several buttons](#a-row-with-several-buttons)
         - [A row with a picture](#a-row-with-a-picture)
@@ -3370,7 +3372,8 @@ lands on a radio may read nothing of its group. Checkboxes are each a stop of th
 carries `aria-invalid="true"` instead, and is described by the error too.
 
 The arrow keys move and check among radios, as the browser has them, and a choice a visitor cannot
-make uses `disabled` on its control.
+make uses `disabled` on its control. A choice that goes off while a visitor is in the set is
+[off](#a-choice-that-is-off) instead, so it keeps focus.
 
 <details>
 <summary>How a choice is drawn</summary>
@@ -3398,13 +3401,59 @@ may then break a short word there, as [the edge cases](#edge-cases-of-a-choice-f
 
 The highlight reaches past the control by the choice's own padding, so the control stays in line
 with the legend, into the room around the field, which a container that clips must leave. A gloss is
-in the muted text at the caption size, and a choice whose control is disabled is in the muted text
-with no highlight. Every control of an invalid set draws a thin line in the danger color around it,
-and a dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's
-choice is the same label of a radio and its word, drawn by rules of its own as a pill word with the
-radio under it, as the Theme switch section says.
+in the muted text at the caption size, and a choice whose control is disabled or off is in the muted
+text with no highlight. Every control of an invalid set draws a thin line in the danger color around
+it, and a dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme
+switch's choice is the same label of a radio and its word, drawn by rules of its own as a pill word
+with the radio under it, as the Theme switch section says.
 
 </details>
+
+#### A choice that is off
+
+A choice a visitor cannot make for now, such as a filter that would find nothing once another is
+chosen, is off. Its control takes `aria-disabled="true"` in place of `disabled`, so it stays where
+it is in the tab order and keeps focus if it had it, where a disabled control would drop focus to
+the page.
+
+```html
+<fieldset class="dk-field dk-choice-field" id="brand">
+    <legend class="dk-field-label">Brand</legend>
+    <div class="dk-choices">
+        <label class="dk-choice">
+            <input type="checkbox" name="brand" value="acme" />
+            <span class="dk-choice-words">Acme</span>
+        </label>
+        <label class="dk-choice">
+            <input type="checkbox" name="brand" value="bolt" aria-disabled="true" />
+            <span class="dk-choice-words">Bolt</span>
+        </label>
+    </div>
+</fieldset>
+```
+
+The attribute does nothing by itself, so the page stops the press. It calls `preventDefault()` in a
+`click` handler on the control, which keeps it as it was:
+
+```js
+for (const control of document.querySelectorAll('.dk-choice > input')) {
+    control.addEventListener('click', (event) => {
+        if (control.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+}
+```
+
+That one handler covers Space, a click on the words, a tap and the arrow keys on a radio, since
+each sends the control a `click`. Undoing the press on `change` comes too late, after a screen
+reader has said the new state and the form's value has changed. In React a choice in `choices`
+takes `'aria-disabled': true` and the same `onClick` among its own props, which go to its control.
+
+An off choice is drawn as a disabled one is, its words in the muted color with no highlight under
+a pointer and the plain pointer on its words and its box, and an off card takes no edge under a
+pointer and is never drawn as chosen. Its box fades to half and draws a checked state in the muted
+color, so it keeps no accent, while with keyboard focus the box is drawn whole, so its ring is
+whole too. In forced colors its words are in `GrayText`, and its box, which forced colors draw in
+the system's own colors, keeps its fade.
 
 #### Choices as cards
 
@@ -3559,12 +3608,14 @@ field, so it reads as leading into the box. A paragraph with no class keeps the 
 box's error names what to agree to, such as "Select if you agree to the terms.", rather than where
 it sits, since a word such as "above" holds only for a reader who sees the page as it is laid out. A
 refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
-a visitor cannot change uses `disabled` on its control, never `aria-disabled`, which would leave it
-toggling. A checkbox has no read-only state, so `CheckboxField` with `readOnly` draws its state in
-words, "On" or "Off" unless given others, as a value a visitor reads, as a read-only select does,
-with a hidden field carrying the box's value while it is checked, so the form sends what the box
-would. A read-only box is never refused, since no one could change it, so it takes no `required` and
-says nothing of being required.
+a visitor can never change uses `disabled` on its control, since `aria-disabled` alone would leave
+it toggling. A box that goes off while a visitor is in the form, and keeps focus, takes
+`aria-disabled="true"` with the press stopped in a `click` handler, as [a choice that is
+off](#a-choice-that-is-off) is. A checkbox has no read-only state, so `CheckboxField` with
+`readOnly` draws its state in words, "On" or "Off" unless given others, as a value a visitor reads,
+as a read-only select does, with a hidden field carrying the box's value while it is checked, so the
+form sends what the box would. A read-only box is never refused, since no one could change it, so it
+takes no `required` and says nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -3652,7 +3703,10 @@ column in a container that pads its content. A figure stands at the row's end on
 line, so a long title wraps with the figure still beside where it starts. On a screen narrower than
 18 times the visitor's text size, as at a large text size on a phone, every figure in the list moves
 to a line of its own under its words, at the row's end and with no gap, so it reads as its own
-row's. In forced colors a button row takes `LinkText`, as the link rows beside it do.
+row's. In forced colors a button row takes `LinkText`, as the link rows beside it do. A row that is
+[off](#a-row-that-is-off), a link or a button, is in the muted color and its title is drawn lighter,
+at the normal weight, so it differs from a live option in the accent by more than its hue, and in
+forced colors it takes `GrayText`.
 
 </details>
 
@@ -9871,13 +9925,13 @@ of sight after the title and before the figure makes a pause between them when r
 figure's unit out of sight says what it counts. A row that acts at once, such as opening a game's
 scores, is a `button.dk-row` with `type="button"`, across its width and named by its words as a link
 row is. In a plain list it ends in a `dk-row-sign` as a link row does, so it reads as something to
-tap on a phone, while [a list of options](#a-list-of-options) writes its rows with none. A button
-row a visitor cannot use takes `disabled` and is drawn off, as a button is. A row with an action of
-its own, such as removing it, is a `div.dk-row` with the button at its end, named for what it does
-and to which row, with the row's name out of sight where the button's face says only the action. An
-action that removes a row acts at once with a toast that offers Undo, in place of asking first. A
-figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down
-the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
+tap on a phone, while [a list of options](#a-list-of-options) writes its rows with none. A row a
+visitor cannot use for now is [off](#a-row-that-is-off), drawn as an off button is. A row with an
+action of its own, such as removing it, is a `div.dk-row` with the button at its end, named for what
+it does and to which row, with the row's name out of sight where the button's face says only the
+action. An action that removes a row acts at once with a toast that offers Undo, in place of asking
+first. A figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line
+up down the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside
 `dk-row-detail`.
 
 A row's figure is the amount alone, such as "$12,400.00". A figure as long as "$12,400.00 a month"
@@ -9958,6 +10012,41 @@ its own padding, since it cuts the row and its ring at its edge.
     padding-inline: var(--dk-space-4-held);
 }
 ```
+
+#### A row that is off
+
+A row a visitor cannot use for now, such as a filter that would find nothing once another is
+chosen, is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. An off
+link row has no `href`, and the page puts its `href` back once the row is on:
+
+```html
+<ul class="dk-rows" role="list" aria-label="Brands">
+    <li>
+        <a class="dk-row" href="./acme/">
+            <span class="dk-row-text"><span class="dk-row-title">Acme</span></span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>
+        <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
+            <span class="dk-row-text"><span class="dk-row-title">Bolt</span></span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+</ul>
+```
+
+A link with an `href` still opens by a middle click, from its menu or by a drag to the tab bar,
+which no script stops. A link with no `href` is no link to a screen reader and no stop for the
+keyboard, so the row takes `role="link"` and `tabindex="0"` to stay both. A page whose own script
+handles a row's press, as a router does, checks `aria-disabled` in its `click` handler and returns
+early, calling `preventDefault()`, and so does a button row's handler, as for
+[a button that is off](#buttons). A button row takes `disabled` in place of `aria-disabled` only
+where it should leave the tab order.
+
+An off row is drawn as an off button is, in the muted color with the plain pointer and its title at
+the normal weight, lighter than a live row's, and takes no underline under a pointer, a press or
+the keyboard. In forced colors it takes `GrayText`.
 
 #### An empty state
 
