@@ -1573,8 +1573,104 @@ words no longer than the copy, such as "Loading." beside a price.
 
 When the part comes, the page keeps the `dk-room` and puts the part in it, in place of the copy and
 what stood in for it, in one change. Unlike a site header's tools, which keep their copy beside the
-switch, the room is left with no copy. It is then a plain box, so the part flows as it would
-anywhere, with its pieces spaced as they would be outside the room and its margins kept inside it.
+switch, the room is left with no copy unless it is marked to keep it, as below. It is then a plain
+box, so the part flows as it would anywhere, with its pieces spaced as they would be outside the
+room and its margins kept inside it.
+
+A part whose height depends on its data, such as a list of a visitor's devices or a value that wraps
+at a narrow width, can come shorter than its copy, and what is below it would then rise. Its room
+takes the `dk-room-keep-copy` class as well, written in the markup from the start, and keeps its
+copy once the part comes. The copy comes first in the room, and the part is one element, a
+[stack](#stacks) where it holds several pieces:
+
+<!-- example: keptRoom -->
+
+```html
+<section aria-labelledby="device-facts" aria-busy="true">
+    <h2 id="device-facts">Device</h2>
+    <div class="dk-room dk-room-keep-copy">
+        <div class="dk-room-copy" aria-hidden="true" inert="">
+            <div class="dk-stack">
+                <p>Connected through the backup switch on the second rack.</p>
+                <dl class="dk-terms">
+                    <div>
+                        <dt>Host</dt>
+                        <dd>kvm-backup-rack-2.example.net</dd>
+                    </div>
+                    <div>
+                        <dt>Model</dt>
+                        <dd>V4 Plus with HDMI capture</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+        <p class="dk-loading">Loading the device.</p>
+    </div>
+</section>
+```
+
+When the part comes, the page puts it in place of the loading line or the waiting lines, in one
+change, and leaves the copy where it is:
+
+<!-- example: keptRoomDrawn -->
+
+```html
+<section aria-labelledby="device-drawn">
+    <h2 id="device-drawn">Device</h2>
+    <div class="dk-room dk-room-keep-copy">
+        <div class="dk-room-copy" aria-hidden="true" inert="">
+            <div class="dk-stack">
+                <p>Connected through the backup switch on the second rack.</p>
+                <dl class="dk-terms">
+                    <div>
+                        <dt>Host</dt>
+                        <dd>kvm-backup-rack-2.example.net</dd>
+                    </div>
+                    <div>
+                        <dt>Model</dt>
+                        <dd>V4 Plus with HDMI capture</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+        <div class="dk-stack" id="device-part">
+            <p>Connected to the local network.</p>
+            <dl class="dk-terms">
+                <div>
+                    <dt>Host</dt>
+                    <dd>kvm.example.net</dd>
+                </div>
+                <div>
+                    <dt>Model</dt>
+                    <dd>V4 Mini</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</section>
+```
+
+With no loading line or waiting line left in it, the room draws the copy and the part in one place,
+each from the room's top, so the room is as tall as the taller of the two and as wide as the wider,
+a table cell around it included. Nothing below the room moves for a part no taller than its copy,
+and a taller part moves what is below by its extra height and no more, rather than being cut off.
+The part's block margins go, so it starts at the copy's top. The room no longer clips the part, so
+a focus ring at the part's edge shows whole, and a wide table in the part still scrolls inside the
+room. The copy clips what it holds, so a serial it keeps on one line never widens the page. The
+copy stays hidden and inert, so a screen reader, the tab order and a press meet the part alone. A
+marked room whose copy the page takes away, for a message in the part's place, is a plain box
+again.
+
+The copy sets the height the room keeps, so the page writes it for the data most visitors have at
+the narrowest width, such as a long name and the usual number of rows, rather than the most the part
+can hold. The space a short part leaves under it reads as the end of the section. The page reaches
+the part through one wrapper of its own, such as an id or a ref on the stack, never by a query on
+the room, and writes the copy with no `role="status"`, `role="alert"`, `aria-live` or `output`. The
+copy comes first in the room, so a query on the room finds the copy's button or status first, where
+focus does not land, a press does nothing and words written are never heard. Pieces written side by
+side in the room would share its one place and draw over each other, so the part takes the one
+wrapper. Bare text as the part, with no element around it, drops below the copy, so a single value
+takes a `span`.
 
 A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
 own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside

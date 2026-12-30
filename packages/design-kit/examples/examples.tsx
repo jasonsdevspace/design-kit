@@ -1993,6 +1993,75 @@ export const loadingRoom: ReactElement = (
 );
 
 /**
+ * A part whose height depends on its data, waiting in a room that keeps its copy once the part
+ * comes. The copy is written for the data most visitors have at the narrowest width and comes
+ * first, and the part will be one element.
+ */
+export const keptRoom: ReactElement = (
+    <section aria-labelledby="device-facts" aria-busy="true">
+        <h2 id="device-facts">Device</h2>
+        <div className="dk-room dk-room-keep-copy">
+            <div className="dk-room-copy" aria-hidden="true" inert>
+                <div className="dk-stack">
+                    <p>Connected through the backup switch on the second rack.</p>
+                    <dl className="dk-terms">
+                        <div>
+                            <dt>Host</dt>
+                            <dd>kvm-backup-rack-2.example.net</dd>
+                        </div>
+                        <div>
+                            <dt>Model</dt>
+                            <dd>V4 Plus with HDMI capture</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+            <p className="dk-loading">Loading the device.</p>
+        </div>
+    </section>
+);
+
+/**
+ * The same room once the part comes, in place of the line, with the copy left where it is. The
+ * part's wrapper carries the id the page reaches it by, and the copy carries none.
+ */
+export const keptRoomDrawn: ReactElement = (
+    <section aria-labelledby="device-drawn">
+        <h2 id="device-drawn">Device</h2>
+        <div className="dk-room dk-room-keep-copy">
+            <div className="dk-room-copy" aria-hidden="true" inert>
+                <div className="dk-stack">
+                    <p>Connected through the backup switch on the second rack.</p>
+                    <dl className="dk-terms">
+                        <div>
+                            <dt>Host</dt>
+                            <dd>kvm-backup-rack-2.example.net</dd>
+                        </div>
+                        <div>
+                            <dt>Model</dt>
+                            <dd>V4 Plus with HDMI capture</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+            <div className="dk-stack" id="device-part">
+                <p>Connected to the local network.</p>
+                <dl className="dk-terms">
+                    <div>
+                        <dt>Host</dt>
+                        <dd>kvm.example.net</dd>
+                    </div>
+                    <div>
+                        <dt>Model</dt>
+                        <dd>V4 Mini</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </section>
+);
+
+/**
  * A part of the page waiting for content whose title is not yet known, an article named by its
  * loading line for the wait, which a page can move focus to.
  */
@@ -2144,6 +2213,8 @@ export const EXAMPLES = {
     statusLine,
     loading,
     loadingRoom,
+    keptRoom,
+    keptRoomDrawn,
     loadingByLine,
     waiting,
     waitingRoom,
