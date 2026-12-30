@@ -8672,9 +8672,13 @@ no room of its own, at the step of what holds it. `dk-sections` sets its section
 as fit at `--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone,
 `--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's
 `h2`, at the title size and `--dk-space-3` over its text, and its prose held to the measure. A group
-stands a section's step from what comes before it, or the flow's step under the heading that names
-it, so a group and a section under it read as one page. The first piece in sight after a group or a
-band's section stands the same step from it, so a row that follows reads as the band's own. A
+in a content page, a band or an app's `dk-app-body` stands a section's step from what comes before
+it, or the flow's step under the heading that names it, so a group and a section under it read as
+one page. The first piece in sight after a group or a band's section stands the same step from it,
+so a row that follows reads as the band's own, and a form after a group in an app's body as a part
+of its own rather than one more row of the group's last section. The app's body draws a group's
+steps as a page does, and a group's sections there take an `h2` under the app bar's `h1`, or an `h3`
+under a heading that names the group. A section straight in an app's body keeps the flow's step. A
 heading out of sight adds no step, so a group under one starts where a group with no heading does. A
 section's heading at the title size, in a group, in a band, on a content page or in an explainer,
 draws a little smaller on a screen too narrow for the visitor's text size, as at twice the size on a

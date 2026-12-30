@@ -6436,19 +6436,23 @@
     }
 
     /*
-     * A content page's or a band's sections stand a section's step from what comes before them,
-     * and keep that step under them for the next piece in sight, which its own step folds into,
-     * passing over pieces out of sight and a script, style, template or link. A band keeps its room.
+     * A content page's or a band's sections, and a group of sections in an app's body, stand a
+     * section's step from what comes before them, and keep that step under them for the next piece
+     * in sight, which its own step folds into, passing over pieces out of sight and a script, style,
+     * template or link. A band keeps its room. A bare section in an app's body keeps the flow's step.
      */
-    :where(:is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections)) {
+    :where(
+        :is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections),
+        .dk-app-body > :not(:--out-of-sight) ~ .dk-sections
+    ) {
         margin-block-start: var(--dk-space-7);
     }
 
     :where(
-        :is(.dk-page, .dk-band)
-            > :is(section:not(.dk-band), .dk-sections):has(
-                ~ :not(:--out-of-sight):not(script, style, template, link)
-            )
+        :is(
+            :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+            .dk-app-body > .dk-sections
+        ):has(~ :not(:--out-of-sight):not(script, style, template, link))
     ) {
         margin-block-end: var(--dk-space-7);
     }
@@ -6459,11 +6463,11 @@
      * its headings.
      */
     :where(
-        :is(.dk-page, .dk-band)
+        :is(.dk-page, .dk-band, .dk-app-body)
             > :is(h2, h3):not(:--out-of-sight)
             + :is(:--out-of-sight)
             + .dk-sections,
-        :is(.dk-page, .dk-band) > :is(h2, h3):not(:--out-of-sight) + .dk-sections,
+        :is(.dk-page, .dk-band, .dk-app-body) > :is(h2, h3):not(:--out-of-sight) + .dk-sections,
         .dk-band > :is(h2, h3):not(:--out-of-sight) + :is(:--out-of-sight) + section,
         .dk-band > :is(h2, h3):not(:--out-of-sight) + section
     ) {
@@ -6966,17 +6970,14 @@
         }
 
         :where(
-            :is(.dk-page, .dk-band)
-                > :is(section:not(.dk-band), .dk-sections):not(
-                    :has(
-                        ~ :not(:--out-of-sight, .dk-hidden-in-print):not(
-                                script,
-                                style,
-                                template,
-                                link
-                            )
-                    )
+            :is(
+                :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+                .dk-app-body > .dk-sections
+            ):not(
+                :has(
+                    ~ :not(:--out-of-sight, .dk-hidden-in-print):not(script, style, template, link)
                 )
+            )
         ) {
             margin-block-end: 0;
         }
