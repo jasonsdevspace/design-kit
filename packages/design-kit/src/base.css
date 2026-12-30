@@ -279,9 +279,10 @@
     }
 
     :where(
-        input[type='checkbox']:disabled,
-        input[type='radio']:disabled,
-        label:has(> input[type='checkbox']:disabled, > input[type='radio']:disabled)
+        :is(input[type='checkbox'], input[type='radio']):is(:disabled, [aria-disabled='true']),
+        label:has(
+            > :is(input[type='checkbox'], input[type='radio']):is(:disabled, [aria-disabled='true'])
+        )
     ) {
         cursor: default;
     }

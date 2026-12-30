@@ -1887,9 +1887,23 @@
         background-color: var(--dk-highlight);
     }
 
-    :where(.dk-choice:has(> input:disabled)) {
+    :where(.dk-choice:has(> input:is(:disabled, [aria-disabled='true']))) {
         background-color: transparent;
         color: var(--dk-muted);
+    }
+
+    /*
+     * A box marked aria-disabled keeps focus, so the browser draws it as live. Its accent turns
+     * muted, as every other off control drops the accent, in a rule of its own so the box stays gray
+     * while it has focus. It fades as a disabled one does, but not with keyboard focus, which would
+     * fade its ring too. Its words keep the muted color's ratio.
+     */
+    :where(.dk-choice > input[aria-disabled='true']) {
+        accent-color: var(--dk-muted);
+    }
+
+    :where(.dk-choice > input[aria-disabled='true']:not(:focus-visible)) {
+        opacity: 0.5;
     }
 
     /*
@@ -1963,12 +1977,20 @@
     }
 
     @media (hover: hover) {
-        :where(.dk-choices-cards > .dk-choice:not(:has(> input:disabled)):hover) {
+        :where(
+            .dk-choices-cards
+                > .dk-choice:not(:has(> input:is(:disabled, [aria-disabled='true']))):hover
+        ) {
             border-color: var(--dk-fg);
         }
     }
 
-    :where(.dk-choices-cards > .dk-choice:has(> input:checked):not(:has(> input:disabled))) {
+    :where(
+        .dk-choices-cards
+            > .dk-choice:has(> input:checked):not(
+                :has(> input:is(:disabled, [aria-disabled='true']))
+            )
+    ) {
         border-color: var(--dk-accent);
         background-color: var(--dk-highlight);
         box-shadow: inset 0 0 0 1px var(--dk-accent);
@@ -2006,12 +2028,17 @@
      */
     @media (forced-colors: active) {
         /* The chosen card's edge stays in the system's selection color, where its shadow is gone. */
-        :where(.dk-choices-cards > .dk-choice:has(> input:checked):not(:has(> input:disabled))) {
+        :where(
+            .dk-choices-cards
+                > .dk-choice:has(> input:checked):not(
+                    :has(> input:is(:disabled, [aria-disabled='true']))
+                )
+        ) {
             border-color: Highlight;
         }
 
         /* A choice that is off says so in the system's color for it, not only in its box. */
-        :where(.dk-choice:has(> input:disabled)) {
+        :where(.dk-choice:has(> input:is(:disabled, [aria-disabled='true']))) {
             color: GrayText;
         }
 
@@ -5644,16 +5671,16 @@
     }
 
     /*
-     * A button row that is off is drawn as an off button is, in the muted color with nothing to
-     * press, and takes no underline. In forced colors a button row takes the links' color, as the
-     * link rows beside it do, or the system's gray while off.
+     * A row that is off, a link or a button, is drawn as an off button is, in the muted color with
+     * nothing to press, and takes no underline. In forced colors a button row takes the links'
+     * color, as the link rows beside it do, and an off row takes the system's gray.
      */
-    :where(button.dk-row:is(:disabled, [aria-disabled='true'])) {
+    :where(.dk-row:is(:disabled, [aria-disabled='true'])) {
         color: var(--dk-muted);
         cursor: default;
     }
 
-    :where(button.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
+    :where(.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
         text-decoration: none;
     }
 
@@ -5662,7 +5689,7 @@
             color: LinkText;
         }
 
-        :where(button.dk-row:is(:disabled, [aria-disabled='true'])) {
+        :where(.dk-row:is(:disabled, [aria-disabled='true'])) {
             color: GrayText;
         }
     }
@@ -5685,6 +5712,16 @@
 
     :where(.dk-row-title) {
         font-weight: var(--dk-weight-medium);
+    }
+
+    /*
+     * An off row's title drops to the normal weight, as an off button's words do, so an off row in
+     * a list of options, whose live titles are in the accent, differs from a live one by more than
+     * its hue. It follows the title's own rule, since neither carries specificity and the later
+     * one wins.
+     */
+    :where(.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
+        font-weight: var(--dk-weight-normal);
     }
 
     /*
