@@ -162,6 +162,7 @@ export default defineConfig({
                 'design-kit/e2e/rows-covered.spec.ts',
                 'design-kit/e2e/rows-figures.spec.ts',
                 'design-kit/e2e/rows-marks.spec.ts',
+                'design-kit/e2e/rows-off.spec.ts',
                 'design-kit/e2e/rows-options.spec.ts',
                 'design-kit/e2e/rows-pictures.spec.ts',
                 'design-kit/e2e/rows-tiles.spec.ts',
@@ -475,6 +476,9 @@ export default defineConfig({
                 // A status line inside an open side panel and on the page behind it, each heard
                 // where it is written, where each engine makes the page behind the panel inert.
                 'design-kit/e2e/status-heard.spec.tsx',
+                // An off row's pointer, ring and weight, and its gray in forced colors, by each
+                // engine's own cursor for a link with no address and its system colors.
+                'design-kit/e2e/rows-off.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

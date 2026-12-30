@@ -16,6 +16,7 @@ import {
     sideways,
     style,
     thumbTest,
+    writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -28,7 +29,10 @@ import { doubled } from './text-size.js';
  * hint that starts under the words and does not toggle the box, a dashed line around an invalid box
  * and the system's color for one that is off in forced colors, no audit failure in any state, and
  * a long label that wraps at 320 wide and twice the text size without pushing the page sideways,
- * with its box beside the first line of its words, as a choice field's option has it.
+ * with its box beside the first line of its words, as a choice field's option has it. A choice
+ * marked aria-disabled is drawn as a disabled one is, unlit and with the plain pointer, its box
+ * faded and muted but whole with keyboard focus, and its words in the system's gray in forced
+ * colors.
  */
 
 /** A setting with a hint, a consent box, one that is off and one read only, as a page draws them. */
@@ -733,3 +737,127 @@ test('draws a choice that does not mark its words as the kit drew every choice b
         });
     }
 });
+
+/** A choice in a set, its box marked as the attributes say. */
+const choice = (type: string, name: string, value: string, attributes = ''): string =>
+    `<label class="dk-choice"><input type="${type}" name="${name}" value="${value}" id="${value}" ${attributes} />` +
+    `<span class="dk-choice-words">${value}</span></label>`;
+
+/**
+ * Choices a visitor cannot make for now, marked aria-disabled so a box keeps focus, beside a live
+ * choice and a disabled one, in a set of checkboxes, a set of radios and a set of cards, and a
+ * bare box marked off outside any choice.
+ */
+const OFF_CHOICES =
+    '<main class="dk-page"><h1>Filters</h1>' +
+    '<fieldset class="dk-field dk-choice-field" id="brand"><legend class="dk-field-label">Brand</legend>' +
+    '<div class="dk-choices">' +
+    choice('checkbox', 'brand', 'Acme') +
+    choice('checkbox', 'brand', 'Bolt', 'aria-disabled="true"') +
+    choice('checkbox', 'brand', 'Cord', 'aria-disabled="true" checked') +
+    choice('checkbox', 'brand', 'Dune', 'disabled') +
+    '</div></fieldset>' +
+    '<fieldset class="dk-field dk-choice-field" id="ship" role="radiogroup"><legend class="dk-field-label">Shipping</legend>' +
+    '<div class="dk-choices">' +
+    choice('radio', 'ship', 'Standard') +
+    choice('radio', 'ship', 'Express', 'aria-disabled="true" checked') +
+    '</div></fieldset>' +
+    '<fieldset class="dk-field dk-choice-field" id="size" role="radiogroup"><legend class="dk-field-label">Size</legend>' +
+    '<div class="dk-choices dk-choices-cards">' +
+    choice('radio', 'size', 'Small') +
+    choice('radio', 'size', 'Large', 'aria-disabled="true" checked') +
+    choice('radio', 'size', 'Huge', 'aria-disabled="true"') +
+    '</div></fieldset>' +
+    '<label><input type="checkbox" id="Bare" aria-disabled="true" checked /> Bare</label>' +
+    '</main>';
+
+/** The choices marked aria-disabled, by the value of each box. */
+const MARKED = ['Bolt', 'Cord', 'Express', 'Large', 'Huge'];
+
+const labelOf = (page: Page, value: string) => page.locator(`label:has(> #${value})`);
+
+test('draws a choice marked aria-disabled as a disabled one is, unlit under a pointer, with the plain pointer on its words and its box', async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Filters', body: OFF_CHOICES });
+    const muted = await colorOf(page, 'var(--dk-muted)');
+    const disabled = await style(labelOf(page, 'Dune'), 'color', 'background-color');
+    expect(disabled['color']).toBe(muted);
+    // A live choice lights under a pointer, so a choice that stays unlit there is off.
+    await labelOf(page, 'Acme').hover();
+    await settle(labelOf(page, 'Acme'));
+    expect((await style(labelOf(page, 'Acme'), 'background-color'))['background-color']).toBe(
+        await colorOf(page, 'var(--dk-highlight)')
+    );
+    for (const value of [...MARKED, 'Dune']) {
+        const label = labelOf(page, value);
+        await label.hover();
+        await settle(label);
+        expect(await style(label, 'color', 'background-color'), value).toEqual(disabled);
+        await expect(label, value).toHaveCSS('cursor', 'default');
+        await expect(page.locator(`#${value}`), value).toHaveCSS('cursor', 'default');
+    }
+    // An off card keeps the edge it has at rest under a pointer, and a checked one is not chosen.
+    const resting = await style(labelOf(page, 'Small'), 'border-color', 'box-shadow');
+    for (const value of ['Large', 'Huge']) {
+        const card = labelOf(page, value);
+        await card.hover();
+        await settle(card);
+        expect(await style(card, 'border-color', 'box-shadow'), value).toEqual(resting);
+    }
+});
+
+test('fades a box marked aria-disabled in a choice to half and draws it in the muted color, and gives a bare one the plain pointer alone', async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Filters', body: OFF_CHOICES });
+    const muted = await colorOf(page, 'var(--dk-muted)');
+    for (const value of MARKED) {
+        const control = page.locator(`#${value}`);
+        expect(await style(control, 'opacity', 'accent-color'), value).toEqual({
+            opacity: '0.5',
+            'accent-color': muted,
+        });
+    }
+    const bare = page.locator('#Bare');
+    const live = await style(page.locator('#Acme'), 'opacity', 'accent-color');
+    expect(live['opacity']).toBe('1');
+    expect(live['accent-color']).not.toBe(muted);
+    // A bare box is drawn as a live one is, but for its pointer.
+    expect(await style(bare, 'opacity', 'accent-color')).toEqual(live);
+    await expect(bare).toHaveCSS('cursor', 'default');
+    await expect(labelOf(page, 'Bare')).toHaveCSS('cursor', 'default');
+});
+
+test(
+    'keeps a box marked aria-disabled whole and muted with keyboard focus, its ring unfaded',
+    // WebKit's Tab passes over a checkbox and a radio, so no keyboard reaches one there.
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { title: 'Filters', body: OFF_CHOICES });
+        const muted = await colorOf(page, 'var(--dk-muted)');
+        for (const value of ['Cord', 'Express']) {
+            const control = page.locator(`#${value}`);
+            await control.focus();
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            await expect(control, value).toBeFocused();
+            expect(await style(control, 'opacity', 'accent-color', 'outline-style'), value).toEqual(
+                { opacity: '1', 'accent-color': muted, 'outline-style': 'solid' }
+            );
+        }
+    }
+);
+
+test(
+    "draws the words of a choice marked aria-disabled in the system's gray in forced colors",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await forceColors(page);
+        await writePage(page, { title: 'Filters', body: OFF_CHOICES });
+        const gray = await colorOf(page, 'GrayText');
+        for (const value of MARKED)
+            await expect(labelOf(page, value), value).toHaveCSS('color', gray);
+        await expect(labelOf(page, 'Acme')).not.toHaveCSS('color', gray);
+    }
+);
