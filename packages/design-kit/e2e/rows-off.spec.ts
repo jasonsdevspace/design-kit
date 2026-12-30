@@ -3,10 +3,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { box, colorOf, forceColors, ringByKeyboard, style, writePage } from './page.js';
 
 /*
- * A row that is off, a link or a button, in a plain list and in a list of options: a link row
- * marked aria-disabled in the muted color with the plain pointer and no underline under a pointer,
- * a press or, in a list of options, the keyboard, the off link row the reference writes with no href keeping its stop and the ring a
- * live link row has, both in the system's gray in forced colors, and every off row's title at the
+ * An off link row in a plain list and in a list of options is muted with the plain pointer, and
+ * takes no underline under a pointer, a press or, in a list of options, the keyboard. The row the
+ * reference writes with no href keeps its stop and the ring a live link row has. Off rows take the
+ * system's gray in forced colors, and every off row's title, a link's or a button's, is at the
  * normal weight where a live one's is at the medium weight.
  */
 

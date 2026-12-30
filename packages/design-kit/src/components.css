@@ -1894,9 +1894,10 @@
 
     /*
      * A box marked aria-disabled keeps focus, so the browser draws it as live. Its accent turns
-     * muted, as every other off control drops the accent, in a rule of its own so the box stays gray
-     * while it has focus. It fades as a disabled one does, but not with keyboard focus, which would
-     * fade its ring too. Its words keep the muted color's ratio.
+     * muted, as every other off control drops the accent, in a rule of its own so the box stays
+     * gray while it has focus. It fades as a disabled one does, but not with keyboard focus, which
+     * would fade its ring too. Its words are not faded, so they keep the muted color's measured
+     * ratio.
      */
     :where(.dk-choice > input[aria-disabled='true']) {
         accent-color: var(--dk-muted);
@@ -5672,9 +5673,9 @@
 
     /*
      * A row that is off, a link or a button, is drawn as an off button is, in the muted color with
-     * nothing to press, and its title is drawn after the title's own rule, below. In forced colors
-     * a button row takes the links' color, as the link rows beside it do, and an off row takes the
-     * system's gray.
+     * nothing to press. Its title's rules follow the title's own rule, below, so they win. In
+     * forced colors a button row takes the links' color, as the link rows beside it do, and an off
+     * row takes the system's gray.
      */
     :where(.dk-row:is(:disabled, [aria-disabled='true'])) {
         color: var(--dk-muted);

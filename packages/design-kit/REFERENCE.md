@@ -3371,9 +3371,9 @@ invalid state of its own. Each radio is described by the error as well, since a 
 lands on a radio may read nothing of its group. Checkboxes are each a stop of their own, so each
 carries `aria-invalid="true"` instead, and is described by the error too.
 
-The arrow keys move and check among radios, as the browser has them, and a choice a visitor cannot
-make uses `disabled` on its control. A choice that goes off while a visitor is in the set is
-[off](#a-choice-that-is-off) instead, so it keeps focus.
+The arrow keys move and check among radios, as the browser has them, and a choice a visitor can
+never make uses `disabled` on its control. A choice a visitor cannot make for now is
+[off](#a-choice-that-is-off) instead, so it keeps its stop and focus.
 
 <details>
 <summary>How a choice is drawn</summary>
@@ -3454,19 +3454,21 @@ reader has said the new state and the form's value has changed.
 A choice that is already checked when it goes off stays checked, and unlike a disabled one it still
 goes with the form, so the page unchecks it as it turns it off, or leaves it out of what it sends.
 
-In React a choice in `choices` takes the attribute and both handlers among its own props, which go
-to its control. React builds a box's or a radio's `onChange` from the same `click`, so it runs with
-the new state before the browser puts the control back, and a page that held that state would show
-the choice as made while its box stays as it was. So `onChange` returns early while the choice is
-off, as `onClick` stops the press:
+In React a choice in `choices` takes `aria-disabled`, `onClick` and `onChange` among its own props,
+which go to its control. React builds a box's or a radio's `onChange` from the same `click`, so it
+runs with the new state before the browser puts the control back, and a page that held that state
+would show the choice as made while its box stays as it was. So `onChange` returns early while the
+choice is off, as `onClick` stops the press:
 
 ```tsx
 import { useState } from 'react';
 
 import { ChoiceField } from '@jasonsdevspace/design-kit/react';
 
-export const BrandFilter = ({ boltFinds }: { boltFinds: boolean }) => {
+export const BrandFilter = () => {
+    const [acme, setAcme] = useState(false);
     const [bolt, setBolt] = useState(false);
+    const boltOff = acme;
     return (
         <ChoiceField
             label="Brand"
@@ -3474,16 +3476,26 @@ export const BrandFilter = ({ boltFinds }: { boltFinds: boolean }) => {
             type="checkbox"
             choices={[
                 {
+                    value: 'acme',
+                    label: 'Acme',
+                    checked: acme,
+                    onChange: (event) => {
+                        setAcme(event.currentTarget.checked);
+                        // Bolt goes off with Acme, so it is unchecked rather than sent.
+                        if (event.currentTarget.checked) setBolt(false);
+                    },
+                },
+                {
                     value: 'bolt',
                     label: 'Bolt',
-                    hint: boltFinds ? undefined : 'None with Acme',
+                    hint: boltOff ? 'None with Acme' : undefined,
                     checked: bolt,
-                    'aria-disabled': !boltFinds,
+                    'aria-disabled': boltOff,
                     onClick: (event) => {
-                        if (!boltFinds) event.preventDefault();
+                        if (boltOff) event.preventDefault();
                     },
                     onChange: (event) => {
-                        if (boltFinds) setBolt(event.currentTarget.checked);
+                        if (!boltOff) setBolt(event.currentTarget.checked);
                     },
                 },
             ]}
@@ -3652,15 +3664,14 @@ field, so it reads as leading into the box. A paragraph with no class keeps the 
 box's error names what to agree to, such as "Select if you agree to the terms.", rather than where
 it sits, since a word such as "above" holds only for a reader who sees the page as it is laid out. A
 refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
-a visitor can never change uses `disabled` on its control, since `aria-disabled` alone would leave
-it toggling. A box that goes off while a visitor is in the form, and keeps focus, takes
-`aria-disabled="true"` with the press stopped in a `click` handler, and in React an `onChange` that
-returns early while it is off, as [a choice that is off](#a-choice-that-is-off) has them. A checkbox
-has no read-only state, so `CheckboxField` with `readOnly` draws its state in words, "On" or "Off"
-unless given others, as a value a visitor reads, as a read-only select does, with a hidden field
-carrying the box's value while it is checked, so the form sends what the box would. A read-only box
-is never refused, since no one could change it, so it takes no `required` and says nothing of being
-required.
+a visitor can never change uses `disabled` on its control. A box a visitor cannot change for now is
+off, with `aria-disabled="true"` and its press stopped in a `click` handler, and in React an
+`onChange` that returns early while it is off, as [a choice that is off](#a-choice-that-is-off) has
+them, with the reason in the field's hint. A checkbox has no read-only state, so `CheckboxField`
+with `readOnly` draws its state in words, "On" or "Off" unless given others, as a value a visitor
+reads, as a read-only select does, with a hidden field carrying the box's value while it is checked,
+so the form sends what the box would. A read-only box is never refused, since no one could change
+it, so it takes no `required` and says nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -10060,9 +10071,9 @@ its own padding, since it cuts the row and its ring at its edge.
 
 #### A row that is off
 
-A row a visitor cannot use for now, such as a filter that would find nothing once another is
-chosen, is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. Say why
-it is off in its `dk-row-detail`, such as "None with Acme", as for a button that is off. An off link
+A row a visitor cannot use for now, such as a filter that would find nothing once another is chosen,
+is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. Say why it is
+off in its `dk-row-detail`, such as "None with Acme", which is read as part of its name. An off link
 row has no `href`, and the page puts its `href` back once the row is on:
 
 ```html
@@ -10091,11 +10102,10 @@ which no script stops. A link with no `href` is no link to a screen reader and n
 keyboard, so the row takes `role="link"` and `tabindex="0"` to stay both. To turn a row off, the
 page sets `tabindex="0"` and `role="link"` before it takes the `href` away, and to turn it on, it
 puts the `href` back before it takes them away, since a focused link left for a moment with neither
-an `href` nor a `tabindex` drops focus to the page. A page whose own script
-handles a row's press, as a router does, checks `aria-disabled` in its `click` handler and returns
-early, calling `preventDefault()`, and so does a button row's handler, as for
-[a button that is off](#buttons). A button row takes `disabled` in place of `aria-disabled` only
-where it should leave the tab order.
+an `href` nor a `tabindex` drops focus to the page. A page whose own script handles a row's press,
+as a router does, checks `aria-disabled` in its `click` handler and returns early, calling
+`preventDefault()`, and so does a button row's handler, as for [a button that is off](#buttons). A
+button row takes `disabled` in place of `aria-disabled` only where it should leave the tab order.
 
 An off row is drawn as an off button is, in the muted color with the plain pointer and its title at
 the normal weight, lighter than a live row's, and takes no underline under a pointer, a press or
