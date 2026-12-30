@@ -2021,7 +2021,10 @@ export const keptRoom: ReactElement = (
     </section>
 );
 
-/** The same room once the part comes, in place of the line, with the copy left where it is. */
+/**
+ * The same room once the part comes, in place of the line, with the copy left where it is. The
+ * part's wrapper carries the id the page reaches it by, and the copy carries none.
+ */
 export const keptRoomDrawn: ReactElement = (
     <section aria-labelledby="device-drawn">
         <h2 id="device-drawn">Device</h2>
@@ -2041,7 +2044,7 @@ export const keptRoomDrawn: ReactElement = (
                     </dl>
                 </div>
             </div>
-            <div className="dk-stack">
+            <div className="dk-stack" id="device-part">
                 <p>Connected to the local network.</p>
                 <dl className="dk-terms">
                     <div>

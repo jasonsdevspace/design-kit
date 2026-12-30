@@ -256,16 +256,32 @@
      * clipped. The track is 100%, as the loading grid's is, so the room's least width is the
      * larger of the two as well and a squeezed holder never breaks the part's words, while a wide
      * table in the part still scrolls inside the room. A float would add the copy's width to a part
-     * that is inline or makes its own formatting context.
+     * that is inline or makes its own formatting context. Each child's block margins go, as the
+     * flow's rules take them from a part in a room with no copy, so the part starts at the copy's
+     * top. The copy clips what it holds, since a serial it keeps on one line, hidden, would widen
+     * the page. A room whose copy the page has taken away, for a message in the part's place, is
+     * a plain box.
      */
-    :where(.dk-room-keep-copy:not(:has(> .dk-loading, > .dk-waiting))) {
+    :where(
+        .dk-room.dk-room-keep-copy:has(> .dk-room-copy):not(:has(> .dk-loading, > .dk-waiting))
+    ) {
         display: grid;
         grid-template-columns: 100%;
         align-items: start;
     }
 
-    :where(.dk-room-keep-copy:not(:has(> .dk-loading, > .dk-waiting)) > *) {
+    :where(
+        .dk-room.dk-room-keep-copy:has(> .dk-room-copy):not(:has(> .dk-loading, > .dk-waiting)) > *
+    ) {
         grid-area: 1 / 1;
+        margin-block: 0;
+    }
+
+    :where(
+        .dk-room.dk-room-keep-copy:has(> .dk-room-copy):not(:has(> .dk-loading, > .dk-waiting))
+            > .dk-room-copy
+    ) {
+        overflow: clip;
     }
 
     :where(.dk-room > :is(.dk-loading, .dk-waiting)) {

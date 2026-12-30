@@ -1571,8 +1571,9 @@ words no longer than the copy, such as "Loading." beside a price.
 
 When the part comes, the page keeps the `dk-room` and puts the part in it, in place of the copy and
 what stood in for it, in one change. Unlike a site header's tools, which keep their copy beside the
-switch, the room is left with no copy. It is then a plain box, so the part flows as it would
-anywhere, with its pieces spaced as they would be outside the room and its margins kept inside it.
+switch, a room with no mark is left with no copy. It is then a plain box, so the part flows as it
+would anywhere, with its pieces spaced as they would be outside the room and its margins kept inside
+it.
 
 A part whose height depends on its data, such as a list of a visitor's devices or a value that wraps
 at a narrow width, can come shorter than its copy, and what is below it would then rise. Its room
@@ -1630,7 +1631,7 @@ and leaves the copy where it is:
                 </dl>
             </div>
         </div>
-        <div class="dk-stack">
+        <div class="dk-stack" id="device-part">
             <p>Connected to the local network.</p>
             <dl class="dk-terms">
                 <div>
@@ -1648,21 +1649,25 @@ and leaves the copy where it is:
 ```
 
 With no line or status left in it, the room draws the copy and the part in one place, each from the
-room's top, so the room is as tall and as wide as the larger of the two, in a holder sized by what it
-holds too. Nothing below the room moves for a part no taller than its copy, and a taller part moves
-it by its extra height and no more rather than be cut off. The room no longer clips, so a focus ring
-at the part's edge shows whole, and a wide table in the part still scrolls inside the room. The copy
+room's top, so the room is as tall and as wide as the larger of the two, in a holder sized by what
+it holds too. Nothing below the room moves for a part no taller than its copy, and a taller part
+moves it by its extra height and no more, rather than being cut off. The room no longer clips the
+part, so a focus ring at the part's edge shows whole, and a wide table in the part still scrolls
+inside the room. The copy clips what it holds, so a serial it keeps on one line never widens the page. The copy
 keeps `aria-hidden="true"` and `inert`, so a screen reader, the tab order and a press meet the part
-alone.
+alone. A marked room whose copy the page takes away, for a message in the part's place, is a plain
+box again.
 
-The copy decides how far nothing moves, so the page writes it for the longest likely data, such as
-the longest name and the most rows at the narrowest width. The page reaches the part through one
-wrapper of its own, such as a ref on the stack, never by a query on the room, and writes the copy
-with no `role="status"`, `role="alert"`, `aria-live` or `output`, since the copy comes first and a
-query on the room finds the copy's status or button before the part's. Pieces written side by side
-in the room would share its one place and draw over each other, so the part takes the one wrapper.
-Bare text as the part, with no element around it, drops below the copy, so a single value takes a
-`span`.
+The copy sets the height the room keeps, so the page writes it for the data most visitors have at
+the narrowest width, such as a long name and the usual number of rows, rather than the most the part
+can hold. Space a short part leaves empty reads as the end of the section, and a taller part moves
+what is below it by its extra height only. The page reaches the part through one wrapper of its own,
+such as an id or a ref on the stack, never by a query on the room, and writes the copy with no
+`role="status"`, `role="alert"`, `aria-live` or `output`. The copy comes first in the room, so a
+query on the room finds the copy's button or status first, where focus does not land, a press does
+nothing and words written are never heard. Pieces written side by side in the room would share its
+one place and draw over each other, so the part takes the one wrapper. Bare text as the part, with
+no element around it, drops below the copy, so a single value takes a `span`.
 
 A theme switch or a copy button that is in the page already, hidden until it is attached, keeps its
 own room when marked `data-waits`, as [Theme switch](#theme-switch) says, and needs no copy outside

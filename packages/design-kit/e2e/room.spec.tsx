@@ -605,6 +605,62 @@ for (const [standIn, inRoom] of [
                 }
             });
 
+for (const [kind, drawn] of [
+    ['a list of terms', '<dl id="drawn"><dt>Model</dt><dd>V4 Mini</dd></dl>'],
+    ['a paragraph', '<p id="drawn">Connected to the local network.</p>'],
+] as const)
+    test(`starts a part that is ${kind} at its copy's top in a kept room, its margins taken`, async ({
+        page,
+    }) => {
+        await draw(page, keptRoom(terms(), LINE));
+        await swapIn(page, drawn);
+        const [room, copy, part] = await page.evaluate(() =>
+            ['#room', '#room .dk-room-copy', '#drawn'].map((wanted) => {
+                const found = document.querySelector(wanted);
+                if (!found) throw new Error(`expected ${wanted}`);
+                const { top, height } = found.getBoundingClientRect();
+                return { top, height };
+            })
+        );
+        if (!room || !copy || !part) throw new Error('expected the room, its copy and its part');
+        expect(part.top, "the part's top, against the copy's").toBeCloseTo(copy.top, 0);
+        expect(room.height, 'the room').toBeCloseTo(Math.max(copy.height, part.height), 0);
+    });
+
+test('stacks a message and its button in a kept room whose copy the page has taken away', async ({
+    page,
+}) => {
+    await draw(page, keptRoom(terms(), LINE));
+    await page.evaluate(() => {
+        const room = document.querySelector('#room');
+        if (!room) throw new Error('expected the room');
+        room.innerHTML =
+            '<p id="message">The device could not be reached.</p>' +
+            '<button type="button" class="dk-button" id="retry">Try again</button>';
+    });
+    const [message, retry] = await page.evaluate(() =>
+        ['#message', '#retry'].map((wanted) => {
+            const found = document.querySelector(wanted);
+            if (!found) throw new Error(`expected ${wanted}`);
+            return found.getBoundingClientRect();
+        })
+    );
+    if (!message || !retry) throw new Error('expected the message and its button');
+    expect(retry.top, "the button's top, against the message's foot").toBeGreaterThanOrEqual(
+        message.bottom - 0.5
+    );
+});
+
+test('keeps a serial the page holds on one line in a kept copy from widening the page at 320 pixels', async ({
+    page,
+}) => {
+    // The body breaks a long word to fit, so the serial is held on one line, as a page writes one.
+    const serial = `<p>Serial <span style="white-space: nowrap">${LONG_WORD}</span></p>`;
+    await draw(page, keptRoom(serial, LINE), { width: 320 });
+    await swapIn(page, '<span>kvm</span>');
+    expect(await sideways(page)).toBe(0);
+});
+
 test('draws a kept room still waiting as a room with no mark draws it', async ({ page }) => {
     const drawn = (room: string) =>
         page.evaluate((wanted) => {
