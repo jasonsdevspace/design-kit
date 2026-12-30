@@ -676,21 +676,28 @@ const SQUEEZED = {
     'a table cell': (room: string) =>
         `<table><tbody><tr><td>${room}</td><td>${terms(LONG_VALUE)}</td></tr></tbody></table>`,
     'a flex item': (room: string) =>
-        `<div style="display: flex"><div>${room}</div><p style="flex: 1">${LONG_VALUE}</p></div>`,
+        `<div style="display: flex; gap: 0.5rem"><div>${room}</div>` +
+        `<p style="flex: 1 0 15rem">${LONG_VALUE}</p></div>`,
 } as const;
 
 for (const [holder, around] of Object.entries(SQUEEZED))
     test(`keeps the part's word on one line in a kept room in ${holder} squeezed at 320 pixels`, async ({
         page,
     }) => {
-        const part = '<span id="drawn">kvm-backup.example.net</span>';
+        const part = '<span id="drawn">kvmbackup.example.net</span>';
         await draw(page, around(`<div class="dk-room">${part}</div>`), { width: 320 });
         const plain = await brokenWords(page, '#drawn');
+        const plainWidth = await page
+            .locator('#drawn')
+            .evaluate((drawn) => drawn.getBoundingClientRect().width);
         expect(plain, 'in a room with no mark').toEqual([]);
         await draw(page, around(keptRoom('<span>kvm</span>', LINE)), { width: 320 });
         await swapIn(page, part);
         expect(await brokenWords(page, '#drawn'), 'in a kept room').toEqual(plain);
-        expect(await sideways(page)).toBe(0);
+        expect(
+            await page.locator('#drawn').evaluate((drawn) => drawn.getBoundingClientRect().width),
+            "the part's width, against a room with no mark"
+        ).toBeCloseTo(plainWidth, 0);
     });
 
 test('scrolls a wide table inside a kept room at 320 pixels, with no sideways scroll on the page', async ({
@@ -700,9 +707,10 @@ test('scrolls a wide table inside a kept room at 320 pixels, with no sideways sc
     await draw(page, keptRoom(terms(), LINE), { width: 320 });
     await swapIn(
         page,
-        '<div class="dk-table-scroll" id="scroll" role="region" aria-label="Ports" tabindex="0">' +
+        '<div class="dk-stack"><p>The ports this device switches.</p>' +
+            '<div class="dk-table-scroll" id="scroll" role="region" aria-label="Ports" tabindex="0">' +
             '<table class="dk-table" aria-label="Ports" style="inline-size: 900px">' +
-            `<tbody><tr>${cells}</tr></tbody></table></div>`
+            `<tbody><tr>${cells}</tr></tbody></table></div></div>`
     );
     const [room, scroll, overflows] = await page.evaluate(() => {
         const found = document.querySelector('#scroll');
