@@ -5345,9 +5345,17 @@
         gap: var(--dk-space-3);
         padding: var(--dk-space-3) calc(var(--dk-ring-width) + var(--dk-ring-offset));
         color: var(--dk-muted);
+        overflow-wrap: break-word;
     }
 
+    /*
+     * A part keeps its own width but is never wider than the empty state, so a word longer than the
+     * line, such as a name, breaks to fit it. A word that fits is kept whole, unlike under
+     * `anywhere`, so in a holder sized by what it holds the empty state is still as narrow as its
+     * longest word and no narrower.
+     */
     :where(.dk-empty > *) {
+        max-width: 100%;
         margin: 0;
     }
 

@@ -206,8 +206,10 @@ export default defineConfig({
                 // engine's rounding of its least width, and a choice's box passing under a table's
                 // pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
-                // Focus back on the search field as the list comes back, and words measured in the
-                // Mac's system font.
+                // Focus back on the search field as the list comes back, words measured in the
+                // Mac's system font, and a long word broken at a phone's width while words that fit
+                // keep their size where a holder sizes the empty state by its content, by each
+                // engine's line breaks and cyclic percentages.
                 'design-kit/e2e/empty.spec.tsx',
                 // A heading broken between words only, by each engine's line breaks.
                 'design-kit/e2e/hero.spec.ts',
