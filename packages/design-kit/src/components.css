@@ -5285,7 +5285,7 @@
      * longest word and no narrower.
      */
     :where(.dk-empty > *) {
-        max-inline-size: 100%;
+        max-width: 100%;
         margin: 0;
     }
 

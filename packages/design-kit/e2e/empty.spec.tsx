@@ -165,7 +165,7 @@ const FITS =
  * The empty state without the two rules that break a long word, as it was drawn before them, so a
  * holder sized by what it holds draws it at the same size with them as without.
  */
-const UNBROKEN = '.dk-empty { overflow-wrap: normal; } .dk-empty > * { max-inline-size: none; }';
+const UNBROKEN = '.dk-empty { overflow-wrap: normal; } .dk-empty > * { max-width: none; }';
 
 for (const [holder, around] of [
     [
