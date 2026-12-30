@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { sideways, writePage } from './page.js';
-import { cutOff, SPACED } from './spacing.js';
+import { box, ringByKeyboard, sideways, tabKey, writePage } from './page.js';
+import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
 
 /*
@@ -506,3 +506,341 @@ for (const standIn of Object.keys(STAND_INS) as StandIn[])
             outside
         );
     });
+
+/*
+ * A room marked dk-room-keep-copy keeps its copy once the part comes. The page swaps the stand-ins
+ * for the part, one element, and leaves the copy where it is, so the room stays as tall as the
+ * taller of the two, nothing after it moves for a part no taller than its copy, and a taller part
+ * moves it by its extra height and no more. The room no longer clips, its least and full widths
+ * are each the larger of copy and part, and the copy stays out of the tree, the tab order and the
+ * way of a press.
+ */
+
+/** A room that keeps its copy, holding the copy and what stands in for the part. */
+const keptRoom = (copy: string, standIn: string) =>
+    `<div class="dk-room dk-room-keep-copy" id="room">${copyOf(copy)}${standIn}</div>`;
+
+/** The part drawn in place of the stand-ins, in one change, with the copy left where it is. */
+const swapIn = (page: Page, drawn: string) =>
+    page.evaluate((html) => {
+        const room = document.querySelector('#room');
+        if (!room) throw new Error('expected the room');
+        for (const standIn of room.querySelectorAll(':scope > :is(.dk-loading, .dk-waiting)'))
+            standIn.remove();
+        room.insertAdjacentHTML('beforeend', html);
+        for (const busy of document.querySelectorAll('[aria-busy]'))
+            busy.removeAttribute('aria-busy');
+    }, drawn);
+
+/** A callout above a list of the rows given, the part of several pieces in one wrapper. */
+const callout = (rows: number) =>
+    '<div class="dk-stack" id="part"><div class="dk-callout dk-callout-danger">' +
+    '<div class="dk-callout-body"><p class="dk-callout-title">The switch failed</p></div></div>' +
+    `<ul class="dk-rows" role="list">${'<li class="dk-row">Raspberry Pi 4</li>'.repeat(rows)}</ul></div>`;
+
+/** The block size of each element given, as drawn. */
+const heights = (page: Page, ...selectors: string[]) =>
+    page.evaluate(
+        (wanted) =>
+            wanted.map((selector) => {
+                const found = document.querySelector(selector);
+                if (!found) throw new Error(`expected ${selector}`);
+                return found.getBoundingClientRect().height;
+            }),
+        selectors
+    );
+
+for (const [standIn, inRoom] of [
+    ['a loading line', LINE],
+    ['two waiting statuses', TWO],
+] as const)
+    for (const width of [320, 1280])
+        for (const scale of [1, 2])
+            test(`keeps a kept room as tall as the taller of copy and part once a part comes after ${standIn}, ${String(width)} pixels at ${String(scale)}x`, async ({
+                page,
+                browserName,
+            }) => {
+                for (const [how, copyRows, partRows] of [
+                    ['no taller than its copy', 4, 2],
+                    ['taller than its copy', 1, 5],
+                ] as const) {
+                    await draw(
+                        page,
+                        `<section aria-labelledby="device"${inRoom === LINE ? ' aria-busy="true"' : ''}>` +
+                            '<h2 id="device">Device</h2>' +
+                            `${keptRoom(callout(copyRows), inRoom)}</section>` +
+                            '<button type="button" class="dk-button" id="after">Restart</button>',
+                        { width }
+                    );
+                    if (scale === 2) await doubled(page, browserName);
+                    await at(page, 401);
+                    const before = await afterTop(page);
+                    const [waiting = 0] = await heights(page, '#room');
+                    await swapIn(page, callout(partRows).replace('id="part"', 'id="drawn"'));
+                    const [room = 0, copy = 0, drawn = 0] = await heights(
+                        page,
+                        '#room',
+                        '#room .dk-room-copy',
+                        '#drawn'
+                    );
+                    expect(copy, `${how}, the copy as tall as the room was`).toBeCloseTo(
+                        waiting,
+                        0
+                    );
+                    expect(room, `${how}, the room`).toBeCloseTo(Math.max(copy, drawn), 0);
+                    expect(
+                        (await afterTop(page)) - before,
+                        `${how}, how far the control after the room moved`
+                    ).toBeCloseTo(Math.max(0, drawn - waiting), 0);
+                    expect(
+                        await page
+                            .locator('#room')
+                            .evaluate((kept) => [
+                                getComputedStyle(kept).overflowX,
+                                getComputedStyle(kept).overflowY,
+                            ]),
+                        `${how}, what the room clips`
+                    ).toEqual(['visible', 'visible']);
+                    expect(await sideways(page), how).toBe(0);
+                }
+            });
+
+test('draws a kept room still waiting as a room with no mark draws it', async ({ page }) => {
+    const drawn = (room: string) =>
+        page.evaluate((wanted) => {
+            const found = document.querySelector(wanted);
+            if (!found) throw new Error('expected the room');
+            const kept = getComputedStyle(found);
+            return {
+                display: kept.display,
+                overflow: [kept.overflowX, kept.overflowY],
+                position: kept.position,
+                flow: kept.gridAutoFlow,
+                height: Math.round(found.getBoundingClientRect().height),
+            };
+        }, room);
+    for (const [standIn, inRoom] of [
+        ['a loading line', LINE],
+        ['two waiting statuses', TWO],
+    ] as const) {
+        await draw(
+            page,
+            `<div class="dk-room" id="plain">${copyOf(terms())}${inRoom}</div>` +
+                keptRoom(terms(), inRoom)
+        );
+        await at(page, 401);
+        const plain = await drawn('#plain');
+        expect(plain.overflow, `${standIn}, what a room with no mark clips`).toEqual([
+            'clip',
+            'clip',
+        ]);
+        expect(await drawn('#room'), standIn).toEqual(plain);
+        expect(await shownLine(page), `${standIn}, the line in sight`).toBeGreaterThan(0);
+    }
+});
+
+/** The parts a holder sized by what it holds is measured with, inline text and a flex box. */
+const SIZED_PARTS = {
+    'inline text': (words: string) => `<span>${words}</span>`,
+    'a flex box': (words: string) =>
+        `<div style="display: flex; gap: 0.25rem"><span>${words}</span><span>each</span></div>`,
+} as const;
+
+for (const [kind, written] of Object.entries(SIZED_PARTS))
+    test(`keeps a table cell holding a kept room as wide as the wider of copy and part, a part of ${kind}`, async ({
+        page,
+    }) => {
+        const cell = (room: string) =>
+            `<table><tbody><tr><td id="cell">${room}</td><td>Next</td></tr></tbody></table>`;
+        const cellWidth = () =>
+            page.locator('#cell').evaluate((found) => found.getBoundingClientRect().width);
+        for (const [copy, words] of [
+            ['$1,234.56 a month, billed yearly', '$9.99'],
+            ['$1', '$9.99 a month, billed yearly'],
+        ] as const) {
+            await draw(page, cell(`<div class="dk-room" id="room">${copyOf(copy)}${LINE}</div>`));
+            const ofCopy = await cellWidth();
+            await draw(page, cell(`<div class="dk-room">${written(words)}</div>`));
+            const ofPart = await cellWidth();
+            await draw(page, cell(keptRoom(copy, LINE)));
+            await swapIn(page, written(words));
+            expect(await cellWidth(), `${copy} as the copy, ${words} as the part`).toBeCloseTo(
+                Math.max(ofCopy, ofPart),
+                0
+            );
+        }
+    });
+
+/** The squeezed holders at 320 pixels, each beside words that would take the whole line. */
+const SQUEEZED = {
+    'a table cell': (room: string) =>
+        `<table><tbody><tr><td>${room}</td><td>${terms(LONG_VALUE)}</td></tr></tbody></table>`,
+    'a flex item': (room: string) =>
+        `<div style="display: flex"><div>${room}</div><p style="flex: 1">${LONG_VALUE}</p></div>`,
+} as const;
+
+for (const [holder, around] of Object.entries(SQUEEZED))
+    test(`keeps the part's word on one line in a kept room in ${holder} squeezed at 320 pixels`, async ({
+        page,
+    }) => {
+        const part = '<span id="drawn">kvm-backup.example.net</span>';
+        await draw(page, around(`<div class="dk-room">${part}</div>`), { width: 320 });
+        const plain = await brokenWords(page, '#drawn');
+        expect(plain, 'in a room with no mark').toEqual([]);
+        await draw(page, around(keptRoom('<span>kvm</span>', LINE)), { width: 320 });
+        await swapIn(page, part);
+        expect(await brokenWords(page, '#drawn'), 'in a kept room').toEqual(plain);
+        expect(await sideways(page)).toBe(0);
+    });
+
+test('scrolls a wide table inside a kept room at 320 pixels, with no sideways scroll on the page', async ({
+    page,
+}) => {
+    const cells = '<td>Raspberry Pi 4</td>'.repeat(6);
+    await draw(page, keptRoom(terms(), LINE), { width: 320 });
+    await swapIn(
+        page,
+        '<div class="dk-table-scroll" id="scroll" role="region" aria-label="Ports" tabindex="0">' +
+            '<table class="dk-table" aria-label="Ports" style="inline-size: 900px">' +
+            `<tbody><tr>${cells}</tr></tbody></table></div>`
+    );
+    const [room, scroll, overflows] = await page.evaluate(() => {
+        const found = document.querySelector('#scroll');
+        const kept = document.querySelector('#room');
+        if (!found || !kept) throw new Error('expected the room and its table');
+        return [
+            kept.getBoundingClientRect().width,
+            found.getBoundingClientRect().width,
+            found.scrollWidth - found.clientWidth,
+        ];
+    });
+    expect(scroll, 'the scroller, as wide as the room').toBeCloseTo(room, 0);
+    expect(overflows, 'how far the table scrolls inside the room').toBeGreaterThan(0);
+    expect(await sideways(page)).toBe(0);
+});
+
+test('shows every piece of a part of several pieces in one wrapper, in flow from the top of a kept room', async ({
+    page,
+    browserName,
+}) => {
+    await draw(page, keptRoom(callout(4), LINE), { width: 320, css: SPACED });
+    await doubled(page, browserName);
+    await swapIn(page, callout(1).replace('id="part"', 'id="drawn"'));
+    const read = await page.evaluate(() => {
+        const room = document.querySelector('#room')?.getBoundingClientRect();
+        const drawn = document.querySelector('#drawn')?.getBoundingClientRect();
+        if (!room || !drawn) throw new Error('expected the room and its part');
+        const pieces = [...document.querySelectorAll('#drawn > *')].map((piece) => {
+            const box = piece.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + 4, box.top + 4);
+            return {
+                box,
+                seen:
+                    box.height > 0 &&
+                    box.left >= room.left - 1 &&
+                    box.right <= room.right + 1 &&
+                    box.top >= room.top - 1 &&
+                    box.bottom <= room.bottom + 1 &&
+                    hit !== null &&
+                    piece.contains(hit),
+            };
+        });
+        const [first, second] = pieces;
+        if (!first || !second) throw new Error('expected two pieces');
+        return {
+            top: drawn.top - room.top,
+            seen: pieces.map(({ seen }) => seen),
+            inFlow: second.box.top >= first.box.bottom,
+        };
+    });
+    expect(read.top, "from the room's top").toBeCloseTo(0, 0);
+    expect(read.seen, 'each piece in sight inside the room').toEqual([true, true]);
+    expect(read.inFlow, 'the list under the callout').toBe(true);
+});
+
+test("draws the whole ring of a control at the edge of a kept room's part", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the ring rests on clipping alone, drawn alike');
+    await draw(page, keptRoom(callout(2), LINE));
+    await swapIn(
+        page,
+        '<div class="dk-stack"><button type="button" class="dk-button" id="edge">Restart</button>' +
+            '<p>The device this page controls.</p></div>'
+    );
+    const edge = page.locator('#edge');
+    await ringByKeyboard(edge, browserName);
+    const cut = await edge.evaluate((button) => {
+        const kept = getComputedStyle(button);
+        const past = parseFloat(kept.outlineOffset) + parseFloat(kept.outlineWidth);
+        const drawn = button.getBoundingClientRect();
+        const ring = {
+            left: drawn.left - past,
+            right: drawn.right + past,
+            top: drawn.top - past,
+            bottom: drawn.bottom + past,
+        };
+        const clipping: string[] = [];
+        for (let holder = button.parentElement; holder; holder = holder.parentElement) {
+            const style = getComputedStyle(holder);
+            if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+            const room = holder.getBoundingClientRect();
+            if (
+                ring.left < room.left - 0.5 ||
+                ring.right > room.right + 0.5 ||
+                ring.top < room.top - 0.5 ||
+                ring.bottom > room.bottom + 0.5
+            )
+                clipping.push(holder.id || holder.className || holder.localName);
+        }
+        return { style: kept.outlineStyle, past, clipping };
+    });
+    expect(cut.style, 'the ring drawn').not.toBe('none');
+    expect(cut.past, 'how far the ring reaches past the control').toBeGreaterThan(0);
+    expect(cut.clipping, 'what clips the ring').toEqual([]);
+});
+
+test('keeps the copy out of the tree, the tab order and the way of a press once the part comes', async ({
+    page,
+    browserName,
+}) => {
+    const piece = (name: string, id: string) =>
+        `<div class="dk-stack"${id === 'drawn' ? ' id="drawn"' : ''}><p>${name} words</p>` +
+        `<button type="button" class="dk-button"${id === 'drawn' ? ' id="press"' : ''}>${name}</button></div>`;
+    await draw(
+        page,
+        '<button type="button" class="dk-button" id="before">Back</button>' +
+            keptRoom(piece('Copied', 'copy'), LINE) +
+            '<button type="button" class="dk-button" id="after">Restart</button>'
+    );
+    await swapIn(page, piece('Drawn', 'drawn'));
+    await page.evaluate(() => {
+        for (const button of document.querySelectorAll('#room button'))
+            button.addEventListener('click', () => {
+                document.body.dataset['pressed'] = button.textContent;
+            });
+    });
+    expect(await page.locator('#room').ariaSnapshot(), 'the room as read').toBe(
+        await page.locator('#drawn').ariaSnapshot()
+    );
+    expect(
+        await page
+            .locator('#room .dk-room-copy')
+            .evaluate((copy) => copy instanceof HTMLElement && copy.inert),
+        'the copy inert'
+    ).toBe(true);
+    await page.locator('#before').focus();
+    const stops: string[] = [];
+    for (let step = 0; step < 2; step += 1) {
+        await page.keyboard.press(tabKey(browserName));
+        stops.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
+    }
+    expect(stops, 'the stops after the button before the room').toEqual(['Drawn', 'Restart']);
+    const press = await box(page.locator('#press'), "the part's button");
+    await page.mouse.click(press.x + press.width / 2, press.y + press.height / 2);
+    expect(
+        await page.evaluate(() => document.body.dataset['pressed']),
+        "what a press at the part's button reaches"
+    ).toBe('Drawn');
+});

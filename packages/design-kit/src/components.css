@@ -222,13 +222,18 @@
      * of no length delayed by the same --dk-wait its line reads, whose keyframe holds through the
      * delay by backwards fill. A loading line alone does not turn the grid on, since a line with no
      * copy has no room to keep. Once the copy and the statuses go, the room is a plain box again,
-     * so a part of several pieces flows as it would anywhere and can reach past the room.
+     * so a part of several pieces flows as it would anywhere and can reach past the room. A room
+     * marked to keep its copy is the exception, as the rule below it says.
      */
     :where(.dk-room) {
         display: flow-root;
     }
 
-    :where(.dk-room:has(> .dk-room-copy, > .dk-waiting)) {
+    :where(
+        .dk-room:has(> .dk-room-copy, > .dk-waiting):not(
+                .dk-room-keep-copy:not(:has(> .dk-loading, > .dk-waiting))
+            )
+    ) {
         position: relative;
         display: grid;
         grid-auto-flow: column;
@@ -240,6 +245,27 @@
     :where(.dk-room > .dk-room-copy) {
         display: block !important;
         order: -1;
+    }
+
+    /*
+     * A room marked to keep its copy holds the copy once a part whose height depends on its data
+     * comes, so the room stays as tall as the taller of the two and nothing below it moves. With no
+     * line or status left in it, it is a grid of one cell, and the copy and the part, one element,
+     * both sit in that cell from its top, each at its own height, so the room is as wide and as tall
+     * as the larger of the two, in a holder sized by what it holds too, and the part is not
+     * clipped. The track is 100%, as the loading grid's is, so the room's least width is the
+     * larger of the two as well and a squeezed holder never breaks the part's words, while a wide
+     * table in the part still scrolls inside the room. A float would add the copy's width to a part
+     * that is inline or makes its own formatting context.
+     */
+    :where(.dk-room-keep-copy:not(:has(> .dk-loading, > .dk-waiting))) {
+        display: grid;
+        grid-template-columns: 100%;
+        align-items: start;
+    }
+
+    :where(.dk-room-keep-copy:not(:has(> .dk-loading, > .dk-waiting)) > *) {
+        grid-area: 1 / 1;
     }
 
     :where(.dk-room > :is(.dk-loading, .dk-waiting)) {
