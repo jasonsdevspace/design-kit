@@ -409,6 +409,14 @@
                                     "hex": "#858585"
                                 }
                             },
+                            "bar": {
+                                "$type": "color",
+                                "$value": {
+                                    "colorSpace": "srgb",
+                                    "components": [0.5412, 0.5412, 0.5412],
+                                    "hex": "#8a8a8a"
+                                }
+                            },
                             "accent": {
                                 "$type": "color",
                                 "$value": {
@@ -604,6 +612,14 @@
                                     "colorSpace": "srgb",
                                     "components": [0.4902, 0.4902, 0.4902],
                                     "hex": "#7d7d7d"
+                                }
+                            },
+                            "bar": {
+                                "$type": "color",
+                                "$value": {
+                                    "colorSpace": "srgb",
+                                    "components": [0.4196, 0.4196, 0.4196],
+                                    "hex": "#6b6b6b"
                                 }
                             },
                             "accent": {

@@ -83,6 +83,13 @@
         /* The lines between things, and the stronger edge of a field or button a visitor uses. */
         --dk-line: light-dark(#d9d9d9, #3a3a3a);
         --dk-control: light-dark(#858585, #7d7d7d);
+        /*
+         * A bar's drawn part, the fill of one whose label sits across it and its track, or a
+         * slider's track. It stands 3 to 1 against a track in the page's ground or a card's, and
+         * text in the text color reads at 4.5 to 1 on it, so one label in --dk-fg holds over both.
+         * In the dark theme it sits under a control's edge.
+         */
+        --dk-bar: light-dark(#8a8a8a, #6b6b6b);
 
         /* Links and the one action a page leads with, and the text drawn on it. */
         --dk-accent: light-dark(#1f4fd8, #8fb0ff);
