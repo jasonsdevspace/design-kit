@@ -7,6 +7,173 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.26-rc.0
+
+A link row, a checkbox and a radio marked `aria-disabled="true"` are drawn as off, as a button and a
+button row already were, so a page can turn a choice off and keep focus on it with no rule of its
+own. An off row's title is drawn at the normal weight. A `dk-room` marked `dk-room-keep-copy` keeps
+its copy once the part comes, so the room stays as tall as the taller of the two and nothing below
+it moves for a part no taller than its copy. A group of sections in an app's body stands apart from
+what comes before and after it, as in a page. A script can read the wait `--dk-wait` sets for an
+element with `waitOf()`, so a change it times to a busy button's or a loading line's wait follows a
+page's own value. The token `--dk-bar` is a gray for the fill of a bar with its amount written
+across it, and for a slider's empty track. No sheet draws with it, so it changes nothing until a
+page names it. An empty state breaks a word longer than its line, such as a name, so it fits a
+narrow screen. A `ChoiceField` choice and a `CheckboxField` take `off`, which keeps a choice in the
+tab order while a press on it changes nothing, as `Button`'s `off` does. A button right after a
+section or a group of sections stands the section's step below it. A toast in newer WebKit keeps a
+control inside a frame scaled by zoom clear of itself, and no longer scrolls one that lies past what
+the frame shows. A TypeScript page that extends `Choice` or omits from it, a page with a bare button
+right after a section, and a page that writes `--dk-wait` as a `calc()` or times a busy button by
+its own `transition-delay` read Upgrading. The class `dk-room-keep-copy`, the token `--dk-bar` and
+the function `waitOf()` are added. No class, token or export is removed, and no token's value
+changes. The theme script is unchanged, so `themeScriptHash` is the same.
+
+- **Upgrading.** What a page may have to change in its own markup, rules or script:
+    - **A choice's type.** `Choice` is now a union, since a choice takes `off` or `disabled` and
+      never both. A page's `interface X extends Choice` no longer compiles, so write a type alias
+      that intersects `Choice` in its place. `Omit<Choice, K>` does not distribute over the union,
+      so it merges the two forms into one a choice no longer takes. Write an omit that distributes
+      in its place, such as `T extends unknown ? Omit<T, K> : never`, since design-kit exports none.
+    - **A button after a section.** A bare `dk-button` right after a section or a `dk-sections`
+      group now takes a line of its own, so two bare buttons, or a button and words, no longer share
+      one. Write a row of buttons in a `dk-actions`, as the reference does. A page's own
+      `text-align: center` no longer centers a bare button there, since it is a block as wide as its
+      words. Write a lone button inside a paragraph, as the reference does, and the centering
+      reaches it within the paragraph's measure.
+    - **A busy button's wait.** A `--dk-wait` written as a `calc()`, which the sheets resolve, gives
+      no wait to a script or to a busy button's words, so write one time in `s` or `ms`. A page rule
+      that sets a busy button's `transition-delay`, most often a `transition` shorthand, which
+      resets the delay, no longer moves when its words are said.
+- **Tokens.** What changes in `tokens.css` and what reads it:
+    - **`--dk-wait`.** It takes one time in `s` or `ms`, and any other value gives no wait. Before,
+      a busy `dk-button` waited for a `calc()` before its words as its look does, where now its
+      words are said at once and its look still waits.
+    - **`--dk-bar`.** It is added, `#8a8a8a` in the light theme and `#6b6b6b` in the dark, in
+      `tokens.css` and `tokens.resolver.json`. It is the fill of a bar with its amount written
+      across it, and a slider's empty track. On a track in `--dk-bg` or `--dk-surface` it stands 3
+      to 1 and more, and an amount in `--dk-fg` reads at 4.5 to 1 and more on the fill and on the
+      track, in both themes. It falls short on `--dk-line` and `--dk-highlight`, and in the dark
+      theme on `--dk-raised` and a callout's ground, so a page that puts a bar there draws its track
+      in `--dk-bg` or `--dk-surface`. The amount is written in `--dk-fg`, never `--dk-muted`, which
+      does not read on the fill.
+- **Sheets.** What changes in `base.css` and `components.css`:
+    - **An off row and an off choice.** A link row marked `aria-disabled="true"` is drawn as an off
+      button row is, in the muted color with the plain pointer and no underline under a pointer or
+      a press, and in `GrayText` in forced colors. Before, it kept a live link's color and
+      underline. The off link row the reference writes, with no `href`, `role="link"` and
+      `tabindex="0"`, takes the plain pointer and the focus ring a live row has. A choice whose
+      checkbox or radio is marked `aria-disabled="true"` is drawn as a disabled one is, its words in
+      the muted color, unlit under a pointer, and in `GrayText` in forced colors, and an off card
+      takes no edge under a pointer and is never drawn as chosen. Its box fades to half but for
+      keyboard focus, so its ring stays whole, and draws its checked state in `--dk-muted` rather
+      than the accent. A checkbox or a radio marked `aria-disabled="true"` takes the plain pointer,
+      in a choice or bare, and so does the label around it. An off row's title, a link row's or a
+      button row's, `disabled` or marked `aria-disabled`, is drawn at `--dk-weight-normal` from this
+      release on, where it was at `--dk-weight-medium`, so in a list of options it differs from a
+      live title in the accent by more than its hue. Live rows and choices, and disabled choices,
+      draw as before.
+    - **A room that keeps its copy.** The class `dk-room-keep-copy` is added. On a `dk-room`, it
+      keeps the room drawn as before while a `.dk-loading` line or a `dk-waiting` status is in it.
+      Once none is left, the room draws its copy and its part in one place, from the room's top, so
+      it is as tall as the taller of the two and as wide as the wider, a table cell or a squeezed
+      flex item around it included, and the part's words stay whole. A part taller than its copy
+      moves what is below it by its extra height and no more. The part starts at the copy's top
+      with its block margins taken. The room no longer clips the part, so a focus ring at its edge
+      shows whole and a wide table in it scrolls inside the room, while the copy clips what it
+      holds, so nothing in it widens the page. A marked room whose copy the page takes away, for a
+      message in the part's place, is a plain box. The page writes the copy first and the part as
+      one element, a `dk-stack` where it holds several pieces, and a single value in a `span`,
+      since bare text as the part drops below the copy. A room with no mark draws as before.
+    - **A group of sections in an app's body.** A `dk-sections` group in `dk-app-body` draws its
+      steps as in `dk-page` and `dk-band`, by the same rules: `--dk-space-7` from the piece before
+      it, or the flow's step under the heading that names it, and `--dk-space-7` to the next piece
+      in sight after it, so a form after the group no longer reads as one more row of its last
+      section. A group last in the body, or followed only by pieces out of sight, takes no step
+      under it, and on paper none where only pieces hidden in print follow it. A section straight
+      in the body keeps the flow's step.
+    - **An empty state.** `dk-empty` takes `overflow-wrap: break-word`, and each of its parts is no
+      wider than the empty state, so a word longer than the line breaks onto the next one and the
+      page no longer scrolls sideways on a phone. A word that fits is kept whole, so an empty state
+      in a holder sized by what it holds is drawn as narrow as before.
+    - **A button after a section.** A `dk-button` right after a section or a `dk-sections` group in
+      `dk-page` or `dk-band`, or a group in `dk-app-body`, is drawn as a block as wide as its words,
+      so its step folds into the room under the section as a paragraph's does. It stood a flow step
+      further down, 64 pixels at the usual text size where sections stand 48 apart, and it now
+      stands as far below as they stand apart. A link hidden until focused there does the same once
+      it has focus, and a full button keeps its width. The rule passes over one piece out of sight
+      between. A bare button there that ends a content page now stands as far from the footer as a
+      paragraph would, 80 pixels at the usual text size where it stood 112.
+- **Controls.** What changes in the controls:
+    - **`waitOf()`.** It is added. It takes an element and gives its `--dk-wait` in milliseconds, as
+      its computed style holds it, and 0 for a value that is not one time, such as `none`, a bare
+      `0` or none at all. A busy button reads its wait through it, from `--dk-wait` rather than
+      from its own `transition-delay`. So a button given `attachBusy` with no `dk-button` class now
+      waits for `--dk-wait` before its words, where it said them at once.
+    - **A toast.** It reads what a frame of the page's own origin shows, across and down, from the
+      frame document's client size or its visual viewport's, whichever is nearer the frame
+      window's size. WebKit scales one of the two by the frame's zoom, the client size in earlier
+      builds and the visual viewport in newer ones, and the toast read the visual viewport alone.
+      In newer WebKit it counted a control low in a frame scaled down by zoom as out of sight and
+      left it covered, and scrolled a control past the foot of a frame scaled up as if the frame
+      showed it.
+- **React.** `off` on a choice in `choices` or on `CheckboxField` writes `aria-disabled="true"` and
+  sends the control a `click` that stops before React reads the box, so the box stays as it was and
+  neither `onClick` nor `onChange` runs, controlled or not, for a click on the box or its words,
+  Space or an arrow key onto a radio. The next press once it is on runs `onChange` once. TypeScript
+  refuses `off` beside `disabled`, and beside `readOnly` on `CheckboxField`. No React `onClick` or
+  `onChange` around the choice runs for the press, and nor does a `click` listener in the bubble
+  phase on the control, an element around it or the document, as none runs for a disabled control.
+  A React `onClickCapture` around the choice, and a listener that captures on the element React
+  renders into or above it, still hear it. A click on the words first sends their label a `click`
+  of its own, which bubbles as it does for a disabled choice, and the choice's own handlers for
+  keys or a pointer still run. A choice marked `aria-disabled` by the page, with its own guards,
+  works as before.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.25` tag and over this release
+  with Rolldown 1.5.1, the bundler #1764 brought, gives every function of the controls together at
+  23,522 bytes, up from 23,441, and `attachToast` alone at 4,393, up from 4,353, with no other
+  function changed. 0.9.25 released those two at 23,514 and 4,357, measured by Rolldown 1.2.19,
+  which gives most other functions a few bytes more and `Callout` alone 4 fewer. `components.css` is
+  at 16,543, up from 16,397, and `tokens.css` at 2,727, up from 2,716. The limit on every function
+  of the controls rose from 23,552 bytes to 23,808 for the toast's change, which measured 23,571
+  under Rolldown 1.2.19. The same built files measure 23,522 under the newer Rolldown, a change in
+  measuring with nothing changed in what ships. Every other limit stays, and the package packs to
+  125,037 bytes, up from 123,815.
+- **Docs.** The links pinned to a tag point at `design-kit-v0.9.26-rc.0`. What the reference now
+  says:
+    - **A row that is off.** The markup of an off link row with no `href`, with `role="link"` and
+      `tabindex="0"` and the reason in its detail, why the page takes its `href` away, the order in
+      which it changes them so focus stays on the row, and how a page whose own script handles the
+      press stops it in a `click` handler.
+    - **A choice that is off.** The markup of a choice marked `aria-disabled="true"` with the reason
+      in its gloss, the `click` handler that stops its press, which Space, a click on the words, a
+      tap and the arrow keys on a radio all send, and that the page unchecks a checked choice as
+      it turns it off, since unlike a disabled one it still goes with the form. In React a choice
+      takes `off`, shown in the example, and which listeners still hear a press on it. The plain
+      markup's `click` handler stays.
+    - **A checkbox field.** A box a visitor can never change uses `disabled`, and a box a visitor
+      cannot change for now is off, with `aria-disabled="true"` and its press stopped in a `click`
+      handler, with the reason in the field's hint. In React it takes `off`, and its props table
+      lists `off` and `disabled`.
+    - **A list of options.** An off row's title is drawn lighter as well as muted.
+    - **`ChoiceField` props.** A choice's `off`, which TypeScript refuses beside `disabled`.
+    - **Keeping a part's room.** A room that keeps its copy while it waits and once the part comes,
+      and when a page uses one. It asks for a copy written for the data most visitors have at the
+      narrowest width, rather than the most the part can hold, with no live region in it, and for
+      the part reached through one wrapper of the page's own, never by a query on the room, which
+      finds the copy's button or status first.
+    - **A group of sections.** It names the app's body beside a page and a band, with the heading
+      levels its sections take there.
+    - **A button after a section.** A bare `dk-button` right after a section or a group takes a
+      line of its own at the section's step, with a row of buttons in a `dk-actions`, and on paper
+      a button after a piece marked hidden in print there stands the flow's step further down than
+      the section's step.
+    - **A busy button.** `waitOf()` is named there and among the controls' exports.
+    - **A part of the page that is loading.** Its example settles a load on the status line for the
+      `--dk-wait` its loading line waits by, read with `waitOf()`, in place of 400.
+    - **Tokens.** The table of tokens names `--dk-bar`, the tracks it is drawn on and the color of
+      the amount across it.
+
 ## 0.9.25
 
 The code, styles and types of `0.9.25-rc.0`, so a page on that prerelease changes nothing.
