@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { queryObjects } from 'node:v8';
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, afterEach, beforeAll, describe, it, vi } from 'vitest';
 
 import { keepFocus } from './kept.js';
@@ -1447,9 +1447,12 @@ const RUNS_TIMEOUT = 10_000 + RUNS * 15 + SHRUNK_AT_MOST * SHRINK_LIMIT;
  * replay path given where a failure is replayed. A failure is shrunk only where asked, and then
  * only for the time the limit allows.
  */
-const runOnce = (profile: Profile, seed: number, shrink: boolean) =>
-    fc.check(
-        fc.asyncProperty(
+const runOnce = async (profile: Profile, seed: number, shrink: boolean): Promise<Run> => {
+    let run: Run | undefined;
+    // With no default reporter a failure never throws here. The last plugin keeps the run's
+    // details, so the caller prints a failure as the line that replays it.
+    await fc.assert(
+        fc.property(
             fc.commands(commands, {
                 maxCommands: 40,
                 size: 'max',
@@ -1460,15 +1463,27 @@ const runOnce = (profile: Profile, seed: number, shrink: boolean) =>
         {
             seed,
             numRuns: 1,
-            ...(shrink
-                ? { interruptAfterTimeLimit: SHRINK_LIMIT, markInterruptAsFailure: true }
-                : { endOnFailure: true }),
+            noDefaultPlugins: true,
+            plugins: [
+                ...(shrink
+                    ? [fc.interruptAfterTimeLimit(SHRINK_LIMIT, { failOnInterrupt: true })]
+                    : []),
+                () => ({
+                    onAllRunsComplete: (details: Run) => {
+                        run = details;
+                    },
+                }),
+            ],
+            ...(shrink ? {} : { endOnFailure: true }),
             ...(PATH ? { path: PATH } : {}),
         }
     );
+    if (!run) throw new Error('fast-check finished a run without its details');
+    return run;
+};
 
 /** What one check of a command list gives. */
-type Run = Awaited<ReturnType<typeof runOnce>>;
+type Run = fc.RunDetails<[Iterable<Step>]>;
 
 /** A failed run as the environment variables that replay it, with its commands and its error. */
 const replayLine = (seed: number, run: Run, label: string): string => {
@@ -1732,7 +1747,7 @@ describe('the owed check and the always-true rules', () => {
     });
 
     it('marks as run only the steps design-kit under test ran, up to the step that threw', async () => {
-        const [steps] = fc.sample(
+        const [steps] = await fc.sample(
             fc.commands(
                 [fc.constantFrom(focusOn('inner-a', 'key'), loseFocused('remove', 0), frame)],
                 {
