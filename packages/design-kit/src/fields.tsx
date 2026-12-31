@@ -8,7 +8,14 @@ import {
     useId,
 } from 'react';
 
-import { breakable, ChoiceLabel, filled, spaced } from './react-parts.js';
+import {
+    breakable,
+    ChoiceLabel,
+    filled,
+    type OffOrDisabled,
+    offOver,
+    spaced,
+} from './react-parts.js';
 
 /*
  * The fields and their shared parts: the label, the hint, the error and the action beside a
@@ -489,21 +496,31 @@ export const ValueField = (props: ValueFieldProps) => {
 };
 
 /**
- * A choice in a `ChoiceField`, beside its control's own props, such as `checked` or `disabled`.
+ * A choice in a `ChoiceField`, beside its control's own props, such as `checked` or `disabled`, and
+ * `off` for a choice a visitor cannot make for now.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#choice-fields
  */
 export type Choice = Omit<
     ComponentPropsWithRef<'input'>,
-    'style' | 'type' | 'name' | 'aria-invalid' | 'className' | 'children' | 'value' | 'key'
-> & {
-    /** What the control submits, and what tells the choices apart. */
-    readonly value: string;
-    /** The word beside the control, which names it. */
-    readonly label: ReactNode;
-    /** A gloss after the word, in the muted text, read as part of the choice's name. */
-    readonly hint?: ReactNode;
-};
+    | 'style'
+    | 'type'
+    | 'name'
+    | 'aria-invalid'
+    | 'className'
+    | 'children'
+    | 'value'
+    | 'key'
+    | 'disabled'
+> &
+    OffOrDisabled & {
+        /** What the control submits, and what tells the choices apart. */
+        readonly value: string;
+        /** The word beside the control, which names it. */
+        readonly label: ReactNode;
+        /** A gloss after the word, in the muted text, read as part of the choice's name. */
+        readonly hint?: ReactNode;
+    };
 
 /**
  * The props of `ChoiceField`: a field's label, hint and error, the `choices` and their shared
@@ -548,7 +565,8 @@ export type ChoiceFieldProps = FieldParts &
 /**
  * A set of radios, or of checkboxes with `type="checkbox"`, with its label as the legend, and a
  * hint and an error where given, which describe the set. Each choice takes its own `checked`,
- * `defaultChecked` and `onChange`. For one setting alone, use `CheckboxField`.
+ * `defaultChecked` and `onChange`, and one marked `off` keeps focus while a press changes nothing.
+ * For one setting alone, use `CheckboxField`.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#choice-fields
  */
@@ -612,7 +630,7 @@ export const ChoiceField = (props: ChoiceFieldProps) => {
                             value={value}
                             aria-invalid={type === 'checkbox' && field.error ? true : undefined}
                             aria-describedby={spaced(errorId, own) || undefined}
-                            {...input}
+                            {...offOver(input)}
                         />
                     )
                 )}

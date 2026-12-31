@@ -3,6 +3,7 @@ import {
     type ComponentPropsWithRef,
     Fragment,
     isValidElement,
+    type MouseEvent,
     type ReactNode,
 } from 'react';
 
@@ -91,3 +92,41 @@ export const ChoiceLabel = ({
         </span>
     </label>
 );
+
+/**
+ * Whether a choice is off for now, kept in the tab order, or can never be made. A choice is never
+ * both, since `disabled` would take it out of the tab order that `off` keeps it in.
+ */
+export type OffOrDisabled =
+    | {
+          /** Off for now, kept in the tab order, and a press changes nothing. */
+          readonly off?: boolean | undefined;
+          readonly disabled?: false | undefined;
+      }
+    | {
+          readonly off?: false | undefined;
+          readonly disabled?: boolean | undefined;
+      };
+
+/**
+ * What an off choice's control takes over the page's. Its click is stopped in the capture phase,
+ * at the element React renders into, before react-dom reads the box in the bubble phase, so React
+ * builds no `onChange` and its record of the box's value stays right, and the canceled click puts
+ * the box back. Nothing is written to `checked`, since jsdom flips a canceled box that was changed
+ * during its click again rather than putting it back. Only a React `onClickCapture` around the
+ * control, and a listener that captures at that element or above it, hear the click. Its handlers
+ * for keys or a pointer still run.
+ */
+const OFF = {
+    'aria-disabled': true,
+    onClickCapture: (event: MouseEvent<HTMLInputElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+    },
+} as const;
+
+/** The control's props with those of an off choice over the page's, where it is off. */
+export const offOver = <P extends { readonly off?: boolean | undefined }>({
+    off,
+    ...control
+}: P): Omit<P, 'off'> => (off === true ? { ...control, ...OFF } : control);

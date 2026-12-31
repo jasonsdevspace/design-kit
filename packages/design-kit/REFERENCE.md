@@ -3451,7 +3451,8 @@ Every other prop goes to the `<fieldset>`, `ref` and `className` included, excep
 `children`, `aria-invalid` and `role`, which follows the set's `type`.
 
 A choice's own props go to its control, `ref` among them, except `style`, `className` and
-`aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the choices apart.
+`aria-invalid`, and `type` and `name`, which the set gives. Its `value` tells the choices apart, and
+`off` marks it [off](#a-choice-that-is-off), which TypeScript refuses beside `disabled`.
 
 **The markup**
 
@@ -3552,13 +3553,14 @@ each sends the control a `click`. Undoing the press on `change` comes too late, 
 reader has said the new state and the form's value has changed.
 
 A choice that is already checked when it goes off stays checked, and unlike a disabled one it still
-goes with the form, so the page unchecks it as it turns it off, or leaves it out of what it sends.
+goes with the form, so the page unchecks it as it turns it off.
 
-In React a choice in `choices` takes `aria-disabled`, `onClick` and `onChange` among its own props,
-which go to its control. React builds a box's or a radio's `onChange` from the same `click`, so it
-runs with the new state before the browser puts the control back, and a page that held that state
-would show the choice as made while its box stays as it was. So `onChange` returns early while the
-choice is off, as `onClick` stops the press:
+In React a choice in `choices` takes `off`. It writes `aria-disabled="true"` on the control and
+stops the press before React reads the box, so the box stays as it was and neither the choice's
+`onClick` nor its `onChange` runs, whether the page holds `checked` or gives `defaultChecked`. A
+guard of the page's own in `onClick` is not enough there, since React builds a box's or a radio's
+`onChange` from the same `click`, while the box still shows the press. TypeScript refuses `off`
+with `disabled`, since one keeps the choice in the tab order and the other takes it out:
 
 ```tsx
 import { useState } from 'react';
@@ -3581,7 +3583,7 @@ export const BrandFilter = () => {
                     checked: acme,
                     onChange: (event) => {
                         setAcme(event.currentTarget.checked);
-                        // Bolt goes off with Acme, so it is unchecked rather than sent.
+                        // Bolt goes off with Acme, so it is unchecked as it goes.
                         if (event.currentTarget.checked) setBolt(false);
                     },
                 },
@@ -3590,12 +3592,9 @@ export const BrandFilter = () => {
                     label: 'Bolt',
                     hint: boltOff ? 'None with Acme' : undefined,
                     checked: bolt,
-                    'aria-disabled': boltOff,
-                    onClick: (event) => {
-                        if (boltOff) event.preventDefault();
-                    },
+                    off: boltOff,
                     onChange: (event) => {
-                        if (!boltOff) setBolt(event.currentTarget.checked);
+                        setBolt(event.currentTarget.checked);
                     },
                 },
             ]}
@@ -3603,6 +3602,18 @@ export const BrandFilter = () => {
     );
 };
 ```
+
+A press on a choice marked `off` sends its control a `click` that stops before React reads it. The
+React `onClick` and `onChange` of the choice, the set, a form or any element around them never run
+for it, and nor does a `click` listener the page adds in the bubble phase to the control, an element
+around it or the document, as none runs for a disabled control. Only a React `onClickCapture` on an
+element around the choice, such as the set or a form, and a listener that captures on the element
+React renders into or above it, such as the document or the window, still hear it. A click on the
+words first sends their label a `click` of its own, which bubbles to the set, the form and the
+document as it does for a disabled choice. The choice's own handlers for keys or a pointer, such as
+`onKeyDown` and `onMouseDown`, still run, so they check `off` themselves. While the choice is off,
+`off` takes the place of the page's own `onClickCapture` and `aria-disabled` on it, and gives them
+back once it is on.
 
 An off choice is drawn as a disabled one is, its words in the muted color with no highlight under
 a pointer and the plain pointer on its words and its box, and an off card takes no edge under a
@@ -3765,13 +3776,13 @@ box's error names what to agree to, such as "Select if you agree to the terms.",
 it sits, since a word such as "above" holds only for a reader who sees the page as it is laid out. A
 refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
 a visitor can never change uses `disabled` on its control. A box a visitor cannot change for now is
-off, with `aria-disabled="true"` and its press stopped in a `click` handler, and in React an
-`onChange` that returns early while it is off, as [a choice that is off](#a-choice-that-is-off) has
-them, with the reason in the field's hint. A checkbox has no read-only state, so `CheckboxField`
-with `readOnly` draws its state in words, "On" or "Off" unless given others, as a value a visitor
-reads, as a read-only select does, with a hidden field carrying the box's value while it is checked,
-so the form sends what the box would. A read-only box is never refused, since no one could change
-it, so it takes no `required` and says nothing of being required.
+off, with `aria-disabled="true"` and its press stopped in a `click` handler, or `off` in React, as
+[a choice that is off](#a-choice-that-is-off) has them, with the reason in the field's hint. A
+checkbox has no read-only state, so `CheckboxField` with `readOnly` draws its state in words, "On"
+or "Off" unless given others, as a value a visitor reads, as a read-only select does, with a hidden
+field carrying the box's value while it is checked, so the form sends what the box would. A
+read-only box is never refused, since no one could change it, so it takes no `required` and says
+nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -3790,19 +3801,21 @@ in `GrayText` in forced colors.
 
 **`CheckboxField` props**
 
-| `CheckboxField`                     | Default      | What it does                                                                        |
-| ----------------------------------- | ------------ | ----------------------------------------------------------------------------------- |
-| `label`                             | required     | Names the box, as the words beside it                                               |
-| `hint`, `error`, `id`               | as a field's | The hint and the error describe the box, and the id is the box's                    |
-| `mark`, `markWords`                 | as a field's | The mark in the label, hidden from a screen reader where it says required           |
-| `measure`                           | as a field's | The named measure, on the field's frame                                             |
-| `readOnly`                          | `false`      | Draws the state in words as a value, never refused, and a hidden field when on      |
-| `onWords`, `offWords`               | `On`, `Off`  | The words a read-only field shows for each state                                    |
-| `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                               |
-| `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly` |
+| `CheckboxField`                     | Default      | What it does                                                                                                                  |
+| ----------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `label`                             | required     | Names the box, as the words beside it                                                                                         |
+| `hint`, `error`, `id`               | as a field's | The hint and the error describe the box, and the id is the box's                                                              |
+| `mark`, `markWords`                 | as a field's | The mark in the label, hidden from a screen reader where it says required                                                     |
+| `measure`                           | as a field's | The named measure, on the field's frame                                                                                       |
+| `readOnly`                          | `false`      | Draws the state in words as a value, never refused, and a hidden field when on                                                |
+| `onWords`, `offWords`               | `On`, `Off`  | The words a read-only field shows for each state                                                                              |
+| `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                                                                         |
+| `off`                               | `false`      | Off for now, kept in the tab order while a press changes nothing, never with `disabled` or `readOnly`                         |
+| `disabled`                          | `false`      | The box's own, for a box a visitor can never change, and with `readOnly` the value's and the hidden field's, never with `off` |
+| `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly`                                           |
 
-Every other prop goes to the box, `ref`, `className` and `disabled` included, except `style`, `type`
-and `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its `ref` among them,
+Every other prop goes to the box, `ref` and `className` included, except `style`, `type` and
+`aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its `ref` among them,
 which holds that textarea, and `name`, `value`, `checked` and `defaultChecked` go to the hidden
 field. An `aria-describedby` of the page's own is listed after the hint and the error.
 

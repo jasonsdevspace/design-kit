@@ -9,7 +9,7 @@ import {
     measured,
     useControl,
 } from './fields.js';
-import { spaced } from './react-parts.js';
+import { type OffOrDisabled, offOver, spaced } from './react-parts.js';
 
 /*
  * The checkbox field, one setting on or off with its label and hint and no group around it, drawn
@@ -27,11 +27,12 @@ type CheckboxWords = {
 /** A checkbox field a visitor can change: the box takes every prop of an input but its type. */
 type CheckboxBox = Omit<
     ComponentPropsWithRef<'input'>,
-    'style' | 'type' | 'id' | 'aria-invalid' | 'children' | 'readOnly'
-> & {
-    /** Draws the box's state in words, as a value a visitor reads but cannot change. */
-    readonly readOnly?: false | undefined;
-};
+    'style' | 'type' | 'id' | 'aria-invalid' | 'children' | 'readOnly' | 'disabled'
+> &
+    OffOrDisabled & {
+        /** Draws the box's state in words, as a value a visitor reads but cannot change. */
+        readonly readOnly?: false | undefined;
+    };
 
 /**
  * A read-only checkbox field: the value it draws takes a textarea's props, its `ref` among them,
@@ -76,7 +77,8 @@ type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /**
  * One setting a visitor turns on or off, or a consent, as a lone checkbox named by its `label`.
  * With `readOnly` it draws its state in words, and a hidden field sends what the box would. Give
- * `required` only to a consent, since a setting has a default.
+ * `required` only to a consent, since a setting has a default. Marked `off`, it keeps focus while a
+ * press changes nothing.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-checkbox-field
  */
@@ -131,7 +133,7 @@ export const CheckboxField = (props: CheckboxFieldProps) => {
             <FieldError parts={props} field={field} />
             <div className="dk-choices">
                 <label className="dk-choice" htmlFor={field.id} id={`${field.id}-label`}>
-                    <input {...box} type="checkbox" {...field.wired} />
+                    <input {...offOver(box)} type="checkbox" {...field.wired} />
                     <span className="dk-choice-words">
                         <Labeled parts={props} />
                     </span>

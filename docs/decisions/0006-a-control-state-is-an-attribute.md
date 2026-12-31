@@ -1,6 +1,6 @@
 # 6. A control's state is an attribute, and its rules weigh nothing
 
-**Status:** accepted, amended in 0.9.9
+**Status:** accepted, amended in 0.9.26
 
 ## Context
 
@@ -54,6 +54,8 @@ each and wins over every other state.
 - `aria-disabled` does nothing by itself. The component stops the press, but a page that writes the
   markup by hand has to make its own click handler check `aria-disabled`, and a page that forgets
   has a button that looks off and still acts.
+- A choice and a checkbox field marked `off` stop the press too, before React reads the box, as
+  [record 63](0063-an-off-choice-stops-its-press-before-react-reads-the-box.md) has it.
 - `Button` takes no `disabled` prop, so a React page that wants a button out of the tab order writes
   the `<button>` itself. The sheet draws `disabled`, and a button in a disabled fieldset, the same
   as off.
@@ -109,3 +111,4 @@ The paths are in `packages/design-kit`.
 - 0.9.4: to let a busy button draw the dots that show it at work in its `::after`, as record 2 has
   it.
 - 0.9.9: to draw `aria-current` on a button as the place the visitor is in, apart from pressed.
+- 0.9.26: for an off choice and an off checkbox field, by record 63.
