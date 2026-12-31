@@ -380,11 +380,11 @@ The paths are in `packages/design-kit`.
   shows, on a page and in an app's frame. It finds kept clear a button the frame's padding puts a
   few pixels under the toast's edge, in a frame drawn smaller too, one in a frame drawn wider than
   laid out, a link on the page the toast covers by less than the rise it enters on, and one in a
-  frame scaled by `zoom` in Chromium and Firefox. It finds the page and the frame left where they
-  are where the button inside a frame is clear of the toast though the frame reaches under it, where
-  a short frame above the toast has scrolled its button out of sight, where a frame scaled by `zoom`
-  in WebKit lays its button past what it shows, where a control inside a frame is taller than the
-  room above the toast, and, in WebKit, where the button sits behind the frame's scrollbar, and the
+  frame scaled down or up by `zoom`. It finds the page and the frame left where they are where the
+  button inside a frame is clear of the toast though the frame reaches under it, where a short frame
+  above the toast has scrolled its button out of sight, where its button lies past what a frame
+  scaled down or up by `zoom` shows, where a control inside a frame is taller than the room above
+  the toast, and, in WebKit, where the button sits behind the frame's scrollbar, and the
   page left where it is where a control on the page or inside a frame sits beside a toast narrower
   than the screen.
 - `scripts/controls.test.ts` holds the controls, the helper with them, to the budget record 13 sets.

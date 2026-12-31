@@ -34,7 +34,7 @@ export const readIn = <Name extends 'document' | 'frameElement'>(
  * end.
  */
 export const frameOf = (node: Node | null | undefined): Element | null =>
-    node && nodeTypeOf(node) === 9 ? readIn(viewOf(node as Document), 'frameElement') : null;
+    node && nodeTypeOf(node) === 9 ? readIn(viewOf(node), 'frameElement') : null;
 
 /**
  * The root a node lives in: a shadow root where it sits in one, else the document it sits in, the
