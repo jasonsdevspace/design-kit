@@ -1310,12 +1310,18 @@ test.describe('the state cards', () => {
                         return lines.size > 1 ? [`${name}: ${word[0]} breaks`] : [];
                     });
                     // Every kit class the state's copies draw that the chip does not name, past the
-                    // explainer the page draws a piece inside, which is the page's own frame.
+                    // explainer the page draws a piece inside and the names of the copy's theme in
+                    // its label, which are both the page's own frame, as the code's own test treats
+                    // the label. Only the label's names are passed over, so a state that draws a
+                    // piece for one theme is still held to naming it.
                     const named = new Set(all.split(/[\s"=]+/));
                     const drawn = new Set(
-                        [...state.querySelectorAll('.site-copy *:not(.site-explained)')].flatMap(
-                            (element) =>
-                                [...element.classList].filter((each) => each.startsWith('dk-'))
+                        [
+                            ...state.querySelectorAll(
+                                '.site-copy *:not(.site-explained, .site-copy > .site-copy-label > :is(.dk-only-light, .dk-only-dark))'
+                            ),
+                        ].flatMap((element) =>
+                            [...element.classList].filter((each) => each.startsWith('dk-'))
                         )
                     );
                     return {
