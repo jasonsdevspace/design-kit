@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import {
     colorOf,
@@ -31,20 +31,31 @@ export const rolesIn = (declared: Declared) =>
         });
 
 /**
- * The color roles by family, each family in the order the cards show it, so a role a later version
- * adds joins the roles it is drawn beside and no row of cards holds two families.
+ * The color roles by family, each under a heading of its own on the tokens page, by the id each
+ * family is known by, the name its heading shows and the roles it holds, so a role a later version
+ * adds joins the roles it is drawn beside.
  */
-export const FAMILIES: readonly (readonly [string, readonly string[]])[] = [
-    ['grounds', ['bg', 'surface', 'raised']],
-    ['text', ['fg', 'muted']],
-    ['edges', ['line', 'control', 'bar']],
-    ['accent', ['accent', 'on-accent', 'highlight']],
-    ['status', ['success', 'success-bg', 'danger', 'danger-bg', 'warning', 'warning-bg']],
-];
+export const FAMILIES = [
+    { id: 'backgrounds', name: 'Backgrounds', roles: ['bg', 'surface', 'raised'] },
+    { id: 'text', name: 'Text', roles: ['fg', 'muted'] },
+    { id: 'lines-and-controls', name: 'Lines and controls', roles: ['line', 'control', 'bar'] },
+    { id: 'accent', name: 'Accent', roles: ['accent', 'on-accent', 'highlight'] },
+    {
+        id: 'status',
+        name: 'Status',
+        roles: ['success', 'success-bg', 'danger', 'danger-bg', 'warning', 'warning-bg'],
+    },
+] as const satisfies readonly { id: string; name: string; roles: readonly string[] }[];
 
-/** The family of a role, or one of its own, after the others, for a role no family names. */
-export const familyOf = (role: string): string =>
-    FAMILIES.find(([, roles]) => roles.includes(role))?.[0] ?? role;
+/**
+ * The family of a role. A role no family names stops the build, so a role a release adds is placed
+ * in a family rather than shown under a heading of its own name.
+ */
+export const familyOf = (role: string): (typeof FAMILIES)[number] => {
+    const found = FAMILIES.find(({ roles }) => (roles as readonly string[]).includes(role));
+    if (found === undefined) throw new Error(`--dk-${role} is in no family of the tokens page`);
+    return found;
+};
 
 /**
  * A column of a table, what its header shows where that is more than its name, and whether it holds
@@ -106,53 +117,50 @@ export const Table = ({
     </>
 );
 
-/** The color roles the sheet declares, family by family, each family in the sheet's own order. */
-const byFamily = (declared: Declared) => {
-    const roles = rolesIn(declared);
-    const order = [
-        ...new Set([
-            ...FAMILIES.map(([family]) => family),
-            ...roles.map(({ role }) => familyOf(role)),
-        ]),
-    ];
-    return roles
-        .map((each) => ({ ...each, family: familyOf(each.role) }))
-        .toSorted((a, b) => order.indexOf(a.family) - order.indexOf(b.family))
-        .map((each, at, all) => ({ ...each, starts: all[at - 1]?.family !== each.family }));
-};
-
 /**
- * Each color role as a card: a swatch of it in light beside one in dark, its name, what it draws,
- * and its value in each theme under that theme's swatch, named by the theme. The swatches say nothing a
- * reader does not hear in the values, so a screen reader passes them by. The first card of each
- * family starts a row.
+ * Each color role as a card, under its family's heading: a swatch of it in light beside one in
+ * dark, its name, what it draws, and its value in each theme under that theme's swatch, named by
+ * the theme. The swatches say nothing a reader does not hear in the values, so a screen reader
+ * passes them by. Each family's heading and list sit straight in the section, where design-kit
+ * sizes a section's heading. A family the sheet declares no role of is left out.
  */
-export const Colors = ({ declared }: { readonly declared: Declared }) => (
-    <ul className="site-roles" role="list">
-        {byFamily(declared).map(({ role, draws, starts }) => (
-            <li key={role} className={starts ? 'site-role-family' : undefined}>
-                <span className="site-role-swatches" aria-hidden="true">
-                    {THEMES.map((theme) => (
-                        <span
-                            key={theme}
-                            className={`site-swatch site-swatch-${role} site-${theme}`}
-                        />
+export const Colors = ({ declared }: { readonly declared: Declared }) => {
+    const roles = rolesIn(declared);
+    const families = new Set(roles.map(({ role }) => familyOf(role).id));
+    return FAMILIES.filter(({ id }) => families.has(id)).map(({ id, name }) => (
+        <Fragment key={id}>
+            <h3>{name}</h3>
+            <ul className="site-roles" role="list">
+                {roles
+                    .filter(({ role }) => familyOf(role).id === id)
+                    .map(({ role, draws }) => (
+                        <li key={role}>
+                            <span className="site-role-swatches" aria-hidden="true">
+                                {THEMES.map((theme) => (
+                                    <span
+                                        key={theme}
+                                        className={`site-swatch site-swatch-${role} site-${theme}`}
+                                    />
+                                ))}
+                            </span>
+                            <code className="site-role-name">--dk-{role}</code>
+                            <span className="site-role-draws">{draws}</span>
+                            <span className="site-role-values dk-muted">
+                                {THEMES.map((theme) => (
+                                    <span key={theme} className={`site-role-${theme}`}>
+                                        <span className="site-role-theme">
+                                            {THEME_NAMES[theme]}
+                                        </span>{' '}
+                                        <code>{colorOf(declared, role, theme)}</code>
+                                    </span>
+                                ))}
+                            </span>
+                        </li>
                     ))}
-                </span>
-                <code className="site-role-name">--dk-{role}</code>
-                <span className="site-role-draws">{draws}</span>
-                <span className="site-role-values dk-muted">
-                    {THEMES.map((theme) => (
-                        <span key={theme} className={`site-role-${theme}`}>
-                            <span className="site-role-theme">{THEME_NAMES[theme]}</span>{' '}
-                            <code>{colorOf(declared, role, theme)}</code>
-                        </span>
-                    ))}
-                </span>
-            </li>
-        ))}
-    </ul>
-);
+            </ul>
+        </Fragment>
+    ));
+};
 
 /** A ratio to the two places the page shows, rounded down, so a pairing is never shown passing. */
 const shown = (ratio: number) => Math.floor(ratio * 100) / 100;

@@ -7,7 +7,7 @@ import { forceColors } from '../../design-kit/e2e/reflow.js';
 import { SPACED } from '../../design-kit/e2e/spacing.js';
 import { textSize } from '../../design-kit/e2e/text-size.js';
 import { THEMES } from '../../design-kit/examples/palette.js';
-import { familyOf } from '../src/tokens.js';
+import { FAMILIES, rolesIn } from '../src/tokens.js';
 import { expectGrid, RELEASED } from './contrast.js';
 import { OWN_PALETTE } from './pages.js';
 
@@ -705,7 +705,7 @@ test.describe('the tokens page', () => {
         expect(values.filter((value) => /\s{2}|\n|\(\s|\s\)/.test(value))).toEqual([]);
     });
 
-    test('sets each color card with its swatches beside its words on a phone, and each family in rows of its own wide', async ({
+    test('sets each color card with its swatches beside its words on a phone, and in full rows wide', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
@@ -724,22 +724,61 @@ test.describe('the tokens page', () => {
         expect(narrow.length).toBeGreaterThan(10);
         expect(narrow.filter(Boolean)).toEqual([]);
         await page.setViewportSize({ width: 1280, height: 900 });
-        const cards = await page.locator('.site-roles > li').evaluateAll((all) =>
-            all.map((card) => ({
-                top: Math.round(card.getBoundingClientRect().top),
-                role: (card.querySelector('code')?.textContent ?? '').replace(/^--dk-/, ''),
-            }))
+        // Four columns in every family's list, set where four fit, which its cards fill row by
+        // row, so only a list's last row may hold fewer.
+        const lists = await page.locator('.site-roles').evaluateAll((all) =>
+            all.map((list) => {
+                const tops = [...list.children].map((card) =>
+                    Math.round(card.getBoundingClientRect().top)
+                );
+                return {
+                    columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
+                    rows: [...new Set(tops)].map(
+                        (top) => tops.filter((each) => each === top).length
+                    ),
+                };
+            })
         );
-        // Four columns, set where four fit, and each family of roles starts a row of its own.
-        const columns = await page
-            .locator('.site-roles')
-            .evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length);
-        expect(columns).toBe(4);
-        const rows = [...new Set(cards.map(({ top }) => top))].map((top) => [
-            ...new Set(cards.filter((card) => card.top === top).map(({ role }) => familyOf(role))),
-        ]);
-        expect(rows.length).toBeGreaterThan(1);
-        expect(rows.filter((families) => families.length > 1)).toEqual([]);
+        expect(lists.length).toBeGreaterThan(1);
+        expect(lists.map(({ columns }) => columns).filter((columns) => columns !== 4)).toEqual([]);
+        expect(
+            lists.filter(({ columns, rows }) =>
+                rows.slice(0, -1).some((count) => count !== columns)
+            )
+        ).toEqual([]);
+    });
+
+    test("lists each family's colors under its own heading, in the sheet's order", async ({
+        page,
+    }) => {
+        await page.goto('/tokens/');
+        const drawn = await page.locator('section:has(> #color)').evaluate((section) =>
+            [...section.children]
+                .filter((child) => child.tagName === 'H3')
+                .map((heading) => {
+                    const list = heading.nextElementSibling;
+                    return {
+                        name: heading.textContent,
+                        roles: list?.matches('ul.site-roles')
+                            ? [...list.children].map((card) =>
+                                  (card.querySelector('code')?.textContent ?? '').replace(
+                                      /^--dk-/,
+                                      ''
+                                  )
+                              )
+                            : [],
+                    };
+                })
+        );
+        const declared = rolesIn(RELEASED).map(({ role }) => role);
+        const expected = FAMILIES.map(({ name, roles }) => ({
+            name,
+            roles: declared.filter((role) => (roles as readonly string[]).includes(role)),
+        })).filter(({ roles }) => roles.length > 0);
+        expect(drawn).toEqual(expected);
+        expect(await page.locator('section:has(> #color) > .site-roles').count()).toBe(
+            expected.length
+        );
     });
 
     test("ends the section of sizes, type and motion with its tests' disclosure, then the link back to the contents", async ({
