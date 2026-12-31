@@ -82,7 +82,12 @@ updates:
           actions:
               patterns: ['*']
               update-types: [minor, patch]
-          # A major comes in a pull request of its own for each action, since it can need a change to
+          # The two halves of the install cache, one that saves it and one that restores it, take a
+          # major together, since each has to read what the other wrote.
+          major-cache:
+              patterns: ['actions/cache*']
+              update-types: [major]
+          # A major comes in a pull request of its own for each other action, since it can need a change to
           # the workflow. One that both a workflow and a shared action use moves in both at once.
           major-actions:
               patterns: ['*']
