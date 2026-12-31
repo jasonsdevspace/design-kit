@@ -1438,7 +1438,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':is(HIDDEN) + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)':
         PASSES,
     ':is(:is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections), .dk-app-body > .dk-sections) + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)':
-        'a section or a group and the button right after it, drawn as a block, which sets no step a piece between could move',
+        'a section or a group and the button right after it, the section needing no guard, since a section the browser does not draw leaves the fold to the boxes it does',
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,

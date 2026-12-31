@@ -219,11 +219,12 @@ style attribute, does not bring it back on paper. The steps that differ under a 
 eyebrow or a field's intro do not pass over it, so on paper the piece after one written right after
 those takes the flow's step rather than the shorter one. Nor does the rule that draws a button right
 after a section or a group of sections as a block, so on paper a button written after the marked
-piece there stands the flow's step below the section's, where a block's step folds into it. Write it
-after the first piece of its container, or inside an element of its own. `components.css` already
-leaves off paper the theme switch, the copy button, the skip link, a tab bar, a toast and a site
-header's pages and tools, so none of those needs the class. A page that keeps its own print rule,
-such as Tailwind's `print:hidden`, spaces as it did, with the end room on the hidden piece.
+piece there stands the flow's step further down than the section's step, where a block's step folds
+into it. Write it after the first piece of its container, or inside an element of its own.
+`components.css` already leaves off paper the theme switch, the copy button, the skip link, a tab
+bar, a toast and a site header's pages and tools, so none of those needs the class. A page that
+keeps its own print rule, such as Tailwind's `print:hidden`, spaces as it did, with the end room on
+the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
