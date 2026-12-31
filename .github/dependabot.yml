@@ -1,6 +1,7 @@
 # Monthly checks for newer versions of everything this repo depends on, so minor and patch
 # updates arrive once a month, one pull request per group, and are reviewed in one sitting.
-# A major still comes in a pull request of its own.
+# A major still comes in a pull request of its own, and the majors of the workflow actions share
+# one.
 #
 # The workflow actions are pinned to commit hashes, which never move on their
 # own, so without this they would quietly fall behind. Minor and patch updates
@@ -8,6 +9,8 @@
 # TypeScript, its lint plugin and the shared config in a group of their own, and each of the
 # house's checks in one of its own.
 # Security fixes arrive separately, as soon as an advisory is published.
+# Each update is assigned to the maintainer as it opens, security fixes included, so none waits
+# unseen.
 # Each update carries the dependencies label alone, so pull requests sort by
 # the kind of work rather than by the package manager. A new version is offered
 # on the first monthly run at least two weeks after its release, so a release
@@ -27,6 +30,7 @@ updates:
               - '@jasonsdevspace/repo-check'
               - '@jasonsdevspace/config'
       labels: ['dependencies']
+      assignees: ['jasonsdevspace']
       groups:
           # The prose check moves in a pull request of its own, since a new rule can fail this
           # repository's own text and should not hold back the other updates.
@@ -70,6 +74,7 @@ updates:
           exclude:
               - 'jasonsdevspace/tooling*'
       labels: ['dependencies']
+      assignees: ['jasonsdevspace']
       groups:
           # The shared message check moves in a pull request of its own, since a new rule can fail
           # this repository's own text and should not hold back the other updates.
@@ -77,3 +82,9 @@ updates:
               patterns: ['jasonsdevspace/tooling*']
           actions:
               patterns: ['*']
+              update-types: [minor, patch]
+          # Majors come in a pull request of their own, since one can need a change to the workflow.
+          # They come together, since some actions work in pairs and half a pair can fail a release.
+          major-actions:
+              patterns: ['*']
+              update-types: [major]
