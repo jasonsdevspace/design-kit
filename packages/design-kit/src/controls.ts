@@ -22,9 +22,9 @@
  * that times a change of its own to a busy button's or a loading line's wait.
  *
  * Each piece's code is a module of its own, which this one gathers, so a page's bundler can send a
- * piece only to the pages that import it. The state two pieces share, the focus the kit hands back,
- * the page going out of sight and the checked forms, is held in one module, which adds its one
- * listener, for the page going out of sight, once a piece that reads it loads. The presses
+ * piece only to the pages that import it. The state two pieces share, the focus design-kit hands
+ * back, the page going out of sight and the checked forms, is held in one module, which adds its
+ * one listener, for the page going out of sight, once a piece that reads it loads. The presses
  * `focusOnArrival` answers are held in a module of their own, whose listeners for keys, clicks and
  * submits start only once `focusOnArrival` or `useArrivalFocus` loads, so a press made before then
  * is not heard. Every part on a page reads one copy of each.

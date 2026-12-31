@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { waitOf } from './busy.js';
+import { attachBusy, waitOf } from './busy.js';
 
 /*
  * The wait `waitOf` reads from an element's computed `--dk-wait`, one time in seconds or
  * milliseconds as CSS writes a number, and no wait for any other value, a `calc()` the sheets
- * resolve included.
+ * resolve included, and a busy button that waits for it whatever its own delay.
  */
 
 describe('waitOf', () => {
@@ -42,5 +42,40 @@ describe('waitOf', () => {
     it('reads no wait where nothing sets one', () => {
         const button = document.body.appendChild(document.createElement('button'));
         expect(waitOf(button)).toBe(0);
+    });
+});
+
+describe('a busy button', () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+        document.head.replaceChildren();
+        vi.useRealTimers();
+    });
+
+    // Neither button's own delay is the wait: a plain one has none, and the page's rule takes the
+    // dk-button's away.
+    it.each([
+        ['a plain button', '', ''],
+        [
+            "a dk-button whose delay a page's rule resets",
+            'dk-button',
+            ':where(.dk-button[data-busy]) { transition-delay: var(--dk-wait); } ' +
+                '.dk-button { transition-delay: 0s; }',
+        ],
+    ])('says the words of %s once its --dk-wait has passed', (_, className, rule) => {
+        vi.useFakeTimers();
+        const sheet = document.head.appendChild(document.createElement('style'));
+        sheet.textContent = `:root { --dk-wait: 150ms; } ${rule}`;
+        const button = document.body.appendChild(document.createElement('button'));
+        button.className = className;
+        button.setAttribute('data-busy', 'Saving the rule.');
+        const said: (string | null)[] = [];
+        attachBusy(button, {
+            say: (message) => said.push(typeof message === 'string' ? message : message()),
+        });
+        vi.advanceTimersByTime(149);
+        expect(said).toEqual([]);
+        vi.advanceTimersByTime(1);
+        expect(said).toEqual(['Saving the rule.']);
     });
 });

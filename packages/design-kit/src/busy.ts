@@ -4,8 +4,8 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 
 /*
  * The busy button, which refuses a press while busy and says so once a wait is long enough to
- * notice. No entry of the package names this module, so a page imports it only through
- * `./controls`.
+ * notice, and `waitOf`, which reads that wait for a page's own script. No entry of the package
+ * names this module, so a page imports it only through `./controls`.
  */
 
 /**
@@ -32,10 +32,10 @@ export type BusyOptions = AttachOptions & {
  */
 export const waitOf = (element: Element): number => {
     const [, amount = '', unit] =
-        /^(\+?\d*\.?\d+(?:e[+-]?\d+)?)(m?s)$/i.exec(
+        /^(\+?\d*\.?\d+(?:e[+-]?\d+)?)(m?)s$/i.exec(
             getComputedStyle(element).getPropertyValue('--dk-wait').trim()
         ) ?? [];
-    const wait = +amount * (unit?.length === 1 ? 1000 : 1);
+    const wait = +amount * (unit ? 1 : 1000);
     return Number.isFinite(wait) ? wait : 0;
 };
 
@@ -81,7 +81,8 @@ export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => v
             button.setAttribute('aria-disabled', 'true');
             marked = true;
         }
-        // Read as the button is drawn busy, from the --dk-wait its look is held back by.
+        // Read as the button is marked busy, so its words keep the --dk-wait in force then, the
+        // wait a dk-button's look is held back by.
         timer = window.setTimeout(speak, waitOf(button));
     };
     const end = () => {

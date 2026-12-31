@@ -287,7 +287,7 @@ just as a custom property renamed in the sheet breaks a page.
 | `--dk-shadow-raised`                                                                              | `0 6px 24px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5))`                                                                                                                                                                                                                                                                                                                                       |
 | `--dk-shadow-resting`                                                                             | `0 1px 3px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.4))`, the lift of a raised panel                                                                                                                                                                                                                                                                                                            |
 | `--dk-duration-short`, `--dk-duration-medium`                                                     | 150ms and 250ms, a change of state and a surface arriving                                                                                                                                                                                                                                                                                                                                          |
-| `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows. It takes one time in `s` or `ms`. A value written any other way, such as a `calc()`, gives no wait to a script or to a busy button's words, while the sheets still resolve it                                                                                                                                                  |
+| `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows. It takes one time in `s` or `ms`. Any other value gives no wait, and a `calc()`, which the sheets resolve, gives none to a script or to a busy button's words                                                                                                                                                                  |
 | `--dk-safe-top`, `--dk-safe-right`, `--dk-safe-bottom`, `--dk-safe-left`                          | what a phone keeps at each edge, zero unless the viewport meta says `viewport-fit=cover`                                                                                                                                                                                                                                                                                                           |
 | `--dk-sticky-top`                                                                                 | 0px, and on a page whose site header is pinned the header's height in px, how far a part that sticks stops below it                                                                                                                                                                                                                                                                                |
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
@@ -8139,7 +8139,8 @@ import { SelectField, useStatus } from '@jasonsdevspace/design-kit/react';
 
 /**
  * Drawn under a `StatusProvider`. `load` gives the words that say how the load ended, a failure's
- * too, so it never rejects. `children` are the products, or their loading line while they load.
+ * too, so it never rejects. `children` are the products, or while they load their loading line in a
+ * region marked `aria-busy`, which it waits in.
  */
 export const SortProducts = ({
     load,
@@ -8156,7 +8157,7 @@ export const SortProducts = ({
         newest.current += 1;
         const mine = newest.current;
         let loading = true;
-        // Settled for the list's --dk-wait, which its loading line waits by.
+        // Settled for the --dk-wait the products' loading line waits by.
         say(() => (loading ? 'Loading the products.' : null), {
             settle: waitOf(results.current ?? event.currentTarget),
         });
