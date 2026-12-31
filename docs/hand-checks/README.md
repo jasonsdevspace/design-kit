@@ -1025,6 +1025,202 @@ the page above is:
       Logged: the reader's words. MUST: the reader says `The store needs JavaScript.`.
     - **After.** The `<noscript>` line shown, where nothing showed before.
 
+### A room that keeps its copy
+
+The page is the reference's kept room, a Device section whose `dk-room` is marked
+`dk-room-keep-copy`, with its copy and its loading line, and a Power section after it. Three seconds
+after Load the device is pressed, its script puts the part in place of the loading line and takes
+the section's `aria-busy` away, in one change, and leaves the copy where it is. The part's words are
+shorter than the copy's, so a room that gave its height back to the part would raise Power. It is
+served from a folder with design-kit installed, such as with `npx vite --host`, so the phones reach
+it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Overview</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Overview</h1>
+            <p><button type="button" class="dk-button" id="load">Load the device</button></p>
+            <section aria-labelledby="device-facts" aria-busy="true">
+                <h2 id="device-facts">Device</h2>
+                <div class="dk-room dk-room-keep-copy">
+                    <div class="dk-room-copy" aria-hidden="true" inert="">
+                        <div class="dk-stack">
+                            <p>Connected through the backup switch on the second rack.</p>
+                            <dl class="dk-terms">
+                                <div>
+                                    <dt>Host</dt>
+                                    <dd>kvm-backup-rack-2.example.net</dd>
+                                </div>
+                                <div>
+                                    <dt>Model</dt>
+                                    <dd>V4 Plus with HDMI capture</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                    <p class="dk-loading">Loading the device.</p>
+                </div>
+            </section>
+            <section aria-labelledby="power">
+                <h2 id="power">Power</h2>
+                <p>The device restarts at two each night.</p>
+            </section>
+        </main>
+        <script type="module">
+            document.querySelector('#load').addEventListener('click', () => {
+                setTimeout(() => {
+                    const part = document.createElement('div');
+                    part.className = 'dk-stack';
+                    part.id = 'device-part';
+                    part.innerHTML =
+                        '<p>Connected to the local network.</p><dl class="dk-terms">' +
+                        '<div><dt>Host</dt><dd>kvm.example.net</dd></div>' +
+                        '<div><dt>Model</dt><dd>V4 Mini</dd></div></dl>';
+                    document.querySelector('.dk-room .dk-loading').replaceWith(part);
+                    document.querySelector('[aria-busy]').removeAttribute('aria-busy');
+                }, 3000);
+            });
+        </script>
+    </body>
+</html>
+```
+
+It is walked with no reader, in Safari on macOS, Safari on an iPhone and Chrome on a Pixel. The text
+is made twice its size by the browser's zoom at 200 percent, which leaves the page half the window's
+width: Safari's View menu on macOS, the page menu in the address bar on an iPhone, and Chrome's
+Settings, then Accessibility, then Zoom on a Pixel. On macOS the window is dragged until the page
+is 320 pixels wide. On a phone, 200 percent leaves the page narrower than 320 pixels, and the block
+records the width it read. Each step that reads the page pastes this line into the console, through
+the remote inspector on a phone, and logs what it gives, the page's width, the room's height and
+the distance from the page's top to the Power heading, in CSS pixels:
+
+```js
+[
+    innerWidth,
+    document.querySelector('.dk-room').getBoundingClientRect().height,
+    document.querySelector('#power').getBoundingClientRect().top + scrollY,
+];
+```
+
+- **The height kept as the part comes.** It answers whether a room marked to keep its copy stays as
+  tall once its part comes, at 320 pixels wide and twice the text size, so nothing below it moves.
+    - **Before.** The page loaded at 200 percent, with the loading line in sight and Power under it.
+      Logged: the zoom the browser's control shows, the line's three numbers and a screenshot. MUST:
+      the width is 320 on macOS, and 320 or less on a phone.
+    - **Press Load the device.**
+    - **Wait 5 seconds,** with no scroll and no touch. MUST: the part shows in place of the loading
+      line, and the Power heading does not move as it comes.
+    - **Read the page again.** Logged: the line's three numbers and a screenshot. MUST: the room's
+      height and the Power heading's distance are each the same as before.
+    - **After.** The part in the room, where the loading line was. The zoom is set back to 100
+      percent once the walk is kept.
+
+### A busy button's wait
+
+The page is two of the reference's busy buttons in a row of actions, attached with `attachBusy` and
+speaking on the screen's status line through the page's own function. A press marks its button
+`data-busy` with its words as the save starts, and the save ends after its own time, when the page
+takes the mark away and says `Saved.` on the line. Save the note's save ends after 200
+milliseconds, inside the 400 milliseconds `--dk-wait` holds by default, and Save the rule's after 1
+second, past it. It is served from a folder with design-kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Rules</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Rules</h1>
+            <div class="dk-actions">
+                <button type="button" class="dk-button dk-button-accent" id="note">
+                    <span class="dk-button-label">Save the note</span>
+                </button>
+                <button type="button" class="dk-button dk-button-accent" id="rule">
+                    <span class="dk-button-label">Save the rule</span>
+                </button>
+            </div>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <script type="module">
+            import { attachBusy, attachStatus } from '@jasonsdevspace/design-kit/controls';
+
+            const say = attachStatus(document.querySelector('.screen-status'));
+            // Each save ends after a time of its own, one inside the wait and one past it.
+            for (const [id, words, time] of [
+                ['note', 'Saving the note.', 200],
+                ['rule', 'Saving the rule.', 1000],
+            ]) {
+                const button = document.querySelector(`#${id}`);
+                attachBusy(button, { say });
+                button.addEventListener('click', () => {
+                    button.dataset.busy = words;
+                    setTimeout(() => {
+                        delete button.dataset.busy;
+                        say('Saved.');
+                    }, time);
+                });
+            }
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold when the words are put on the line, so these walks ask what the reader says and
+what the button shows as it says it. They are walked with NVDA in Chrome, VoiceOver in Safari on
+macOS and on an iPhone, and TalkBack in Chrome on a Pixel. Reduced motion is kept as the setting the
+walk varies, each walk walked with it off and then on: Reduce motion in macOS's Accessibility
+settings, under Display, Reduce Motion in the iPhone's, under Motion, Remove animations in the
+Pixel's Accessibility settings, and Animation effects off in Windows' Accessibility settings, under
+Visual effects. The setting is seen in the system's settings before the page is loaded. A busy
+button is off at once, so a reader that says the button is unavailable as it is pressed, and
+available again, is no fault, and that is noted under side effects. The `Saved.` line is what tells
+a silent reader from one that says nothing busy.
+
+- **A quick save with nothing busy said.** It answers whether a save that ends before the wait says
+  nothing busy, and shows nothing busy.
+    - **Before.** The page loaded with the focus logger pasted, and the reader on Save the note,
+      heard as `Save the note, button`.
+    - **Press Save the note,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA.
+      Logged: a `log "Saved."` line and the reader's words. MUST: the reader says `Saved.` once.
+      MUST: the reader never says `Saving the note.`, and the log holds no line of it. MUST: the
+      button is never drawn off, gray with its three dots.
+    - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing more is said.
+    - **After.** The focus log holds a `log "Saved."` line, where it held none.
+- **A slow save heard as its look shows.** It answers whether a save that runs past the wait says
+  its busy words once, as the button is drawn off.
+    - **Before.** The page loaded again with the focus logger pasted, and the reader on Save the
+      rule, heard as `Save the rule, button`.
+    - **Press Save the rule.** Logged: a `log "Saving the rule."` line, a `log "Saved."` line about
+      half a second after it, and the reader's words. MUST: the reader says `Saving the rule.` once,
+      as the button turns gray with its three dots, and never before. MUST: the reader then says
+      `Saved.` once. SHOULD: `Saving the rule.` is said whole, not cut off by `Saved.`.
+    - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing more is said, and the button is
+      drawn as it was before the press.
+    - **After.** The focus log holds a `log "Saving the rule."` line and a `log "Saved."` line,
+      where it held none.
+
 ### A part that keeps focus
 
 The page draws three filters in a part `keepFocus` watches, and a results heading named by the
@@ -2516,6 +2712,146 @@ None of these is a fault, and each is noted under side effects.
       button and as chosen.
     - **After.** The page dark with Dark chosen, where it was light with System chosen. System is
       chosen again before the page is left, since the choice is saved.
+
+### A row, a checkbox and a radio that are off
+
+The page is the reference's list of brands, whose Bolt row is an off link row, and a plain form
+under it that React draws. The form holds a `ChoiceField` of radios whose Next day choice is `off`
+and a `CheckboxField` that is `off`, each with its reason in its words, as the reference writes
+them. Bolt has no `href`, so a press on it has nowhere to go, and `off` stops a press on either
+control before React reads it. It is served from a folder that also has React installed, with
+`npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Order</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main id="main-content" tabindex="-1" class="dk-page">
+            <h1>Order</h1>
+            <ul class="dk-rows" role="list" aria-label="Brands">
+                <li>
+                    <a class="dk-row" href="./acme/">
+                        <span class="dk-row-text"><span class="dk-row-title">Acme</span></span>
+                        <span class="dk-row-sign" aria-hidden="true">›</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
+                        <span class="dk-row-text">
+                            <span class="dk-row-title">Bolt</span>
+                            <span class="dk-visually-hidden">,</span>
+                            <span class="dk-row-detail">None with Acme</span>
+                        </span>
+                        <span class="dk-row-sign" aria-hidden="true">›</span>
+                    </a>
+                </li>
+            </ul>
+            <form id="order"></form>
+        </main>
+        <script type="module">
+            import { CheckboxField, ChoiceField } from '@jasonsdevspace/design-kit/react';
+            import { createElement as h, Fragment } from 'react';
+            import { createRoot } from 'react-dom/client';
+
+            createRoot(document.querySelector('#order')).render(
+                h(
+                    Fragment,
+                    null,
+                    h(ChoiceField, {
+                        label: 'Delivery',
+                        name: 'delivery',
+                        choices: [
+                            { value: 'standard', label: 'Standard', defaultChecked: true },
+                            {
+                                value: 'next-day',
+                                label: 'Next day',
+                                hint: 'None to this address',
+                                off: true,
+                            },
+                        ],
+                    }),
+                    h(CheckboxField, {
+                        label: 'Gift wrap',
+                        name: 'gift-wrap',
+                        hint: 'None for an order this large',
+                        off: true,
+                    })
+                )
+            );
+        </script>
+    </body>
+</html>
+```
+
+Browser tests hold how each is drawn and that a press on either choice changes nothing, so these
+walks ask what the reader says and what the page shows after a press. The reader's words are written down as they are heard, and the walks need no focus logger.
+They are walked with NVDA in Firefox and in Chrome, JAWS in Chrome, VoiceOver in Safari on macOS and
+on an iPhone, and TalkBack in Chrome on a Pixel. Each reader has its own word for off, such as
+unavailable in NVDA and JAWS, dimmed in VoiceOver and disabled in TalkBack, and the walks count any
+of them as said unavailable. A reader may stop at the Delivery group by its name before its first choice, and
+may read a choice's or the checkbox field's reason after a pause, as its name or its description.
+Each is passed with one more move, and none is a fault.
+
+- **An off link row said and pressed.** It answers whether an off link row is said as unavailable,
+  and whether a press on it opens nothing and leaves the reader on it.
+    - **Before.** The page loaded, and the reader on Acme, heard as `Acme, link`.
+    - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
+      in NVDA or JAWS. Logged: the reader's words and how many moves they took. MUST: the reader
+      says `Bolt` and `None with Acme` as a link, and says it is unavailable.
+    - **Press Bolt,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA or JAWS.
+      Logged: the reader's words and the address the browser shows. MUST: no page opens, and the
+      address is the page's own.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Delivery` or `Standard`,
+      so its cursor stayed on Bolt.
+    - **After.** The reader is past Bolt, where it was on Acme, and the address is the page's own.
+- **An off radio said and pressed.** It answers whether an off radio is said as unavailable and not
+  chosen, and whether a press on it leaves the chosen radio as it was.
+    - **Before.** The page loaded again, and the reader on Standard, heard as a radio button and as
+      checked.
+    - **Move to the next item.** Logged: the reader's words. MUST: the reader says `Next day` and
+      `None to this address` as a radio button, not checked, and says it is unavailable.
+    - **Press Next day.** Logged: the reader's words. In NVDA or JAWS, press Escape next where the
+      press turned focus mode on, before moving off Next day, since the arrow keys choose a radio in
+      focus mode. MUST: the reader says nothing of Next day being checked. MUST: Next day is drawn
+      not chosen, and Standard chosen.
+    - **After.** The reader is on Next day, where it was on Standard, and Standard is still chosen.
+- **An arrow key onto an off radio.** It answers whether the arrow key that chooses the next radio
+  moves onto an off one without choosing it. It is walked where there is a keyboard, with NVDA and
+  JAWS in focus mode and with VoiceOver on macOS with Quick Nav off.
+    - **Before.** The page loaded again, and Standard focused by Tab, or Option-Tab in Safari, heard
+      as a radio button and as checked.
+    - **Press the down arrow.** Logged: the reader's words. MUST: the reader says `Next day` as a
+      radio button, not checked, and says it is unavailable. MUST: Next day is drawn not chosen,
+      with its focus ring, and Standard chosen.
+    - **After.** DOM focus is on Next day, where it was on Standard, and Standard is still chosen.
+- **An off checkbox said and pressed.** It answers whether an off checkbox field is said as
+  unavailable, and whether a press on it leaves it unchecked.
+    - **Before.** The page loaded again, and the reader on Next day.
+    - **Move on to Gift wrap,** with the reader's next item command. Logged: the reader's words and
+      how many moves they took. MUST: the reader says `Gift wrap` as a checkbox, not checked, and
+      says it is unavailable. SHOULD: it says `None for an order this large`.
+    - **Press Gift wrap.** Logged: the reader's words. MUST: the reader says nothing of Gift wrap
+      being checked. MUST: the box is drawn unchecked.
+    - **After.** The reader is on Gift wrap, where it was on Next day, and the box is unchecked.
+- **Off in a contrast theme.** It answers whether the row, the radio and the checkbox that are off
+  are drawn as off in Windows' own colors. It is walked with no reader, in Chrome on Windows, with
+  the two themes [a Windows contrast theme](#a-windows-contrast-theme) names, chosen as it says.
+    - **Before.** The page loaded in Chrome with no contrast theme on, in design-kit's own colors.
+    - **Turn on Night sky,** press Apply and come back to Chrome. Logged: a screenshot. MUST: Bolt,
+      Next day and Gift wrap are drawn in the theme's color for disabled text, and Acme and Standard
+      are not. MUST: every word can be read on what it stands on.
+    - **Turn on Desert,** press Apply and come back to Chrome. Logged: a screenshot. MUST: the same
+      as in Night sky.
+    - **After.** The page in Desert's colors, where it was in design-kit's. The theme is put back to
+      None, with Apply, once the look is kept.
 
 ### A Windows contrast theme
 
