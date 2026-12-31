@@ -25,6 +25,15 @@ import {
 import { type Budget, budgetOf, downloadsOf, kb, weighed } from '../src/budgets.ts';
 import { readChangelog, releasePages } from '../src/releases.ts';
 import { BASE, RELEASES, ROUTES } from '../src/routes.ts';
+import {
+    LARGEST_PAINT_MS,
+    LAYOUT_SHIFT,
+    type Measure,
+    middle,
+    missed,
+    PERFORMANCE,
+    traced,
+} from './traces.ts';
 
 /**
  * Lighthouse over the built site, held to the gates ShelfLens is held to.
@@ -36,41 +45,24 @@ import { BASE, RELEASES, ROUTES } from '../src/routes.ts';
  * hundred, and on a first visit as a phone on a slow network makes it, performance at least ninety,
  * the largest paint within the time a visit counts as good, and no more layout shift than a good
  * visit has. One trace on a shared machine can be slow for reasons of its own, so a page that
- * misses on its first is measured twice more and judged on the middle of the three. Each page's
- * script and its sheets are held to the budgets in `src/budgets.ts` too, measured over the files
- * the build wrote, gzipped, so a page that grows past one fails here whatever a trace makes of it.
+ * misses on its first is measured twice more and judged on the middle of the three, as `traces.ts`
+ * sets out. Each page's script and its sheets are held to the budgets in `src/budgets.ts` too,
+ * measured over the files the build wrote, gzipped, so a page that grows past one fails here
+ * whatever a trace makes of it.
  *
  *   npm run bench:pages
  *
- * runs the same audit with `--record`, and once every page passes, writes what it measured to
- * `docs/benchmarks`, with what each page downloads, beside the commit, machine and Node it ran on
- * and the Lighthouse and Chrome that measured it.
+ * runs the same audit with `--record`, which measures every page five times and judges it on the
+ * median of each figure. Once every page passes, it writes those medians to `docs/benchmarks`, with
+ * what each page downloads, beside the commit, machine and Node it ran on and the Lighthouse and
+ * Chrome that measured it.
  */
 
 const SITE = fileURLToPath(new URL('..', import.meta.url));
 const PORT = 4181;
 const ORIGIN = `http://localhost:${String(PORT)}`;
 
-/** The lowest performance score a page may have. */
-const PERFORMANCE = 0.9;
-/** The largest paint, in milliseconds, within which a visit counts as good. */
-const LARGEST_PAINT_MS = 2500;
-/** The layout shift past which a visit no longer counts as good. */
-const LAYOUT_SHIFT = 0.1;
-/** How many traces a page that misses is judged on. */
-const TRACES = 3;
-
 type Report = NonNullable<Awaited<ReturnType<typeof lighthouse>>>['lhr'];
-
-interface Measure {
-    readonly performance: number;
-    readonly paint: number;
-    readonly shift: number;
-    /** What the page downloads, in bytes, as the trace saw the files arrive. */
-    readonly bytes: number;
-    /** How many requests the page makes. */
-    readonly requests: number;
-}
 
 /** The number of rows an audit's table holds, as the network requests audit lists each request. */
 const rowsOf = (report: Report, id: string): number => {
@@ -86,26 +78,6 @@ const measureOf = (report: Report): Measure => ({
     bytes: report.audits['total-byte-weight']?.numericValue ?? 0,
     requests: rowsOf(report, 'network-requests'),
 });
-
-/** Each figure's middle value across the traces, so one slow trace does not decide. */
-const middle = (measures: readonly Measure[]): Measure => {
-    const of = (pick: (measure: Measure) => number) =>
-        measures.map(pick).sort((a, b) => a - b)[Math.floor(measures.length / 2)] ?? Number.NaN;
-    return {
-        performance: of((m) => m.performance),
-        paint: of((m) => m.paint),
-        shift: of((m) => m.shift),
-        bytes: of((m) => m.bytes),
-        requests: of((m) => m.requests),
-    };
-};
-
-/** What a measure misses of the gates, each in a few words, or nothing when it passes. */
-const missed = ({ performance, paint, shift }: Measure): readonly string[] => [
-    ...(performance < PERFORMANCE ? [`performance ${String(Math.round(performance * 100))}`] : []),
-    ...(paint > LARGEST_PAINT_MS ? [`largest paint ${String(Math.round(paint))} ms`] : []),
-    ...(shift > LAYOUT_SHIFT ? [`layout shift ${shift.toFixed(3)}`] : []),
-];
 
 /** The accessibility audits that did not pass, named, so a failure says what to fix. */
 const findingsOf = (report: Report): readonly string[] =>
@@ -179,9 +151,9 @@ const recordedOf = (path: string, accessibility: number, judged: Measure): Recor
 });
 
 /**
- * The Lighthouse and the Chrome a report was made with, and the version of the kit the site drew
- * from, as a record names them. Chrome gives only
- * its major version in its user agent, the rest written as zeros, so only the major is named.
+ * The Lighthouse and the Chrome a report was made with, and the version of design-kit the site
+ * drew from, as a record names them. Chrome gives only its major version in its user agent, the
+ * rest written as zeros, so only the major is named.
  */
 const toolsOf = (report: Report): Tools => ({
     lighthouse: report.lighthouseVersion,
@@ -258,14 +230,11 @@ const main = async () => {
                 accessibility: score,
                 missed: [...short, 'stopped before performance'],
             });
-            const first = await run(url, 'performance');
-            tools ??= toolsOf(first);
-            const measures = [measureOf(first)];
-            if (missed(middle(measures)).length > 0) {
-                while (measures.length < TRACES) {
-                    measures.push(measureOf(await run(url, 'performance')));
-                }
-            }
+            const measures = await traced(async () => {
+                const report = await run(url, 'performance');
+                tools ??= toolsOf(report);
+                return measureOf(report);
+            }, RECORD);
             const judged = middle(measures);
             console.log(
                 `${path} on a first visit: performance ${String(Math.round(judged.performance * 100))}, ` +

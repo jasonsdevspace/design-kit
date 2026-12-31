@@ -28,12 +28,12 @@ import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs'
 /**
  * What the package record before this one measured, for a record to say what changed since.
  *
- * @typedef {{ date: string, commit: string, version: string, size: number, sheets: number }} PackageSince
+ * @typedef {{ date: string, commit: string, machine: string, version: string, size: number, sheets: number }} PackageSince
  */
 /**
  * What the pages record before this one measured, for a record to say what changed since.
  *
- * @typedef {{ date: string, commit: string, kit: string, bytes: number }} PagesSince
+ * @typedef {{ date: string, commit: string, machine: string, lighthouse: string, kit: string, bytes: number }} PagesSince
  */
 /**
  * The package, with what the record before it measured where there is one.
@@ -46,8 +46,8 @@ import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs'
  * @typedef {{ path: string, accessibility: number, performance: number, paint: number, shift: number, bytes: number, requests: number }} Page
  */
 /**
- * What measured the pages: the Lighthouse and the Chrome, and the version of the kit the site drew
- * from, since the site draws the kit as npm publishes it at the version it pins.
+ * What measured the pages: the Lighthouse and the Chrome, and the version of design-kit the site
+ * drew from, since the site draws design-kit as npm publishes it at the version it pins.
  *
  * @typedef {{ lighthouse: string, chrome: string, kit: string }} Tools
  */
@@ -104,13 +104,28 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
     table(['Recorded', 'Commit', 'Machine', 'Node'], [[date, `\`${at}\``, machine, node]]);
 
 /**
+ * Where the record before was taken, said only where it differs from this run, so a reader comparing
+ * the two records sees a change of machine or of Lighthouse without opening the other.
+ *
+ * @param {{ machine: string, lighthouse?: string }} before
+ * @param {{ machine: string, lighthouse?: string }} now
+ */
+const takenOn = (before, now) => {
+    const machine = before.machine === now.machine ? '' : ` on ${before.machine}`;
+    const lighthouse =
+        before.lighthouse === now.lighthouse ? '' : ` with Lighthouse ${String(before.lighthouse)}`;
+    return machine === '' && lighthouse === '' ? '' : `, taken${machine}${lighthouse}`;
+};
+
+/**
  * What changed since the package record before this one, for a record that knows it.
  *
  * @param {Measured} packed
+ * @param {Recorded} at
  */
-const packageSince = ({ since, ...packed }) =>
+const packageSince = ({ since, ...packed }, at) =>
     since
-        ? ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`, it packs ${kb(packed.size)} where it packed ${kb(since.size)}${since.sheets > 0 ? `, and the sheets together came to ${kb(since.sheets)}` : ''}.`
+        ? ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`${takenOn(since, at)}, it packs ${kb(packed.size)} where it packed ${kb(since.size)}${since.sheets > 0 ? `, and the sheets together came to ${kb(since.sheets)}` : ''}.`
         : '';
 
 /** What the pages download together. */
@@ -154,6 +169,7 @@ export const packageBefore = (at) => {
     return {
         date: before.recorded.date,
         commit: before.recorded.commit,
+        machine: before.recorded.machine,
         version: before.version,
         size: before.size,
         sheets: before.sheets ?? 0,
@@ -175,6 +191,8 @@ export const pagesBefore = (at) => {
     return {
         date: before.recorded.date,
         commit: before.recorded.commit,
+        machine: before.recorded.machine,
+        lighthouse: before.tools.lighthouse,
         kit: before.tools.kit,
         bytes: downloadsOf(before.pages),
     };
@@ -194,10 +212,10 @@ export const packageRecord = (packed, at) => {
 
 Run \`npm run bench:package\` to reproduce it. The raw results are in [package-size.json](package-size.json).
 
-What a demo installs when it adds the kit, measured from the tarball \`npm pack\` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in \`vite.js\` runs only in a build, the theme script from \`theme.js\` goes inline in the page's head, \`react.js\` reaches a visitor only on a page that renders React in the browser, and \`controls.js\` reaches one on a page that attaches a control.
+What a demo installs when it adds design-kit, measured from the tarball \`npm pack\` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in \`vite.js\` runs only in a build, the theme script from \`theme.js\` goes inline in the page's head, \`react.js\` reaches a visitor only on a page that renders React in the browser, and \`controls.js\` reaches one on a page that attaches a control.
 
 ${recordedTable(at)}
-\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed.${packed.sheets === undefined ? '' : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together.`}${packageSince(packed)}
+\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed.${packed.sheets === undefined ? '' : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together.`}${packageSince(packed, at)}
 
 The sheets a page loads:
 
@@ -213,8 +231,8 @@ ${files((path) => !isSheet(path) && !isModule(path))}`;
 
 /**
  * The site's pages as a record: each page's Lighthouse scores, largest paint, layout shift and what
- * it downloads, on a first visit as Lighthouse makes one, with the Lighthouse and Chrome that
- * measured it, since either changes the figures.
+ * it downloads, on a first visit as Lighthouse makes one, its timings the medians of five traces,
+ * with the Lighthouse and Chrome that measured it, since either changes the figures.
  *
  * @param {readonly Page[]} pages
  * @param {Recorded} at
@@ -223,16 +241,16 @@ ${files((path) => !isSheet(path) && !isModule(path))}`;
  */
 export const pagesRecord = (pages, at, tools, since) => {
     const changed = since
-        ? ` Since the record on ${since.date} at \`${since.commit}\`, when the site drew from version ${since.kit} of the kit, the pages download ${kb(downloadsOf(pages))} together where they downloaded ${kb(since.bytes)}.`
+        ? ` Since the record on ${since.date} at \`${since.commit}\`${takenOn(since, { machine: at.machine, lighthouse: tools.lighthouse })}, when the site drew from version ${since.kit} of design-kit, the pages download ${kb(downloadsOf(pages))} together where they downloaded ${kb(since.bytes)}.`
         : '';
     const markdown = `# Site pages
 
 Run \`npm run bench:pages\` to reproduce it. It runs the audit \`npm run lighthouse\` runs, and writes the record only when every page passes. The raw results are in [site-pages.json](site-pages.json).
 
-Each page of design-kit.dev, built and served locally, on a first visit as Lighthouse makes one: a phone on a slow network, its processor slowed, with nothing cached. CI holds every page to accessibility of a hundred, performance of at least ninety, a largest paint within 2,500 ms and layout shift within 0.1. Where a page misses a performance gate on its first trace, it is measured twice more and judged on the middle of the three. The local server gzips each file, as GitHub Pages does, so what a page downloads is close to what a visitor's browser receives.
+Each page of design-kit.dev, built and served locally, on a first visit as Lighthouse makes one: a phone on a slow network, its processor slowed, with nothing cached. CI holds every page to accessibility of a hundred, performance of at least ninety, a largest paint within 2,500 ms and layout shift within 0.1. Each page is measured five times, and its performance, largest paint and layout shift here are the medians of the five, each figure taken on its own, so one slow trace does not decide. CI's audit takes one trace of a page, and two more where the first misses a performance gate, and judges it on the middle of the three. The local server gzips each file, as GitHub Pages does, so what a page downloads is close to what a visitor's browser receives.
 
 ${recordedTable(at)}
-Measured with Lighthouse ${tools.lighthouse} in Chrome ${tools.chrome}, the site drawing from version ${tools.kit} of the kit.${changed}
+Measured with Lighthouse ${tools.lighthouse} in Chrome ${tools.chrome}, the site drawing from version ${tools.kit} of design-kit.${changed}
 
 ${table(
     [
