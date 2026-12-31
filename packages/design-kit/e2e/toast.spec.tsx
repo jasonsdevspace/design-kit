@@ -31,12 +31,10 @@ import { textSize } from './text-size.js';
  * focus goes back to a control in view, the control scrolled into view as the toast leaves a page
  * scrolled to its end, a control that has focus as a message shows kept clear of the toast, inside
  * a tall frame of the page's own origin too, past the frame's border and padding, in a frame drawn
- * smaller, wider or scaled down or up by zoom, where WebKit lays a zoomed frame's document out
- * either at the size it draws it or larger, past what the frame shows, on a given load, and where
- * the toast covers it by less than the rise it enters on, and left where it is where the toast
- * leaves it alone, where the frame has scrolled it out of sight or behind its scrollbar, where it
- * lies past what a frame scaled down or up by zoom shows, or the zoomed frame's larger layout puts
- * it there, where it is taller than the room above the toast, or where it sits beside a narrow
+ * smaller, wider or scaled down or up by zoom, and where the toast covers it by less than the rise
+ * it enters on, and left where it is where the toast leaves it alone, where the frame has scrolled
+ * it out of sight or behind its scrollbar, where it lies past what a frame scaled down or up by
+ * zoom shows, where it is taller than the room above the toast, or where it sits beside a narrow
  * toast, focus sent on to the control inside a frame of the page's own origin that had focus as the
  * message came and left on the frame where that control is marked off, gone or on a page since
  * loaded, left in the frame where a page's listener moves it there in Firefox, and to a frame of
@@ -2219,15 +2217,11 @@ const footFound = async (page: Page): Promise<{ x: number; bottom: number }> => 
 };
 
 /**
- * Opens a page with a frame scaled by the zoom given whose document is laid out as asked, with the
+ * Opens a page with a frame scaled by the zoom given, laid out at the size it draws it, with the
  * button it holds at the depth given, its foot just under where the toast rests, and focus on it,
- * and returns where the toast rests. WebKit lays a frame's document out larger than it draws it, at
- * the button's depth over the zoom, past what the frame shows, where the zoom comes after the
- * document loads, and at the size it draws it, as Chromium and Firefox always do, where the
- * document loads into a frame already scaled. A frame given its zoom in its markup takes either in
- * WebKit, so each layout is reached on purpose. A frame laid out at the size it draws it, in every
- * engine, takes the zoom and then loads its document again, and a frame laid out larger than it
- * draws it, in WebKit alone, takes the zoom on the document already loaded. The layout is read and
+ * and returns where the toast rests. The frame takes the zoom and then loads its document again,
+ * which every engine lays out at the size it draws it, since WebKit 27.2 lays a frame's document
+ * out larger than it draws it where the zoom comes after the document loads. The layout is read and
  * asserted once it holds still after the load, before the button is measured, and again once the
  * page is scrolled and the button focused, and the measured foot is held under where the toast
  * rests, so a scroll that came up short fails here, before a test that expects the toast to leave
@@ -2236,38 +2230,27 @@ const footFound = async (page: Page): Promise<{ x: number; bottom: number }> => 
 const zoomed = async (
     page: Page,
     {
-        layout = 'at size',
         zoom = 0.6,
         depth = 1100,
     }: {
-        readonly layout?: 'larger' | 'at size';
         readonly zoom?: number;
         readonly depth?: number;
     } = {}
 ): Promise<number> => {
     await open(page, { body: PAGE.replace('</button>', `</button>${padded(1200, depth)}`) });
     await expect(low(page)).toBeAttached();
-    await page.locator('iframe').evaluate(
-        async (element, [again, scale]) => {
-            const frame = element as HTMLIFrameElement;
-            frame.style.zoom = String(scale);
-            if (!again) return;
-            const loaded = new Promise((done) => {
-                frame.addEventListener('load', done, { once: true });
-            });
-            frame.srcdoc = `${frame.srcdoc} `;
-            await loaded;
-        },
-        [layout === 'at size', zoom] as const
-    );
+    await page.locator('iframe').evaluate(async (element, scale) => {
+        const frame = element as HTMLIFrameElement;
+        frame.style.zoom = String(scale);
+        const loaded = new Promise((done) => {
+            frame.addEventListener('load', done, { once: true });
+        });
+        frame.srcdoc = `${frame.srcdoc} `;
+        await loaded;
+    }, zoom);
     await expect(low(page)).toBeAttached();
     const laid = async (): Promise<void> => {
-        const inFrame = await settledTop(low(page));
-        if (layout === 'at size') expect(inFrame, 'the button at its depth').toBeCloseTo(depth, -1);
-        else
-            expect(inFrame, 'the button at its depth over the zoom').toBeGreaterThan(
-                depth / zoom - 2
-            );
+        expect(await settledTop(low(page)), 'the button at its depth').toBeCloseTo(depth, -1);
     };
     await laid();
     const { y: top } = await resting(page);
@@ -2314,20 +2297,6 @@ for (const [zoom, depth] of [
             'IFRAME'
         );
     });
-
-test('leaves the page and the frame where they are when a control inside a frame scaled by zoom lies past what the frame shows, with the frame laid out larger than it draws it', async ({
-    page,
-    browserName,
-}) => {
-    test.skip(
-        browserName !== 'webkit',
-        'Only WebKit lays a frame scaled by zoom out larger than it draws it'
-    );
-    await zoomed(page, { layout: 'larger' });
-    // A button past what the frame shows is under no toast, so the toast leaves the page and the
-    // frame be.
-    await showStill(page);
-});
 
 for (const zoom of [0.6, 1.5])
     test(`leaves the page and the frame where they are when a control inside a frame scaled by zoom lies past what the frame shows, at zoom ${String(zoom)}`, async ({
