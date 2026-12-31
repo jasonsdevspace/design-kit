@@ -144,7 +144,7 @@ export const ROLES: readonly (readonly [string, string])[] = [
     ['muted', 'Text that steps back'],
     ['line', 'The lines between things'],
     ['control', 'The edge of a field or button'],
-    ['bar', "The fill of a bar with its label across it, and a slider's track"],
+    ['bar', "The fill of a bar with its amount written across it, and a slider's empty track"],
     ['accent', 'Links and the one action a page leads with'],
     ['focus', 'The focus ring, and the edge a pointer brings to a button'],
     ['on-accent', 'Text on the accent'],

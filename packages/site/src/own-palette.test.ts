@@ -26,9 +26,10 @@ const own = declaredIn(ownCss);
 const declared = new Map([...declaredIn(sheets), ...own]);
 
 /**
- * The roles design-kit's sources declare and the pinned version does not, with no fallback to draw
- * in their place. The site may not read the sources' sheets, so their roles are the palette's own
- * list, which design-kit's tests hold to the source sheet.
+ * The roles design-kit's sources declare and the colors given do not, the pinned version's with
+ * any the own palette sets, with no fallback to draw in their place. The site may not read the
+ * sources' sheets, so their roles are the palette's own list, which design-kit's tests hold to the
+ * source sheet.
  */
 const gained = (read: ReadonlyMap<string, string>): readonly string[] =>
     ROLES.map(([role]) => role).filter(
@@ -63,6 +64,9 @@ describe("the own palette page's palette", () => {
 
     it('waits only on the roles the pinned version lacks', () => {
         expect(gained(declared)).toEqual(['bar']);
+        // The pin alone leaves the focus ring unset, which falls back to the accent and so waits
+        // on nothing.
+        expect(gained(declaredIn(sheets))).toEqual(['bar']);
     });
 
     it('refuses a role of its own written as anything but two hex colors', () => {
