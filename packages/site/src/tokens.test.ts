@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { workedOut } from './tokens.js';
+import { familyOf, workedOut } from './tokens.js';
 
 /*
  * Which values of the tokens page's sizes are worked out from other tokens or the screen, and so
@@ -31,4 +31,15 @@ describe('a size worked out from other tokens or the screen', () => {
             expect(workedOut(value)).toBe(false);
         }
     );
+});
+
+/* The family each color role's card is listed under on the tokens page. */
+describe("a color role's family", () => {
+    it('is the one that names the role', () => {
+        expect(familyOf('control').name).toBe('Lines and controls');
+    });
+
+    it('stops the build for a role no family names, by its name', () => {
+        expect(() => familyOf('shade')).toThrow('--dk-shade is in no family of the tokens page');
+    });
 });

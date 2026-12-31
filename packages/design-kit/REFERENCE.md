@@ -215,13 +215,16 @@ nothing printed, and does nothing on screen. On paper the room a content page ke
 section and the room it, an explainer or a footer page ends on pass over it, as they pass over a
 piece out of sight on screen, so the page prints with the room it has without that piece. The class
 hides by `display: none !important`, so a display the page gives the piece, in its own rules or a
-style attribute, does not bring it back on paper. The steps that differ under a title, a heading,
-an eyebrow or a field's intro do not pass over it, so on paper the piece after one written right
-after those takes the flow's step rather than the shorter one. Write it after the first piece of
-its container, or inside an element of its own. `components.css` already leaves off paper the theme
-switch, the copy button, the skip link, a tab bar, a toast and a site header's pages and tools, so
-none of those needs the class. A page that keeps its own print rule, such as Tailwind's
-`print:hidden`, spaces as it did, with the end room on the hidden piece.
+style attribute, does not bring it back on paper. The steps that differ under a title, a heading, an
+eyebrow or a field's intro do not pass over it, so on paper the piece after one written right after
+those takes the flow's step rather than the shorter one. Nor does the rule that draws a button right
+after a section or a group of sections as a block, so on paper a button written after the marked
+piece there stands the flow's step further down than the section's step, where a block's step folds
+into it. Write it after the first piece of its container, or inside an element of its own.
+`components.css` already leaves off paper the theme switch, the copy button, the skip link, a tab
+bar, a toast and a site header's pages and tools, so none of those needs the class. A page that
+keeps its own print rule, such as Tailwind's `print:hidden`, spaces as it did, with the end room on
+the hidden piece.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -8442,23 +8445,24 @@ own.
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. The first piece in
 sight after a section or a group of sections, such as a row of page numbers after the last one,
 stands the same step from it, so it reads as the page's own and not as the end of that section. A
-band in a content page keeps its own room in place of that step. It ends on a band's room before the
-footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of that room and the
-footer's step under its last piece in sight, which the footer's own step and a step out of sight
-fold into, so with no footer after it a content page ends a footer's step further down than a band.
-A band last in the page keeps its own room and takes no more. A page in a `dk-picture`, or one that
-is the picture, has no footer after it, so it ends at its last piece. In a [footer
-page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps the
-margin from folding, so its last piece keeps the band's room alone and the footer's own step stands
-under it, and the page ends the same. An explainer that is a page's `main`, or the last piece in
-sight in `main`, ends on the same room in the same way, as [explainer pages](#explainer-pages) say.
-Write a toast, a script or a template before a content page's last piece in sight or outside the
-page, since the room goes to its last piece and one of those draws nothing, so the page would end
-with no room. A link hidden until focus last in a content page belongs in a paragraph of its own, as
-[the sheets](#the-sheets) show, since a bare one takes the page's end room when it is focused. Its
-`h1` is at the display size, with the lead `--dk-space-2` under it, as an explainer's is, a
-section's `h2` at the title size, `--dk-space-3` over its text, and a section's `h3` at the body
-size, `--dk-space-5` under a piece in sight before it, with no room of its own as the section's
+bare `dk-button` there takes a line of its own and stands that step too, so a row of buttons goes in
+a `dk-actions`. A band in a content page keeps its own room in place of that step. It ends on a
+band's room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of
+that room and the footer's step under its last piece in sight, which the footer's own step and a
+step out of sight fold into, so with no footer after it a content page ends a footer's step further
+down than a band. A band last in the page keeps its own room and takes no more. A page in a
+`dk-picture`, or one that is the picture, has no footer after it, so it ends at its last piece. In a
+[footer page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps
+the margin from folding, so its last piece keeps the band's room alone and the footer's own step
+stands under it, and the page ends the same. An explainer that is a page's `main`, or the last piece
+in sight in `main`, ends on the same room in the same way, as [explainer pages](#explainer-pages)
+say. Write a toast, a script or a template before a content page's last piece in sight or outside
+the page, since the room goes to its last piece and one of those draws nothing, so the page would
+end with no room. A link hidden until focus last in a content page belongs in a paragraph of its
+own, as [the sheets](#the-sheets) show, since a bare one takes the page's end room when it is
+focused. Its `h1` is at the display size, with the lead `--dk-space-2` under it, as an explainer's
+is, a section's `h2` at the title size, `--dk-space-3` over its text, and a section's `h3` at the
+body size, `--dk-space-5` under a piece in sight before it, with no room of its own as the section's
 first piece in sight, and `--dk-space-1` over its text, as an explainer's is. It starts its text at
 the strip's inset, by the same band insets, so the page reads as one column from the strip to the
 footer and keeps clear of a phone's sides. Only its prose holds to the measure, its paragraphs, its
@@ -8679,11 +8683,12 @@ one page. The first piece in sight after a group or a band's section stands the 
 so a row that follows reads as the band's own, and a form after a group in an app's body as a part
 of its own rather than one more row of the group's last section. The app's body draws a group's
 steps as a page does, and a group's sections there take an `h2` under the app bar's `h1`, or an `h3`
-under a heading that names the group. A section straight in an app's body keeps the flow's step. A
-heading out of sight adds no step, so a group under one starts where a group with no heading does. A
-section's heading at the title size, in a group, in a band, on a content page or in an explainer,
-draws a little smaller on a screen too narrow for the visitor's text size, as at twice the size on a
-320px phone, so a word as long as "infrastructure" stays whole.
+under a heading that names the group. A bare `dk-button` right after a group takes a line of its own
+and stands that step too, and a row of buttons goes in a `dk-actions`. A section straight in an
+app's body keeps the flow's step. A heading out of sight adds no step, so a group under one starts
+where a group with no heading does. A section's heading at the title size, in a group, in a band, on
+a content page or in an explainer, draws a little smaller on a screen too narrow for the visitor's
+text size, as at twice the size on a 320px phone, so a word as long as "infrastructure" stays whole.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main

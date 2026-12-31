@@ -6438,8 +6438,8 @@
     /*
      * A content page's or a band's sections, and a group of sections in an app's body, stand a
      * section's step from what comes before them, and keep that step under them for the next piece
-     * in sight, which its own step folds into, passing over pieces out of sight and a script, style,
-     * template or link. A band keeps its room. A bare section in an app's body keeps the flow's step.
+     * in sight, passing over pieces out of sight and a script, style, template or link. A band keeps
+     * its room. A bare section in an app's body keeps the flow's step.
      */
     :where(
         :is(.dk-page, .dk-band) > :not(:--out-of-sight) ~ :is(section, .dk-sections),
@@ -6455,6 +6455,32 @@
         ):has(~ :not(:--out-of-sight):not(script, style, template, link))
     ) {
         margin-block-end: var(--dk-space-7);
+    }
+
+    /*
+     * A button right after one of them, or a link hidden until focused once it shows there, over
+     * one piece out of sight between, is drawn as a block as wide as its words, so its step folds
+     * into the room under them as a block's does, where an inline box's margin would add to that
+     * room. It changes the display rather than the margin, since a fold reads the boxes the
+     * browser draws, so however the page hides a section or a group, the piece after it keeps its
+     * step. A full button is already as wide as what holds it. It names the same pieces as the
+     * rule above.
+     */
+    :where(
+        :is(
+                :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+                .dk-app-body > .dk-sections
+            )
+            + :is(:--out-of-sight)
+            + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within),
+        :is(
+                :is(.dk-page, .dk-band) > :is(section:not(.dk-band), .dk-sections),
+                .dk-app-body > .dk-sections
+            )
+            + :is(.dk-button:not(.dk-button-full), .dk-hidden-until-focus:focus-within)
+    ) {
+        display: flex;
+        inline-size: fit-content;
     }
 
     /*
