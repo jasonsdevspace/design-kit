@@ -196,12 +196,13 @@ copy](hand-checks/README.md#a-room-that-keeps-its-copy), [a busy button's
 wait](hand-checks/README.md#a-busy-buttons-wait) and [a row, a checkbox and a radio that are
 off](hand-checks/README.md#a-row-a-checkbox-and-a-radio-that-are-off) were made for the first time,
 on 0.9.26-rc.0, reported on December 31, 2026. The busy buttons and the off pieces were heard with
-NVDA in Firefox and in Chrome and JAWS in Chrome on Windows, TalkBack in Chrome on a Pixel 10,
-VoiceOver in Safari and in Chrome on an iPad Pro, which stood in for the iPhone the guide names, and
-VoiceOver in Safari on a Mac, with the off pieces looked at in a contrast theme and the busy buttons
-walked with reduced motion on and off, as the guide writes. The room's walk asks for no reader, and
-was made in Safari on the Mac and the iPad and in Chrome on the Pixel. Nothing was found wrong. No
-log was kept, and the versions of the readers and browsers were not recorded.
+NVDA in Firefox and in Chrome and JAWS in Firefox on Windows, TalkBack in Chrome on a Pixel 10,
+VoiceOver in Safari and in Chrome on an iPad Pro and VoiceOver in Safari on a Mac. JAWS was walked
+in Firefox where the guide names Chrome, and the iPad stood in for the iPhone the guide names. The
+off pieces were looked at in a contrast theme too, and the busy buttons walked with reduced motion
+on and off. The room's walk asks for no reader, and was made in Safari on the Mac and the iPad and
+in Chrome on the Pixel. Nothing was found wrong. No log was kept, and the versions of the readers
+and browsers were not recorded.
 
 The VoiceOver tests workflow hears the focus page of [A part that keeps
 focus](hand-checks/README.md#a-part-that-keeps-focus) and the status page of [Two parts on one
