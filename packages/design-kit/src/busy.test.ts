@@ -5,7 +5,8 @@ import { waitOf } from './busy.js';
 
 /*
  * The wait `waitOf` reads from an element's computed `--dk-wait`, one time in seconds or
- * milliseconds, and no wait for any other value, as the sheets' delays take it.
+ * milliseconds as CSS writes a number, and no wait for any other value, a `calc()` the sheets
+ * resolve included.
  */
 
 describe('waitOf', () => {
@@ -20,6 +21,10 @@ describe('waitOf', () => {
         ['1.5S', 1500],
         ['250MS', 250],
         ['1e3ms', 1000],
+        ['1E-3s', 1],
+        ['+1s', 1000],
+        ['1.s', 0],
+        ['1e999s', 0],
         ['0s', 0],
         ['0', 0],
         ['none', 0],

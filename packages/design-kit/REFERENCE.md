@@ -287,7 +287,7 @@ just as a custom property renamed in the sheet breaks a page.
 | `--dk-shadow-raised`                                                                              | `0 6px 24px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5))`                                                                                                                                                                                                                                                                                                                                       |
 | `--dk-shadow-resting`                                                                             | `0 1px 3px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.4))`, the lift of a raised panel                                                                                                                                                                                                                                                                                                            |
 | `--dk-duration-short`, `--dk-duration-medium`                                                     | 150ms and 250ms, a change of state and a surface arriving                                                                                                                                                                                                                                                                                                                                          |
-| `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows                                                                                                                                                                                                                                                                                                                                 |
+| `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows. It takes one time in `s` or `ms`. A value written any other way, such as a `calc()`, gives no wait to a script or to a busy button's words, while the sheets still resolve it                                                                                                                                                  |
 | `--dk-safe-top`, `--dk-safe-right`, `--dk-safe-bottom`, `--dk-safe-left`                          | what a phone keeps at each edge, zero unless the viewport meta says `viewport-fit=cover`                                                                                                                                                                                                                                                                                                           |
 | `--dk-sticky-top`                                                                                 | 0px, and on a page whose site header is pinned the header's height in px, how far a part that sticks stops below it                                                                                                                                                                                                                                                                                |
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
@@ -2145,6 +2145,10 @@ politely, so they wait for words already there, and the end of a progress beside
 place. `busy` set to true says "Saving.", which fits a save alone, so any other action, such as a
 delete or a send, gives its own words. Words not yet said when the page takes `data-busy` away are
 dropped, so a result a toast says is never followed by a late "Saving."
+
+A script that times a change of its own to the same wait, such as drawing other controls off once
+the work has run that long, reads it with `waitOf(button)`, which gives the button's `--dk-wait` in
+milliseconds.
 
 **How the wait looks**
 
@@ -8128,26 +8132,33 @@ result. Said as a function with a settle of the same wait, the words are dropped
 finished first, as a busy button's are, and the result said after them takes their place:
 
 ```tsx
-import { type ChangeEvent, useRef } from 'react';
+import { type ChangeEvent, type ReactNode, useRef } from 'react';
 
 import { waitOf } from '@jasonsdevspace/design-kit/controls';
 import { SelectField, useStatus } from '@jasonsdevspace/design-kit/react';
 
 /**
  * Drawn under a `StatusProvider`. `load` gives the words that say how the load ended, a failure's
- * too, so it never rejects.
+ * too, so it never rejects. `children` are the products, or their loading line while they load.
  */
-export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<string> }) => {
+export const SortProducts = ({
+    load,
+    children,
+}: {
+    readonly load: (by: string) => Promise<string>;
+    readonly children?: ReactNode;
+}) => {
     const say = useStatus();
     const newest = useRef(0);
+    const results = useRef<HTMLDivElement>(null);
 
     const sort = (event: ChangeEvent<HTMLSelectElement>) => {
         newest.current += 1;
         const mine = newest.current;
         let loading = true;
-        // Settled for the select's --dk-wait, as the loading line waits.
+        // Settled for the list's --dk-wait, which its loading line waits by.
         say(() => (loading ? 'Loading the products.' : null), {
-            settle: waitOf(event.currentTarget),
+            settle: waitOf(results.current ?? event.currentTarget),
         });
         void load(event.target.value).then((words) => {
             loading = false;
@@ -8156,10 +8167,13 @@ export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<
         });
     };
     return (
-        <SelectField label="Sort by" onChange={sort}>
-            <option value="relevance">Relevance</option>
-            <option value="price">Price</option>
-        </SelectField>
+        <>
+            <SelectField label="Sort by" onChange={sort}>
+                <option value="relevance">Relevance</option>
+                <option value="price">Price</option>
+            </SelectField>
+            <div ref={results}>{children}</div>
+        </>
     );
 };
 ```

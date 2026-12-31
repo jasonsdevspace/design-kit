@@ -25,16 +25,18 @@ export type BusyOptions = AttachOptions & {
  * The wait `--dk-wait` sets for an element, in milliseconds, as its computed style holds it, so a
  * script times its own change to the wait a busy button and a loading line keep there. A value
  * that is not one time in `s` or `ms`, such as `none`, a bare `0` or none at all, gives 0, as the
- * sheets' delays take it.
+ * sheets' delays take it. A `calc()` gives 0 too, though the sheets resolve it, since the computed
+ * value of a property design-kit leaves unregistered holds it as written.
  *
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
 export const waitOf = (element: Element): number => {
     const [, amount = '', unit] =
-        /^([\d.]+(?:e[+-]?\d+)?)(m?s)$/i.exec(
+        /^(\+?\d*\.?\d+(?:e[+-]?\d+)?)(m?s)$/i.exec(
             getComputedStyle(element).getPropertyValue('--dk-wait').trim()
         ) ?? [];
-    return +amount * (unit?.length === 1 ? 1000 : 1) || 0;
+    const wait = +amount * (unit?.length === 1 ? 1000 : 1);
+    return Number.isFinite(wait) ? wait : 0;
 };
 
 const attachedBusy = new WeakMap<HTMLElement, Kept<() => void, BusyOptions>>();

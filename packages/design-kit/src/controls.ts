@@ -18,6 +18,8 @@
  * refuse every style it did not serve. `attachSiteHeader` sets one property on the root through the
  * CSSOM, which such a policy allows. `pageWindow` attaches nothing and reads no page: it gives the
  * numbers a row of page numbers shows, for a page to write where it writes its HTML.
+ * `waitOf` attaches nothing either: it reads the wait `--dk-wait` sets for an element, for a page
+ * that times a change of its own to a busy button's or a loading line's wait.
  *
  * Each piece's code is a module of its own, which this one gathers, so a page's bundler can send a
  * piece only to the pages that import it. The state two pieces share, the focus the kit hands back,
