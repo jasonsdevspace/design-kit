@@ -63,10 +63,10 @@ describe("the own palette page's palette", () => {
     });
 
     it('waits only on the roles the pinned version lacks', () => {
-        expect(gained(declared)).toEqual(['bar']);
+        expect(gained(declared)).toEqual([]);
         // The pin alone leaves the focus ring unset, which falls back to the accent and so waits
         // on nothing.
-        expect(gained(declaredIn(sheets))).toEqual(['bar']);
+        expect(gained(declaredIn(sheets))).toEqual([]);
     });
 
     it('refuses a role of its own written as anything but two hex colors', () => {
