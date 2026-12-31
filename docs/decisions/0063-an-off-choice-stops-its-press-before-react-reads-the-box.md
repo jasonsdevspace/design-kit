@@ -31,9 +31,9 @@ box. Rejected. It writes `checked` during the click's dispatch, and jsdom, where
 run their tests, flips a canceled checkbox again where the HTML standard and every engine set it
 back, so an off checkbox in a jsdom test ended checked and lost its next press.
 
-**B. A state of design-kit's own, with every choice controlled, as React Aria's `useToggleState`
-holds one.** Rejected. React would still set the box back through the same setter, so it rests on
-React no less, and it costs a state and an effect in every field and turns a page's
+**B. A state of design-kit's own, with every choice controlled, as React Stately's `useToggleState`
+holds one for React Aria.** Rejected. React would still set the box back through the same setter,
+so it rests on React no less, and it costs a state and an effect in every field and turns a page's
 `defaultChecked` into one design-kit keeps.
 
 **C. `preventDefault()` in `onClick` alone, as `Button`'s `off` does.** Rejected. React still runs
@@ -59,14 +59,21 @@ a page without React needs.
 
 ## Consequences
 
-- A press on an off choice reaches no handler from its control up, as a press on a disabled control
-  reaches none. The React `onClick` and `onChange` of the choice, a set, a form and any element
-  around them never run, and nor does a native `click` listener on the control, an element around
-  it or the document. A listener in the capture phase on the document or the window still hears it.
+- A press on an off choice sends its control a `click` that stops before React reads it. The React
+  `onClick` and `onChange` of the choice, a set, a form and any element around them never run for
+  it, and nor does a native `click` listener in the bubble phase on the control, an element around
+  it or the document, as none runs for a disabled control. Only a React `onClickCapture` on an
+  element around the choice, and a listener that captures on the element React renders into or
+  above it, still hear it. A click on the words first sends their label a `click` of its own,
+  which bubbles to the set, the form and the document as it does for a disabled choice. The
+  choice's own handlers for keys or a pointer still run, as `Button`'s do, so they check `off`
+  themselves.
 - A choice is never off and disabled at once. A wrapper that hands on two booleans for them no
   longer compiles, and `Choice` is a union, so a page's `interface X extends Choice` no longer
-  compiles either. A type alias that intersects it still does, as the reference's `ColorFilter`
-  takes `readonly Choice[]`. `ButtonProps` is a union for the same kind of reason.
+  compiles either, and `Omit<Choice, K>`, which does not distribute over the union, merges the two
+  forms into one a choice no longer takes. A type alias that intersects it still does, and so does
+  a prop that takes `readonly Choice[]`, as the reference's `ColorFilter` does, and an omit that
+  distributes over the union. `ButtonProps` is a union for the same kind of reason.
 - An arrow key onto an off radio moves focus to it and leaves the radio that was checked checked,
   in every engine, and an arrow from it checks the next radio as from any other.
 - The behavior rests on react-dom building `onChange` in the bubble phase alone, which a later
@@ -79,16 +86,17 @@ The paths are in `packages/design-kit`.
 - `src/choice-off.test.tsx` presses an off checkbox and radio choice, controlled and uncontrolled,
   and an off checkbox field, on the box and on its words in jsdom. It finds each marked
   `aria-disabled="true"` and not `disabled`, its box and the others as they were, no `onChange`
-  while it is off and one for the next press once it is on. It finds a press on an off box heard
-  only by a listener that captures on the document, and a press on a live one heard by every
-  listener around it.
+  while it is off and one for the next press once it is on. A press on an off box is heard only by
+  its own pointer handler, a form's `onClickCapture` and a listener that captures on the document,
+  a press on its words sends the label a `click` that bubbles to the form and the document, and a
+  press on a live one is heard by every listener around it.
 - `e2e/choice-off.spec.tsx` presses the same choices by a click on the box, on the words, Space
   and an arrow key onto a radio, in Chromium, Firefox and WebKit, beside the page's own guards and
-  the reference's example as written. It finds the box and focus kept, the radio that was checked
-  still checked, and the next press once on running `onChange` once. It arrows from an off radio to
-  the next and back, and from an off radio at a group's end, which Chromium and Firefox wrap to the
-  first and WebKit leaves, and finds each off choice named with its reason and announced as
-  unavailable, a checked one as checked too.
+  the reference's example as written. It finds the box kept, focus kept after Space, the radio that
+  was checked still checked, and the next press once on running `onChange` once. It arrows from an
+  off radio to the next and back, and onto an off radio at a group's end, and finds each off choice
+  announced as unavailable with its reason, in its name for a choice and its description for the
+  checkbox field, and a checked one announced as checked too.
 - `smoke/types.ts` fails to compile `off` with `disabled` on a choice and on a checkbox field,
   two booleans handed on for both, and `off` on a read-only checkbox field.
 

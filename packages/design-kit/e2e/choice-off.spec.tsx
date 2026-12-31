@@ -10,7 +10,7 @@ import { servePage } from './page.js';
  * key onto a radio. The reference's React example as written, the page's own guards and the `off`
  * prop each keep the box and focus as they were and run no onChange, and the next press once on
  * runs onChange once. An arrow key moves past an off radio to the next one, and an off choice is
- * announced as unavailable with its reason in its name.
+ * announced as unavailable with its reason in its name, or a checkbox field in its description.
  */
 
 let drawn = '';
@@ -95,7 +95,7 @@ const BOXES = [
 
 for (const [counted, name, offProp] of BOXES)
     for (const how of PRESSES)
-        test(`${name}: a press on ${how} keeps the box and focus, and the next press once on runs onChange once`, async ({
+        test(`${name}: a press on ${how} keeps the box${how === 'Space' ? ' and focus' : ''}, and the next press once on runs onChange once`, async ({
             page,
         }) => {
             await open(page, drawn);
@@ -173,22 +173,17 @@ for (const [counted, word] of GROUPS) {
         if (counted !== 'guardedRadio') expect(await changes(page, `${counted}-peg`)).toBe(0);
     });
 
-    test(`${word} radios: an arrow from the off radio at the end goes where the engine takes one from any last radio`, async ({
+    test(`${word} radios: an arrow onto the off radio at the end lands on it and leaves the checked one checked`, async ({
         page,
-        browserName,
     }) => {
         await open(page, drawn, { offLast: true });
-        const pin = radio(page, word, 'pin');
         const nail = radio(page, word, 'nail');
         const peg = radio(page, word, 'peg');
         await nail.click();
-        await peg.focus();
+        await nail.focus();
         await page.keyboard.press('ArrowDown');
-        // Chromium and Firefox wrap from a group's last radio to its first and check it, and
-        // WebKit stays on the last, with or without an off radio there.
-        const [focused, checked] = browserName === 'webkit' ? [peg, nail] : [pin, pin];
-        await expect(focused).toBeFocused();
-        await expect(checked).toBeChecked();
+        await expect(peg).toBeFocused();
+        await expect(nail).toBeChecked();
         await expect(peg).not.toBeChecked();
         if (counted !== 'guardedRadio') expect(await changes(page, `${counted}-peg`)).toBe(0);
     });

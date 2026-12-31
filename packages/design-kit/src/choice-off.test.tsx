@@ -145,46 +145,83 @@ describe('an off checkbox field', () => {
 });
 
 describe('a press on a choice', () => {
-    /** What hears a press on Bolt, off or on, inside a form with handlers of its own. */
-    const hearing = (off: boolean) => {
+    /**
+     * What hears a press on Bolt's box or its words, off or on, inside a form with handlers of its
+     * own, each named with the element the click was sent to.
+     */
+    const hearing = (off: boolean, on: 'the box' | 'its words') => {
         const heard: string[] = [];
-        const listeners = {
-            'document click, capturing': () => heard.push('document click, capturing'),
-            'document click': () => heard.push('document click'),
-        };
-        document.addEventListener('click', listeners['document click, capturing'], true);
-        document.addEventListener('click', listeners['document click']);
+        const hear =
+            (what: string) =>
+            ({ target }: { readonly target: EventTarget | null }) =>
+                heard.push(`${what} on ${target instanceof Element ? target.localName : 'none'}`);
+        const capturing = hear('document capturing');
+        const bubbling = hear('document');
+        document.addEventListener('click', capturing, true);
+        document.addEventListener('click', bubbling);
         draw(
             <form
-                onClick={() => heard.push('form onClick')}
-                onChange={() => heard.push('form onChange')}
+                onClickCapture={hear('form onClickCapture')}
+                onClick={hear('form onClick')}
+                onChange={hear('form onChange')}
             >
                 <ChoiceField
                     label="Brand"
                     name="brand"
                     type="checkbox"
-                    onChange={() => heard.push('set onChange')}
-                    choices={[{ value: 'bolt', label: 'Bolt', off }]}
+                    onChange={hear('set onChange')}
+                    choices={[
+                        {
+                            value: 'bolt',
+                            label: 'Bolt',
+                            off,
+                            onClickCapture: hear('own onClickCapture'),
+                            onMouseDown: hear('own onMouseDown'),
+                        },
+                    ]}
                 />
             </form>
         );
-        press(control('bolt'));
-        document.removeEventListener('click', listeners['document click, capturing'], true);
-        document.removeEventListener('click', listeners['document click']);
+        const bolt = control('bolt');
+        act(() => {
+            bolt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        });
+        press(on === 'the box' ? bolt : bolt.closest('label')?.querySelector('.dk-choice-words'));
+        document.removeEventListener('click', capturing, true);
+        document.removeEventListener('click', bubbling);
         return heard;
     };
 
-    it('reaches only listeners that capture above the page, while the choice is off', () => {
-        expect(hearing(true)).toEqual(['document click, capturing']);
+    it('reaches only its own pointer handlers and what captures around it, while the choice is off', () => {
+        expect(hearing(true, 'the box')).toEqual([
+            'own onMouseDown on input',
+            'document capturing on input',
+            'form onClickCapture on input',
+        ]);
+    });
+
+    it('sends the label a click of its own for a press on its words, which bubbles, while the choice is off', () => {
+        expect(hearing(true, 'its words')).toEqual([
+            'own onMouseDown on input',
+            'document capturing on span',
+            'form onClickCapture on span',
+            'form onClick on span',
+            'document on span',
+            'document capturing on input',
+            'form onClickCapture on input',
+        ]);
     });
 
     it('reaches every listener while the choice is on', () => {
-        expect(hearing(false)).toEqual([
-            'document click, capturing',
-            'form onClick',
-            'set onChange',
-            'form onChange',
-            'document click',
+        expect(hearing(false, 'the box')).toEqual([
+            'own onMouseDown on input',
+            'document capturing on input',
+            'form onClickCapture on input',
+            'own onClickCapture on input',
+            'form onClick on input',
+            'set onChange on input',
+            'form onChange on input',
+            'document on input',
         ]);
     });
 });

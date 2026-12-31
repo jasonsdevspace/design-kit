@@ -99,7 +99,8 @@ export default defineConfig({
         {
             name: 'webkit',
             testMatch: [
-                // A press on an off choice, by each engine's own order of a click, Space and an arrow key.
+                // A press on an off choice, by each engine's own order of a click, Space and an
+                // arrow key.
                 'design-kit/e2e/choice-off.spec.tsx',
                 // The shipped sheets beside their source, whose opened selectors each engine matches
                 // its own way.
@@ -319,7 +320,8 @@ export default defineConfig({
         {
             name: 'firefox',
             testMatch: [
-                // A press on an off choice, by each engine's own order of a click, Space and an arrow key.
+                // A press on an off choice, by each engine's own order of a click, Space and an
+                // arrow key.
                 'design-kit/e2e/choice-off.spec.tsx',
                 // The shipped sheets beside their source, whose opened selectors each engine matches
                 // its own way.

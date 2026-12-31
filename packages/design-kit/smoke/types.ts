@@ -2,6 +2,7 @@ import {
     Button,
     Callout,
     CheckboxField,
+    type Choice,
     ChoiceField,
     CopyButton,
     CopyStatus,
@@ -332,6 +333,21 @@ export const handedChoices = ChoiceField({
 
 // @ts-expect-error Two booleans handed on could both be true.
 export const handedSetting = CheckboxField({ label: 'Skip', ...handed });
+
+/** A choice with its gloss taken out, by an omit that keeps the union's two forms apart. */
+type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+const kept: Without<Choice, 'hint'> = { value: 'bolt', label: 'Bolt', off: grown };
+const merged: Omit<Choice, 'hint'> = { value: 'bolt', label: 'Bolt', off: grown };
+
+// An omit that distributes over the union keeps a choice a choice.
+export const keptChoices = ChoiceField({ label: 'Brand', name: 'brand', choices: [kept] });
+
+export const mergedChoices = ChoiceField({
+    label: 'Brand',
+    name: 'brand',
+    // @ts-expect-error A plain Omit merges the union's two forms into one a choice does not take.
+    choices: [merged],
+});
 
 // @ts-expect-error A read-only checkbox field is never off, since nothing presses it.
 export const offShown = CheckboxField({ label: 'Skip', readOnly: true, off: true });

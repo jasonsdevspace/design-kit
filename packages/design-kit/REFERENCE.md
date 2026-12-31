@@ -3602,11 +3602,17 @@ export const BrandFilter = () => {
 };
 ```
 
-A press on a choice marked `off` reaches no handler from its control up, as a press on a disabled
-control reaches none. The React `onClick` and `onChange` of the choice, the set, a form or any
-element around them never run, and nor does a `click` listener the page adds to the control, an
-element around it or the document. Only a listener in the capture phase on the document or the
-window still hears it.
+A press on a choice marked `off` sends its control a `click` that stops before React reads it. The
+React `onClick` and `onChange` of the choice, the set, a form or any element around them never run
+for it, and nor does a `click` listener the page adds in the bubble phase to the control, an element
+around it or the document, as none runs for a disabled control. Only a React `onClickCapture` on an
+element around the choice, such as the set or a form, and a listener that captures on the element
+React renders into or above it, such as the document or the window, still hear it. A click on the
+words first sends their label a `click` of its own, which bubbles to the set, the form and the
+document as it does for a disabled choice. The choice's own handlers for keys or a pointer, such as
+`onKeyDown` and `onMouseDown`, still run, so they check `off` themselves. While the choice is off,
+`off` takes the place of the page's own `onClickCapture` and `aria-disabled` on it, and gives them
+back once it is on.
 
 An off choice is drawn as a disabled one is, its words in the muted color with no highlight under
 a pointer and the plain pointer on its words and its box, and an off card takes no edge under a
@@ -3769,12 +3775,13 @@ box's error names what to agree to, such as "Select if you agree to the terms.",
 it sits, since a word such as "above" holds only for a reader who sees the page as it is laid out. A
 refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
 a visitor can never change uses `disabled` on its control. A box a visitor cannot change for now is
-off, with `aria-disabled="true"` and its press stopped in a `click` handler, or `off` in React,
-as [a choice that is off](#a-choice-that-is-off) has them, with the reason in the field's hint. A checkbox has no read-only state, so `CheckboxField`
-with `readOnly` draws its state in words, "On" or "Off" unless given others, as a value a visitor
-reads, as a read-only select does, with a hidden field carrying the box's value while it is checked,
-so the form sends what the box would. A read-only box is never refused, since no one could change
-it, so it takes no `required` and says nothing of being required.
+off, with `aria-disabled="true"` and its press stopped in a `click` handler, or `off` in React, as
+[a choice that is off](#a-choice-that-is-off) has them, with the reason in the field's hint. A
+checkbox has no read-only state, so `CheckboxField` with `readOnly` draws its state in words, "On"
+or "Off" unless given others, as a value a visitor reads, as a read-only select does, with a hidden
+field carrying the box's value while it is checked, so the form sends what the box would. A
+read-only box is never refused, since no one could change it, so it takes no `required` and says
+nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -3793,18 +3800,18 @@ in `GrayText` in forced colors.
 
 **`CheckboxField` props**
 
-| `CheckboxField`                     | Default      | What it does                                                                                                                           |
-| ----------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                             | required     | Names the box, as the words beside it                                                                                                  |
-| `hint`, `error`, `id`               | as a field's | The hint and the error describe the box, and the id is the box's                                                                       |
-| `mark`, `markWords`                 | as a field's | The mark in the label, hidden from a screen reader where it says required                                                              |
-| `measure`                           | as a field's | The named measure, on the field's frame                                                                                                |
-| `readOnly`                          | `false`      | Draws the state in words as a value, never refused, and a hidden field when on                                                         |
-| `onWords`, `offWords`               | `On`, `Off`  | The words a read-only field shows for each state                                                                                       |
-| `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                                                                                  |
-| `off`                               | `false`      | Writes `aria-disabled="true"`, and a press changes nothing and reaches no handler. TypeScript refuses it with `disabled` or `readOnly` |
-| `disabled`                          | `false`      | The box's own, for a box a visitor can never change. TypeScript refuses it with `off`                                                  |
-| `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly`                                                    |
+| `CheckboxField`                     | Default      | What it does                                                                                                                  |
+| ----------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `label`                             | required     | Names the box, as the words beside it                                                                                         |
+| `hint`, `error`, `id`               | as a field's | The hint and the error describe the box, and the id is the box's                                                              |
+| `mark`, `markWords`                 | as a field's | The mark in the label, hidden from a screen reader where it says required                                                     |
+| `measure`                           | as a field's | The named measure, on the field's frame                                                                                       |
+| `readOnly`                          | `false`      | Draws the state in words as a value, never refused, and a hidden field when on                                                |
+| `onWords`, `offWords`               | `On`, `Off`  | The words a read-only field shows for each state                                                                              |
+| `name`, `checked`, `defaultChecked` | none         | The box's own, and with `readOnly` the hidden field's                                                                         |
+| `off`                               | `false`      | Off for now, kept in the tab order while a press changes nothing, never with `disabled` or `readOnly`                         |
+| `disabled`                          | `false`      | The box's own, for a box a visitor can never change, and with `readOnly` the value's and the hidden field's, never with `off` |
+| `value`                             | `'on'`       | What the form sends while the box is checked, from the hidden field with `readOnly`                                           |
 
 Every other prop goes to the box, `ref` and `className` included, except `style`, `type` and
 `aria-invalid`. With `readOnly`, every other prop goes to the value drawn, its `ref` among them,

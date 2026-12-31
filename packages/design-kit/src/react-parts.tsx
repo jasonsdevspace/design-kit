@@ -99,7 +99,7 @@ export const ChoiceLabel = ({
  */
 export type OffOrDisabled =
     | {
-          /** Off for now, still in the tab order, so focus stays on it, and a press changes nothing. */
+          /** Off for now, kept in the tab order, and a press changes nothing. */
           readonly off?: boolean | undefined;
           readonly disabled?: false | undefined;
       }
@@ -109,10 +109,13 @@ export type OffOrDisabled =
       };
 
 /**
- * What an off choice's control takes over the page's. Its press is stopped in the capture phase,
- * before React reads the box in the bubble phase, so React builds no `onChange` and its record of
- * the box's value stays right, and the canceled click puts the box back. No handler from the
- * control up hears the press, as none hears a press on a disabled control.
+ * What an off choice's control takes over the page's. Its click is stopped in the capture phase,
+ * at the element React renders into, before react-dom reads the box in the bubble phase, so React
+ * builds no `onChange` and its record of the box's value stays right, and the canceled click puts
+ * the box back. Nothing is written to `checked`, since jsdom flips a canceled box that was changed
+ * during its click again rather than putting it back. Only a React `onClickCapture` around the
+ * control, and a listener that captures at that element or above it, hear the click. Its handlers
+ * for keys or a pointer still run.
  */
 const OFF = {
     'aria-disabled': true,
