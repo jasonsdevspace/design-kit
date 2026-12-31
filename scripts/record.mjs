@@ -28,12 +28,12 @@ import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs'
 /**
  * What the package record before this one measured, for a record to say what changed since.
  *
- * @typedef {{ date: string, commit: string, machine: string, version: string, size: number, sheets: number }} PackageSince
+ * @typedef {{ date: string, commit: string, machine?: string, version: string, size: number, sheets: number }} PackageSince
  */
 /**
  * What the pages record before this one measured, for a record to say what changed since.
  *
- * @typedef {{ date: string, commit: string, machine: string, lighthouse: string, kit: string, bytes: number }} PagesSince
+ * @typedef {{ date: string, commit: string, machine?: string, lighthouse?: string, kit: string, bytes: number }} PagesSince
  */
 /**
  * The package, with what the record before it measured where there is one.
@@ -51,6 +51,12 @@ import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs'
  *
  * @typedef {{ lighthouse: string, chrome: string, kit: string }} Tools
  */
+
+/**
+ * How many traces a pages record's timings are the medians of, written in its raw results, since
+ * the records before it took one.
+ */
+const RECORDED_TRACES = 5;
 
 /** Where the records are kept, from the repository's root. */
 export const BENCHMARKS = new URL('../docs/benchmarks/', import.meta.url);
@@ -104,17 +110,22 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
     table(['Recorded', 'Commit', 'Machine', 'Node'], [[date, `\`${at}\``, machine, node]]);
 
 /**
- * Where the record before was taken, said only where it differs from this run, so a reader comparing
- * the two records sees a change of machine or of Lighthouse without opening the other.
+ * Where the record before was taken, said only where it differs from this run, so a reader
+ * comparing the two records sees a change of machine or of Lighthouse without opening the other. A
+ * figure the record before does not hold is left out. Lighthouse comes first, since a machine's
+ * name holds commas.
  *
- * @param {{ machine: string, lighthouse?: string }} before
- * @param {{ machine: string, lighthouse?: string }} now
+ * @param {{ machine?: string, lighthouse?: string }} before
+ * @param {{ machine?: string, lighthouse?: string }} now
  */
 const takenOn = (before, now) => {
-    const machine = before.machine === now.machine ? '' : ` on ${before.machine}`;
-    const lighthouse =
-        before.lighthouse === now.lighthouse ? '' : ` with Lighthouse ${String(before.lighthouse)}`;
-    return machine === '' && lighthouse === '' ? '' : `, taken${machine}${lighthouse}`;
+    const differs = (/** @type {string | undefined} */ was, /** @type {string | undefined} */ is) =>
+        was !== undefined && was !== is;
+    const lighthouse = differs(before.lighthouse, now.lighthouse)
+        ? ` with Lighthouse ${String(before.lighthouse)}`
+        : '';
+    const machine = differs(before.machine, now.machine) ? ` on ${String(before.machine)}` : '';
+    return lighthouse === '' && machine === '' ? '' : `, taken${lighthouse}${machine}`;
 };
 
 /**
@@ -245,9 +256,9 @@ export const pagesRecord = (pages, at, tools, since) => {
         : '';
     const markdown = `# Site pages
 
-Run \`npm run bench:pages\` to reproduce it. It runs the audit \`npm run lighthouse\` runs, and writes the record only when every page passes. The raw results are in [site-pages.json](site-pages.json).
+Run \`npm run bench:pages\` to reproduce it. It runs the audits \`npm run lighthouse\` runs, but traces every page five times, and writes the record only when every page's medians pass. The raw results are in [site-pages.json](site-pages.json).
 
-Each page of design-kit.dev, built and served locally, on a first visit as Lighthouse makes one: a phone on a slow network, its processor slowed, with nothing cached. CI holds every page to accessibility of a hundred, performance of at least ninety, a largest paint within 2,500 ms and layout shift within 0.1. Each page is measured five times, and its performance, largest paint and layout shift here are the medians of the five, each figure taken on its own, so one slow trace does not decide. CI's audit takes one trace of a page, and two more where the first misses a performance gate, and judges it on the middle of the three. The local server gzips each file, as GitHub Pages does, so what a page downloads is close to what a visitor's browser receives.
+Each page of design-kit.dev, built and served locally, on a first visit as Lighthouse makes one: a phone on a slow network, its processor slowed, with nothing cached. CI holds every page to accessibility of a hundred, performance of at least ninety, a largest paint within 2,500 ms and layout shift within 0.1. Each page's accessibility is audited once and its performance traced five times. Its performance, largest paint and layout shift here are the medians of the five, each figure taken on its own, so one slow trace does not decide and a row's figures can come from different traces. CI's audit takes one trace of a page, and two more where the first misses a performance gate, and judges it on the middle of the three. The local server gzips each file, as GitHub Pages does, so what a page downloads is close to what a visitor's browser receives.
 
 ${recordedTable(at)}
 Measured with Lighthouse ${tools.lighthouse} in Chrome ${tools.chrome}, the site drawing from version ${tools.kit} of design-kit.${changed}
@@ -274,7 +285,7 @@ ${table(
 )}`;
     return {
         markdown,
-        json: `${JSON.stringify({ recorded: at, tools, pages, ...(since ? { since } : {}) }, null, 4)}\n`,
+        json: `${JSON.stringify({ recorded: at, tools, traces: RECORDED_TRACES, pages, ...(since ? { since } : {}) }, null, 4)}\n`,
     };
 };
 

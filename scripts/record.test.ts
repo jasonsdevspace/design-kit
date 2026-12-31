@@ -84,16 +84,19 @@ describe('a record', () => {
         expect(markdown).toContain('npm run lighthouse');
         expect(markdown).toContain('[site-pages.json](site-pages.json)');
         expect(markdown).toContain('| /design-kit/ | 100 | 99 | 912 ms | 0.001 | 80.0 KB | 7 |');
-        expect(markdown).toContain('only when every page passes');
+        expect(markdown).toContain(
+            "It runs the audits `npm run lighthouse` runs, but traces every page five times, and writes the record only when every page's medians pass."
+        );
         expect(markdown).toContain(
             'Measured with Lighthouse 13.5.0 in Chrome 141, the site drawing from version 0.1.0 of design-kit.'
         );
         expect(markdown).toContain(
-            'Each page is measured five times, and its performance, largest paint and layout shift here are the medians of the five'
+            "CI holds every page to accessibility of a hundred, performance of at least ninety, a largest paint within 2,500 ms and layout shift within 0.1. Each page's accessibility is audited once and its performance traced five times. Its performance, largest paint and layout shift here are the medians of the five, each figure taken on its own, so one slow trace does not decide and a row's figures can come from different traces. CI's audit takes one trace of a page, and two more where the first misses a performance gate, and judges it on the middle of the three. The local server gzips"
         );
         expect(JSON.parse(json)).toMatchObject({
             recorded: RECORDED,
             tools: { lighthouse: '13.5.0', chrome: '141', kit: '0.1.0' },
+            traces: 5,
             pages: [{ path: '/design-kit/', performance: 99 }],
         });
     });
@@ -167,13 +170,13 @@ describe('a record taken elsewhere than the one before', () => {
     const TOOLS = { lighthouse: '13.8.0', chrome: '159', kit: '0.9.25' };
 
     it.each([
-        ['the machine', 'Intel Core i7, 8 cores', '13.8.0', ', taken on Intel Core i7, 8 cores,'],
+        ['machine', 'Intel Core i7, 8 cores', '13.8.0', ', taken on Intel Core i7, 8 cores,'],
         ['Lighthouse', RECORDED.machine, '13.0.0', ', taken with Lighthouse 13.0.0,'],
         [
-            'both',
+            'machine and Lighthouse',
             'Intel Core i7, 8 cores',
             '13.0.0',
-            ', taken on Intel Core i7, 8 cores with Lighthouse 13.0.0,',
+            ', taken with Lighthouse 13.0.0 on Intel Core i7, 8 cores,',
         ],
     ])(
         'names the earlier %s in its since sentence where it differs',
@@ -197,6 +200,17 @@ describe('a record taken elsewhere than the one before', () => {
         });
         expect(markdown).toContain('Since the record on 2026-12-28 at `3a1a0937`, when the site');
         expect(markdown).not.toContain(', taken');
+    });
+
+    it('writes nothing for a figure the record before does not hold', () => {
+        const { markdown } = pagesRecord([PAGE], RECORDED, TOOLS, {
+            ...BEFORE,
+            machine: 'Intel Core i7, 8 cores',
+        });
+        expect(markdown).toContain(
+            'Since the record on 2026-12-28 at `3a1a0937`, taken on Intel Core i7, 8 cores, when the site'
+        );
+        expect(markdown).not.toContain('undefined');
     });
 
     it('names the earlier machine in the package record where it differs, and only there', () => {
