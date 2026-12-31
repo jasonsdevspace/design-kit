@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.25
+**Status:** accepted, amended in 0.9.26
 
 ## Context
 
@@ -1132,6 +1132,13 @@ As released in 0.9.25, which holds the code of 0.9.25-rc.0, every figure size-li
 0.9.25-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,397 with
 243, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
 
+After 0.9.25 a toast's read of what a frame scaled by zoom shows ([#1761]), measured by size-limit
+over a build of the change and over one at a99b06a, takes every function of the controls from
+23,543 bytes to 23,571, 19 over 23 KiB, and `attachToast` alone from 4,357 to 4,397, with 467 to
+spare. On Jason's call the limit on every function rose to the first step that holds it, 23.25 KiB,
+23,808 bytes, leaving 237 to spare. No sheet changes. Every other entry keeps its figure, and no
+other limit moves.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1255,6 +1262,7 @@ As released in 0.9.25, which holds the code of 0.9.25-rc.0, every figure size-li
 [#1701]: https://github.com/jasonsdevspace/design-kit/issues/1701
 [#1712]: https://github.com/jasonsdevspace/design-kit/issues/1712
 [#1713]: https://github.com/jasonsdevspace/design-kit/issues/1713
+[#1761]: https://github.com/jasonsdevspace/design-kit/issues/1761
 
 ## The sheets beside other systems
 
@@ -1462,3 +1470,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.25: for the limit of `components.css`, raised to 16.25 KiB for a kept room whose stand-ins
   share one place ([#1712], [#1713]), with no other limit moved and the figures as 0.9.25-rc.0
   and 0.9.25 released them.
+- 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's read of
+  a frame scaled by zoom ([#1761]), with no other limit moved.
