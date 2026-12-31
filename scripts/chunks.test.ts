@@ -79,7 +79,7 @@ const APART: readonly { readonly page: Page; readonly beside: Page }[] = [
         beside: { names: ['attachTable'], own: 'dist/table.js', held: 'sticky' },
     },
     {
-        page: { names: ['attachBusy'], own: 'dist/busy.js', held: 'transitionDelay' },
+        page: { names: ['attachBusy'], own: 'dist/busy.js', held: '--dk-wait' },
         beside: { names: ['attachToast'], own: 'dist/toast.js', held: 'toastRows' },
     },
     {
