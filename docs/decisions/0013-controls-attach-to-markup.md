@@ -1470,5 +1470,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.25: for the limit of `components.css`, raised to 16.25 KiB for a kept room whose stand-ins
   share one place ([#1712], [#1713]), with no other limit moved and the figures as 0.9.25-rc.0
   and 0.9.25 released them.
-- 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's read of
-  a frame scaled by zoom ([#1761]), with no other limit moved.
+- 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's reading
+  of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved.

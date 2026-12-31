@@ -118,11 +118,12 @@ const measureToast = (
 };
 
 /**
- * What the frame a document sits in shows inside its scrollbars, across and down, each the
+ * What the frame a document sits in shows inside its scrollbars, across and down. Each is the
  * document's client size or its visual viewport's, whichever is nearer the window's size, which
- * takes the scrollbars in. WebKit scales one or the other by the frame's zoom, unlike the places
- * read inside it. Below a zoom of 1 the scaled reading is always the farther, and above it the
- * farther except within a scrollbar or two of 1. A document with no window keeps its client size.
+ * takes the scrollbars in, since WebKit scales one or the other by the frame's zoom, unlike the
+ * places read inside it. Below a zoom of 1 the scaled size is always the farther, and above it the
+ * farther wherever the zoom grows the size by more than two scrollbars. A document with no window,
+ * or a window with no visual viewport, keeps its client size.
  */
 export const shownIn = (inner: Document): readonly [number, number] => {
     const client = inner.scrollingElement ?? inner.documentElement;

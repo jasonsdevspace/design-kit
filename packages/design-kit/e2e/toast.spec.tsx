@@ -2230,7 +2230,8 @@ const footFound = async (page: Page): Promise<{ x: number; bottom: number }> => 
  * draws it, in WebKit alone, takes the zoom on the document already loaded. The layout is read and
  * asserted once it holds still after the load, before the button is measured, and again once the
  * page is scrolled and the button focused, and the measured foot is held under where the toast
- * rests, so a scroll that came up short fails whatever the toast reads.
+ * rests, so a scroll that came up short fails here, before a test that expects the toast to leave
+ * the button alone could pass on it.
  */
 const zoomed = async (
     page: Page,

@@ -4,8 +4,10 @@ import { shownIn } from './toast.js';
 
 /*
  * What a toast reads a frame of the page's own origin as showing, on fake documents, since jsdom
- * lays nothing out and cannot give the sizes each engine reports from inside a frame scaled by
- * zoom. Each frame's content box is 400 by 1200, and the readings are those each engine gave.
+ * lays nothing out and cannot give the sizes an engine reports from inside a frame scaled by zoom.
+ * Each frame's content box is 400 by 1200. The cases named for an engine hold the sizes that engine
+ * gave, and the rest hold a classic scrollbar, a window with no visual viewport and a document with
+ * no window.
  */
 
 /** The sizes a document and its window report, across and down. */
@@ -69,7 +71,7 @@ describe('the toast', () => {
         ],
         ['a document with no window', { client: [385, 1185] }, [385, 1185]],
     ])(
-        'reads what a frame scaled by zoom shows as its content box less its scrollbars, as each engine reports it: %s',
+        'reads what a frame shows as its content box less its scrollbars, from the sizes its engine gives: %s',
         (_, reading, shown) => {
             expect(shownIn(documentOf(reading))).toEqual(shown);
         }
