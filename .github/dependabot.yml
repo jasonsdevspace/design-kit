@@ -87,8 +87,9 @@ updates:
           major-cache:
               patterns: ['actions/cache*']
               update-types: [major]
-          # A major comes in a pull request of its own for each other action, since it can need a change to
-          # the workflow. One that both a workflow and a shared action use moves in both at once.
+          # A major comes in a pull request of its own for each other action, since it can need a
+          # change to the workflow. One that both a workflow and a shared action use moves in both
+          # at once.
           major-actions:
               patterns: ['*']
               update-types: [major]
