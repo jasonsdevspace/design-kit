@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { openSelectors } from '../scripts/sheets.mjs';
@@ -112,9 +112,9 @@ const drawn = ({ type, classes, hidden, title, inside }: Tree): HTMLElement => {
 };
 
 describe('a selector the build opens', () => {
-    it('finds the elements it found', () => {
+    it('finds the elements it found', async () => {
         let found = 0;
-        fc.assert(
+        await fc.assert(
             fc.property(
                 selectors,
                 fc.array(tree, { minLength: 1, maxLength: 4 }),
@@ -135,8 +135,8 @@ describe('a selector the build opens', () => {
         expect(found).toBeGreaterThan(RUNS.numRuns / 4);
     });
 
-    it('keeps its chains and its weight', () => {
-        fc.assert(
+    it('keeps its chains and its weight', async () => {
+        await fc.assert(
             fc.property(selectors, (list) => {
                 expect(plainChains(openSelectors(list))).toEqual(plainChains(list));
             }),
