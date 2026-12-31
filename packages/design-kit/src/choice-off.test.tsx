@@ -38,7 +38,7 @@ const draw = (node: ReactNode) => {
 const control = (value: string) =>
     document.querySelector<HTMLInputElement>(`input[value="${value}"]`) ?? expect.unreachable();
 
-const press = (element: Element | null) => {
+const press = (element: Element | null | undefined) => {
     act(() => {
         (element as HTMLElement | null)?.click();
     });
