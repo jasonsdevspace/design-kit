@@ -1031,7 +1031,8 @@ The page is the reference's kept room, a Device section whose `dk-room` is marke
 `dk-room-keep-copy`, with its copy and its loading line, and a Power section after it. Three seconds
 after Load the device is pressed, its script puts the part in place of the loading line and takes
 the section's `aria-busy` away, in one change, and leaves the copy where it is. The part's words are
-shorter than the copy's, so a room that gave its height back to the part would raise Power. It is
+shorter than the copy's, so a room that gave its height back to the part would raise Power. Load
+the device stands after Power, so both are in sight at once on a narrow page. It is
 served from a folder with design-kit installed, such as with `npx vite --host`, so the phones reach
 it too:
 
@@ -1049,7 +1050,6 @@ it too:
     <body>
         <main id="main-content" tabindex="-1" class="dk-page">
             <h1>Overview</h1>
-            <p><button type="button" class="dk-button" id="load">Load the device</button></p>
             <section aria-labelledby="device-facts" aria-busy="true">
                 <h2 id="device-facts">Device</h2>
                 <div class="dk-room dk-room-keep-copy">
@@ -1075,6 +1075,7 @@ it too:
                 <h2 id="power">Power</h2>
                 <p>The device restarts at two each night.</p>
             </section>
+            <p><button type="button" class="dk-button" id="load">Load the device</button></p>
         </main>
         <script type="module">
             document.querySelector('#load').addEventListener('click', () => {
@@ -1095,18 +1096,22 @@ it too:
 </html>
 ```
 
-It is walked with no reader, in Safari on macOS, Safari on an iPhone and Chrome on a Pixel. The text
-is made twice its size by the browser's zoom at 200 percent, which leaves the page half the window's
-width: Safari's View menu on macOS, the page menu in the address bar on an iPhone, and Chrome's
-Settings, then Accessibility, then Zoom on a Pixel. On macOS the window is dragged until the page
-is 320 pixels wide. On a phone, 200 percent leaves the page narrower than 320 pixels, and the block
-records the width it read. Each step that reads the page pastes this line into the console, through
-the remote inspector on a phone, and logs what it gives, the page's width, the room's height and
-the distance from the page's top to the Power heading, in CSS pixels:
+It is walked with no reader, in Safari on macOS, Safari on an iPhone and Chrome on a Pixel. A page
+320 pixels wide at twice the text size is 10rem wide, since design-kit's text and its media queries
+are in rem, so the walk reads the page's width in rem and asks for 10 or less. The browser's zoom
+stands in for the text size on every device, since Dynamic Type and Android's font size leave a page
+sized in rem as it was. The walk's zoom is the least step that brings the page to 10rem or less,
+such as 250 percent on an iPhone 390 pixels wide. Zoom is set in Safari's View menu on macOS, where
+the window is then dragged in until the page reads 10rem or less, in the page menu in the address
+bar on an iPhone, and in Chrome's Settings, then Accessibility, then Zoom on a Pixel. Each step that
+reads the page pastes this line into the console, through the remote inspector on a phone, and logs
+what it gives: the page's width in CSS pixels and in rem, the room's height and the distance from
+the page's top to the Power heading:
 
 ```js
 [
     innerWidth,
+    innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize),
     document.querySelector('.dk-room').getBoundingClientRect().height,
     document.querySelector('#power').getBoundingClientRect().top + scrollY,
 ];
@@ -1114,14 +1119,16 @@ the distance from the page's top to the Power heading, in CSS pixels:
 
 - **The height kept as the part comes.** It answers whether a room marked to keep its copy stays as
   tall once its part comes, at 320 pixels wide and twice the text size, so nothing below it moves.
-    - **Before.** The page loaded at 200 percent, with the loading line in sight and Power under it.
-      Logged: the zoom the browser's control shows, the line's three numbers and a screenshot. MUST:
-      the width is 320 on macOS, and 320 or less on a phone.
+    - **Before.** The page loaded at the walk's zoom and scrolled until Power and Load the device
+      are both in sight. Logged: the zoom the browser's control shows, the line's four numbers and
+      a screenshot. MUST: the width in rem is 10 or less.
     - **Press Load the device.**
-    - **Wait 5 seconds,** with no scroll and no touch. MUST: the part shows in place of the loading
-      line, and the Power heading does not move as it comes.
-    - **Read the page again.** Logged: the line's three numbers and a screenshot. MUST: the room's
+    - **Wait 5 seconds,** with no scroll and no touch. MUST: the Power heading does not move as the
+      part comes, about 3 seconds after the press.
+    - **Read the page again.** Logged: the line's four numbers and a screenshot. MUST: the room's
       height and the Power heading's distance are each the same as before.
+    - **Scroll up to the Device heading.** Logged: a screenshot. MUST: the part shows where the
+      loading line was.
     - **After.** The part in the room, where the loading line was. The zoom is set back to 100
       percent once the walk is kept.
 
@@ -1193,19 +1200,25 @@ macOS and on an iPhone, and TalkBack in Chrome on a Pixel. Reduced motion is kep
 walk varies, each walk walked with it off and then on: Reduce motion in macOS's Accessibility
 settings, under Display, Reduce Motion in the iPhone's, under Motion, Remove animations in the
 Pixel's Accessibility settings, and Animation effects off in Windows' Accessibility settings, under
-Visual effects. The setting is seen in the system's settings before the page is loaded. A busy
-button is off at once, so a reader that says the button is unavailable as it is pressed, and
-available again, is no fault, and that is noted under side effects. The `Saved.` line is what tells
-a silent reader from one that says nothing busy.
+Visual effects. The setting is seen in the system's settings before the page is loaded, and
+`matchMedia('(prefers-reduced-motion: reduce)').matches` in the console gives `true` with it on and
+`false` with it off. A busy button is off at once, so a reader that says the button is unavailable
+as it is pressed, and available again, is no fault, since the reference has the off state heard at
+once, and its words are logged with the rest. The `Saved.` line is what tells a silent reader from
+one that says nothing busy. Each press is logged as a screen recording with VoiceOver's caption
+panel or NVDA's Speech Viewer in sight, so the words can be set beside the button's look. TalkBack's
+timing comes from the stamps on its lines in `adb logcat`.
 
 - **A quick save with nothing busy said.** It answers whether a save that ends before the wait says
   nothing busy, and shows nothing busy.
     - **Before.** The page loaded with the focus logger pasted, and the reader on Save the note,
       heard as `Save the note, button`.
     - **Press Save the note,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA.
-      Logged: a `log "Saved."` line and the reader's words. MUST: the reader says `Saved.` once.
-      MUST: the reader never says `Saving the note.`, and the log holds no line of it. MUST: the
-      button is never drawn off, gray with its three dots.
+      Logged: a `log "Saved."` line, the reader's words and a screen recording with VoiceOver's
+      caption panel or NVDA's Speech Viewer in sight. MUST: the reader says `Saved.` once. MUST: the
+      reader never says `Saving the note.`, and the log holds no line of it. MUST: the button is
+      never drawn off, gray with its three dots. SHOULD: `Saved.` is said whole, not cut off by the
+      button's off state.
     - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing more is said.
     - **After.** The focus log holds a `log "Saved."` line, where it held none.
 - **A slow save heard as its look shows.** It answers whether a save that runs past the wait says
@@ -1213,7 +1226,8 @@ a silent reader from one that says nothing busy.
     - **Before.** The page loaded again with the focus logger pasted, and the reader on Save the
       rule, heard as `Save the rule, button`.
     - **Press Save the rule.** Logged: a `log "Saving the rule."` line, a `log "Saved."` line about
-      half a second after it, and the reader's words. MUST: the reader says `Saving the rule.` once,
+      half a second after it, the reader's words and a screen recording with VoiceOver's caption
+      panel or NVDA's Speech Viewer in sight. MUST: the reader says `Saving the rule.` once,
       as the button turns gray with its three dots, and never before. MUST: the reader then says
       `Saved.` once. SHOULD: `Saving the rule.` is said whole, not cut off by `Saved.`.
     - **Wait 3 seconds.** Logged: the reader's words. MUST: nothing more is said, and the button is
@@ -2761,6 +2775,25 @@ control before React reads it. It is served from a folder that also has React in
             import { createElement as h, Fragment } from 'react';
             import { createRoot } from 'react-dom/client';
 
+            // Each press is logged once it has run its course, with the choices it leaves checked,
+            // so a press that changes nothing is still seen to have reached the page.
+            addEventListener(
+                'click',
+                (event) => {
+                    const target = event.target;
+                    setTimeout(() => {
+                        const words = target.value ?? target.textContent.trim();
+                        const checked = [...document.querySelectorAll('input:checked')]
+                            .map((control) => control.value)
+                            .join(', ');
+                        console.log(
+                            `click ${target.localName} "${words}", checked: ${checked || 'none'}`
+                        );
+                    });
+                },
+                true
+            );
+
             createRoot(document.querySelector('#order')).render(
                 h(
                     Fragment,
@@ -2781,6 +2814,7 @@ control before React reads it. It is served from a folder that also has React in
                     h(CheckboxField, {
                         label: 'Gift wrap',
                         name: 'gift-wrap',
+                        value: 'gift-wrap',
                         hint: 'None for an order this large',
                         off: true,
                     })
@@ -2791,63 +2825,73 @@ control before React reads it. It is served from a folder that also has React in
 </html>
 ```
 
-Browser tests hold how each is drawn and that a press on either choice changes nothing, so these
-walks ask what the reader says and what the page shows after a press. The reader's words are written down as they are heard, and the walks need no focus logger.
-They are walked with NVDA in Firefox and in Chrome, JAWS in Chrome, VoiceOver in Safari on macOS and
-on an iPhone, and TalkBack in Chrome on a Pixel. Each reader has its own word for off, such as
-unavailable in NVDA and JAWS, dimmed in VoiceOver and disabled in TalkBack, and the walks count any
-of them as said unavailable. A reader may stop at the Delivery group by its name before its first choice, and
-may read a choice's or the checkbox field's reason after a pause, as its name or its description.
-Each is passed with one more move, and none is a fault.
+Browser tests hold how each is drawn and that a press changes nothing, so these walks ask what the
+reader says and what the page shows after a press. The page logs each press in the console with the
+choices it leaves checked, read through the remote inspector on a phone. They are walked with NVDA
+in Firefox and in Chrome, JAWS in Chrome, VoiceOver in Safari on macOS and on an iPhone, and
+TalkBack in Chrome on a Pixel. Each reader has its own word for off, unavailable in NVDA and JAWS,
+dimmed in VoiceOver and disabled in TalkBack, and any of them counts as unavailable. A choice that
+is not on is said as not checked in NVDA, JAWS and TalkBack and as unchecked in VoiceOver, which may
+say nothing of a radio that is not chosen, and any of these counts as not checked. A reader may stop
+at the Delivery group by its name before its first choice, and may read a choice's or the checkbox
+field's reason after a pause, as its name or its description. Each is passed with one more move,
+and none is a fault. The choices are drawn by React, since the plain markup's control takes the same
+attribute and is drawn by the same rule, so it is said and drawn as React's is, and its press is
+stopped by the page's own handler, which browser tests hold.
 
 - **An off link row said and pressed.** It answers whether an off link row is said as unavailable,
   and whether a press on it opens nothing and leaves the reader on it.
-    - **Before.** The page loaded, and the reader on Acme, heard as `Acme, link`.
+    - **Before.** The page loaded, and the reader on Acme, heard as Acme and as a link.
     - **Move to the next item,** with VO-Right on macOS, a swipe right on a phone or the down arrow
       in NVDA or JAWS. Logged: the reader's words and how many moves they took. MUST: the reader
       says `Bolt` and `None with Acme` as a link, and says it is unavailable.
     - **Press Bolt,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA or JAWS.
-      Logged: the reader's words and the address the browser shows. MUST: no page opens, and the
-      address is the page's own.
+      Logged: the console's click line, the reader's words and the address the browser shows. MUST:
+      no page opens, and the address is the page's own.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Delivery` or `Standard`,
       so its cursor stayed on Bolt.
-    - **After.** The reader is past Bolt, where it was on Acme, and the address is the page's own.
+    - **After.** The console holds a click line for Bolt, where it held none, the address is the
+      page's own, and the reader is past Bolt.
 - **An off radio said and pressed.** It answers whether an off radio is said as unavailable and not
   chosen, and whether a press on it leaves the chosen radio as it was.
     - **Before.** The page loaded again, and the reader on Standard, heard as a radio button and as
-      checked.
+      checked, or selected in VoiceOver.
     - **Move to the next item.** Logged: the reader's words. MUST: the reader says `Next day` and
       `None to this address` as a radio button, not checked, and says it is unavailable.
-    - **Press Next day.** Logged: the reader's words. In NVDA or JAWS, press Escape next where the
-      press turned focus mode on, before moving off Next day, since the arrow keys choose a radio in
-      focus mode. MUST: the reader says nothing of Next day being checked. MUST: Next day is drawn
-      not chosen, and Standard chosen.
-    - **After.** The reader is on Next day, where it was on Standard, and Standard is still chosen.
+    - **Press Next day.** Logged: the console's click line and the reader's words. MUST: the reader
+      says nothing of Next day being checked. MUST: Next day is drawn not chosen, and Standard
+      chosen.
+    - **After.** The console holds a click line for `next-day` or its words, ending
+      `checked: standard`, where it held none.
 - **An arrow key onto an off radio.** It answers whether the arrow key that chooses the next radio
   moves onto an off one without choosing it. It is walked where there is a keyboard, with NVDA and
   JAWS in focus mode and with VoiceOver on macOS with Quick Nav off.
     - **Before.** The page loaded again, and Standard focused by Tab, or Option-Tab in Safari, heard
-      as a radio button and as checked.
+      as a radio button and as checked, or selected in VoiceOver, and `document.activeElement.value`
+      in the inspector gives `standard`.
     - **Press the down arrow.** Logged: the reader's words. MUST: the reader says `Next day` as a
       radio button, not checked, and says it is unavailable. MUST: Next day is drawn not chosen,
       with its focus ring, and Standard chosen.
-    - **After.** DOM focus is on Next day, where it was on Standard, and Standard is still chosen.
+    - **After.** `document.activeElement.value` in the inspector gives `next-day`, where it gave
+      `standard`, and Standard is still chosen.
 - **An off checkbox said and pressed.** It answers whether an off checkbox field is said as
   unavailable, and whether a press on it leaves it unchecked.
-    - **Before.** The page loaded again, and the reader on Next day.
+    - **Before.** The page loaded again, and the reader on Next day, heard as `Next day`.
     - **Move on to Gift wrap,** with the reader's next item command. Logged: the reader's words and
       how many moves they took. MUST: the reader says `Gift wrap` as a checkbox, not checked, and
       says it is unavailable. SHOULD: it says `None for an order this large`.
-    - **Press Gift wrap.** Logged: the reader's words. MUST: the reader says nothing of Gift wrap
-      being checked. MUST: the box is drawn unchecked.
-    - **After.** The reader is on Gift wrap, where it was on Next day, and the box is unchecked.
+    - **Press Gift wrap.** Logged: the console's click line and the reader's words. MUST: the reader
+      says nothing of Gift wrap being checked. MUST: the box is drawn unchecked.
+    - **After.** The console holds a click line for Gift wrap, ending `checked: standard`, where it
+      held none, and the box is unchecked.
 - **Off in a contrast theme.** It answers whether the row, the radio and the checkbox that are off
   are drawn as off in Windows' own colors. It is walked with no reader, in Chrome on Windows, with
   the two themes [a Windows contrast theme](#a-windows-contrast-theme) names, chosen as it says.
     - **Before.** The page loaded in Chrome with no contrast theme on, in design-kit's own colors.
     - **Turn on Night sky,** press Apply and come back to Chrome. Logged: a screenshot. MUST: Bolt,
       Next day and Gift wrap are drawn in the theme's color for disabled text, and Acme and Standard
-      are not. MUST: every word can be read on what it stands on.
+      are not. MUST: the boxes of Next day and Gift wrap are fainter than Standard's. MUST: every
+      word can be read on what it stands on.
     - **Turn on Desert,** press Apply and come back to Chrome. Logged: a screenshot. MUST: the same
       as in Night sky.
     - **After.** The page in Desert's colors, where it was in design-kit's. The theme is put back to
