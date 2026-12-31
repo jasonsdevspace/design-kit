@@ -785,6 +785,42 @@ test("keeps the flow's step after a band on a content page, whose own room stand
     );
 });
 
+/** A group of two sections with the id given. */
+const groupOf = (id: string) =>
+    `<div class="dk-sections" id="${id}"><section><h2>Scores</h2><p>Ana leads.</p></section><section><h2>Rules</h2><p>Two decks.</p></section></div>`;
+
+for (const [kind, held] of [
+    ['a group after a section in a content page', `${release('first')}${groupOf('second')}`],
+    ['a section after a group in a content page', `${groupOf('first')}${release('second')}`],
+    [
+        'a group after a group in a band',
+        `<section class="dk-band" aria-label="Rounds">${groupOf('first')}${groupOf('second')}</section>`,
+    ],
+    [
+        'a band after a section in a content page',
+        `${release('first')}<section class="dk-band" id="second" aria-label="Install"><h2>Install it</h2><p>Put it on your home screen.</p></section>`,
+    ],
+] as const)
+    test(`keeps ${kind} a section's step from it, at the usual and twice the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const [width, doubling] of [
+            [1280, false],
+            [320, true],
+        ] as const) {
+            await writePage(page, {
+                width,
+                title: 'Rounds',
+                body: `<main class="dk-page"><h1>Rounds</h1>${held}</main>`,
+            });
+            if (doubling) await doubled(page, browserName);
+            expect(await gapOf(page, '#first', '#second'), `at ${String(width)}px`).toBe(
+                Math.round(await lengthOf(page, 'var(--dk-space-7)'))
+            );
+        }
+    });
+
 for (const [where, write] of [
     [
         'a content page',
