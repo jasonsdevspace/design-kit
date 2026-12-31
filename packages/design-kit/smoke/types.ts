@@ -289,6 +289,53 @@ export const wrongSetting = CheckboxField({
     label: 'Score the last round double',
 });
 
+// A choice that is off for now keeps its place, and a wrapper can hand its prop on.
+export const offChoices = ChoiceField({
+    label: 'Brand',
+    name: 'brand',
+    type: 'checkbox',
+    choices: [
+        { value: 'acme', label: 'Acme', disabled: grown },
+        { value: 'bolt', label: 'Bolt', off: grown },
+    ],
+});
+
+export const offAndDisabled = ChoiceField({
+    label: 'Brand',
+    name: 'brand',
+    choices: [
+        // @ts-expect-error A choice is off for now or never, not both.
+        { value: 'bolt', label: 'Bolt', off: true, disabled: true },
+    ],
+});
+
+// A checkbox field that is off for now keeps its place, and a wrapper can hand its prop on.
+export const offSetting = CheckboxField({ label: 'Let a player skip a round', off: grown });
+
+// @ts-expect-error A checkbox field is off for now or never, not both.
+export const offAndDisabledSetting = CheckboxField({ label: 'Skip', off: true, disabled: true });
+
+/** A wrapper's own props, handing on whether a choice is off and whether it is disabled. */
+const handed: { readonly off: boolean; readonly disabled: boolean } = {
+    off: grown === true,
+    disabled: grown === false,
+};
+
+export const handedChoices = ChoiceField({
+    label: 'Brand',
+    name: 'brand',
+    choices: [
+        // @ts-expect-error Two booleans handed on could both be true.
+        { value: 'bolt', label: 'Bolt', off: handed.off, disabled: handed.disabled },
+    ],
+});
+
+// @ts-expect-error Two booleans handed on could both be true.
+export const handedSetting = CheckboxField({ label: 'Skip', ...handed });
+
+// @ts-expect-error A read-only checkbox field is never off, since nothing presses it.
+export const offShown = CheckboxField({ label: 'Skip', readOnly: true, off: true });
+
 export const wrongChoices = ChoiceField({
     // @ts-expect-error A choice field's ref is the fieldset drawn, not a control.
     ref: createRef<HTMLInputElement>(),

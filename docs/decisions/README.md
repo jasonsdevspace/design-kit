@@ -229,3 +229,7 @@ costs, and the test behind it.
     sight](0062-a-kept-rooms-stand-ins-share-one-place-the-latest-in-sight.md): a `dk-room` whose
     copy and stand-ins each take a column as wide as the room, the last in sight and a waiting
     status out of flow until its wait, over a rule on the busy part and a one-cell stack.
+63. [An off choice stops its press before React reads the
+    box](0063-an-off-choice-stops-its-press-before-react-reads-the-box.md): `aria-disabled` and a
+    press stopped in the capture phase, so React builds no `onChange`, over a box set back in
+    `onChange`, a state of design-kit's own and a guard in `onClick` alone.
