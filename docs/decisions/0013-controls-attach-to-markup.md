@@ -1132,12 +1132,21 @@ As released in 0.9.25, which holds the code of 0.9.25-rc.0, every figure size-li
 0.9.25-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,397 with
 243, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
 
-After 0.9.25 a toast's read of what a frame scaled by zoom shows ([#1761]), measured by size-limit
-over a build of the change and over one at a99b06a, takes every function of the controls from
-23,543 bytes to 23,571, 19 over 23 KiB, and `attachToast` alone from 4,357 to 4,397, with 467 to
-spare. On Jason's call the limit on every function rose to the first step that holds it, 23.25 KiB,
-23,808 bytes, leaving 237 to spare. No sheet changes. Every other entry keeps its figure, and no
-other limit moves.
+As released in 0.9.26-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.25` tag, every function of the controls goes from 23,514 bytes to 23,522, 30 under
+23 KiB, and `attachToast` alone from 4,357 to 4,393, with 471 to spare, for a toast's read of what a
+frame scaled by zoom shows ([#1761]) and the wait a script reads with `waitOf()` ([#1726]). The
+change measured 23,571 on its own build, 19 over 23 KiB, so on Jason's call the limit on every
+function rose to the first step that held it, 23.25 KiB, 23,808 bytes, which leaves 286 to spare.
+Rolldown, which size-limit bundles the functions with, moved from 1.2.19 to 1.5.1 after that
+measure, and takes a few bytes off most functions and adds 4 to `Callout` alone. Measured by 1.5.1
+over both builds, every function of the controls goes from 23,441 to 23,522 and `attachToast` alone
+from 4,353 to 4,393, and no other function moves. `components.css` goes from 16,397 to 16,543, with
+97 to spare, for an off link row and an off choice ([#1720]), a room that keeps its copy ([#1724]),
+a group of sections in an app's body ([#1725]), an empty state's long word ([#1728]) and a button
+after a section ([#1744]). `tokens.css` goes from 2,716 to 2,727, with 345, for the gray of a bar
+([#1727]), and `base.css` stays at 1,495 with 41. No other limit moves. The package packs to 125,037
+bytes, where 0.9.25 packs to 123,815 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1262,6 +1271,13 @@ other limit moves.
 [#1701]: https://github.com/jasonsdevspace/design-kit/issues/1701
 [#1712]: https://github.com/jasonsdevspace/design-kit/issues/1712
 [#1713]: https://github.com/jasonsdevspace/design-kit/issues/1713
+[#1720]: https://github.com/jasonsdevspace/design-kit/issues/1720
+[#1724]: https://github.com/jasonsdevspace/design-kit/issues/1724
+[#1725]: https://github.com/jasonsdevspace/design-kit/issues/1725
+[#1726]: https://github.com/jasonsdevspace/design-kit/issues/1726
+[#1727]: https://github.com/jasonsdevspace/design-kit/issues/1727
+[#1728]: https://github.com/jasonsdevspace/design-kit/issues/1728
+[#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744
 [#1761]: https://github.com/jasonsdevspace/design-kit/issues/1761
 
 ## The sheets beside other systems
@@ -1471,4 +1487,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   share one place ([#1712], [#1713]), with no other limit moved and the figures as 0.9.25-rc.0
   and 0.9.25 released them.
 - 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's reading
-  of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved.
+  of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved and the
+  figures as 0.9.26-rc.0 released them.
