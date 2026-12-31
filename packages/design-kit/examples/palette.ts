@@ -100,7 +100,7 @@ export const declaredIn = (sheets: string): ReadonlyMap<string, string> => {
 };
 
 /** The roles the sheets read with a fallback, unset unless a page sets them, and that fallback. */
-const FALLBACKS: Readonly<Record<string, string>> = { focus: 'accent' };
+export const FALLBACKS: Readonly<Record<string, string>> = { focus: 'accent' };
 
 /** A color role's value in the theme given, from its `light-dark()`, or its fallback's. */
 export const colorOf = (
@@ -144,6 +144,7 @@ export const ROLES: readonly (readonly [string, string])[] = [
     ['muted', 'Text that steps back'],
     ['line', 'The lines between things'],
     ['control', 'The edge of a field or button'],
+    ['bar', "The fill of a bar with its amount written across it, and a slider's empty track"],
     ['accent', 'Links and the one action a page leads with'],
     ['focus', 'The focus ring, and the edge a pointer brings to a button'],
     ['on-accent', 'Text on the accent'],
@@ -187,4 +188,8 @@ export const PAIRS: readonly (readonly [string, string, number])[] = [
     ['success', 'success-bg', 4.5],
     ['danger', 'danger-bg', 4.5],
     ['warning', 'warning-bg', 4.5],
+    // A bar's drawn part on a track in the page's ground or a card's, and a label in the text
+    // color across both. The label on the track is text on a ground, above.
+    ...['bg', 'surface'].map((track) => ['bar', track, 3] as const),
+    ['fg', 'bar', 4.5],
 ];
