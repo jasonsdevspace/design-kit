@@ -4,8 +4,8 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 
 /*
  * The busy button, which refuses a press while busy and says so once a wait is long enough to
- * notice. No entry of the package names this module, so a page imports it only through
- * `./controls`.
+ * notice, and `waitOf`, which reads that wait for a page's own script. No entry of the package
+ * names this module, so a page imports it only through `./controls`.
  */
 
 /**
@@ -22,15 +22,21 @@ export type BusyOptions = AttachOptions & {
 };
 
 /**
- * The wait before a busy button says it is busy, the delay the sheet holds its look back by, read
- * as the button is drawn busy, so the words and the look keep one clock whatever --dk-wait is set
- * to, and a page that takes the delay away has the words said at once with the look.
+ * The wait `--dk-wait` sets for an element, in milliseconds, as its computed style holds it, so a
+ * script times its own change to the wait a busy button and a loading line keep there. A value
+ * that is not one time in `s` or `ms`, such as `none`, a bare `0` or none at all, gives 0, as the
+ * sheets' delays take it. A `calc()` gives 0 too, though the sheets resolve it, since the computed
+ * value of a property design-kit leaves unregistered holds it as written.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
-const waitOf = (button: Element): number => {
-    const first = getComputedStyle(button).transitionDelay.split(',')[0]?.trim() ?? '';
-    const amount = Number.parseFloat(first);
-    if (Number.isNaN(amount)) return 0;
-    return first.endsWith('ms') ? amount : amount * 1000;
+export const waitOf = (element: Element): number => {
+    const [, amount = '', unit] =
+        /^(\+?\d*\.?\d+(?:e[+-]?\d+)?)(m?)s$/i.exec(
+            getComputedStyle(element).getPropertyValue('--dk-wait').trim()
+        ) ?? [];
+    const wait = +amount * (unit ? 1 : 1000);
+    return Number.isFinite(wait) ? wait : 0;
 };
 
 const attachedBusy = new WeakMap<HTMLElement, Kept<() => void, BusyOptions>>();
@@ -75,6 +81,8 @@ export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => v
             button.setAttribute('aria-disabled', 'true');
             marked = true;
         }
+        // Read as the button is marked busy, so its words keep the --dk-wait in force then, the
+        // wait a dk-button's look is held back by.
         timer = window.setTimeout(speak, waitOf(button));
     };
     const end = () => {

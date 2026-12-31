@@ -57,6 +57,7 @@ import {
     keepFocus,
     moveFocus,
     pageWindow,
+    waitOf,
     type PageGap,
     type ArrivalOptions,
     type AttachOptions,
@@ -598,6 +599,9 @@ export const busyNamed = Button({ busy: 'Saving the rule.', children: 'Save rule
 export const busyPlain = Button({ busy: true, children: 'Save rule' });
 const quiet: BusyOptions = { status: null };
 export const busyOf = (button: HTMLElement): (() => void) => attachBusy(button, quiet);
+
+/** The wait a busy button and a loading line keep, for a script that times a change to it. */
+export const waitFor: (element: Element) => number = waitOf;
 
 // Progress has a label, an amount out of a whole and words, and its attach says it at steps.
 export const importing = Progress({

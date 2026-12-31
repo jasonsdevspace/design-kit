@@ -18,11 +18,13 @@
  * refuse every style it did not serve. `attachSiteHeader` sets one property on the root through the
  * CSSOM, which such a policy allows. `pageWindow` attaches nothing and reads no page: it gives the
  * numbers a row of page numbers shows, for a page to write where it writes its HTML.
+ * `waitOf` attaches nothing either: it reads the wait `--dk-wait` sets for an element, for a page
+ * that times a change of its own to a busy button's or a loading line's wait.
  *
  * Each piece's code is a module of its own, which this one gathers, so a page's bundler can send a
- * piece only to the pages that import it. The state two pieces share, the focus the kit hands back,
- * the page going out of sight and the checked forms, is held in one module, which adds its one
- * listener, for the page going out of sight, once a piece that reads it loads. The presses
+ * piece only to the pages that import it. The state two pieces share, the focus design-kit hands
+ * back, the page going out of sight and the checked forms, is held in one module, which adds its
+ * one listener, for the page going out of sight, once a piece that reads it loads. The presses
  * `focusOnArrival` answers are held in a module of their own, whose listeners for keys, clicks and
  * submits start only once `focusOnArrival` or `useArrivalFocus` loads, so a press made before then
  * is not heard. Every part on a page reads one copy of each.
@@ -59,7 +61,7 @@ export { attachRoving, type RovingOptions, type RovingOrientation } from './rovi
 export { attachTable } from './table.js';
 
 // Saying what was done, or how far along it is.
-export { attachBusy, type BusyOptions } from './busy.js';
+export { attachBusy, type BusyOptions, waitOf } from './busy.js';
 export { attachCopyButton, type CopyOptions, type CopySayOptions } from './copy.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
 export { attachStatus, type Say, type SayOptions } from './status.js';

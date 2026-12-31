@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { PUT_IN_AFTER } from '../src/put-in.js';
 import { Button, InputField, StatusLine } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { box, forceColors, hearing, servePage, stillClock, style, writePage } from './page.js';
@@ -185,6 +186,36 @@ for (const motion of ['no-preference', 'reduce'] as const) {
         await save(page).click();
         await expect.poll(() => look(page, 'background-color')).not.toBe(before);
         await expect(page.locator('.screen-status')).toHaveText('Saving the rule.');
+        expect(await heard(page)).toEqual(['Saving the rule.']);
+    });
+}
+
+/** The page's own wait, set on the button's form, or none, where the tokens' 400ms holds. */
+const OWN_WAITS = [
+    { case: 'the tokens', css: '', wait: 400 },
+    { case: 'its form', css: '#rule { --dk-wait: 1.5s; }', wait: 1500 },
+] as const;
+
+for (const own of OWN_WAITS) {
+    test(`says its words at the wait waitOf gives for the --dk-wait of ${own.case}`, async ({
+        page,
+    }) => {
+        await stillClock(page.clock);
+        await servePage(page, {
+            title: 'Busy',
+            body: BODY,
+            script: `${SCRIPT.replace('{ attachBusy }', '{ attachBusy, waitOf }')}
+window.wait = waitOf(button);`,
+            css: own.css,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const wait = await page.evaluate(() => (window as unknown as { wait: number }).wait);
+        expect(wait).toBe(own.wait);
+        await save(page).click();
+        await page.clock.runFor(wait - 1);
+        expect(await heard(page)).toEqual([]);
+        // Past the wait, and the moment the line takes to put words in.
+        await page.clock.runFor(1 + PUT_IN_AFTER);
         expect(await heard(page)).toEqual(['Saving the rule.']);
     });
 }
