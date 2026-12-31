@@ -10,28 +10,28 @@ entry as the notes.
 ## 0.9.26
 
 The code, styles and types of `0.9.26-rc.0`, so a page on that prerelease changes nothing.
-size-limit holds the budgets `0.9.26-rc.0` held, and every figure is the one it gives. For a page
-coming from 0.9.25, the release adds what follows.
+size-limit holds the budgets `0.9.26-rc.0` held, and every figure is the one it gives.
 
-A link row, a checkbox and a radio marked `aria-disabled="true"` are drawn as off, as a button and a
-button row already were, so a page can turn a choice off and keep focus on it with no rule of its
-own. An off row's title is drawn at the normal weight. A `dk-room` marked `dk-room-keep-copy` keeps
-its copy once the part comes, so the room stays as tall as the taller of the two and nothing below
-it moves for a part no taller than its copy. A group of sections in an app's body stands apart from
-what comes before and after it, as in a page. A script can read the wait `--dk-wait` sets for an
-element with `waitOf()`, so a change it times to a busy button's or a loading line's wait follows a
-page's own value. The token `--dk-bar` is a gray for the fill of a bar with its amount written
-across it, and for a slider's empty track. No sheet draws with it, so it changes nothing until a
-page names it. An empty state breaks a word longer than its line, such as a name, so it fits a
-narrow screen. A `ChoiceField` choice and a `CheckboxField` take `off`, which keeps a choice in the
-tab order while a press on it changes nothing, as `Button`'s `off` does. A button right after a
-section or a group of sections stands the section's step below it. A toast in newer WebKit keeps a
-control inside a frame scaled by zoom clear of itself, and no longer scrolls one that lies past what
-the frame shows. A TypeScript page that extends `Choice` or omits from it, a page with a bare button
-right after a section, and a page that writes `--dk-wait` as a `calc()` or times a busy button by
-its own `transition-delay` read Upgrading. The class `dk-room-keep-copy`, the token `--dk-bar` and
-the function `waitOf()` are added. No class, token or export is removed, and no token's value
-changes. The theme script is unchanged, so `themeScriptHash` is the same.
+For a page coming from 0.9.25, the release adds what follows. A link row, a checkbox and a radio
+marked `aria-disabled="true"` are drawn as off, as a button and a button row already were, so a page
+can turn a choice off and keep focus on it with no rule of its own. An off row's title is drawn at
+the normal weight. A `dk-room` marked `dk-room-keep-copy` keeps its copy once the part comes, so the
+room stays as tall as the taller of the two and nothing below it moves for a part no taller than its
+copy. A group of sections in an app's body stands apart from what comes before and after it, as in a
+page. A script can read the wait `--dk-wait` sets for an element with `waitOf()`, so a change it
+times to a busy button's or a loading line's wait follows a page's own value. The token `--dk-bar`
+is a gray for the fill of a bar with its amount written across it, and for a slider's empty track.
+No sheet draws with it, so it changes nothing until a page names it. An empty state breaks a word
+longer than its line, such as a name, so it fits a narrow screen. A `ChoiceField` choice and a
+`CheckboxField` take `off`, which keeps a choice in the tab order while a press on it changes
+nothing, as `Button`'s `off` does. A button right after a section or a group of sections stands the
+section's step below it. A toast in newer WebKit keeps a control inside a frame scaled by zoom clear
+of itself, and no longer scrolls one that lies past what the frame shows. A TypeScript page that
+extends `Choice` or omits from it, a page with a bare button right after a section, and a page that
+writes `--dk-wait` as a `calc()` or times a busy button by its own `transition-delay` read
+Upgrading. The class `dk-room-keep-copy`, the token `--dk-bar` and the function `waitOf()` are
+added. No class, token or export is removed, and no token's value changes. The theme script is
+unchanged, so `themeScriptHash` is the same.
 
 - **Upgrading.** What a page may have to change in its own markup, rules or script:
     - **A choice's type.** `Choice` is now a union, since a choice takes `off` or `disabled` and

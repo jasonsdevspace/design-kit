@@ -1152,7 +1152,8 @@ bytes, where 0.9.25 packs to 123,815 by the same command.
 
 As released in 0.9.26, which holds the code of 0.9.26-rc.0, every figure size-limit gives is as
 0.9.26-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,543 with
-97, `tokens.css` 2,727 with 345 and every function of the controls 23,522 with 286.
+97, `tokens.css` 2,727 with 345, every function of the controls 23,522 with 286 and `attachToast`
+alone 4,393 with 471.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
