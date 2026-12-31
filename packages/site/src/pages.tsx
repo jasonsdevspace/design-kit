@@ -714,8 +714,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
  */
 const ThemeName = ({ of }: { readonly of: 'page' | 'other' }) => (
     <>
-        <span className={of === 'page' ? 'site-if-light' : 'site-if-dark'}>Light</span>
-        <span className={of === 'page' ? 'site-if-dark' : 'site-if-light'}>Dark</span>
+        <span className={of === 'page' ? 'dk-only-light' : 'dk-only-dark'}>Light</span>
+        <span className={of === 'page' ? 'dk-only-dark' : 'dk-only-light'}>Dark</span>
     </>
 );
 

@@ -604,36 +604,10 @@
     font-size: var(--dk-text-caption);
 }
 
-/*
- * A copy's label names its theme: the page's for the live copy, the other for the preview.
- * Each label holds both names, one for a light page and one for a dark page, and the page's theme
- * hides the wrong one: the light page's names show unless the page is dark, so a label never shows
- * both.
- */
-.site-if-dark {
-    display: none;
-}
-
-:root[data-theme='dark'] .site-if-dark {
-    display: inline;
-}
-
-:root[data-theme='dark'] .site-if-light {
-    display: none;
-}
-
-/* Where no script ran, the system's dark scheme decides both the other copy and the names. */
+/* Where no script ran, the system's dark scheme decides the other copy. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) .site-other {
         color-scheme: light;
-    }
-
-    :root:not([data-theme]) .site-if-dark {
-        display: inline;
-    }
-
-    :root:not([data-theme]) .site-if-light {
-        display: none;
     }
 }
 
