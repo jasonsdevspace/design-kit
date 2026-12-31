@@ -1150,6 +1150,10 @@ after a section ([#1744]). `tokens.css` goes from 2,716 to 2,727, with 345, for 
 ([#1727]), and `base.css` stays at 1,495 with 41. No other limit moves. The package packs to 125,037
 bytes, where 0.9.25 packs to 123,815 by the same command.
 
+As released in 0.9.26, which holds the code of 0.9.26-rc.0, every figure size-limit gives is as
+0.9.26-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,543 with
+97, `tokens.css` 2,727 with 345 and every function of the controls 23,522 with 286.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1490,4 +1494,4 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   and 0.9.25 released them.
 - 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's reading
   of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved and the
-  figures as 0.9.26-rc.0 released them.
+  figures as 0.9.26-rc.0 and 0.9.26 released them.
