@@ -118,6 +118,25 @@ const measureToast = (
 };
 
 /**
+ * What the frame a document sits in shows inside its scrollbars, across and down. Each is the
+ * document's client size or its visual viewport's, whichever is nearer the window's size, which
+ * takes the scrollbars in, since WebKit scales one or the other by the frame's zoom, unlike the
+ * places read inside it. Below a zoom of 1 the scaled size is always the farther, and above it the
+ * farther wherever the zoom grows the size by more than two scrollbars. A document with no window,
+ * or a window with no visual viewport, keeps its client size.
+ */
+export const shownIn = (inner: Document): readonly [number, number] => {
+    const client = inner.scrollingElement ?? inner.documentElement;
+    const win = viewOf(inner);
+    const nearer = (size: number, seen = size, whole = size) =>
+        Math.abs(whole - seen) < Math.abs(whole - size) ? seen : size;
+    return [
+        nearer(client.clientWidth, win?.visualViewport?.width, win?.innerWidth),
+        nearer(client.clientHeight, win?.visualViewport?.height, win?.innerHeight),
+    ];
+};
+
+/**
  * Scrolls the control that had focus as a message came, where a shown toast covers it, clear of the
  * toast by the scroll padding the sheet keeps under it. The toast is measured where it comes to
  * rest, without the rise it starts its entrance on, read from its computed translate and taken as
@@ -144,18 +163,11 @@ const clearOf = (element: HTMLElement, control: Element, via: readonly Element[]
         const down = place.height / frame.offsetHeight;
         const x = place.left + (frame.clientLeft + parseFloat(edges.paddingLeft)) * across;
         const y = place.top + (frame.clientTop + parseFloat(edges.paddingTop)) * down;
-        // What the frame shows inside its scrollbars, read from its visual viewport, since WebKit
-        // gives the document of a frame scaled by zoom a client size scaled by the zoom, unlike the
-        // places read inside it.
-        const client = inner.scrollingElement ?? inner.documentElement;
-        const view = viewOf(inner)?.visualViewport ?? {
-            width: client.clientWidth,
-            height: client.clientHeight,
-        };
+        const [wide, tall] = shownIn(inner);
         [top, right, bottom, left, height] = [
             y + Math.max(top, 0) * down,
-            x + Math.min(right, view.width) * across,
-            y + Math.min(bottom, view.height) * down,
+            x + Math.min(right, wide) * across,
+            y + Math.min(bottom, tall) * down,
             x + Math.max(left, 0) * across,
             height * down,
         ];
