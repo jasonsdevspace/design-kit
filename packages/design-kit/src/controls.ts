@@ -59,7 +59,7 @@ export { attachRoving, type RovingOptions, type RovingOrientation } from './rovi
 export { attachTable } from './table.js';
 
 // Saying what was done, or how far along it is.
-export { attachBusy, type BusyOptions } from './busy.js';
+export { attachBusy, type BusyOptions, waitOf } from './busy.js';
 export { attachCopyButton, type CopyOptions, type CopySayOptions } from './copy.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
 export { attachStatus, type Say, type SayOptions } from './status.js';

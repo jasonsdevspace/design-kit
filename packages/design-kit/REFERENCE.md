@@ -8130,6 +8130,7 @@ finished first, as a busy button's are, and the result said after them takes the
 ```tsx
 import { type ChangeEvent, useRef } from 'react';
 
+import { waitOf } from '@jasonsdevspace/design-kit/controls';
 import { SelectField, useStatus } from '@jasonsdevspace/design-kit/react';
 
 /**
@@ -8144,8 +8145,10 @@ export const SortProducts = ({ load }: { readonly load: (by: string) => Promise<
         newest.current += 1;
         const mine = newest.current;
         let loading = true;
-        // Settled for --dk-wait, 400ms.
-        say(() => (loading ? 'Loading the products.' : null), { settle: 400 });
+        // Settled for the select's --dk-wait, as the loading line waits.
+        say(() => (loading ? 'Loading the products.' : null), {
+            settle: waitOf(event.currentTarget),
+        });
         void load(event.target.value).then((words) => {
             loading = false;
             // A choice made since then says its own result.
@@ -11156,7 +11159,8 @@ shadow root too, `focusOnArrival()`, which focuses a view's heading on an arriva
 part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
 which marks the section in view in a page's contents, `attachForm()`, which checks a form against
 the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
-busy button's wait, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
+busy button's wait, `waitOf()`, which gives the wait `--dk-wait` sets for an element in
+milliseconds, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
 closes a site header's pages when focus leaves the button and the list, the button goes out of sight
 or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
 header, `pageWindow()`, which gives the numbers a [row of page numbers](#a-row-of-page-numbers)

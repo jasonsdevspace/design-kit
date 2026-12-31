@@ -22,15 +22,19 @@ export type BusyOptions = AttachOptions & {
 };
 
 /**
- * The wait before a busy button says it is busy, the delay the sheet holds its look back by, read
- * as the button is drawn busy, so the words and the look keep one clock whatever --dk-wait is set
- * to, and a page that takes the delay away has the words said at once with the look.
+ * The wait `--dk-wait` sets for an element, in milliseconds, as its computed style holds it, so a
+ * script times its own change to the wait a busy button and a loading line keep there. A value
+ * that is not one time in `s` or `ms`, such as `none`, a bare `0` or none at all, gives 0, as the
+ * sheets' delays take it.
+ *
+ * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#a-busy-button
  */
-const waitOf = (button: Element): number => {
-    const first = getComputedStyle(button).transitionDelay.split(',')[0]?.trim() ?? '';
-    const amount = Number.parseFloat(first);
-    if (Number.isNaN(amount)) return 0;
-    return first.endsWith('ms') ? amount : amount * 1000;
+export const waitOf = (element: Element): number => {
+    const [, amount = '', unit] =
+        /^([\d.]+(?:e[+-]?\d+)?)(m?s)$/i.exec(
+            getComputedStyle(element).getPropertyValue('--dk-wait').trim()
+        ) ?? [];
+    return +amount * (unit?.length === 1 ? 1000 : 1) || 0;
 };
 
 const attachedBusy = new WeakMap<HTMLElement, Kept<() => void, BusyOptions>>();
@@ -75,6 +79,7 @@ export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => v
             button.setAttribute('aria-disabled', 'true');
             marked = true;
         }
+        // Read as the button is drawn busy, from the --dk-wait its look is held back by.
         timer = window.setTimeout(speak, waitOf(button));
     };
     const end = () => {
