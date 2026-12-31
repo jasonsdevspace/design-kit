@@ -1132,18 +1132,20 @@ As released in 0.9.25, which holds the code of 0.9.25-rc.0, every figure size-li
 0.9.25-rc.0 released it. `base.css` is 1,495 bytes with 41 to spare, `components.css` 16,397 with
 243, `tokens.css` 2,716 with 356 and every function of the controls 23,514 with 38.
 
-As released in 0.9.26-rc.0, measured by size-limit over its build and over a build at the
-`design-kit-v0.9.25` tag, every function of the controls goes from 23,514 bytes to 23,522, 30 under
-23 KiB, and `attachToast` alone from 4,357 to 4,393, with 471 to spare, for a toast's read of what a
-frame scaled by zoom shows ([#1761]) and the wait a script reads with `waitOf()` ([#1726]). The
-change measured 23,571 on its own build, 19 over 23 KiB, so on Jason's call the limit on every
-function rose to the first step that held it, 23.25 KiB, 23,808 bytes, which leaves 286 to spare.
-Rolldown, which size-limit bundles the functions with, moved from 1.2.19 to 1.5.1 after that
-measure, and takes a few bytes off most functions and adds 4 to `Callout` alone. Measured by 1.5.1
-over both builds, every function of the controls goes from 23,441 to 23,522 and `attachToast` alone
-from 4,353 to 4,393, and no other function moves. `components.css` goes from 16,397 to 16,543, with
-97 to spare, for an off link row and an off choice ([#1720]), a room that keeps its copy ([#1724]),
-a group of sections in an app's body ([#1725]), an empty state's long word ([#1728]) and a button
+As released in 0.9.26-rc.0, a toast's read of what a frame scaled by zoom shows ([#1761]) and the
+wait a script reads with `waitOf()` ([#1726]) grow the controls. Measured by size-limit with
+Rolldown 1.5.1, the bundler it has used since #1764, over this release's build and over a build at
+the `design-kit-v0.9.25` tag, every function of the controls goes from 23,441 bytes to 23,522 and
+`attachToast` alone from 4,353 to 4,393, with 471 to spare, and no other function moves. At these
+figures every function of the controls fits the 23 KiB limit 0.9.25 released, with 30 to spare, and
+the drop from the 23,571 that #1763 measured comes from the bundler, since the built files are
+byte-identical to #1763's. 0.9.25 released every function of the controls at 23,514 and
+`attachToast` alone at 4,357, measured by Rolldown 1.2.19, which gives most other functions a few
+bytes more than 1.5.1 and `Callout` alone 4 fewer. Under 1.2.19 the change measured 23,571, 19 over
+23 KiB, so on Jason's call the limit on every function rose to the first step that held it, 23.25
+KiB, 23,808 bytes, which leaves 286 to spare. `components.css` goes from 16,397 to 16,543, with 97
+to spare, for an off link row and an off choice ([#1720]), a room that keeps its copy ([#1724]), a
+group of sections in an app's body ([#1725]), an empty state's long word ([#1728]) and a button
 after a section ([#1744]). `tokens.css` goes from 2,716 to 2,727, with 345, for the gray of a bar
 ([#1727]), and `base.css` stays at 1,495 with 41. No other limit moves. The package packs to 125,037
 bytes, where 0.9.25 packs to 123,815 by the same command.

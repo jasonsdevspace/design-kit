@@ -17,27 +17,38 @@ it moves for a part no taller than its copy. A group of sections in an app's bod
 what comes before and after it, as in a page. A script can read the wait `--dk-wait` sets for an
 element with `waitOf()`, so a change it times to a busy button's or a loading line's wait follows a
 page's own value. The token `--dk-bar` is a gray for the fill of a bar with its amount written
-across it, and for a slider's empty track, and a page that does not name it draws as before. An
-empty state breaks a word longer than its line, such as a name, so it fits a narrow screen. A
-`ChoiceField` choice and a `CheckboxField` take `off`, which keeps a choice in the tab order while a
-press on it changes nothing, as `Button`'s `off` does. A button right after a section or a group of
-sections stands the section's step below it. A toast in newer WebKit keeps a control inside a frame
-scaled by zoom clear of itself, and no longer scrolls one that lies past what the frame shows. A
-TypeScript page that extends `Choice` or omits from it reads Upgrading. The class
-`dk-room-keep-copy`, the token `--dk-bar` and the function `waitOf()` are added. No class, token or
-export is removed, and no token's value changes. The theme script is unchanged, so
-`themeScriptHash` is the same.
+across it, and for a slider's empty track. No sheet draws with it, so it changes nothing until a
+page names it. An empty state breaks a word longer than its line, such as a name, so it fits a
+narrow screen. A `ChoiceField` choice and a `CheckboxField` take `off`, which keeps a choice in the
+tab order while a press on it changes nothing, as `Button`'s `off` does. A button right after a
+section or a group of sections stands the section's step below it. A toast in newer WebKit keeps a
+control inside a frame scaled by zoom clear of itself, and no longer scrolls one that lies past what
+the frame shows. A TypeScript page that extends `Choice` or omits from it, a page with a bare button
+right after a section, and a page that writes `--dk-wait` as a `calc()` or times a busy button by
+its own `transition-delay` read Upgrading. The class `dk-room-keep-copy`, the token `--dk-bar` and
+the function `waitOf()` are added. No class, token or export is removed, and no token's value
+changes. The theme script is unchanged, so `themeScriptHash` is the same.
 
-- **Upgrading.** `Choice` is now a union, since a choice takes `off` or `disabled` and never both.
-  A page's `interface X extends Choice` no longer compiles, so write a type alias that intersects
-  `Choice` in its place. `Omit<Choice, K>` does not distribute over the union, so it merges the two
-  forms into one a choice no longer takes. Write an omit that distributes in its place, such as
-  `T extends unknown ? Omit<T, K> : never`, since design-kit exports none.
+- **Upgrading.** What a page may have to change in its own markup, rules or script:
+    - **A choice's type.** `Choice` is now a union, since a choice takes `off` or `disabled` and
+      never both. A page's `interface X extends Choice` no longer compiles, so write a type alias
+      that intersects `Choice` in its place. `Omit<Choice, K>` does not distribute over the union,
+      so it merges the two forms into one a choice no longer takes. Write an omit that distributes
+      in its place, such as `T extends unknown ? Omit<T, K> : never`, since design-kit exports none.
+    - **A button after a section.** A bare `dk-button` right after a section or a `dk-sections`
+      group now takes a line of its own, so two bare buttons, or a button and words, no longer share
+      one. Write a row of buttons in a `dk-actions`, as the reference does. A page's own
+      `text-align: center` no longer centers a bare button there, since it is a block as wide as its
+      words. Write a lone button inside a paragraph, as the reference does, and the centering
+      reaches it within the paragraph's measure.
+    - **A busy button's wait.** A `--dk-wait` written as a `calc()`, which the sheets resolve, gives
+      no wait to a script or to a busy button's words, so write one time in `s` or `ms`. A page rule
+      that sets a busy button's `transition-delay`, most often a `transition` shorthand, which
+      resets the delay, no longer moves when its words are said.
 - **Tokens.** What changes in `tokens.css` and what reads it:
-    - **`--dk-wait`.** It takes one time in `s` or `ms`. Any other value gives no wait, and a
-      `calc()`, which the sheets resolve, gives none to a script or to a busy button's words.
-      Before, a busy `dk-button` waited for a `calc()` before its words as its look does, where now
-      its words are said at once and its look still waits.
+    - **`--dk-wait`.** It takes one time in `s` or `ms`, and any other value gives no wait. Before,
+      a busy `dk-button` waited for a `calc()` before its words as its look does, where now its
+      words are said at once and its look still waits.
     - **`--dk-bar`.** It is added, `#8a8a8a` in the light theme and `#6b6b6b` in the dark, in
       `tokens.css` and `tokens.resolver.json`. It is the fill of a bar with its amount written
       across it, and a slider's empty track. On a track in `--dk-bg` or `--dk-surface` it stands 3
@@ -91,21 +102,14 @@ export is removed, and no token's value changes. The theme script is unchanged, 
       further down, 64 pixels at the usual text size where sections stand 48 apart, and it now
       stands as far below as they stand apart. A link hidden until focused there does the same once
       it has focus, and a full button keeps its width. The rule passes over one piece out of sight
-      between. A bare button there now takes a line of its own, so two bare buttons, or a button
-      and words, no longer share one. Write a row of buttons in a `dk-actions`, as the reference
-      does. A bare button there that ends a content page now stands as far from the footer as a
-      paragraph would, 80 pixels at the usual text size where it stood 112. A page's own
-      `text-align: center` no longer centers it, since it is a block as wide as its words. Write a
-      lone button inside a paragraph, as the reference does, and the centering reaches it within
-      the paragraph's measure.
+      between. A bare button there that ends a content page now stands as far from the footer as a
+      paragraph would, 80 pixels at the usual text size where it stood 112.
 - **Controls.** What changes in the controls:
     - **`waitOf()`.** It is added. It takes an element and gives its `--dk-wait` in milliseconds, as
       its computed style holds it, and 0 for a value that is not one time, such as `none`, a bare
       `0` or none at all. A busy button reads its wait through it, from `--dk-wait` rather than
       from its own `transition-delay`. So a button given `attachBusy` with no `dk-button` class now
-      waits for `--dk-wait` before its words, where it said them at once, and a page rule that sets
-      a busy button's `transition-delay`, most often a `transition` shorthand, which resets the
-      delay, no longer moves when its words are said.
+      waits for `--dk-wait` before its words, where it said them at once.
     - **A toast.** It reads what a frame of the page's own origin shows, across and down, from the
       frame document's client size or its visual viewport's, whichever is nearer the frame
       window's size. WebKit scales one of the two by the frame's zoom, the client size in earlier
@@ -125,15 +129,16 @@ export is removed, and no token's value changes. The theme script is unchanged, 
   of its own, which bubbles as it does for a disabled choice, and the choice's own handlers for
   keys or a pointer still run. A choice marked `aria-disabled` by the page, with its own guards,
   works as before.
-- **Package.** size-limit, run over a build at the `design-kit-v0.9.25` tag and over this release,
-  gives `components.css` at 16,543 bytes, up from 16,397, `tokens.css` at 2,727, up from 2,716,
-  `attachToast` alone at 4,393, up from 4,357, and every function of the controls together at
-  23,522, up from 23,514. The limit on that last set is raised from 23,552 bytes to 23,808. The
-  bundler size-limit measures the functions with, Rolldown, moved from 1.2.19 to 1.5.1, which gives
-  most other functions a few bytes fewer and `Callout` alone 4 more. Measured by Rolldown 1.5.1 over
-  both builds, every function of the controls together grows by 81 bytes and `attachToast` alone by
-  40, and no other function changes. Every other limit stays, and the package packs to 125,037
-  bytes, up from 123,815.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.25` tag and over this release
+  with Rolldown 1.5.1, the bundler #1764 brought, gives every function of the controls together at
+  23,522 bytes, up from 23,441, and `attachToast` alone at 4,393, up from 4,353, with no other
+  function changed. 0.9.25 released those two at 23,514 and 4,357, measured by Rolldown 1.2.19,
+  which gives most other functions a few bytes more and `Callout` alone 4 fewer. `components.css` is
+  at 16,543, up from 16,397, and `tokens.css` at 2,727, up from 2,716. The limit on every function
+  of the controls rose from 23,552 bytes to 23,808 for the toast's change, which measured 23,571
+  under Rolldown 1.2.19. The same built files measure 23,522 under the newer Rolldown, a change in
+  measuring with nothing changed in what ships. Every other limit stays, and the package packs to
+  125,037 bytes, up from 123,815.
 - **Docs.** The links pinned to a tag point at `design-kit-v0.9.26-rc.0`. What the reference now
   says:
     - **A row that is off.** The markup of an off link row with no `href`, with `role="link"` and
@@ -163,9 +168,9 @@ export is removed, and no token's value changes. The theme script is unchanged, 
       line of its own at the section's step, with a row of buttons in a `dk-actions`, and on paper
       a button after a piece marked hidden in print there stands the flow's step further down than
       the section's step.
-    - **A busy button.** `waitOf()` is named there and among the controls' exports. The example
-      that says a load on the status line settles for the `--dk-wait` its loading line waits by,
-      read with `waitOf()`, in place of 400.
+    - **A busy button.** `waitOf()` is named there and among the controls' exports.
+    - **A part of the page that is loading.** Its example settles a load on the status line for the
+      `--dk-wait` its loading line waits by, read with `waitOf()`, in place of 400.
     - **Tokens.** The table of tokens names `--dk-bar`, the tracks it is drawn on and the color of
       the amount across it.
 
