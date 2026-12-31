@@ -2220,12 +2220,12 @@ const footFound = async (page: Page): Promise<{ x: number; bottom: number }> => 
  * Opens a page with a frame scaled by the zoom given, laid out at the size it draws it, with the
  * button it holds at the depth given, its foot just under where the toast rests, and focus on it,
  * and returns where the toast rests. The frame takes the zoom and then loads its document again,
- * since WebKit 27.2 lays a frame's document out larger than it draws it where the zoom comes after
- * the document loads, and at the size it draws it, as Chromium and Firefox do, where the document
- * loads into a frame already scaled. The layout is read and asserted once it holds still after the
- * load, before the button is measured, and again once the page is scrolled and the button focused,
- * and the measured foot is held under where the toast rests, so a scroll that came up short fails
- * here, before a test that expects the toast to leave the button alone could pass on it.
+ * which every engine lays out at the size it draws it, since WebKit 27.2 lays a frame's document
+ * out larger than it draws it where the zoom comes after the document loads. The layout is read and
+ * asserted once it holds still after the load, before the button is measured, and again once the
+ * page is scrolled and the button focused, and the measured foot is held under where the toast
+ * rests, so a scroll that came up short fails here, before a test that expects the toast to leave
+ * the button alone could pass on it.
  */
 const zoomed = async (
     page: Page,
