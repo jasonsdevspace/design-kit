@@ -59,6 +59,19 @@ const partOf = (frame: HTMLElement | undefined, name: string) =>
 /** The foot of a frame: the frame's dock, or its tab bar where it has no dock. */
 const footOf = (frame: HTMLElement | undefined) => partOf(frame, 'dock') ?? partOf(frame, 'tabs');
 
+/** The top and bottom of what the window shows, past a pinch zoom where the window tells it. */
+const shownOf = (view: Window): readonly [number, number] => {
+    const zoom = view.visualViewport;
+    return zoom ? [zoom.offsetTop, zoom.offsetTop + zoom.height] : [0, view.innerHeight];
+};
+
+/** The top of an element where it starts in what the window shows, or none. */
+const topInSight = (view: Window, box: Element): number | undefined => {
+    const { top } = box.getBoundingClientRect();
+    const [from, to] = shownOf(view);
+    return top >= from && top < to ? top : undefined;
+};
+
 /**
  * Marks the frame a toast sits in with the rows the sheet keeps room for in its body, and says
  * whether the toast floats over that body. The sheet floats the toast and keeps the room only for a
@@ -88,12 +101,12 @@ const floatsIn = (frame: HTMLElement, rows: string | undefined, target: number):
  * through a body the page draws afresh. Where the body would keep less than a row and a half above
  * that room, or is not the frame's own child, it marks the toast to take its row above the dock
  * instead, takes the frame's mark off, and scrolls the page at once by as much as the frame's foot
- * moved, so the foot stays under the thumb. All are attributes rather than styles, so a page's
- * policy may refuse every style it did not serve, and each is written only where it changes, so
- * measuring a floating toast that has not changed restyles nothing. A toast in a container out of
- * sight, which has no size, is left unmarked until it is measured again. It takes the frame it
- * marked last and returns the one it found, marked or not, so the mark comes off a frame the toast
- * has left and a dismiss takes it off the element that carries it.
+ * moved where it started in sight, so the foot stays under the thumb. All are attributes rather
+ * than styles, so a page's policy may refuse every style it did not serve, and each is written only
+ * where it changes, so measuring a floating toast that has not changed restyles nothing. A toast in
+ * a container out of sight, which has no size, is left unmarked until it is measured again. It
+ * takes the frame it marked last and returns the one it found, marked or not, so the mark comes off
+ * a frame the toast has left and a dismiss takes it off the element that carries it.
  */
 const measureToast = (
     element: HTMLElement,
@@ -105,32 +118,21 @@ const measureToast = (
     // A frame the toast marked and has since left keeps no room for it.
     if (marked !== frame) delete marked?.dataset['toastRows'];
     const target = parseFloat(getComputedStyle(close).minWidth);
-    const before = foot?.getBoundingClientRect().top ?? 0;
+    const view = viewOf(element.ownerDocument);
+    const before = view && foot ? topInSight(view, foot) : undefined;
     delete element.dataset['row'];
     const rows = rowsOf(element, target);
     markWith(element, 'rows', rows);
     if (frame && !floatsIn(frame, rows, target)) {
         element.dataset['row'] = '';
         delete frame.dataset['toastRows'];
-        viewOf(element.ownerDocument)?.scrollBy({
-            top: (foot?.getBoundingClientRect().top ?? 0) - before,
-            behavior: 'instant',
-        });
+        if (before !== undefined)
+            view?.scrollBy({
+                top: (foot?.getBoundingClientRect().top ?? 0) - before,
+                behavior: 'instant',
+            });
     }
     return frame;
-};
-
-/** What the window shows, from its top to its foot, past a pinch zoom where the window tells it. */
-const shownOf = (view: Window): readonly [number, number] => {
-    const zoom = view.visualViewport;
-    return zoom ? [zoom.offsetTop, zoom.offsetTop + zoom.height] : [0, view.innerHeight];
-};
-
-/** The top of an element where it starts in what the window shows, or none. */
-const topInSight = (view: Window, box: Element): number | undefined => {
-    const { top } = box.getBoundingClientRect();
-    const [from, to] = shownOf(view);
-    return top >= from && top < to ? top : undefined;
 };
 
 /** What a toast holds in place as it comes and goes, and the control it keeps in sight. */
@@ -140,10 +142,13 @@ interface Held {
 }
 
 /**
- * The control with focus where it is in the frame, outside the foot and the toast, starts in sight,
- * and ends above the toast's place, or none. An element that reaches down to the toast's place, as
- * the frame's body does where it takes focus, is not kept in sight, since the toast comes at its
- * end, as the scroll clear of a toast leaves one taller than its room.
+ * The control that shows focus where it is in the toast's own document and in the frame, outside
+ * the foot and the toast, starts in sight, and ends above the toast's place, or none. A control
+ * inside a frame of the page's origin is read in that frame's document and gives none, and one
+ * inside a frame of another origin reads as the frame. A button that a tap gave focus, as Chrome on
+ * Android gives it, shows none. An element that reaches down to the toast's place, as the frame's
+ * body does where it takes focus, is not kept in sight, since the toast comes at its end, as the
+ * scroll clear of a toast leaves one taller than its room.
  */
 const focusKept = (
     element: HTMLElement,
@@ -157,6 +162,7 @@ const focusKept = (
         !holds(foot, active) &&
         !holds(element, active) &&
         topInSight(view, active) !== undefined &&
+        active.matches(':focus-visible') &&
         active.getBoundingClientRect().bottom <
             (element.closest('.dk-app-toast') ?? element).getBoundingClientRect().top - 1
         ? active
@@ -164,9 +170,9 @@ const focusKept = (
 };
 
 /**
- * The top of the frame's foot, where it starts in sight, with the control that has focus where that
- * is in the frame, outside the foot and the toast, and starts in sight too. A foot out of sight is
- * held nowhere, so the lines a visitor is reading stay where they are.
+ * The top of the frame's foot, where it starts in sight, with the control that shows focus where
+ * the hold may keep one in sight. A foot out of sight is held nowhere, so the lines a visitor is
+ * reading stay where they are.
  */
 const heldFrom = (element: HTMLElement): Held | undefined => {
     const view = viewOf(element.ownerDocument);
@@ -179,13 +185,13 @@ const heldFrom = (element: HTMLElement): Held | undefined => {
 
 /**
  * Scrolls the page at once by as much as the frame's foot moved from the top it was held at, as a
- * toast shows, grows or leaves. On a screen too short for the frame the toast takes its row above
- * the foot and the page scrolls whole, so where the page fitted the window, or the browser's scroll
- * anchor did not hold the foot, it would move under the thumb. Where the anchor held it, it has not
- * moved and nothing scrolls. A control with focus above the foot is kept in sight, so the scroll
- * stops where the control's top reaches the window's, and goes back by as much where the anchor
- * took it past. The scroll is instant, so a page that scrolls smoothly still has the foot in place
- * as it is read again.
+ * toast shows, changes size or leaves. On a screen too short for the frame the toast takes its row
+ * above the foot and the page scrolls whole, so where the page fitted the window, or the browser's
+ * scroll anchor did not hold the foot, the foot would move under the thumb. Where the anchor held
+ * it, it has not moved and nothing scrolls. A control that shows focus above the foot is kept in
+ * sight, so the scroll stops where the control's top reaches the window's, and goes back by as much
+ * where the anchor took it past. The scroll is instant, so a page that scrolls smoothly still has
+ * the foot in place as it is read again.
  */
 const holdFoot = (element: HTMLElement, { top, focus }: Held) => {
     const view = viewOf(element.ownerDocument);

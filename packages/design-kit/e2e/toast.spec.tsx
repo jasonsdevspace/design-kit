@@ -1937,11 +1937,57 @@ test("keeps a control with focus in the frame's body in the window as the foot i
     await textSize(page, 2);
     const field = page.locator('#notes');
     await field.focus();
-    await show(page, 'Round 3 saved.', 'Undo');
-    await settled(page);
+    // A long first message, whose hold is judged against the toast where it is shown.
     await show(page, `${LONGER} ${LONGER}`, 'Undo');
     await settled(page);
-    expect(await wholly(field)).toBe(true);
+    expect(await wholly(field), 'the first message').toBe(true);
+    await show(page, `${LONGER} ${LONGER} ${LONGER}`, 'Undo');
+    await settled(page);
+    expect(await wholly(field), 'a longer message').toBe(true);
+});
+
+test.describe('under a touch screen', () => {
+    test.use({ hasTouch: true });
+
+    test("holds the foot where a tap leaves focus on a button in the frame's bar", async ({
+        page,
+    }) => {
+        // Chrome on Android gives a tapped button focus, which shows no ring and is no control to
+        // keep in sight.
+        await open(page, {
+            body: FRAME.replace(LINES, '').replace(
+                '</h1>',
+                '</h1><button type="button" class="dk-button" id="menu">Menu</button>'
+            ),
+            width: 390,
+            height: 760,
+        });
+        await textSize(page, 2);
+        await page.locator('#menu').tap();
+        await expect(page.locator('#menu')).toBeFocused();
+        await holdsTheFoot(page, 'a tapped button');
+    });
+});
+
+test("leaves a frame's tab bar below the window to move where its body sits in a form, so the lines being read stay", async ({
+    page,
+}) => {
+    // A body that is not the frame's own child, where the toast takes its row as it is measured,
+    // on a page scrolled a little way down a long body, with the tab bar below the window.
+    const formed = TABS_FRAME.replace(
+        '<main class="dk-app-body"',
+        '<form><main class="dk-app-body"'
+    ).replace('</main>', '</main></form>');
+    expect(formed).toContain('</main></form>');
+    await open(page, { body: formed });
+    await page.evaluate(() => {
+        window.scrollTo({ top: 300, behavior: 'instant' });
+    });
+    const first = page.locator('.dk-app-body > p').first();
+    const before = await first.evaluate((line) => line.getBoundingClientRect().top);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    expect(await first.evaluate((line) => line.getBoundingClientRect().top)).toBe(before);
 });
 
 test('keeps a control with focus in the window where scroll anchoring holds the dock on a phone on its side', async ({
