@@ -1,6 +1,6 @@
 # 12. The site has a script of its own, from its own path, beside the kit's theme script
 
-**Status:** accepted, amended in 0.9.19
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -140,9 +140,16 @@ another, which the browser tests and the Lighthouse audit set to the local previ
   of the footer, under its text, so nothing on the page moves when it comes.
 - The kit's switch saves the portfolio's values, System and the kit's two themes, so `system` is
   saved as the portfolio saves it, and the theme script reads it as nothing saved.
-- Each page's script and its sheets have a budget in bytes, in `src/budgets.ts`, so a page that
-  grows past one fails the audit until the bytes are given back or the owner raises the budget on
-  the measured figure.
+- Each page's script and the site's own styles have a budget in bytes, in `src/budgets.ts`, so a
+  page that grows past one fails the audit until the bytes are given back or the owner raises the
+  budget on the measured figure. A page's style budget holds the site's own part of its sheets: the
+  shared sheet with design-kit's three sheets cut out, gzipped on its own, and any sheet the page
+  links of its own, such as the own palette page's. design-kit's part is held by record 13's limits
+  on its sheets, in the design-kit pull request that changes them, so a pin move that brings that
+  growth asks for no raise here. No budget holds the whole sheet any more. What a visitor
+  downloads of it is held only by record 13's three limits and the site's own budget together,
+  about 3.7 KB above the sheet's size when this was decided. The audit still says the whole
+  sheet's size.
 - The switch and the copy buttons are the kit's since record 13, which the site bundles into its own
   script from the version it pins, so they reach the site a release after they change in the kit.
   The code's tabs, the live copies and the preview note stay the site's own.
@@ -196,13 +203,18 @@ The paths are in `packages/site`.
   attaches by, and finds the live script on every page that shows a live example and on no other. It
   finds two scripts on those pages and on the behavior page, and one on every other page.
   `e2e/state-copies.spec.ts` finds Escape closing an open panel and leaving the preview note.
-- `bench/lighthouse.ts` also holds each page's script and its sheets, gzipped, to the budgets in
-  `src/budgets.ts`, measured over the files the build wrote. `src/budgets.test.ts` finds the scripts
-  a page loads or preloads and the sheets it links counted, however their tags are written, a file
-  from outside the build's assets folder refused, and with it a built file the page names and does
-  not count. It finds each page given its budget, a page past one, or with nothing found to
-  measure, failed, and a page whose files cannot be read taken for a miss, with the audit carrying
-  on.
+- `bench/lighthouse.ts` also holds each page's script and the site's own styles, gzipped, to the
+  budgets in `src/budgets.ts`, measured over the files the build wrote, and says the whole sheets'
+  size beside them. It builds design-kit's three sheets alone, in the order design-kit gives them,
+  with the target and CSS options the site's build uses, and cuts that text out of the shared
+  sheet. `src/budgets.test.ts` finds the scripts a page loads or preloads and the sheets it links
+  counted, however their tags are written, a file from outside the build's assets folder refused,
+  and with it a built file the page names and does not count. It finds each page given its budget,
+  a page past one, or with nothing found to measure, failed, and a page whose files cannot be read
+  taken for a miss, with the audit carrying on. It finds a page's own styles the same whatever
+  design-kit's part weighs, a page whose own styles go past their budget failed, a second sheet of
+  the page's own counted whole, and a page whose sheets hold design-kit's text other than whole
+  and once, or not in design-kit's order, failed by name.
 
 ## Amendments
 
@@ -212,3 +224,5 @@ The paths are in `packages/site`.
   for the switch in the tools section of the site's header.
 - 0.9.19: for the live examples' code in a second script, loaded by the pages that show them, and
   then for a page's budget, which only the owner raises and no rule does.
+- 0.10.0: for a page's style budget, which holds the site's own styles and leaves design-kit's
+  part to record 13's limits on its sheets.

@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
     BEHAVIOR_SCRIPT_BUDGET,
     budgetOf,
+    downloadsLine,
     downloadsOf,
+    gzipped,
     LIVE_SCRIPT_BUDGET,
     OWN_PALETTE_STYLE_BUDGET,
+    ownStyles,
     pastBudget,
     SCRIPT_BUDGET,
+    sheetSizes,
     STYLE_BUDGET,
     weighed,
 } from './budgets.js';
@@ -17,7 +21,8 @@ import { BASE, ROUTES } from './routes.js';
 
 /*
  * The byte budgets the audit holds each page to: which files of a built page are counted, which
- * budget each page has, and what a page past one is told.
+ * budget each page has, how the site's own styles are cut from design-kit's, and what a page past
+ * one is told.
  */
 
 /** A built page's head, as Vite writes it for a page with a script of its own. */
@@ -131,11 +136,11 @@ describe("a page's budget", () => {
             'script 1 byte past 2.00 KB',
         ]);
         expect(pastBudget({ script: 2048, style: 4101 }, budget)).toEqual([
-            'sheets 5 bytes past 4.00 KB',
+            "the site's own sheets 5 bytes past 4.00 KB",
         ]);
         expect(pastBudget({ script: 3072, style: 5120 }, budget)).toEqual([
             'script 3.00 KB past 2.00 KB',
-            'sheets 5.00 KB past 4.00 KB',
+            "the site's own sheets 5.00 KB past 4.00 KB",
         ]);
     });
 
@@ -146,7 +151,7 @@ describe("a page's budget", () => {
                 throw new Error('/kit.css is not among the built assets');
             }, budget)
         ).toEqual({ missed: ['downloads not measured, /kit.css is not among the built assets'] });
-        const sizes = { script: 3072, style: 4096 };
+        const sizes = { script: 3072, style: 4096, sheets: 20480 };
         expect(weighed(() => sizes, budget)).toEqual({
             sizes,
             missed: ['script 3.00 KB past 2.00 KB'],
@@ -158,5 +163,108 @@ describe("a page's budget", () => {
             'no script found to measure',
             'no sheets found to measure',
         ]);
+    });
+
+    it('fails a page whose own styles go past their budget while its whole sheets stay inside the old one', () => {
+        // The whole sheets under the 22.25 KiB that held them before, and the site's own over 3.25.
+        const sizes = { script: 11 * 1024, style: 3400, sheets: 22 * 1024 };
+        expect(weighed(() => sizes, budgetOf('index.html')).missed).toEqual([
+            "the site's own sheets 3.32 KB past 3.25 KB",
+        ]);
+    });
+});
+
+/** Stand-ins for design-kit's three sheets as the site's build writes them, and the site's rules. */
+const TOKENS = ':root{--dk-space:1rem}';
+const BASE_SHEET = '@layer dk.base{body{margin:0}}';
+const COMPONENTS = '@layer dk.components{.dk-button{padding:var(--dk-space)}}';
+const KIT = TOKENS + BASE_SHEET + COMPONENTS;
+const BEFORE = '@layer copy-defaults{.site-copy{color:red}}';
+const AFTER = '.site-mark{inline-size:2rem}.site-state-pictured{outline:1px dashed}';
+
+describe("a page's own styles", () => {
+    it("are its shared sheet with design-kit's text cut out, the parts on either side joined", () => {
+        expect(ownStyles([BEFORE + KIT + AFTER], KIT)).toEqual([BEFORE + AFTER]);
+    });
+
+    it('count a second sheet of the page whole, beside the shared sheet’s own part', () => {
+        const palette = '.site-own{--dk-accent:teal}';
+        expect(ownStyles([BEFORE + KIT + AFTER, palette], KIT)).toEqual([BEFORE + AFTER, palette]);
+        expect(sheetSizes([BEFORE + KIT + AFTER, palette], KIT)).toEqual({
+            sheets: gzipped(BEFORE + KIT + AFTER) + gzipped(palette),
+            style: gzipped(BEFORE + AFTER) + gzipped(palette),
+        });
+    });
+
+    it("weigh the same whatever design-kit's part weighs, so the page passes with no budget changed", () => {
+        const piece = '@layer dk.components{.dk-meter{block-size:.5rem;border-radius:1rem}}';
+        const before = sheetSizes([BEFORE + KIT + AFTER], KIT);
+        const after = sheetSizes([BEFORE + KIT + piece + AFTER], KIT + piece);
+        expect(after.sheets).toBeGreaterThan(before.sheets);
+        expect(after.style).toBe(before.style);
+        const budget = budgetOf('index.html');
+        expect(weighed(() => ({ script: 1024, ...after }), budget).missed).toEqual([]);
+    });
+
+    it("are refused with what was observed and its causes where design-kit's text is not found whole exactly once", () => {
+        const refusal = (found: number) =>
+            `design-kit's three sheets, built alone, were found ${String(found)} times in the ` +
+            'sheets the page links, not whole exactly once. The causes that lead here: site.css ' +
+            'importing them in another order than tokens, base, then components, a rule of the ' +
+            "site's in one of design-kit's dk layers, which Lightning CSS merges into " +
+            "design-kit's block, CSS options that differ between the two builds, or a minifier " +
+            'that joins the sheets differently in the two builds';
+        for (const [why, sheets, found] of [
+            ['missing', [BEFORE + AFTER], 0],
+            ['imported in another order', [BEFORE + BASE_SHEET + TOKENS + COMPONENTS + AFTER], 0],
+            [
+                'with a rule of the site’s merged into it',
+                [BEFORE + KIT.replace('margin:0', 'margin:0;padding:0') + AFTER],
+                0,
+            ],
+            ['in two sheets', [BEFORE + KIT + AFTER, KIT], 2],
+            ['twice in one sheet', [BEFORE + KIT + AFTER + KIT], 2],
+        ] as const) {
+            expect(() => ownStyles(sheets, KIT), why).toThrow(refusal(found));
+        }
+        expect(() => ownStyles([BEFORE + AFTER], ''), 'nothing to look for').toThrow(refusal(0));
+    });
+
+    it('that cannot be cut make a miss that says why, with the audit carrying on', () => {
+        const { missed, sizes } = weighed(
+            () => ({ script: 1024, ...sheetSizes([BEFORE + AFTER], KIT) }),
+            budgetOf('index.html')
+        );
+        expect(sizes).toBeUndefined();
+        expect(missed).toHaveLength(1);
+        expect(missed[0]).toMatch(
+            /^downloads not measured, design-kit's three sheets, built alone, were found 0 times/
+        );
+    });
+});
+
+describe("a page's line in the audit's log", () => {
+    it("says the script with its budget, the whole sheets, and the site's own with its budget", () => {
+        const budget = budgetOf('tokens/index.html');
+        const sizes = { script: 12175, style: 3195, sheets: 22619 };
+        expect(
+            downloadsLine(
+                '/tokens/',
+                budget,
+                weighed(() => sizes, budget)
+            )
+        ).toBe(
+            "/tokens/ downloads: script 11.89 KB of 12.25 KB, sheets 22.09 KB, the site's own 3.12 KB of 3.25 KB"
+        );
+    });
+
+    it('says what stopped a page being measured in place of its sizes', () => {
+        expect(
+            downloadsLine('/tokens/', budgetOf('tokens/index.html'), {
+                missed: ['downloads not measured, /kit.css is not among the built assets'],
+            })
+        ).toBe(
+            '/tokens/ downloads: downloads not measured, /kit.css is not among the built assets'
+        );
     });
 });

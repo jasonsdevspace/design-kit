@@ -1202,6 +1202,17 @@ the next quarter of a kilobyte, so the pointer of [#1781] lands under it too.
 | `components.css`               | 16,543 bytes    | 16,706 bytes  | 17,576–18,176 bytes  | 16.25 KiB    | 18 KiB    | 256 bytes               |
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 25,281–25,981 bytes  | 23.25 KiB    | 25.5 KiB  | 131 bytes               |
 
+The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
+bundles the sheets into one file with its own rules and holds only its own part to a budget of its
+own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut
+holds because every rule of design-kit's sits in one of its layers, as record 2 has it and
+`scope.test.ts` holds it, so the site's minifier never merges a rule of the site's into them. A
+change to a sheet inside its limit here passes the site's audit with no change to the site's
+budget, so what a sheet adds to every page is weighed once, here, in the pull request that adds
+it, and not again at the pin move. At 0.9.26 the three sheets came to 19,865 bytes in the site's
+file, minified again and joined, against 20,961 gzipped one by one as the limits here measure them
+([#1762]).
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1345,6 +1356,7 @@ the next quarter of a kilobyte, so the pointer of [#1781] lands under it too.
 [#1779]: https://github.com/jasonsdevspace/design-kit/issues/1779
 [#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
 [#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782
+[#1762]: https://github.com/jasonsdevspace/design-kit/issues/1762
 
 ## The sheets beside other systems
 
@@ -1559,4 +1571,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.10.0: for the size entry of `waitOf` alone, in a module of its own ([#1775]), with no limit
   moved, and for the limits of `components.css` and of every function of the controls, raised to 18
   KiB and 25.5 KiB once for the batch from a prototype of the remote screen and an estimate for each
-  other piece ([#1782]), with no other limit moved.
+  other piece ([#1782]), with no other limit moved, and for its sheet limits holding design-kit's
+  part of every page of the site, whose own styles the site holds to a budget apart ([#1762]).

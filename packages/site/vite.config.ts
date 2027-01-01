@@ -9,7 +9,7 @@ import * as components from 'design-kit-release/react';
 import { browserFloor, themeScriptPlugin } from 'design-kit-release/vite';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { defineConfig, type Plugin } from 'vite';
+import { type BuildOptions, type CSSOptions, defineConfig, type Plugin } from 'vite';
 
 import { laidOut } from '../design-kit/examples/format.js';
 import { colorOf, declaredIn } from '../design-kit/examples/palette.js';
@@ -254,6 +254,19 @@ const crawlerFilesPlugin = (): Plugin => ({
     },
 });
 
+/**
+ * The target and the CSS options the build minifies with. The target is design-kit's browser
+ * floor, as the pinned version gives it, for the script and the sheets alike, so each light-dark()
+ * is kept as written, as record 0011 and design-kit's README say. It moves when the pin does. The
+ * site's audit builds design-kit's sheets alone with these same settings, so their text comes out
+ * as the site's shared sheet holds it and can be cut out of it, and an option set here reaches both
+ * builds.
+ */
+export const SHEET_SETTINGS = {
+    target: browserFloor(),
+    css: {},
+} satisfies { target: BuildOptions['target']; css: CSSOptions };
+
 /** How many pages load the live script. */
 const LIVE_PAGES = livePages().length;
 
@@ -265,12 +278,10 @@ const LIVE_PAGES = livePages().length;
 export default defineConfig({
     base: BASE,
     plugins: [pagesPlugin(), crawlerFilesPlugin(), themeScriptPlugin()],
+    css: SHEET_SETTINGS.css,
     build: {
         emptyOutDir: true,
-        // The kit's browser floor, as the pinned version gives it, for the script and the sheets
-        // alike, so each light-dark() is kept as written, as record 0011 and the kit's README say.
-        // It moves when the pin does.
-        target: browserFloor(),
+        target: SHEET_SETTINGS.target,
         rollupOptions: {
             // Left alone, the bundler gives the modules two of the site's scripts share a file of
             // their own, one more request on every page that loads both. So a module that more
