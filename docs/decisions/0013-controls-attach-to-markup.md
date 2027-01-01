@@ -1226,13 +1226,15 @@ file, minified again and joined, against 20,961 gzipped one by one as the limits
 
 As released in 0.10.0-rc.0, measured by size-limit with Rolldown 1.5.1 over this release's build and
 over a build at the `design-kit-v0.9.26` tag, every function of the controls goes from 23,522 bytes
-to 24,571, with 1,541 to spare, for the remote screen's attach ([#1733]), which alone is 3,005 with 835. `waitOf` alone stays at 145 with 111, and no other function moves. `components.css` goes from
-16,543 to 16,762, with 1,670 to spare, for the remote screen ([#1732]), which took it to 16,774, and
-the room for a toast ([#1748]), which took 12 back. `tokens.css` goes from 2,727 to 2,762, with 310,
-for the room for a toast, beside its estimate of 40 to 60. `base.css` goes from 1,495 to 1,522, with
-14 to spare, for the selection of the remote screen's button in control ([#1732]), which no estimate
-above named. No limit moves after the batch's raise. The package packs to 127,690 bytes, where
-0.9.26 packs to 125,033 by the same command.
+to 24,571, with 1,541 to spare, for the remote screen's attach ([#1733]), which alone is 3,005
+with 835. `waitOf` alone stays at 145 with 111, and no other function moves. `components.css` goes
+from 16,543 to 16,762, with 1,670 to spare, for the remote screen ([#1732]), which took it to
+16,774, and the room for a toast ([#1748]), which took 12 back where 0 to 20 more were estimated.
+`tokens.css` goes from 2,727 to 2,762, with 310 to spare, for the room for a toast, 35 bytes where
+40 to 60 were estimated. `base.css` goes from 1,495 to 1,522, with 14 to spare, for the selection of
+the remote screen's button in control ([#1732]), which no estimate above named. After the batch's
+raise the only limit set is that of `attachRemoteScreen` alone, and no limit moves. The package
+packs to 127,690 bytes, where 0.9.26 packs to 125,033 by the same command.
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

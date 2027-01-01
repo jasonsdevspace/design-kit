@@ -17,7 +17,7 @@ room a toast of one row takes, so such a toast covers nothing and moves nothing.
 keeps its `href`, so Safari's Tab passes over it as it passes the live rows beside it, and the page
 stops its press with one listener on the document. A page that imports `waitOf()` in its entry and
 the busy button only in a part it loads later is no longer sent the busy button in its entry. The
-reference says what Try again puts back on a page that waited from its first HTML, the waiting
+reference says what Try again puts back on a page that waited from its first HTML: the waiting
 statuses again, as a new wait, with the result said on the status line. The reference's products
 say what a retry loaded on the status line, so a screen reader visitor who presses Try again hears
 the result after the heading. A page that writes the 0.9.26 off link row reads Upgrading. The
@@ -89,12 +89,13 @@ removed, and no token's value changes. The theme script is unchanged, so
   over this release, gives every function of the controls together at 24,571 bytes, up from 23,522,
   for the remote screen's attach. `attachRemoteScreen` alone has a size limit of its own, 3.75 KiB,
   and is at 3,005. `waitOf` alone, at 145 bytes, has a size limit of its own, 0.25 KiB, and no other
-  function changes. `components.css` is at 16,762, up from 16,543, `tokens.css` at 2,762, up from
-  2,727, and `base.css` at 1,522, up from 1,495, for the selection of a remote screen's button in
-  control. Before the batch, the limit on `components.css` rose from 16.25 KiB to 18 KiB and the
-  limit on every function of the controls from 23.25 KiB to 25.5 KiB, once for all of 0.10.0's
-  pieces. Every other limit stays, and the package packs to 127,690 bytes, up from 125,033, with
-  `remote.js` and `wait.js` and their types added.
+  function changes. `components.css` is at 16,762, up from 16,543, for the remote screen and the
+  room for a toast, `tokens.css` at 2,762, up from 2,727, for the room for a toast, and `base.css`
+  at 1,522, up from 1,495, for the selection of a remote screen's button in control. The limit on
+  `components.css` rose from 16.25 KiB to 18 KiB and the limit on every function of the controls
+  from 23.25 KiB to 25.5 KiB, once for every piece 0.10.0 brings. Every other limit stays, and the
+  package packs to 127,690 bytes, up from 125,033, with `remote.js` and `wait.js` and their types
+  added.
 - **Docs.** The links pinned to a tag point at `design-kit-v0.10.0-rc.0`. What the reference now
   says:
     - **A remote screen.** The new section, under App pieces, writes the screen at rest and in
