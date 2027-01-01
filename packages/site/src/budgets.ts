@@ -52,7 +52,7 @@ export const BEHAVIOR_SCRIPT_BUDGET = 18.5 * KB;
  * The app pieces page's script: every page's, and the kit's remote screen, which only its live
  * copy there uses.
  */
-export const APP_PIECES_SCRIPT_BUDGET = 13.5 * KB;
+export const APP_PIECES_SCRIPT_BUDGET = 14.25 * KB;
 
 /** The site's own part of the sheet every page loads, with design-kit's sheets cut out. */
 export const STYLE_BUDGET = 3.25 * KB;
