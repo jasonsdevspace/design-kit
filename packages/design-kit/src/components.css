@@ -721,6 +721,7 @@
         .dk-theme-switch-choice > input:checked + span,
         .dk-theme-switch-button[aria-expanded='true'],
         .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+        .dk-toolbar:has(.dk-toolbar-tools:popover-open) .dk-toolbar-fold,
         .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open)
     ) {
         border-color: var(--dk-accent);
@@ -738,6 +739,7 @@
         .dk-button[aria-pressed='true'],
         .dk-button[aria-expanded='true'],
         .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+        .dk-toolbar:has(.dk-toolbar-tools:popover-open) .dk-toolbar-fold,
         .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open)
     ) {
         translate: var(--dk-button-press, none);
@@ -3948,6 +3950,115 @@
     }
 
     /*
+     * A toolbar: its tools in one row, each as wide as its words, and a slot for state words at its
+     * end. Its tools are one list marked popover, drawn in the row where the toolbar is 40rem wide
+     * or more, and behind one button under that, where the list opens as a sheet at the window's
+     * foot. One list in both forms keeps the same tools in the same order and one set of ids. The
+     * toolbar is its own query container, so it folds by its own width, in a column or full screen.
+     * The open list keeps its sheet at any width, since a phone turned with it open hides the button
+     * and leaves the list open until it closes.
+     */
+    :where(.dk-toolbar) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--dk-space-2) var(--dk-space-3);
+        flex-grow: 1;
+        /* The grow is for a row's width. In a column it would only add an empty band. */
+        max-block-size: max-content;
+        place-self: stretch;
+        min-width: 0;
+        container-type: inline-size;
+        contain-intrinsic-inline-size: min(20rem, 100vw - 4rem);
+    }
+
+    /*
+     * Firefox reads no max-content in a height, so design-kit's own columns take the grow away. A
+     * page's own column still grows it there.
+     */
+    :where(:is(.dk-tabbar-page, .dk-footer-page) > .dk-toolbar) {
+        flex-grow: 0;
+    }
+
+    /* Over a remote screen, inset as the strip under it is. */
+    :where(.dk-remote > .dk-toolbar) {
+        padding: var(--dk-space-2) var(--dk-space-3);
+    }
+
+    :where(.dk-toolbar-tools) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--dk-space-2);
+        color: inherit;
+    }
+
+    :where(.dk-toolbar-tools:not(:popover-open)) {
+        /* In the row, a dark part's own scheme, which the base sheet gives only what opens over it. */
+        color-scheme: inherit;
+        position: static;
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: none;
+    }
+
+    :where(.dk-toolbar-state) {
+        margin: 0;
+        margin-inline-start: auto;
+        color: var(--dk-muted);
+        font-size: var(--dk-text-small);
+    }
+
+    :where(.dk-toolbar-fold) {
+        display: none;
+    }
+
+    @container (width < 40rem) {
+        :where(.dk-toolbar-fold) {
+            display: inline-flex;
+        }
+
+        :where(.dk-toolbar-tools:not(:popover-open)) {
+            display: none;
+        }
+    }
+
+    :where(.dk-toolbar-tools:popover-open) {
+        width: 100%;
+        max-width: var(--dk-app-column);
+        max-height: calc(100dvh - var(--dk-safe-top) - var(--dk-space-6));
+        margin: auto auto 0;
+        flex-flow: column;
+        padding: var(--dk-dialog-inset);
+        padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
+        border: 1px solid var(--dk-line);
+        border-bottom: 0;
+        border-radius: var(--dk-radius-large) var(--dk-radius-large) 0 0;
+        background: var(--dk-raised);
+        box-shadow: var(--dk-shadow-raised);
+        color: var(--dk-fg);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        translate: none;
+        transition: translate var(--dk-duration-medium);
+    }
+
+    /* It rises from the window's foot, as a sheet dialog does. */
+    @starting-style {
+        :where(.dk-toolbar-tools:popover-open) {
+            translate: 0 100%;
+        }
+    }
+
+    :where(.dk-toolbar-tools:popover-open)::backdrop {
+        background: var(--dk-scrim);
+    }
+
+    /*
      * Tabs: a row of muted words with the chosen one in the page's text over an accent line, which
      * three sites drew by hand for a category among categories, a block of markup beside its React,
      * and a lane among lanes. The classes draw the row alone, as decision record 14 has it. A tab's
@@ -6928,6 +7039,7 @@
             .dk-contents a[aria-current='location'],
             .dk-theme-switch-button[aria-expanded='true'],
             .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+            .dk-toolbar:has(.dk-toolbar-tools:popover-open) .dk-toolbar-fold,
             .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open),
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
@@ -6972,6 +7084,7 @@
             ),
             .dk-theme-switch-button[aria-expanded='true'],
             .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
+            .dk-toolbar:has(.dk-toolbar-tools:popover-open) .dk-toolbar-fold,
             .dk-button:not(.dk-button-text):has(+ .dk-popover:popover-open),
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],

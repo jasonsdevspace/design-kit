@@ -335,6 +335,39 @@ window.ready = true;`,
     await expect(widget.getByRole('heading', { name: "The widget's tips" })).toBeHidden();
 });
 
+test("leaves focus on the page's field a script moves it to as it closes a widget's panel under its button", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Shop',
+        body: `<main><h1>Shop</h1><input id="search" aria-label="Search"><div id="widget"></div></main>`,
+        script: `import { attachPopover } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
+<button type="button" class="dk-button" popovertarget="sizes">Sizes</button>
+<div class="dk-panel dk-popover" id="sizes" popover role="group" aria-label="Filter by size" tabindex="-1">
+<label class="dk-choice"><input type="checkbox" id="small"><span class="dk-choice-words">Small</span></label></div>\`;
+attachPopover(root.querySelector('button'));
+window.root = root;
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const widget = page.locator('#widget');
+    await widget.getByRole('button', { name: 'Sizes' }).click();
+    await widget.getByRole('checkbox', { name: 'Small' }).focus();
+    await page.evaluate(() => {
+        (window as unknown as { root: ShadowRoot }).root
+            .querySelector<HTMLElement>('#sizes')
+            ?.hidePopover();
+        document.querySelector<HTMLElement>('#search')?.focus();
+    });
+    await expect(widget.locator('#sizes')).toBeHidden();
+    await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    );
+    await expect(page.locator('#search')).toBeFocused();
+});
+
 /** A page with a widget whose open shadow root holds a panel's button, drawn by the script given. */
 const openWidget = async (page: Page, script: string, after = '') => {
     await servePage(page, {

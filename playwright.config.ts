@@ -179,6 +179,9 @@ export default defineConfig({
                 'design-kit/e2e/remote-screen.spec.ts',
                 // A panel under its button: the press that gives Safari's button and boxes focus.
                 'design-kit/e2e/popover.spec.tsx',
+                // A toolbar's sheet and the panels nested in it, where Safari leaves focus in a
+                // nested popover that closes and gives a pressed button none.
+                'design-kit/e2e/toolbar.spec.ts',
                 // The clipboard, which Safari lets a press write to and refuses a read from.
                 'design-kit/e2e/attach.spec.tsx',
                 // How a pressing thumb and a pointer change the pieces, the focus rings Safari
@@ -429,6 +432,9 @@ export default defineConfig({
                 // A panel under its button, closed as focus leaves it, for a frame too, which Firefox
                 // names a task late.
                 'design-kit/e2e/popover.spec.tsx',
+                // A toolbar's sheet and the panels nested in it, where Firefox drops focus on the
+                // page as a nested popover closes, and its height in a flex column.
+                'design-kit/e2e/toolbar.spec.ts',
                 // Where focus is after a refusal, and a field's error drawn again while it stands.
                 'design-kit/e2e/form.spec.tsx',
                 // A row of fields holding each engine's stepper and labels inside the length it

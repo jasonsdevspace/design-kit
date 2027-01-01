@@ -79,6 +79,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'tileActions',
     'remote',
     'remoteHeld',
+    'toolbar',
     'dialog',
     'sidePanel',
 ]);

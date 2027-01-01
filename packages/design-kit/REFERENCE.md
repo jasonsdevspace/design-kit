@@ -129,7 +129,9 @@ both themes.
             - [Cards that lead nowhere](#cards-that-lead-nowhere)
             - [A tile with actions](#a-tile-with-actions)
             - [A card covered by one link](#a-card-covered-by-one-link)
+    - [Toolbar](#toolbar)
     - [A remote screen](#a-remote-screen)
+        - [A remote screen in full screen](#a-remote-screen-in-full-screen)
 - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -11207,6 +11209,215 @@ card holding any control, a button included, a card holding a menu or a list tha
 neighbors, which the card's layer would keep under the next card, a card whose words a visitor
 copies, or a card whose link's words do not name where it goes on their own.
 
+### Toolbar
+
+An app screen with several tools for one thing, such as the keys, the drive and the power of
+another computer, writes them as a toolbar. Each tool is as wide as its words, a slot at the row's
+end holds words for the state, and on a phone the tools fold behind one button that opens them as a
+sheet at the window's foot:
+
+<!-- example: toolbar -->
+
+```html
+<div class="dk-toolbar">
+    <button type="button" class="dk-button dk-toolbar-fold" popovertarget="pc-tools">Tools</button>
+    <div
+        class="dk-toolbar-tools"
+        id="pc-tools"
+        popover=""
+        role="toolbar"
+        aria-label="Tools for Office PC"
+        tabindex="-1"
+    >
+        <button type="button" class="dk-button" popovertarget="pc-paste">Paste</button>
+        <div
+            class="dk-panel dk-popover"
+            id="pc-paste"
+            popover=""
+            role="group"
+            aria-label="Paste text"
+            tabindex="-1"
+        >
+            <div class="dk-field">
+                <label class="dk-field-label" for="pc-text">Text to type</label>
+                <textarea class="dk-input" id="pc-text" rows="3"></textarea>
+            </div>
+            <div class="dk-dialog-actions">
+                <button
+                    type="button"
+                    class="dk-button"
+                    popovertarget="pc-paste"
+                    popovertargetaction="hide"
+                >
+                    Close
+                </button>
+                <button type="button" class="dk-button dk-button-accent" id="pc-type">
+                    Type on Office PC
+                </button>
+            </div>
+        </div>
+        <button type="button" class="dk-button" popovertarget="pc-keys">Shortcuts</button>
+        <div
+            class="dk-panel dk-popover"
+            id="pc-keys"
+            popover=""
+            role="group"
+            aria-label="Send a shortcut"
+            tabindex="-1"
+        >
+            <button type="button" class="dk-button">Control, Alt, Delete</button>
+            <div class="dk-dialog-actions">
+                <button
+                    type="button"
+                    class="dk-button"
+                    popovertarget="pc-keys"
+                    popovertargetaction="hide"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+        <button type="button" class="dk-button" popovertarget="pc-drive">Drive</button>
+        <div
+            class="dk-panel dk-popover"
+            id="pc-drive"
+            popover=""
+            role="group"
+            aria-label="Drive"
+            tabindex="-1"
+        >
+            <p>No drive is connected to Office PC.</p>
+            <div class="dk-dialog-actions">
+                <button
+                    type="button"
+                    class="dk-button"
+                    popovertarget="pc-drive"
+                    popovertargetaction="hide"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+        <button type="button" class="dk-button" popovertarget="pc-power">Power</button>
+        <div
+            class="dk-panel dk-popover"
+            id="pc-power"
+            popover=""
+            role="group"
+            aria-label="Power"
+            tabindex="-1"
+        >
+            <button type="button" class="dk-button">Restart Office PC</button>
+            <div class="dk-dialog-actions">
+                <button
+                    type="button"
+                    class="dk-button"
+                    popovertarget="pc-power"
+                    popovertargetaction="hide"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+        <button type="button" class="dk-button" popovertarget="pc-which">Choose computer</button>
+        <div
+            class="dk-panel dk-popover"
+            id="pc-which"
+            popover=""
+            role="group"
+            aria-label="Choose computer"
+            tabindex="-1"
+        >
+            <fieldset class="dk-field dk-choice-field">
+                <legend class="dk-field-label">Computer</legend>
+                <div class="dk-choices">
+                    <label class="dk-choice">
+                        <input type="radio" name="pc" checked="" value="office" />
+                        <span class="dk-choice-words">Office PC</span>
+                    </label>
+                    <label class="dk-choice">
+                        <input type="radio" name="pc" value="lab" />
+                        <span class="dk-choice-words">Lab server</span>
+                    </label>
+                </div>
+            </fieldset>
+            <div class="dk-dialog-actions">
+                <button
+                    type="button"
+                    class="dk-button"
+                    popovertarget="pc-which"
+                    popovertargetaction="hide"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+        <button type="button" class="dk-button" id="pc-full" aria-pressed="false" hidden="">
+            Full screen
+        </button>
+    </div>
+    <p class="dk-toolbar-state">Good signal. No drive.</p>
+</div>
+```
+
+```js
+import { attachPopover, attachRoving } from '@jasonsdevspace/design-kit/controls';
+
+const tools = document.querySelector('.dk-toolbar-tools');
+attachRoving(tools);
+attachPopover(document.querySelector('.dk-toolbar-fold'));
+// Each tool's panel, by the button that opens it, which comes before the panel's own Done.
+for (const panel of tools.querySelectorAll('.dk-popover'))
+    attachPopover(document.querySelector(`[popovertarget="${panel.id}"]`));
+```
+
+The tools are one list, `dk-toolbar-tools`, marked `popover` with `role="toolbar"` and a name, and
+the fold button, `dk-toolbar-fold`, names it in its `popovertarget`. Where the toolbar is 40rem wide
+or more, the list is drawn in the row and the button is hidden. Under 40rem of the toolbar's own
+width, the tools fold behind the button, and the list opens as a sheet at the window's foot over a
+scrim, rising as a [sheet dialog](#dialog) does. So the sheet lists the same tools in the same
+order, with one set of ids, and a React page draws them once. Keep the tools' words short, since
+under 40rem of the toolbar's own width they fold behind the one button.
+
+Each tool is a `dk-button`, as wide as its words, and a tool that opens something has its panel
+right after it, as a [panel under its button](#a-panel-under-its-button) does. `attachRoving()` gives
+the list one stop for Tab, and its arrow keys move by where the tools are drawn, left and right in
+the row and up and down in the sheet. The page writes `role="toolbar"` itself. `attachPopover()` on
+the fold button closes the sheet as focus leaves it, and on each tool it does what it does for any
+panel. A tool's panel is a popover inside the sheet, so the sheet stays open while a tool's panel is
+open, and Escape or Done in the panel hands focus back to its tool with the sheet still open. A page
+whose tool acts at once closes the sheet with `hidePopover()` where that suits.
+
+The state slot, `dk-toolbar-state`, holds words only, never a button. A screen reader does not
+announce a change to it, so a change the visitor must hear goes to the [status line](#status-line),
+or to the remote screen's own messages.
+
+The list takes no `menu` role, and the fold button no `aria-expanded`, since the browser says
+whether the list is open. Over a [remote screen](#a-remote-screen), a tool pressed while in control
+gives control back, as focus leaving the screen does.
+
+<details>
+<summary>How the toolbar is drawn</summary>
+
+The toolbar is its own query container, so it folds by its own width, in a page's column, beside an
+aside or in full screen, and its 40rem grows with the visitor's text size. It fills a flex row or a
+grid's track, a centered one too, and in a float or an `auto` track, which ask what it holds for a
+width, it answers 20rem and folds. It keeps the height of what it holds in a flex column, except in
+a column a page writes itself in Firefox, which grows it into the column's spare height, since
+Firefox reads no `max-content` in a height ([Bugzilla
+1672559](https://bugzilla.mozilla.org/show_bug.cgi?id=1672559)). Where the row is too narrow for the
+state's words beside the tools, they wrap under them.
+
+In the row, the tools keep a [dark part's](#a-dark-part-of-a-page) scheme, and opened as a sheet they
+take the page's, as whatever opens over a dark part does. The sheet is the window's width up to the
+app's column, scrolls within itself where it is taller than the window, and keeps the safe area at
+its foot. A phone turned with the sheet open keeps it open, inside the window, until it closes. The
+fold button is drawn as pressed while the sheet is open. In forced colors every tool, the fold button
+and the sheet keep an edge, and the open fold button is drawn on the selection. Under reduced motion
+the sheet opens with no rise.
+
+</details>
+
 ### A remote screen
 
 A page that shows another computer's screen, as a remote desktop or a KVM does, writes it as a
@@ -11451,6 +11662,45 @@ The attach throws an error that names a missing `.dk-remote-screen` or strip but
 the status line anything it said that is still waiting to be heard, and leaves the words as the
 markup has them. A React page attaches it from a ref callback with an `AbortController` of its own,
 and aborts before it closes its stream, so closing it says no lost picture.
+
+#### A remote screen in full screen
+
+A [toolbar](#toolbar) for the remote screen is the wrapper's first child, inset as the strip is, and
+the status line its last, so putting `dk-remote` in full screen holds all of them. No class is
+added:
+
+```html
+<div class="dk-remote dk-look dk-look-dark" id="pc">
+    <div class="dk-toolbar">...</div>
+    <div class="dk-remote-screen" ...>...</div>
+    <div class="dk-remote-strip">...</div>
+    <div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
+</div>
+```
+
+```js
+const full = document.querySelector('#pc-full');
+const part = document.querySelector('#pc');
+// iPhone Safari cannot put a part of the page in full screen, so the tool shows only where it can.
+full.hidden = !document.fullscreenEnabled;
+full.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+        return;
+    }
+    // Closed first, the sheet hands focus back to Tools, inside the part, where WebKit would
+    // otherwise drop it on the page as full screen closes the sheet.
+    full.closest(':popover-open')?.hidePopover();
+    part.requestFullscreen();
+});
+document.addEventListener('fullscreenchange', () => {
+    full.setAttribute('aria-pressed', String(document.fullscreenElement === part));
+});
+```
+
+Full screen is a toggle, so it carries `aria-pressed`, which the page keeps in step as full screen
+starts and ends, by the browser's Escape too. In full screen the picture keeps its cap of three
+quarters of the window's height.
 
 ## React components
 
