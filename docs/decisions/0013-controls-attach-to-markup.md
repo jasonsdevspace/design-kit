@@ -1213,6 +1213,19 @@ of [#1781] as well. No other entry moves and no limit moves.
 | `attachRemoteScreen` alone     | none            | 3,418 bytes   | 3,005 bytes  | 3.75 KiB |
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 24,571 bytes | 25.5 KiB |
 
+With [#1790] the toast's attach holds an app frame's dock, or its tab bar where it has no dock, in
+the window as a message comes and goes on a screen too short for the frame. It was not among the
+batch's estimates above, so its bytes come out of the room the raise left for the pieces that were.
+Measured by size-limit over a build of the change and over one of main at a9303de, every function
+of the controls goes from 24,571 bytes to 24,969, with 1,143 to spare, and `attachToast` alone from
+4,393 to 4,767, with 97 to spare, the figures the prototype in the change's design gave. Only a
+comment changes in `components.css`, which the build strips, so no sheet moves, and no limit moves.
+
+| Entry                          | Main at a9303de | The prototype | Sent         | Limit    |
+| ------------------------------ | --------------- | ------------- | ------------ | -------- |
+| `attachToast` alone            | 4,393 bytes     | 4,767 bytes   | 4,767 bytes  | 4.75 KiB |
+| Every function of the controls | 24,571 bytes    | 24,969 bytes  | 24,969 bytes | 25.5 KiB |
+
 The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
 bundles the sheets into one file with its own rules and holds only its own part to a budget of its
 own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut
@@ -1379,6 +1392,7 @@ packs to 127,690 bytes, where 0.9.26 packs to 125,033 by the same command.
 [#1779]: https://github.com/jasonsdevspace/design-kit/issues/1779
 [#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
 [#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782
+[#1790]: https://github.com/jasonsdevspace/design-kit/issues/1790
 [#1762]: https://github.com/jasonsdevspace/design-kit/issues/1762
 
 ## The sheets beside other systems
