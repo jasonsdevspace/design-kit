@@ -128,6 +128,7 @@ both themes.
             - [Cards that lead nowhere](#cards-that-lead-nowhere)
             - [A tile with actions](#a-tile-with-actions)
             - [A card covered by one link](#a-card-covered-by-one-link)
+    - [A remote screen](#a-remote-screen)
 - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -11121,6 +11122,140 @@ Don't cover a card that leads to several places of equal weight, which is a tile
 card holding any control, a button included, a card holding a menu or a list that opens over its
 neighbors, which the card's layer would keep under the next card, a card whose words a visitor
 copies, or a card whose link's words do not name where it goes on their own.
+
+### A remote screen
+
+A page that shows another computer's screen, as a remote desktop or a KVM does, writes it as a
+remote screen, on a [dark part](#a-dark-part-of-a-page) under the heading that names the computer:
+
+<!-- example: remote -->
+
+```html
+<h2 id="pc-name">Office PC</h2>
+<div class="dk-remote dk-look dk-look-dark">
+    <div
+        class="dk-remote-screen"
+        tabindex="0"
+        role="application"
+        aria-labelledby="pc-name pc-state"
+        aria-describedby="pc-how"
+    >
+        <span class="dk-visually-hidden" id="pc-state">
+            <span class="dk-remote-rest">(not in control)</span>
+            <span class="dk-remote-held">(in control)</span>
+        </span>
+        <div class="dk-room dk-room-keep-copy">
+            <div class="dk-room-copy" aria-hidden="true" inert="">
+                <canvas class="dk-remote-picture" width="1920" height="1080"></canvas>
+            </div>
+            <div class="dk-room-copy" aria-hidden="true" inert="">
+                <p class="dk-loading">No picture from Office PC. Check that it is on.</p>
+            </div>
+            <div class="dk-waiting" role="status">
+                <p class="dk-loading">Connecting to Office PC.</p>
+            </div>
+        </div>
+    </div>
+    <div class="dk-remote-strip">
+        <p id="pc-how">
+            <span class="dk-remote-rest">
+                Press Enter, or select the screen, to take control of Office PC.
+            </span>
+            <span class="dk-remote-held">
+                In control of Office PC. Press Control, Option and Shift together, then let go, to
+                give back control.
+            </span>
+        </p>
+        <button type="button" class="dk-button">
+            <span class="dk-remote-rest">Take control of Office PC</span>
+            <span class="dk-remote-held">Give back control</span>
+        </button>
+    </div>
+</div>
+```
+
+The wrapper takes `dk-remote` beside `dk-look dk-look-dark`, so its frame is dark in both themes
+and never glares on a light page. It keeps the focus ring's room inside its edge, so the screen's
+ring is drawn on the dark part rather than on the page's ground. The screen, `dk-remote-screen`, is
+what takes focus, named by the computer's heading and its state's words and described by the
+strip's words. Its edge is drawn in the line color at rest. The strip under it, `dk-remote-strip`,
+holds the words that say how to take control and a button, side by side where they fit and wrapping
+onto rows of their own at a narrow width or a large text size. The strip says Option on a Mac and
+Alt elsewhere, in the page's own words.
+
+The picture is the page's `video`, `canvas` or `img`, marked `dk-remote-picture`, with the `width`
+and `height` of the stream, so it has the stream's shape before its first frame. It is as wide as
+its column and as tall as that shape gives, up to three quarters of the screen's height, and the
+stream is fit inside it whole, with the dark part beside it where a cap or a frame of another shape
+leaves room. It is as wide as its column even before a `video` has a frame, which Safari would
+otherwise draw at 300 by 150. A page sets no size of its own on it.
+
+The picture's room is a [kept room](#keeping-a-parts-room) marked `dk-room-keep-copy`, with two
+copies before its waiting status. One holds a picture of the same shape, and the other holds the
+longer of the connecting line and the no-picture line, in the words the page shows. So the room is
+the taller of the two from the first paint, and its height stays the same as the connecting line
+shows after its wait, as the picture comes and as it goes. The page keeps each line to one short
+sentence, since a line taller than the picture makes the room taller than the picture, which then
+sits at the room's top with the dark part under it. When the picture comes, the page puts it in
+place of the waiting status and leaves both copies. When the picture stops, the page puts its
+no-picture line, a `.dk-loading` line such as "No picture from Office PC. Check that it is on.", in
+the picture's place, and the picture again in the line's place when it is back.
+
+The words of both states are in the markup, each in a `dk-remote-rest` or a `dk-remote-held`
+element, and only those of the state in force show and are read: the state's words in the screen's
+name, the strip's words and the button's label. The wrapper carries `data-control` while the screen
+holds the keys, set by the page as it takes them and taken off as it gives them back:
+
+<!-- example: remoteHeld -->
+
+```html
+<h2 id="held-name">Office PC</h2>
+<div class="dk-remote dk-look dk-look-dark" data-control="">
+    <div
+        class="dk-remote-screen"
+        tabindex="0"
+        role="application"
+        aria-labelledby="held-name held-state"
+        aria-describedby="held-how"
+    >
+        <span class="dk-visually-hidden" id="held-state">
+            <span class="dk-remote-rest">(not in control)</span>
+            <span class="dk-remote-held">(in control)</span>
+        </span>
+        <div class="dk-room dk-room-keep-copy">
+            <div class="dk-room-copy" aria-hidden="true" inert="">
+                <canvas class="dk-remote-picture" width="1920" height="1080"></canvas>
+            </div>
+            <div class="dk-room-copy" aria-hidden="true" inert="">
+                <p class="dk-loading">No picture from Office PC. Check that it is on.</p>
+            </div>
+            <canvas class="dk-remote-picture" width="1920" height="1080"></canvas>
+        </div>
+    </div>
+    <div class="dk-remote-strip">
+        <p id="held-how">
+            <span class="dk-remote-rest">
+                Press Enter, or select the screen, to take control of Office PC.
+            </span>
+            <span class="dk-remote-held">
+                In control of Office PC. Press Control, Option and Shift together, then let go, to
+                give back control.
+            </span>
+        </p>
+        <button type="button" class="dk-button">
+            <span class="dk-remote-rest">Take control of Office PC</span>
+            <span class="dk-remote-held">Give back control</span>
+        </button>
+    </div>
+</div>
+```
+
+In control, the screen's edge and the strip turn to the accent, with the words of that state, so
+the state is in words as well as a color. The screen takes every touch in control, so a drag on it
+reaches the other computer, where at rest a pan on it scrolls the page. In forced colors the edge
+and the strip's outline are drawn in the highlight color in control. A page's accent on the part
+turns the edge, the ring and the strip with it, and a page's `--dk-ring-width: 0` takes the edge and
+the padding away and leaves the words.
 
 ## React components
 

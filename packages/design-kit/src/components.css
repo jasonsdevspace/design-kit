@@ -6350,6 +6350,82 @@
     }
 
     /*
+     * A remote screen: another computer's picture, drawn by the page in a video, a canvas or an
+     * image marked dk-remote-picture, in a focusable screen, over a strip of words and a button
+     * that take control and give it back. The reference writes the whole as a dark part, so its
+     * frame never glares in light, and it keeps the focus ring's room inside its edge, so the ring
+     * is drawn on the dark part. The picture's room is a kept room, whose copy holds a picture of
+     * the same shape, so the room's line stands in for it and the picture takes its place with no
+     * shift. The picture is as wide as the column and no taller than three quarters of the
+     * screen, in the shape its width and height give, which the page writes so it has a shape
+     * before its first frame, and the stream is fit inside it whole, so a frame of another shape
+     * keeps its own. WebKit draws a video with no frame yet at 300 by 150 where its width is
+     * automatic, so the width is the column's. The words of each state are in the markup, and
+     * only those of the state in force show. A screen in control turns its edge to the accent and
+     * its strip to the accent, so the state is in words as well as a color, and takes every
+     * touch, where at rest a pan scrolls the page. Forced colors draw the edge and the strip's
+     * outline in the highlight in control.
+     */
+    :where(.dk-remote) {
+        padding: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+    }
+
+    :where(.dk-remote-screen) {
+        border: var(--dk-ring-width) solid var(--dk-line);
+        text-align: center;
+    }
+
+    :where(.dk-remote-picture) {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        max-block-size: 75svh;
+        object-fit: contain;
+    }
+
+    :where(.dk-remote-strip) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--dk-space-2) var(--dk-space-3);
+        padding: var(--dk-space-2) var(--dk-space-3);
+        color: var(--dk-muted);
+        font-size: var(--dk-text-small);
+    }
+
+    :where(.dk-remote-strip > *) {
+        margin: 0;
+    }
+
+    :where(
+        .dk-remote:not([data-control]) .dk-remote-held,
+        .dk-remote[data-control] .dk-remote-rest
+    ) {
+        display: none;
+    }
+
+    :where(.dk-remote[data-control] > .dk-remote-screen) {
+        border-color: var(--dk-accent);
+        touch-action: none;
+    }
+
+    :where(.dk-remote[data-control] > .dk-remote-strip) {
+        background: var(--dk-accent);
+        color: var(--dk-on-accent);
+    }
+
+    @media (forced-colors: active) {
+        :where(.dk-remote[data-control] > .dk-remote-screen) {
+            border-color: Highlight;
+        }
+
+        :where(.dk-remote[data-control] > .dk-remote-strip) {
+            outline: var(--dk-ring-width) solid Highlight;
+        }
+    }
+
+    /*
      * The flow in what holds a column of pieces, an explainer, a content page and each of their
      * sections, a band and its sections, a stack, a section in a group, a panel, an app's body, a
      * dialog, and a kept room's copy and the room itself once neither a copy nor a status is in it,
