@@ -174,7 +174,8 @@ export default defineConfig({
                 // A dark part and what opens from it, by each engine's own reading of a scheme.
                 'design-kit/e2e/dark-part.spec.tsx',
                 // A remote screen's picture, which Safari draws at 300 by 150 before a video's
-                // first frame where its width is automatic, and its ring and room in each engine.
+                // first frame where its width is automatic, its ring and room in each engine, and
+                // its strip's button, which Safari's press takes focus off the screen for.
                 'design-kit/e2e/remote-screen.spec.ts',
                 // A panel under its button: the press that gives Safari's button and boxes focus.
                 'design-kit/e2e/popover.spec.tsx',
@@ -423,7 +424,8 @@ export default defineConfig({
                 // A dark part and what opens from it, by each engine's own reading of a scheme.
                 'design-kit/e2e/dark-part.spec.tsx',
                 // A remote screen's room and picture, its ring, which Firefox draws at its own
-                // width and offset, and its edge in forced colors.
+                // width and offset, its edge in forced colors, and the order its keys and focus
+                // come in as control is taken and given back.
                 'design-kit/e2e/remote-screen.spec.ts',
                 // A panel under its button, closed as focus leaves it, for a frame too, which Firefox
                 // names a task late.

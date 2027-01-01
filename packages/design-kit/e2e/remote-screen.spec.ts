@@ -1,7 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { remote, remoteHeld } from '../examples/examples.js';
+import { StatusLine, Toast } from '../src/react.js';
 import {
     at,
     box,
@@ -9,11 +11,13 @@ import {
     contrast,
     forceColors,
     groundOf,
+    hearing,
     ringByKeyboard,
     servePage,
     sideways,
     STILL,
     style,
+    tabKey,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -32,6 +36,16 @@ import { doubled, textSize } from './text-size.js';
  * control, forced colors draw its state in the highlight color, and the strip wraps whole at 320
  * pixels. The strip keeps one size and its button one place as control changes, its button's label
  * reads at once as control is given back, and a second button in the strip stays plain.
+ *
+ * Attached, Tab passes the screen at rest, and Enter, a click and a press dragged within it take
+ * control with nothing of them sent or heard by the page. In control every key goes to the page's
+ * `onKey` and none to its listeners, F8 to a toast's action among them, and Control, Alt and Shift
+ * let go alone give control back with focus on the screen, in any order and on either side, while
+ * another key between them keeps it. The strip's button takes and gives back control, said once
+ * each, with focus left on it, and a key's click on it acts on the state now after a press dragged
+ * off. Focus leaving the button or the screen for elsewhere ends control and lets a held key go, a
+ * key held as control starts is never sent, and each of the five messages is said once, in the
+ * page's words where it gives them.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -461,3 +475,304 @@ for (const [state, markup] of [
         const strip = await box(page.locator('.dk-remote-strip'), 'the strip');
         expect(button.x + button.width).toBeLessThanOrEqual(strip.x + strip.width + 0.5);
     });
+
+/** The screen as a page attaches it, with its status line, a toast and a control elsewhere. */
+const ATTACHED = `<main class="dk-page"><h1>Computers</h1>${REST}
+<p><button type="button" id="elsewhere">Settings</button></p>
+${renderToStaticMarkup(createElement(StatusLine, { className: 'screen-status' }))}</main>
+${renderToStaticMarkup(createElement(Toast))}`;
+
+/**
+ * Attaches the screen, keeping each key it sends in `sent` and each key and click the page's own
+ * listeners hear in `page`, with the words said in `heard` and the handle as `control`.
+ */
+const SCRIPT = `import { attachRemoteScreen, attachToast } from './controls.js';
+window.sent = [];
+window.page = [];
+${hearing('.screen-status')}for (const type of ['keydown', 'keyup', 'click'])
+    document.addEventListener(type, (event) => {
+        window.page.push(type + ' ' + (event.code ?? ''));
+    });
+window.show = attachToast(document.querySelector('.dk-toast'));
+window.control = attachRemoteScreen(document.querySelector('.dk-remote'), {
+    onKey: ({ down, code }) => window.sent.push((down ? 'down ' : 'up ') + code),
+    status: document.querySelector('.screen-status'),
+});
+window.ready = true;`;
+
+type Attached = {
+    sent: string[];
+    page: string[];
+    heard: string[];
+    control: { take: () => void; giveBack: () => void; picture: (on: boolean) => void };
+    show: (words: string, action: { label: string; onAction: () => void }) => void;
+};
+
+/** Opens the attached screen at rest, its wrapper given the attributes named. */
+const attachedPage = async (page: Page, attributes = '') => {
+    await page.setViewportSize({ width: 1280, height: HEIGHT });
+    await servePage(page, {
+        title: 'Office PC',
+        body: ATTACHED.replace('<div class="dk-remote ', `<div ${attributes} class="dk-remote `),
+        script: SCRIPT,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+const read = <Key extends 'sent' | 'page' | 'heard'>(page: Page, key: Key) =>
+    page.evaluate((name) => (window as unknown as Attached)[name], key);
+
+/** Empties what the screen has sent and what the page's listeners have heard. */
+const forget = (page: Page) =>
+    page.evaluate(() => {
+        const kept = window as unknown as Attached;
+        kept.sent.length = 0;
+        kept.page.length = 0;
+    });
+
+const inControl = (page: Page) =>
+    page.locator('.dk-remote').evaluate((wrapper) => wrapper.hasAttribute('data-control'));
+
+const screenOf = (page: Page) => page.locator('.dk-remote-screen');
+const buttonOf = (page: Page) => page.locator('.dk-remote-strip > .dk-button');
+
+/**
+ * Takes control by Enter on the screen, once its words are heard, since words a part says next
+ * take the place of its own not yet put in, and forgets what that did.
+ */
+const takeByEnter = async (page: Page) => {
+    await screenOf(page).focus();
+    await page.keyboard.press('Enter');
+    expect(await inControl(page)).toBe(true);
+    await expect.poll(() => read(page, 'heard')).toEqual(['In control of Office PC.']);
+    await forget(page);
+};
+
+test.describe('attached', () => {
+    test('lets Tab pass the screen at rest, sending nothing', async ({ page, browserName }) => {
+        await attachedPage(page);
+        await page.keyboard.press(tabKey(browserName));
+        await expect(screenOf(page)).toBeFocused();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(screenOf(page)).not.toBeFocused();
+        expect(await inControl(page)).toBe(false);
+        expect(await read(page, 'sent')).toEqual([]);
+    });
+
+    test('takes control by Enter at rest, with neither the Enter nor its lift sent or heard', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await screenOf(page).focus();
+        await forget(page);
+        await page.keyboard.press('Enter');
+        expect(await inControl(page)).toBe(true);
+        await expect(screenOf(page)).toBeFocused();
+        expect(await read(page, 'sent')).toEqual([]);
+        expect(await read(page, 'page')).toEqual([]);
+    });
+
+    test("takes control by a click at rest, as a reader's activation sends it", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await screenOf(page).evaluate((screen: HTMLElement) => {
+            screen.click();
+        });
+        expect(await inControl(page)).toBe(true);
+        await expect(screenOf(page)).toBeFocused();
+        expect(await read(page, 'page')).toEqual([]);
+    });
+
+    test('takes control by a press that moves before its lift at rest, with its click not heard', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { x, y, width, height } = await box(screenOf(page));
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2 + 8, y + height / 2 + 8);
+        await page.mouse.up();
+        expect(await inControl(page)).toBe(true);
+        expect(await read(page, 'page')).toEqual([]);
+    });
+
+    test("sends every key in control and keeps the page's keydown and click listeners from them", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        await page.keyboard.press('a');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Escape');
+        await screenOf(page).click();
+        expect(await read(page, 'sent')).toEqual([
+            'down KeyA',
+            'up KeyA',
+            'down Tab',
+            'up Tab',
+            'down Escape',
+            'up Escape',
+        ]);
+        expect(await read(page, 'page')).toEqual([]);
+        expect(await inControl(page)).toBe(true);
+        await expect(screenOf(page)).toBeFocused();
+    });
+
+    for (const [keys, order] of [
+        [['ControlLeft', 'AltLeft', 'ShiftLeft'], 'let go in the order pressed'],
+        [['ShiftLeft', 'ControlLeft', 'AltLeft'], 'let go in the reverse order'],
+        [['ControlRight', 'AltRight', 'ShiftRight'], 'on the right, let go in the order pressed'],
+    ] as const)
+        test(`gives control back by Control, Alt and Shift ${order}, with focus on the screen`, async ({
+            page,
+        }) => {
+            await attachedPage(page);
+            await takeByEnter(page);
+            for (const key of keys) await page.keyboard.down(key);
+            const lifts = order.includes('reverse') ? [...keys].reverse() : keys;
+            for (const [at, key] of lifts.entries()) {
+                expect(await inControl(page), `before ${key} is let go`).toBe(true);
+                await page.keyboard.up(key);
+                if (at < lifts.length - 1) continue;
+                expect(await inControl(page), 'once every key is let go').toBe(false);
+            }
+            await expect(screenOf(page)).toBeFocused();
+            expect(await read(page, 'page')).toEqual([]);
+        });
+
+    test('keeps control where another key comes between Control, Alt and Shift, and sends it', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        for (const key of ['Control', 'Alt', 'Shift']) await page.keyboard.down(key);
+        await page.keyboard.press('KeyK');
+        for (const key of ['Control', 'Alt', 'Shift']) await page.keyboard.up(key);
+        expect(await inControl(page)).toBe(true);
+        const sent = await read(page, 'sent');
+        for (const code of ['ControlLeft', 'AltLeft', 'ShiftLeft', 'KeyK'])
+            expect(sent, code).toEqual(expect.arrayContaining([`down ${code}`, `up ${code}`]));
+    });
+
+    test("takes control and gives it back by the strip's button, said once each, with focus left on the button", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await buttonOf(page).click();
+        expect(await inControl(page)).toBe(true);
+        await expect(screenOf(page)).toBeFocused();
+        await expect.poll(() => read(page, 'heard')).toEqual(['In control of Office PC.']);
+        await buttonOf(page).click();
+        expect(await inControl(page)).toBe(false);
+        await expect(buttonOf(page)).toBeFocused();
+        await expect
+            .poll(() => read(page, 'heard'))
+            .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
+        await page.waitForTimeout(500);
+        expect(await read(page, 'heard')).toHaveLength(2);
+    });
+
+    test("lets a key's click on the strip's button act on the state now, after a press on it dragged off", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        const from = await box(buttonOf(page));
+        const off = await box(page.locator('#elsewhere'));
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(off.x + off.width / 2, off.y + off.height / 2);
+        await page.mouse.up();
+        // Control ends as focus leaves for elsewhere, where WebKit has not already ended it.
+        await page.locator('#elsewhere').focus();
+        expect(await inControl(page)).toBe(false);
+        await buttonOf(page).focus();
+        await page.keyboard.press('Enter');
+        expect(await inControl(page)).toBe(true);
+    });
+
+    test("ends control as focus moves from the strip's button elsewhere", async ({ page }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        await buttonOf(page).focus();
+        expect(await inControl(page), 'on the button').toBe(true);
+        await page.locator('#elsewhere').focus();
+        expect(await inControl(page)).toBe(false);
+    });
+
+    test('lets a held key go as focus moves elsewhere, and says control ended', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        await page.keyboard.down('KeyA');
+        await page.locator('#elsewhere').focus();
+        expect(await read(page, 'sent')).toEqual(['down KeyA', 'up KeyA']);
+        expect(await inControl(page)).toBe(false);
+        await expect
+            .poll(() => read(page, 'heard'))
+            .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
+        await page.keyboard.up('KeyA');
+        expect(await read(page, 'sent')).toHaveLength(2);
+    });
+
+    test('sends neither the repeat nor the lift of a Shift held as Enter takes control', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await screenOf(page).focus();
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Enter');
+        expect(await inControl(page)).toBe(true);
+        await page.keyboard.down('Shift');
+        await page.keyboard.up('Shift');
+        expect(await read(page, 'sent')).toEqual([]);
+    });
+
+    test("sends F8 in control, with a toast's action shown, and keeps focus on the screen @no-webkit @no-firefox", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await page.evaluate(() => {
+            (window as unknown as Attached).show('Round 3 saved.', {
+                label: 'Undo',
+                onAction: () => undefined,
+            });
+        });
+        await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+        await takeByEnter(page);
+        await page.keyboard.press('F8');
+        expect(await read(page, 'sent')).toEqual(['down F8', 'up F8']);
+        await expect(screenOf(page)).toBeFocused();
+    });
+
+    test("says each of the five messages once, in the page's words where it gives them", async ({
+        page,
+    }) => {
+        await attachedPage(page, 'data-lost="Office PC went dark."');
+        const said: string[] = [];
+        const next = async (step: () => Promise<unknown>, words: string) => {
+            await step();
+            said.push(words);
+            await expect.poll(() => read(page, 'heard')).toEqual(said);
+        };
+        const picture = (on: boolean) =>
+            page.evaluate((shown) => {
+                (window as unknown as Attached).control.picture(shown);
+            }, on);
+        await next(() => picture(true), 'Connected to Office PC.');
+        await picture(true);
+        await screenOf(page).focus();
+        await next(() => page.keyboard.press('Enter'), 'In control of Office PC.');
+        await next(async () => {
+            for (const key of ['Control', 'Alt', 'Shift']) await page.keyboard.down(key);
+            for (const key of ['Control', 'Alt', 'Shift']) await page.keyboard.up(key);
+        }, 'No longer in control of Office PC.');
+        await next(() => picture(false), 'Office PC went dark.');
+        await picture(false);
+        await next(() => picture(true), 'The picture from Office PC is back.');
+        await page.waitForTimeout(500);
+        expect(await read(page, 'heard')).toEqual(said);
+    });
+});
