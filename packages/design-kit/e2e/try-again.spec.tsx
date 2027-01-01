@@ -1,12 +1,22 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { PUT_IN_AFTER } from '../src/put-in.js';
 import { Button, Callout } from '../src/react.js';
 import { expectNoFindings } from './audit.js';
 import { bundle } from './bundle.js';
-import { forceColors, servePage, sideways, tabKey, writePage } from './page.js';
+import {
+    forceColors,
+    heardWhereWritten,
+    hearing,
+    servePage,
+    sideways,
+    tabKey,
+    writePage,
+} from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
+import type { Lab } from './try-again-page.js';
 
 /*
  * A failure with Try again, as the reference builds it from a live callout and its actions, with the
@@ -14,13 +24,12 @@ import { textSize } from './text-size.js';
  * first failure with no focus moved, the alert holding the failure and never the button's words,
  * emptied as Try again loads again with focus on the part's heading and the loading line back, the
  * same failure read a second time with focus left on the heading, a failure that comes back at once
- * put in a moment after the empty, the list drawn and the callout marked empty when the load works,
- * and the filled failure whole on a 320px phone at twice the text size and under wider spacing, with
- * no audit findings in either theme or in forced colors.
+ * put in a moment after the empty with the status line silent, the list drawn and the callout
+ * marked empty when the load works, the result, from what loaded, said once on the status line
+ * after a retry that loads, and nothing said of the first load or of a retry that ends after the
+ * part has left the page, and the filled failure whole on a 320px phone at twice the text size and
+ * under wider spacing, with no audit findings in either theme or in forced colors.
  */
-
-type Said = { words: string; at: number };
-type Loads = { loads: number; pending?: { resolve: () => void; reject: () => void }; said: Said[] };
 
 let app = '';
 
@@ -30,22 +39,42 @@ test.beforeAll(async () => {
 });
 
 const open = async (page: Page) => {
-    await servePage(page, { title: 'Products', body: '<main id="root"></main>', script: app });
+    await servePage(page, {
+        title: 'Products',
+        head: `<script>${hearing('[role="log"]', { judge: true })}</script>`,
+        body: '<main id="root"></main>',
+        script: app,
+    });
     await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
     await expect.poll(() => loads(page)).toBe(1);
 };
 
-const loads = (page: Page) => page.evaluate(() => (window as unknown as Loads).loads);
-const said = (page: Page) => page.evaluate(() => (window as unknown as Loads).said);
+const loads = (page: Page) => page.evaluate(() => (window as unknown as Lab).loads);
+const said = (page: Page) => page.evaluate(() => (window as unknown as Lab).said);
+/** What the status line said, in order. */
+const onTheLine = (page: Page): Promise<string[]> =>
+    page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+/** Waits on the page's own clock until words said now would be on the status line. */
+const pastPutIn = (page: Page) =>
+    page.evaluate(
+        (after) =>
+            new Promise<void>((resolve) => {
+                setTimeout(() => {
+                    setTimeout(resolve);
+                }, after);
+            }),
+        PUT_IN_AFTER
+    );
 /** The failures the alert was filled with, each once for each time it was filled from empty. */
 const heard = async (page: Page) =>
     (await said(page)).map(({ words }) => words).filter((words) => words !== '');
-const end = (page: Page, works: boolean) =>
-    page.evaluate((ok) => {
-        const { pending } = window as unknown as Loads;
-        if (ok) pending?.resolve();
-        else pending?.reject();
-    }, works);
+/** Ends the load still running, working with the names of the products given, or failing. */
+const end = (page: Page, products: readonly string[] | false) =>
+    page.evaluate((loaded) => {
+        const { pending } = window as unknown as Lab;
+        if (loaded === false) pending?.reject();
+        else pending?.resolve(loaded);
+    }, products);
 /** What has focus once two frames have passed, so a request to move it has landed. */
 const focused = (page: Page) =>
     page.evaluate(
@@ -106,6 +135,8 @@ test('reads the same failure twice with focus left on what is loading again', as
     await end(page, false);
     await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
     expect(await focused(page)).toBe('h2');
+    await pastPutIn(page);
+    expect(await onTheLine(page)).toEqual([]);
     // The next Tab from the heading reaches Try again.
     await page.keyboard.press(tabKey(browserName));
     await expect(tryAgain(page)).toBeFocused();
@@ -119,7 +150,7 @@ test('puts a failure that comes back at once in a moment after the callout empti
     await expect(tryAgain(page)).toBeVisible();
     await page.evaluate(() => {
         document.querySelector<HTMLButtonElement>('.dk-callout-actions button')?.click();
-        (window as unknown as Loads).pending?.reject();
+        (window as unknown as Lab).pending?.reject();
     });
     await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
     const changes = await said(page);
@@ -133,14 +164,55 @@ test('draws the list and marks the callout empty again when Try again works', as
     await open(page);
     await end(page, false);
     await tryAgain(page).click();
-    await expect(page.locator('#list')).toHaveCount(0);
-    await end(page, true);
-    await expect(page.locator('#list')).toBeVisible();
+    await expect(page.getByRole('list')).toHaveCount(0);
+    await end(page, ['Tea']);
+    await expect(page.getByRole('list')).toBeVisible();
     await expect(page.locator('.dk-callout')).toHaveAttribute('data-empty', '');
     await expect(page.getByRole('alert')).toHaveText('');
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     expect(await focused(page)).toBe('h2');
     expect(await heard(page)).toEqual([FAILURE]);
+});
+
+test('says nothing of the first load that works', async ({ page }) => {
+    await open(page);
+    await end(page, ['Tea', 'Coffee']);
+    await expect(page.getByRole('list')).toBeVisible();
+    await pastPutIn(page);
+    expect(await onTheLine(page)).toEqual([]);
+});
+
+for (const [products, words] of [
+    [['Tea', 'Coffee', 'Cocoa'], 'Showing 3 products.'],
+    [['Tea'], 'Showing 1 product.'],
+    [[], 'No products to show.'],
+] as const)
+    test(`says "${words}" once when Try again loads`, async ({ page }) => {
+        await open(page);
+        await end(page, false);
+        await tryAgain(page).press('Enter');
+        await expect.poll(() => loads(page)).toBe(2);
+        await end(page, products);
+        await pastPutIn(page);
+        expect(await onTheLine(page)).toEqual([words]);
+        await page.waitForTimeout(2 * PUT_IN_AFTER);
+        expect(await onTheLine(page)).toEqual([words]);
+        await heardWhereWritten(page);
+        expect(await focused(page)).toBe('h2');
+    });
+
+test('says nothing of a retry that ends after the part has left the page', async ({ page }) => {
+    await open(page);
+    await end(page, false);
+    await tryAgain(page).press('Enter');
+    await expect.poll(() => loads(page)).toBe(2);
+    await page.evaluate(() => {
+        (window as unknown as Lab).hide();
+    });
+    await expect(page.getByRole('heading', { name: 'Products' })).toHaveCount(0);
+    await end(page, ['Tea']);
+    await pastPutIn(page);
+    expect(await onTheLine(page)).toEqual([]);
 });
 
 /** The failure as it is once filled, drawn in plain markup for its look. */
