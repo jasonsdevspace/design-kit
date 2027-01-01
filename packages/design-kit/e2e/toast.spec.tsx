@@ -1977,8 +1977,8 @@ test('leaves nothing to scroll and moves no key under a toast of one row, on a s
         await settled(page);
         await expect(frame, where).toHaveAttribute('data-toast-rows', '1');
         const drawn = await screenNow(page);
-        expect(drawn.room, `${where}, the room`).toBeGreaterThan(0);
         expect(Math.abs(drawn.screen - (drawn.content - drawn.room)), where).toBeLessThanOrEqual(1);
+        expect(drawn.room, `${where}, the room`).toBeGreaterThan(0);
         expect(drawn.scroll, `${where}, the body's scroll`).toBeLessThanOrEqual(0);
         expect(drawn.keysFoot, `${where}, the keys`).toBeLessThanOrEqual(drawn.toastTop);
         expect(await keysDrawn(page), `${where}, shown`).toEqual(before);
