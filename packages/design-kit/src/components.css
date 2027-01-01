@@ -4620,7 +4620,8 @@
          * attach function marks with the row attribute, the toast takes its row above the dock, as
          * on a short screen, so nothing the keyboard reaches in the body rests under the toast or
          * the bar. The page then scrolls whole, and the attach function scrolls it by as much as
-         * the dock moved, so the dock stays under the thumb.
+         * the frame's foot moved, its dock or its tab bar where it has none, so the foot stays
+         * under the thumb.
          */
         :where(.dk-app > .dk-app-toast:has(> [data-row])) {
             grid-area: toast;
@@ -4725,9 +4726,14 @@
      * A screen too short to hold the bar, the dock and a body worth scrolling: a phone on its side,
      * or a page zoomed until its window is a few lines tall. There the frame is as long as what it
      * holds and the page scrolls whole, so nothing is squeezed out of reach. The height is in rems,
-     * so a larger text size in the browser's settings reaches it sooner. There the page holds the
-     * dock in place as a toast comes and goes, rather than a line of the body above it, so the dock
-     * never moves under a thumb. Safari has no scroll anchoring, so there the dock can still move.
+     * so a larger text size in the browser's settings reaches it sooner. A toast there takes its
+     * row above the frame's dock, or its tab bar where it has no dock. Where the page is scrolled,
+     * its scroll anchor is that foot rather than a line of the body above it, so the foot stays in
+     * place as a toast comes and goes. Where the page fitted the window, or the anchor did not hold
+     * the foot, the toast's attach function scrolls the page at once by as much as the foot moved,
+     * so in every engine the foot never moves under a thumb. It stops short of taking a control
+     * that shows focus above the foot out of sight. A foot below the window is left to move, so
+     * the lines being read stay where they are.
      */
     @media (max-height: 24rem) {
         :where(.dk-app) {

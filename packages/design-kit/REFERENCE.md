@@ -9966,16 +9966,17 @@ floats, and the room is kept, where the body is the frame's own child, and where
 inside a form for one, the toast takes its row above the dock. Where the body would keep less than a
 row and a half above that room, as on a phone on its side or at a large text size, the toast takes
 its row above the dock instead, so nothing in the body is covered by it or the bar, and the attach
-function scrolls the page by as much as the dock moved, so the dock stays under the thumb. The toast
-is measured again while it stays, as the screen turns or the text size changes. The room is that
-element's margin, so the body ends in a block, such as a paragraph or a list, as its content does.
-On a screen too short for the frame the toast takes its row above the dock, and the page keeps the
-dock in place as the toast comes and goes, in a browser that keeps a scroll position by what is on
-screen, as Chrome and Firefox do. Each row but the body's is never shorter than what it holds, and
-the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen
-the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the body holds
-out of sight, such as a row's words for a screen reader, scrolls with it and never lengthens the
-page.
+function scrolls the page by as much as the frame's foot moved, its dock or its tab bar where it has
+none, so the foot stays under the thumb. The toast is measured again while it stays, as the screen
+turns or the text size changes. The room is that element's margin, so the body ends in a block, such
+as a paragraph or a list, as its content does. On a screen too short for the frame the toast takes
+its row above the dock, or the tab bar where there is none, and `attachToast()` scrolls the page at
+once by as much as that foot moved, in every engine, whether or not the page was scrolled. It stops
+short of taking a control that shows focus out of sight, and a foot below the window is left to
+move. Each row but the body's is never shorter than what it holds, and the body keeps
+`--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen the page scrolls
+and no row covers its neighbor or squeezes the body to nothing. What the body holds out of sight,
+such as a row's words for a screen reader, scrolls with it and never lengthens the page.
 
 The frame's height is `100dvh`, the dynamic height, so a phone browser's own bars coming and going
 do not push the dock out of view. A pictured frame is as tall as what it holds instead, as the app
