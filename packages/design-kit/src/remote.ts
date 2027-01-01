@@ -1,5 +1,5 @@
 import { byId, idsOf } from './find.js';
-import { speakOn } from './line.js';
+import { speakOn, unsay } from './line.js';
 import type { Say } from './status.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
@@ -257,6 +257,10 @@ export const attachRemoteScreen = (
     remote.removeAttribute('data-control');
     down.add(() => {
         set(false, false);
+        // The screen's own words are taken off its line, or out of their wait there, so a change
+        // said just before the teardown is never heard after it. A page's own `say` keeps what it
+        // was handed.
+        if (!chosen.say && chosen.status) unsay(chosen.status, part);
     });
     const handle: RemoteScreen = {
         take: () => {
