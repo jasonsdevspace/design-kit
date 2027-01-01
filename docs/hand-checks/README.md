@@ -883,16 +883,16 @@ Each walk is on VoiceOver with Safari on macOS and on an iPad, and TalkBack with
     - **Before.** The page loaded with the focus logger pasted, the failure shown, and the reader on
       Try again.
     - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
-      second, and one `log "3 products are shown."` line. MUST: the heading is said once. MUST:
-      `3 products are shown.` is said once and in full, after the heading.
+      second, and one `log "Showing 3 products."` line. MUST: the heading is said once. MUST:
+      `Showing 3 products.` is said once and in full, after the heading.
     - **After.** The 3 products drawn, where the failure was shown, and DOM focus on the heading,
       where it was on Try again.
 - **A quick retry.** It answers whether a retry that loads while the heading is still being said
   leaves both heard whole. The page is loaded with `?retry=quick`.
     - **Before.** As above.
     - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
-      second, and one `log "3 products are shown."` line. MUST: the heading is said once and in
-      full, then `3 products are shown.` once and in full.
+      second, and one `log "Showing 3 products."` line. MUST: the heading is said once and in
+      full, then `Showing 3 products.` once and in full.
     - **After.** As above.
 
 ### A waiting line drawn with the first HTML

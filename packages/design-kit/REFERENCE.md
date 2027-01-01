@@ -5574,14 +5574,13 @@ which takes it by its tabindex of -1. A failure moves no focus, since the alert 
 moved as an alert is read would cut it short or read it twice. The next Tab from the heading reaches
 Try again.
 
-Once a retry loads, the part says the result once on the screen's [status line](#status-line), in
-words that come from what loaded, such as "3 products are shown." or "No products are shown." The
-result is a change the visitor asked for, drawn away from focus on the heading, and the loading line
-inside `aria-busy` is not heard, so silence after the heading sounds like a retry still loading. The
-first load says nothing of its result, as a region that loads as the page opens says nothing. A
-retry that ends after the part has left the page draws and says nothing. A page that waited from its
-first HTML says its result the same way, as [Try again after a first load
-fails](#try-again-after-a-first-load-fails) has it.
+Once a retry loads, the part says the result once through `useStatus` on the screen's [status
+line](#status-line), so it is drawn under a `StatusProvider`, in words that come from what loaded,
+such as "Showing 3 products." or "No products to show." The result is a change the visitor asked
+for, drawn away from focus on the heading, and the loading line inside `aria-busy` is not heard, so
+silence after the heading sounds like a retry still loading. The first load says nothing of its
+result, as a region that loads as the page opens says nothing. A load that ends after the part has
+left the page draws and says nothing.
 
 <!-- source: products -->
 
@@ -5599,18 +5598,18 @@ const SETTLE = 100;
 /** What the status line says after Try again, and what the part shows where none loaded. */
 const saidOf = (products: number) =>
     products === 0
-        ? 'No products are shown.'
+        ? 'No products to show.'
         : products === 1
-          ? '1 product is shown.'
-          : `${String(products)} products are shown.`;
+          ? 'Showing 1 product.'
+          : `Showing ${String(products)} products.`;
 
 type Loading = 'loading' | 'failed' | 'loaded';
 
 /**
  * A part of the page that loads its products, says so when the load fails and offers Try again,
- * drawn under a `StatusProvider`, which says what a retry loaded. `load` gives the names of the
- * products, and is the same across renders, as a module's own function is, since the first load
- * runs again when it changes.
+ * drawn under a `StatusProvider`, since it says what a retry loaded on that provider's line. `load`
+ * gives the names of the products, and is the same across renders, as a module's own function is,
+ * since the first load runs again when it changes.
  */
 export const Products = ({ load }: { readonly load: () => Promise<readonly string[]> }) => {
     const [state, setState] = useState<Loading>('loading');

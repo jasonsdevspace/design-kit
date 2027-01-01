@@ -5,10 +5,10 @@ import { Products } from '../examples/products.js';
 import { StatusProvider } from '../src/react.js';
 
 /*
- * The page try-again.spec.tsx draws with React: the reference's products under a `StatusProvider`,
- * whose every load the test ends, failing or working with the names given, through the page, and
- * which the test can take off the page while the status line stays, with each change of the
- * alert's words kept with the time it came.
+ * The page try-again.spec.tsx draws with React: the reference's products under a `StatusProvider`.
+ * The test ends each load through the page, failing or working with the names it gives, and can
+ * take the products off the page while the status line stays. Each change of the alert's words is
+ * kept with the time it came.
  */
 
 type Load = {
@@ -34,7 +34,10 @@ const load = () =>
         lab.pending = { resolve, reject };
     });
 
-/** The products while the test leaves them on the page, with no element of its own. */
+/**
+ * Draws the products until the test calls `hide`, and adds no element, so the tree the test reads
+ * is the reference's.
+ */
 const Shown = () => {
     const [shown, setShown] = useState(true);
     lab.hide = () => {

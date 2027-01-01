@@ -11,18 +11,18 @@ const SETTLE = 100;
 /** What the status line says after Try again, and what the part shows where none loaded. */
 const saidOf = (products: number) =>
     products === 0
-        ? 'No products are shown.'
+        ? 'No products to show.'
         : products === 1
-          ? '1 product is shown.'
-          : `${String(products)} products are shown.`;
+          ? 'Showing 1 product.'
+          : `Showing ${String(products)} products.`;
 
 type Loading = 'loading' | 'failed' | 'loaded';
 
 /**
  * A part of the page that loads its products, says so when the load fails and offers Try again,
- * drawn under a `StatusProvider`, which says what a retry loaded. `load` gives the names of the
- * products, and is the same across renders, as a module's own function is, since the first load
- * runs again when it changes.
+ * drawn under a `StatusProvider`, since it says what a retry loaded on that provider's line. `load`
+ * gives the names of the products, and is the same across renders, as a module's own function is,
+ * since the first load runs again when it changes.
  */
 export const Products = ({ load }: { readonly load: () => Promise<readonly string[]> }) => {
     const [state, setState] = useState<Loading>('loading');

@@ -24,10 +24,11 @@ import type { Lab } from './try-again-page.js';
  * first failure with no focus moved, the alert holding the failure and never the button's words,
  * emptied as Try again loads again with focus on the part's heading and the loading line back, the
  * same failure read a second time with focus left on the heading, a failure that comes back at once
- * put in a moment after the empty, the list drawn and the callout marked empty when the load works,
- * the result, from what loaded, said once on the status line after a retry that loads and never
- * after the first load or by a part taken off the page first, and the filled failure whole on a 320px phone at twice the text size and under wider spacing, with
- * no audit findings in either theme or in forced colors.
+ * put in a moment after the empty with the status line silent, the list drawn and the callout
+ * marked empty when the load works, the result, from what loaded, said once on the status line
+ * after a retry that loads, and nothing said of the first load or of a retry that ends after the
+ * part has left the page, and the filled failure whole on a 320px phone at twice the text size and
+ * under wider spacing, with no audit findings in either theme or in forced colors.
  */
 
 let app = '';
@@ -53,6 +54,17 @@ const said = (page: Page) => page.evaluate(() => (window as unknown as Lab).said
 /** What the status line said, in order. */
 const onTheLine = (page: Page): Promise<string[]> =>
     page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+/** Waits on the page's own clock until words said now would be on the status line. */
+const pastPutIn = (page: Page) =>
+    page.evaluate(
+        (after) =>
+            new Promise<void>((resolve) => {
+                setTimeout(() => {
+                    setTimeout(resolve);
+                }, after);
+            }),
+        PUT_IN_AFTER
+    );
 /** The failures the alert was filled with, each once for each time it was filled from empty. */
 const heard = async (page: Page) =>
     (await said(page)).map(({ words }) => words).filter((words) => words !== '');
@@ -123,6 +135,8 @@ test('reads the same failure twice with focus left on what is loading again', as
     await end(page, false);
     await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
     expect(await focused(page)).toBe('h2');
+    await pastPutIn(page);
+    expect(await onTheLine(page)).toEqual([]);
     // The next Tab from the heading reaches Try again.
     await page.keyboard.press(tabKey(browserName));
     await expect(tryAgain(page)).toBeFocused();
@@ -164,14 +178,14 @@ test('says nothing of the first load that works', async ({ page }) => {
     await open(page);
     await end(page, ['Tea', 'Coffee']);
     await expect(page.getByRole('list')).toBeVisible();
-    await page.waitForTimeout(2 * PUT_IN_AFTER);
+    await pastPutIn(page);
     expect(await onTheLine(page)).toEqual([]);
 });
 
 for (const [products, words] of [
-    [['Tea', 'Coffee', 'Cocoa'], '3 products are shown.'],
-    [['Tea'], '1 product is shown.'],
-    [[], 'No products are shown.'],
+    [['Tea', 'Coffee', 'Cocoa'], 'Showing 3 products.'],
+    [['Tea'], 'Showing 1 product.'],
+    [[], 'No products to show.'],
 ] as const)
     test(`says "${words}" once when Try again loads`, async ({ page }) => {
         await open(page);
@@ -179,7 +193,8 @@ for (const [products, words] of [
         await tryAgain(page).press('Enter');
         await expect.poll(() => loads(page)).toBe(2);
         await end(page, products);
-        await expect.poll(() => onTheLine(page)).toEqual([words]);
+        await pastPutIn(page);
+        expect(await onTheLine(page)).toEqual([words]);
         await page.waitForTimeout(2 * PUT_IN_AFTER);
         expect(await onTheLine(page)).toEqual([words]);
         await heardWhereWritten(page);
@@ -196,7 +211,7 @@ test('says nothing of a retry that ends after the part has left the page', async
     });
     await expect(page.getByRole('heading', { name: 'Products' })).toHaveCount(0);
     await end(page, ['Tea']);
-    await page.waitForTimeout(2 * PUT_IN_AFTER);
+    await pastPutIn(page);
     expect(await onTheLine(page)).toEqual([]);
 });
 
