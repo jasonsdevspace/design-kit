@@ -50,8 +50,9 @@ import { textSize } from './text-size.js';
  * either theme. A toast the page attaches inside a frame of its own origin is reached by F8 pressed
  * in the frame and hands focus back to the control there. A screen the reference writes short of an
  * app's body by the room the tokens name for a toast of one row has nothing to scroll and moves no
- * key under such a toast, the room for more rows stays a target a row apart from it, and the room
- * follows the toast in a frame that sets its own target or steps.
+ * key under such a toast, or keeps its content's height on a screen too short for the frame, the
+ * room for more rows stays a target a row apart from it, and the room follows the toast in a frame
+ * that sets its own target or steps and in a look inside the frame.
  */
 
 const TOAST = renderToStaticMarkup(<Toast />);
