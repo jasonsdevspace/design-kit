@@ -2,7 +2,20 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { waiting, waitingRoom } from '../examples/examples.js';
-import { hearing, KIT, ORIGIN, servePage, writePage } from './page.js';
+import {
+    at,
+    hearing,
+    heldBy,
+    KIT,
+    ORIGIN,
+    servePage,
+    snapshots,
+    STILL,
+    treeWords,
+    WAITING_LINES as LINES,
+    wordsBy,
+    writePage,
+} from './page.js';
 
 /*
  * The waiting lines a page writes in its first HTML, as the reference draws them, each a status of
@@ -39,19 +52,6 @@ type Markup = keyof typeof MARKUPS;
 /** The waits the reference sets on its later statuses, by classes of the page's. */
 const WAITS = '.first-visit { --dk-wait: 5s; } .stalled { --dk-wait: 20s; }';
 
-/** The words of each line, in order. */
-const LINES = [
-    'Preparing the store.',
-    'A first visit takes longer, while the store is set up in this browser.',
-    'This is taking longer than it should. Reload the page to try again.',
-] as const;
-
-/**
- * A script of the page's own after the statuses that holds every line's wait still where it starts,
- * before the page's first frame, so no wait can end before a test reads it.
- */
-const STILL = '<script>for (const wait of document.getAnimations()) wait.pause();</script>';
-
 /**
  * Draws the store's first screen, its statuses under its heading, with the rules given, and each
  * line's wait held still where it starts where asked.
@@ -62,61 +62,6 @@ const draw = (page: Page, css = WAITS, still = false, markup: Markup = 'as writt
         body: `<main><h1>Store</h1>${MARKUPS[markup].body}${still ? STILL : ''}<button type="button" id="after">Checkout</button></main>`,
         css,
     });
-
-/**
- * Holds every line's wait still at the time given, in milliseconds from when the page drew it. Each
- * line's wait is an animation that started as the page drew the statuses, so one time for all of
- * them is the page at that moment.
- */
-const at = (page: Page, time: number) =>
-    page.evaluate((now) => {
-        for (const animation of document.getAnimations()) {
-            animation.pause();
-            animation.currentTime = now;
-        }
-    }, time);
-
-/** The aria snapshot of each status, in order, which reads the words a reader would. */
-const snapshots = (page: Page): Promise<string[]> =>
-    page
-        .locator('.dk-waiting')
-        .all()
-        .then((statuses) => Promise.all(statuses.map((status) => status.ariaSnapshot())));
-
-/** What each status holds as the aria snapshot reads it, words or none. */
-const heldBy = (count: number): string[] =>
-    LINES.map((line, index) => (index < count ? `- status:\n  - paragraph: ${line}` : '- status'));
-
-/**
- * The words each status holds in Chromium's own accessibility tree, read over the DevTools
- * protocol, in the order the tree has them: the text of every node under a status that the tree
- * does not ignore.
- */
-const treeWords = async (page: Page): Promise<string[]> => {
-    const session = await page.context().newCDPSession(page);
-    try {
-        const { nodes } = await session.send('Accessibility.getFullAXTree');
-        const byId = new Map(nodes.map((node) => [node.nodeId, node]));
-        const textUnder = (id: string): string[] => {
-            const node = byId.get(id);
-            if (node === undefined) return [];
-            const own =
-                !node.ignored && node.role?.value === 'StaticText'
-                    ? [String(node.name?.value ?? '')]
-                    : [];
-            return [...own, ...(node.childIds ?? []).flatMap(textUnder)];
-        };
-        return nodes
-            .filter((node) => !node.ignored && node.role?.value === 'status')
-            .map((node) => textUnder(node.nodeId).join(''));
-    } finally {
-        await session.detach();
-    }
-};
-
-/** What each status holds in Chromium's tree, its line's words or nothing. */
-const wordsBy = (count: number): string[] =>
-    LINES.map((line, index) => (index < count ? line : ''));
 
 for (const markup of Object.keys(MARKUPS) as Markup[])
     test(`keeps every status empty until its wait, then shows each line at its own wait, ${markup}`, async ({

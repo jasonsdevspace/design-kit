@@ -1,6 +1,6 @@
 # 38. A waiting line drawn with the first HTML is kept, never drawn again
 
-**Status:** accepted, amended in 0.9.25
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -89,6 +89,10 @@ line and never says the waiting words again.
 - The line is heard because it joins a live region's tree as its wait ends, with no change to the
   DOM. Whether a reader speaks such a line has been checked in no browser's tree but Chromium's, so
   it rests on the hand checks below. NVDA and JAWS have not been walked on it.
+- The rule is for the handover of one wait. A failure takes the first HTML's statuses out, so Try
+  again draws them again as a new wait the visitor asked for, and each line waiting again from the
+  start and heard again is what a new wait should do. The script says only the retry's result on
+  the screen's status line, after every retry, and a retry that hangs still reaches the reload line.
 
 ## How it is tested
 
@@ -104,6 +108,14 @@ The paths are in `packages/design-kit`.
   script off for the statuses in a kept room after a copy as well, and with script off finds
   neither the copy nor a status in sight or in the tree, and the `<noscript>` line drawn and
   reached at its center, for the statuses alone and in a room.
+- `e2e/waiting-try-again.spec.tsx` hydrates the reference's basket over its first HTML in Chromium
+  and keeps the statuses the first HTML drew. It takes them out in the change that fills the alert
+  at the first failure, which moves no focus, draws them again as new elements with each wait at
+  its start on Try again, with focus sent to the heading once, and reads each line showing only
+  after its own wait, with focus left on the heading. A retry that fails before or after the first
+  line shows takes them out as the alert fills a moment after it empties, with Try again one Tab
+  from the heading. The result is said once on the status line after a retry that works before any
+  line shows and after one that works past the last, and nothing is said of the first load's.
 - Whether the `<noscript>` line is read is a hand check.
 
 Under [Steps to check by hand](../hand-checks/README.md#a-waiting-line-drawn-with-the-first-html),
@@ -117,6 +129,15 @@ each with what follows if it fails:
   whole.
 - **Heard or read once while the page loads,** behind a slow script. Where a pairing does both, the
   reference narrows its promise to the pairings that pass.
+
+Under [Try again after a first load
+fails](../hand-checks/README.md#try-again-after-a-first-load-fails), the basket hydrated over its
+first HTML and its first load failed, with VoiceOver in Safari on macOS and on an iPad and TalkBack
+in Chrome on a Pixel:
+
+- **A retry that waits, a quick retry and a retry that fails.** Where a pairing says the result more
+  than once or cut short, says a waiting line after the result or on a quick retry, or reads the
+  failure more than once or cut short, the reference says so for that pairing.
 
 Under [A waiting line in a kept room](../hand-checks/README.md#a-waiting-line-in-a-kept-room), the
 statuses in a room after a copy, each pairing walked beside the same page without a room:
@@ -138,3 +159,5 @@ statuses in a room after a copy, each pairing walked beside the same page withou
 - 0.9.12: accepted, for a status a page writes with `dk-waiting` in its first HTML.
 - 0.9.25: by record 62, for a status in a kept room, which takes no room until its wait and still
   reads only `--dk-wait`, and for its hand checks.
+- 0.10.0: for Try again after a failed first load, which draws the statuses again as a new wait,
+  and for its tests and hand checks.

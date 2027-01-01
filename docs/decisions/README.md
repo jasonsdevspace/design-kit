@@ -140,8 +140,9 @@ costs, and the test behind it.
     alone and pinning only once measured.
 38. [A waiting line drawn with the first HTML is kept, never drawn
     again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a class for
-    each status, the wait in CSS and the element kept, over a function that hands the line over, a
-    mark from the theme script, one container for every line and a log.
+    each status, the wait in CSS and the element kept, with the statuses drawn again as a new wait
+    on Try again after a failed first load, over a function that hands the line over, a mark from
+    the theme script, one container for every line and a log.
 39. [A theme switch's markup checks System](0039-a-theme-switchs-markup-checks-system.md): the
     System radio checked in the markup, over a choice drawn by the sheet and the choice of the page
     that draws the picture.
