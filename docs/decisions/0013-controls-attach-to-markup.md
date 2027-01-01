@@ -1,6 +1,6 @@
 # 13. design-kit's controls ship their behavior as a module a page attaches to their markup
 
-**Status:** accepted, amended in 0.9.26
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -1155,6 +1155,19 @@ As released in 0.9.26, which holds the code of 0.9.26-rc.0, every figure size-li
 97, `tokens.css` 2,727 with 345, every function of the controls 23,522 with 286 and `attachToast`
 alone 4,393 with 471.
 
+After 0.9.26 `waitOf()` moves to a module of its own, which the busy button imports ([#1775]), since
+a bundler that keeps modules whole put the busy button in the entry of a page that read the wait
+there and attached the button only in a later chunk. A page may import `waitOf()` alone, so an
+entry for it joins the others. Its limit is set by the rule above, the size and a tenth more, 160
+bytes, rounded up to the next quarter of a kilobyte, which gives 0.25 KiB with 111 to spare.
+Measured by size-limit over a build of the change and over one at a54f879, no other entry moves and
+no limit moves, since size-limit already shook `waitOf()` apart from the busy button inside one
+module.
+
+| Entry          | Before    | Sent      | Limit    |
+| -------------- | --------- | --------- | -------- |
+| `waitOf` alone | 145 bytes | 145 bytes | 0.25 KiB |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1286,6 +1299,7 @@ alone 4,393 with 471.
 [#1728]: https://github.com/jasonsdevspace/design-kit/issues/1728
 [#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744
 [#1761]: https://github.com/jasonsdevspace/design-kit/issues/1761
+[#1775]: https://github.com/jasonsdevspace/design-kit/issues/1775
 
 ## The sheets beside other systems
 
@@ -1357,7 +1371,7 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
-  `attachPopover` alone, `pageWindow` alone, `Callout` alone and each sheet to their budgets, on the
+  `attachPopover` alone, `pageWindow` alone, `waitOf` alone, `Callout` alone and each sheet to their budgets, on the
   built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
   its source but its comments, its space and the selectors the build opens, holds those to the
   source's by what they match and weigh, finds that Lightning CSS gives the same rules from both
@@ -1496,3 +1510,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.9.26: for the limit of every function of the controls, raised to 23.25 KiB for a toast's reading
   of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved and the
   figures as 0.9.26-rc.0 and 0.9.26 released them.
+- 0.10.0: for the size entry of `waitOf` alone, in a module of its own ([#1775]), with no limit
+  moved.
