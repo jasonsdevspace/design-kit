@@ -69,6 +69,18 @@ Option D, in `attachRemoteScreen(remote, options)` from `./controls`.
   leaves for the button or another window, and as the page is hidden. A key down before control
   started, seen only as a repeat or a lift, is never sent. On macOS and iOS, where no lift comes for
   a key pressed while Command is down, that key is lifted at once, but never a modifier.
+- **The pointer only in control, in the picture's own pixels, with no button left down** ([#1781]).
+  Each press, move, lift and wheel on the picture goes to `onPointer` at a place in the picture's
+  own pixels, with the letterbox left out, so the device's pixel ratio plays no part. A move or a
+  press in the letterbox sends nothing, and a press begun inside the picture is held to its nearest
+  edge while it is down, with its lift sent there. No lift, and no move with a button held, is sent
+  unless its press was. So the press and lift before a taking click, which came at rest, and the
+  lift of a press that took control by focus are never sent, and a press begun outside the screen
+  and dragged onto it sends its moves with no buttons and no lift. The screen captures the pointer
+  on a press it sends, and every button still down is sent up once on a lost capture, on
+  `pointercancel`, and on every end that lets a key go. A right press is sent and its menu stopped,
+  and a wheel is sent with its `deltaMode`, since engines differ in lines and pixels, and scrolls
+  nothing.
 - **The page's words, from its markup.** What the screen's name and the strip say in each state,
   and the button's label, are written in the page's HTML in a `dk-remote-rest` and a
   `dk-remote-held` element each, and the sheet shows only the state in force. What is said on the
@@ -82,6 +94,11 @@ Option D, in `attachRemoteScreen(remote, options)` from `./controls`.
 
 Keyboard Lock is asked for only in control and in full screen, where browsers allow it, and let go
 as either ends. A refusal is caught, so no rejection reaches the page.
+
+Pointer Lock is a mode a page opts into with `pointerLock`, asked for as control is taken and let go
+as it ends. Under it no place is known, so `x` and `y` are null and only the movement is given,
+rather than a false 0, 0. A refusal is caught as Keyboard Lock's is, and so is the browser's refusal
+of a capture under the lock, which keeps the pointer on the screen itself.
 
 ## Consequences
 
@@ -105,13 +122,18 @@ as either ends. A refusal is caught, so no rejection reaches the page.
 - Outside full screen, and in Firefox and Safari, which have no Keyboard Lock, the browser and the
   system keep their own shortcuts, so Command and W closes the tab rather than reaching the other
   computer.
+- A touch in control is a press of the first button, as the browser gives it, so a drag on the
+  screen drags on the other computer, and no mode lets a touch only move the pointer.
+- Whether a lift let go outside the window reaches the screen is the browser's to decide, so it is
+  walked by hand in Firefox, and where none comes the button is sent up as control ends or focus
+  leaves.
 - A page writes every word of both states in its markup, and a page in another language that gives
   no `data-` words gets English spoken. A page that writes `data-control` in its markup starts at
   rest, since the attach takes it off.
-- The attach alone is 3,005 bytes gzipped, under a limit of its own of 3.75 KiB, set by [record
-  13](0013-controls-attach-to-markup.md)'s rule for a new entry. Every function of the controls
-  grows from 23,522 to 24,571 bytes, under the 25.5 KiB that [#1782] set ahead of it. No sheet
-  changes.
+- The attach alone is 3,569 bytes gzipped, 3,005 for the keys and 564 more for the pointer, under
+  a limit of its own of 3.75 KiB, set by [record 13](0013-controls-attach-to-markup.md)'s rule for
+  a new entry. Every function of the controls grows from 23,522 to 25,088 bytes, under the 25.5 KiB
+  that [#1782] set ahead of it. No sheet changes.
 - It takes a `signal` and later holders' options, as [record
   22](0022-every-attach-takes-a-signal-that-takes-its-piece-down.md) and [record
   23](0023-a-control-outlives-a-takedown-and-an-attach-in-one-task.md) have every attach, and taken
@@ -135,7 +157,13 @@ The paths are in `packages/design-kit`.
   key let go and the end said as focus moves elsewhere, neither the repeat nor the lift of a Shift
   held as Enter takes control sent, and each of the five messages said once, in the page's words
   where it gives them. It finds F8 with a toast's action shown sent to the other computer, with
-  focus kept on the screen.
+  focus kept on the screen. For the pointer it finds nothing of a move at rest sent, nor of the
+  press and lift that take control, a move and a press at the picture's middle sent at its middle
+  in its own pixels within two pixels, and a move a quarter of the way in sent a quarter of the way
+  in. It finds nothing of a move or a press in the letterbox sent, the moves of a press begun
+  outside the screen sent with no buttons and no lift, a press let go in the letterbox sent at the
+  edge, a right press sent with its menu canceled, and a wheel sent with the mode the window saw
+  and the page not scrolled.
 - `src/remote.test.ts` finds in jsdom a page's own chord giving control back alone, a key let go
   with control kept as the window loses focus, a key let go as the page is hidden, and with the
   platform stubbed, a key pressed under Command lifted at once on macOS and on its own lift
@@ -149,11 +177,17 @@ The paths are in `packages/design-kit`.
   capture on the document and around the screen hearing no key, control taken as focus arrives where
   a page passes `takeOnFocus`, markup drawn with `data-control` starting at rest, a reader's
   activation of the strip's button giving control back with focus left on it, and an Enter that
-  repeats onto the screen at rest taking nothing. `src/controls.test.ts` finds the error that names
-  a missing screen or strip button, under a signal already aborted too.
+  repeats onto the screen at rest taking nothing. For the pointer it finds a button still down sent
+  up once where it was, on a lost capture, on `pointercancel`, as control ends, as focus leaves for
+  another window and as the page is hidden. It finds Pointer Lock asked for only as control is
+  taken and only where the page opts in, each move under it given with no place, the lock let go as
+  control ends, a refused lock reaching the page as no error, and neither the lift nor a held move
+  of a press that took control on focus sent. `src/controls.test.ts` finds the error that names a
+  missing screen or strip button, under a signal already aborted too.
 - Each change of state is walked by hand with NVDA, JAWS, VoiceOver on a Mac and an iPhone, and
   TalkBack on a Pixel on the release candidate, as [#1731] lists, with the chord under VoiceOver and
-  the strip's button with a phone's reader on.
+  the strip's button with a phone's reader on. A lift let go outside a Firefox window, and Pointer
+  Lock in Chromium, are walked by hand too.
 
 ## Sources
 
@@ -170,7 +204,11 @@ The paths are in `packages/design-kit`.
   requires a name, read 2027-01-01.
 - W3C, [WCAG 2.2](https://www.w3.org/TR/WCAG22/), 2.1.2 No Keyboard Trap and 3.2.1 On Focus, read
   2027-01-01.
+- W3C, [Pointer Lock 2.0](https://www.w3.org/TR/pointerlock-2/), whose locked pointer gives only its
+  movement, and [Pointer Events](https://www.w3.org/TR/pointerevents3/), whose `setPointerCapture()`
+  refuses a capture while the pointer is locked, read 2027-01-01.
 
 [#1731]: https://github.com/jasonsdevspace/design-kit/issues/1731
 [#1733]: https://github.com/jasonsdevspace/design-kit/issues/1733
+[#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
 [#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782

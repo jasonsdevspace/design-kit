@@ -11350,18 +11350,19 @@ In forced colors the edge is drawn in the highlight color in control. A page's a
 turns the edge, the ring and the button with it, and a page's `--dk-ring-width: 0` takes the edge
 away, leaves the ring offset's room around the screen and leaves the words.
 
-`attachRemoteScreen()` from `./controls` is what takes the keys and gives them back. A page
-attaches it once, with the `.dk-remote` that holds the screen and its strip, a
-[status line](#status-line) or a `say` function to speak on, and an `onKey` that sends each key to
-the other computer. It starts at rest, taking off a `data-control` the markup wrote. The page tells
+`attachRemoteScreen()` from `./controls` is what takes the keys and the pointer and gives them back.
+A page attaches it once, with the `.dk-remote` that holds the screen and its strip, a
+[status line](#status-line) or a `say` function to speak on, an `onKey` that sends each key to the
+other computer and an `onPointer` that sends the pointer. It starts at rest, taking off a `data-control` the markup wrote. The page tells
 it with `picture(true)` and `picture(false)` as its stream starts and stops:
 
 ```js
-// `sendKey` sends a key to the other computer, pressed or let go.
+// `sendKey` sends a key to the other computer, pressed or let go, and `sendPointer` the pointer.
 import { attachRemoteScreen } from '@jasonsdevspace/design-kit/controls';
 
 const remote = attachRemoteScreen(document.querySelector('.dk-remote'), {
     onKey: sendKey,
+    onPointer: sendPointer,
     status: document.querySelector('.screen-status'),
 });
 // As the stream's first frame is drawn.
@@ -11395,6 +11396,28 @@ full screen, where the browser offers Keyboard Lock, control asks for it, so sys
 the other computer, and lets it go as control or full screen ends. A browser that refuses the lock
 leaves the page no error.
 
+In control every press, move, lift and wheel on the picture goes to `onPointer` as
+`{ type, x, y, buttons, dx, dy, mode }`, where `type` is `pointerdown`, `pointermove`, `pointerup`
+or `wheel`. `x` and `y` are a place in the picture's own pixels, as its `width` and `height` give
+them, or a video's or an image's own size once it has one, with the letterbox left out that
+`object-fit` draws around a stream of another shape, so the device's pixel ratio plays no part.
+`buttons` is the buttons down, `dx` and `dy` are a wheel's delta or a move's movement, and `mode` is
+a wheel's `deltaMode`, since engines differ in lines and pixels, and 0 for the rest. A move or a
+press in the letterbox sends nothing. A press begun inside the picture is held to its nearest edge
+while it is down, and its lift is sent there. No lift, and no move with a button held, is sent
+unless its press was, so nothing of the press and the click that take control is sent, and a press
+begun outside the screen and dragged onto it sends its moves with `buttons` 0 and no lift. Every
+button still down is sent up once, at the place it was last sent, as the screen loses the pointer's
+capture, as the browser cancels the press, as control ends, as focus leaves the screen and as the
+page is hidden. A right press is sent and opens no menu, and a wheel on the screen scrolls nothing.
+A touch is sent as a press of the first button, as the browser gives it, so a drag on the screen in
+control drags on the other computer. At rest the pointer is the page's, and nothing of it is sent.
+
+A page that passes `pointerLock: true` has control ask for Pointer Lock, so the pointer stays on the
+screen and the browser hides it, and lets it go as control ends. Under the lock no place is known,
+so `x` and `y` are `null` and only `dx` and `dy` are given. A browser that refuses the lock leaves
+the page no error.
+
 Each change is said once on the status line, in the wrapper's words where the page gives them:
 `data-connected` as the first picture comes, "Connected to Office PC.", `data-taken` as control is
 taken, "In control of Office PC.", `data-given` as it is given back, "No longer in control of Office
@@ -11406,7 +11429,7 @@ order they came, so control given back as the picture is lost says "No longer in
 PC. No picture from Office PC. Check that it is on." The attach changes none of the markup's words.
 
 The attach throws an error that names a missing `.dk-remote-screen` or strip button. Aborting its
-`signal` gives control back with nothing said, sends up every key still down, takes off the status
+`signal` gives control back with nothing said, sends up every key and button still down, takes off the status
 line anything it said that is still waiting to be heard, and leaves the words as the markup has
 them. A React page attaches it from a ref callback with an `AbortController` of its own, and aborts
 before it closes its stream, so closing it says no lost picture.
@@ -11659,7 +11682,8 @@ which marks the section in view in a page's contents, `attachForm()`, which chec
 the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
 busy button's wait, `waitOf()`, which gives the wait `--dk-wait` sets for an element in
 milliseconds, `attachProgress()`, which says progress at its steps, `attachRemoteScreen()`, which
-takes a [remote screen](#a-remote-screen)'s keys for another computer and gives them back,
+takes a [remote screen](#a-remote-screen)'s keys and pointer for another computer and gives them
+back,
 `attachSitePages()`, which closes a site header's pages when focus leaves the button and the list,
 the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what scrolls
 into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of page
@@ -11668,7 +11692,8 @@ that holds a control, `CopyOptions`, `CopySayOptions`, `ShowToast`, `ToastAction
 `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
 `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
 `RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions`, `ProgressOptions`, `RemoteKey`, `RemoteOptions`, `RemoteScreen` and
+`Refuse`, `BusyOptions`, `ProgressOptions`, `RemoteKey`, `RemoteOptions`, `RemotePointer`,
+`RemoteScreen` and
 `PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
