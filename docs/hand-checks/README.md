@@ -2732,8 +2732,9 @@ None of these is a fault, and each is noted under side effects.
 The page is the reference's list of brands, whose Bolt row is an off link row, and a plain form
 under it that React draws. The form holds a `ChoiceField` of radios whose Next day choice is `off`
 and a `CheckboxField` that is `off`, each with its reason in its words, as the reference writes
-them. Bolt has no `href`, so a press on it has nowhere to go, and `off` stops a press on either
-control before React reads it. It is served from a folder that also has React installed, with
+them. Bolt keeps an `href` to this page with a query, so a press that got through would show in the
+address, and the page's listener on the document stops it, as the reference's does. `off` stops a
+press on either control before React reads it. It is served from a folder that also has React installed, with
 `npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -2758,7 +2759,7 @@ control before React reads it. It is served from a folder that also has React in
                     </a>
                 </li>
                 <li>
-                    <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
+                    <a class="dk-row" href="?brand=bolt" aria-disabled="true">
                         <span class="dk-row-text">
                             <span class="dk-row-title">Bolt</span>
                             <span class="dk-visually-hidden">,</span>
@@ -2793,6 +2794,17 @@ control before React reads it. It is served from a folder that also has React in
                 },
                 true
             );
+
+            for (const type of ['click', 'auxclick']) {
+                document.addEventListener(type, (event) => {
+                    if (
+                        event.target instanceof Element &&
+                        event.target.closest('a.dk-row[aria-disabled="true"]')
+                    ) {
+                        event.preventDefault();
+                    }
+                });
+            }
 
             createRoot(document.querySelector('#order')).render(
                 h(

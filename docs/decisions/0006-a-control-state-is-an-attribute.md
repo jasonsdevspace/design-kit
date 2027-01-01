@@ -56,6 +56,9 @@ each and wins over every other state.
   has a button that looks off and still acts.
 - A choice and a checkbox field marked `off` stop the press too, before React reads the box, as
   [record 63](0063-an-off-choice-stops-its-press-before-react-reads-the-box.md) has it.
+- An off link row keeps its `href`, and the page stops its press with one listener on the
+  document, as [record 64](0064-an-off-link-row-keeps-its-href-and-the-page-stops-its-press.md)
+  has it.
 - `Button` takes no `disabled` prop, so a React page that wants a button out of the tab order writes
   the `<button>` itself. The sheet draws `disabled`, and a button in a disabled fieldset, the same
   as off.

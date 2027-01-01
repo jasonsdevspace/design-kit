@@ -233,3 +233,7 @@ costs, and the test behind it.
     box](0063-an-off-choice-stops-its-press-before-react-reads-the-box.md): `aria-disabled` and a
     press stopped in the capture phase, so React builds no `onChange`, over a box set back in
     `onChange`, a state of design-kit's own and a guard in `onClick` alone.
+64. [An off link row keeps its href, and the page stops its
+    press](0064-an-off-link-row-keeps-its-href-and-the-page-stops-its-press.md): an `href` with
+    `aria-disabled` alone and one listener on the document that stops the press, over the 0.9.26
+    markup with no `href`, a tabindex that follows the live rows' and a handler design-kit ships.
