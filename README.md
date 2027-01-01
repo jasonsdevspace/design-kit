@@ -164,8 +164,9 @@ processor slowed, every page scores 100 for accessibility and for performance. E
 content within a second with nothing jumping as it loads, and downloads 38.7 to 74.4 KB in four to
 seven requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
 takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
-script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
-record](docs/benchmarks/site-pages.md) gives each page.
+script or the site's own styles, gzipped, over the budgets in `packages/site/src/budgets.ts`, which
+leave design-kit's sheets to their limits above. [The record](docs/benchmarks/site-pages.md) gives
+each page.
 
 **What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
 a part that keeps focus costs a page at most 0.283 ms of design-kit's own time per key as React
