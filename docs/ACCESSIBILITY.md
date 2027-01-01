@@ -6,8 +6,8 @@ and are tested to that level. EN 301 549, the European standard the European Acc
 relies on for services such as e-commerce, holds web content to the WCAG success criteria in its
 clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
 EU's Official Journal when this was written, to WCAG 2.1. A page built with design-kit answers for
-its own conformance. This statement was last checked on December 28, 2026, against design-kit at
-0.9.25.
+its own conformance. This statement was last checked on December 31, 2026, against design-kit at
+0.9.26.
 
 ## How it is checked
 
@@ -331,6 +331,11 @@ README shows.
   buttons are then stops for Tab where the page's other buttons are not, as with the libraries that
   give their buttons a tabindex. TalkBack and VoiceOver on iOS are walked on a device before a
   release that changes a panel, since a panel that takes focus may be read as one stop.
+- In Safari's default settings Tab passes over links and buttons and stops on an element with a
+  tabindex, so an [off link row](../packages/design-kit/REFERENCE.md#a-row-that-is-off), which has
+  no `href` and takes `tabindex="0"`, is a stop for Tab where the live rows beside it are not.
+  Option+Tab, or Tab with Safari's setting to reach each item, reaches every row, and so does a
+  screen reader.
 - In Safari 26, and probably earlier, Escape in a [panel under its
   button](../packages/design-kit/REFERENCE.md#a-panel-under-its-button) inside a dialog closes the
   dialog too, where the other browsers close the panel alone. WebKit 26.0 and 26.5 were tried and
