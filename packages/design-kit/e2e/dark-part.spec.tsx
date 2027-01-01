@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { remote, remoteHeld } from '../examples/examples.js';
 import { bundle } from './bundle.js';
 import {
     box,
@@ -9,6 +11,7 @@ import {
     contrast,
     folding,
     forceColors,
+    groundOf as layered,
     ringByKeyboard,
     servePage,
     style,
@@ -196,6 +199,60 @@ for (const [named, css, ground] of [
             expect(drawn).toBe('solid');
             expect(contrast(ring, ground), 'the focus ring').toBeGreaterThanOrEqual(3);
         }
+    });
+
+test("draws a remote screen on the dark part, its words, edge and the button's ring at their contrast, on a light page and a dark one", async ({
+    page,
+    browserName,
+}) => {
+    for (const theme of ['light', 'dark'] as const)
+        for (const [state, screen] of [
+            ['at rest', renderToStaticMarkup(remote)],
+            ['in control', renderToStaticMarkup(remoteHeld)],
+        ] as const) {
+            const what = `${state} on a ${theme} page`;
+            await open(page, { theme, css: STILL, body: `<main class="dk-page">${screen}</main>` });
+            expect(await groundOf(page, '.dk-remote'), what).toBe(PAGE_DARK);
+            const ground = await layered(page.locator('.dk-remote-strip'));
+            expect(
+                contrast(await textOf(page, '.dk-remote-strip p'), ground),
+                `the strip's words ${what}`
+            ).toBeGreaterThanOrEqual(4.5);
+            const { 'border-top-color': edge = '' } = await style(
+                page.locator('.dk-remote-screen'),
+                'border-top-color'
+            );
+            if (state === 'in control')
+                expect(contrast(edge, PAGE_DARK), `the edge ${what}`).toBeGreaterThanOrEqual(3);
+            else expect(edge, `the edge ${what}`).toBe(await lineOf(page));
+            const button = page.locator('.dk-remote-strip .dk-button');
+            const { color: label = '', 'border-top-color': buttonEdge = '' } = await style(
+                button,
+                'color',
+                'border-top-color'
+            );
+            expect(
+                contrast(label, await layered(button)),
+                `the button's label ${what}`
+            ).toBeGreaterThanOrEqual(4.5);
+            expect(
+                contrast(buttonEdge, ground),
+                `the button's edge ${what}`
+            ).toBeGreaterThanOrEqual(3);
+            await ringByKeyboard(button, browserName);
+            const { 'outline-color': ring = '' } = await style(button, 'outline-color');
+            expect(contrast(ring, ground), `the button's ring ${what}`).toBeGreaterThanOrEqual(3);
+        }
+});
+
+/** The dark part's line color, read from an element in the part asked to take it. */
+const lineOf = (page: Page): Promise<string> =>
+    page.locator('.dk-remote').evaluate((part) => {
+        const probe = part.appendChild(document.createElement('i'));
+        probe.style.color = 'var(--dk-line)';
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
     });
 
 test("leaves a plain look on the page's ground, whatever ground is set on it", async ({ page }) => {

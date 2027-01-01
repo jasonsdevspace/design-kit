@@ -1845,6 +1845,72 @@ export const coveredCard: ReactElement = (
     </>
 );
 
+/**
+ * Another computer's screen on a dark part, under the heading that names the computer. Its room
+ * keeps two copies, a picture of the stream's shape and the longer of its two lines, so the room is
+ * the taller of them from the first paint. Drawn at rest while it connects, it holds its
+ * connecting line, and drawn in control, the picture has come in the line's place. The words of
+ * both states are in the markup, and the sheet shows those of the state in force. The screen is
+ * described by its room first, so a line in the room is read before the strip's words.
+ */
+const remoteScreen = (id: string, held: boolean): ReactElement => (
+    <>
+        <h2 id={`${id}-name`}>Office PC</h2>
+        <div className="dk-remote dk-look dk-look-dark" {...(held ? { 'data-control': '' } : {})}>
+            <div
+                className="dk-remote-screen"
+                tabIndex={0}
+                role="application"
+                aria-labelledby={`${id}-name ${id}-state`}
+                aria-describedby={`${id}-room ${id}-how`}
+            >
+                <span className="dk-visually-hidden" id={`${id}-state`}>
+                    <span className="dk-remote-rest">(not in control)</span>
+                    <span className="dk-remote-held">(in control)</span>
+                </span>
+                <div className="dk-room dk-room-keep-copy" id={`${id}-room`}>
+                    <div className="dk-room-copy" aria-hidden="true" inert>
+                        <canvas className="dk-remote-picture" width={1920} height={1080} />
+                    </div>
+                    <div className="dk-room-copy" aria-hidden="true" inert>
+                        <p className="dk-loading">
+                            No picture from Office PC. Check that it is on.
+                        </p>
+                    </div>
+                    {held ? (
+                        <canvas className="dk-remote-picture" width={1920} height={1080} />
+                    ) : (
+                        <div className="dk-waiting" role="status">
+                            <p className="dk-loading">Connecting to Office PC.</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+            <div className="dk-remote-strip">
+                <p id={`${id}-how`}>
+                    <span className="dk-remote-rest">
+                        Press Enter, or select the screen, to take control of Office PC.
+                    </span>
+                    <span className="dk-remote-held">
+                        In control of Office PC. Press Control, Option and Shift together, then let
+                        go, to give back control.
+                    </span>
+                </p>
+                <button type="button" className="dk-button">
+                    <span className="dk-remote-rest">Take control of Office PC</span>
+                    <span className="dk-remote-held">Give back control</span>
+                </button>
+            </div>
+        </div>
+    </>
+);
+
+/** A remote screen at rest, connecting, with its waiting line over its two copies. */
+export const remote: ReactElement = remoteScreen('pc', false);
+
+/** The same screen in control, its picture come in place of the line and both copies kept. */
+export const remoteHeld: ReactElement = remoteScreen('held', true);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -2260,6 +2326,8 @@ export const EXAMPLES = {
     tileCards,
     tileActions,
     coveredCard,
+    remote,
+    remoteHeld,
     dialog,
     sidePanel,
     cornerClose,

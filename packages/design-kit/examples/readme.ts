@@ -77,6 +77,8 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'tilePicturesFlush',
     'tileCards',
     'tileActions',
+    'remote',
+    'remoteHeld',
     'dialog',
     'sidePanel',
 ]);

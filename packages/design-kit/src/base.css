@@ -98,10 +98,16 @@
     }
 
     /*
-     * The accent button already sits on the accent, so its selection swaps the pair, on its own
-     * words and on anything inside it, since a selection's colors do not pass to what is inside.
+     * The accent button, and a remote screen's button in control, already sit on the accent, so
+     * their selection swaps the pair, on their own words and on anything inside them, since a
+     * selection's colors do not pass to what is inside.
      */
-    :where(.dk-button-accent, .dk-button-accent *)::selection {
+    :where(
+        .dk-button-accent,
+        .dk-button-accent *,
+        [data-control] > .dk-remote-strip > .dk-button,
+        [data-control] > .dk-remote-strip > .dk-button *
+    )::selection {
         background-color: var(--dk-on-accent);
         color: var(--dk-accent);
     }
