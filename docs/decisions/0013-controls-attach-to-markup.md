@@ -1226,32 +1226,6 @@ selects nothing and opens no callout, with 1,657 to spare. No other entry moves 
 | Every function of the controls | 24,571 bytes    | 25,222 bytes | 25.5 KiB | 890 bytes   |
 | `components.css`               | 16,762 bytes    | 16,775 bytes | 18 KiB   | 1,657 bytes |
 
-On Jason's call, recorded on the batch's issue ([#1731]), the limit of every function of the
-controls rose once more for the rest of the batch, to 26.25 KiB, 26,880 bytes. Measured by
-size-limit with Rolldown 1.5.1 over a build of main at ec1b172, every function of the controls is
-25,222 bytes of 26,112, with 890 to spare. Two things were larger than the batch's estimates. The
-pointer sent in the picture's own pixels ([#1781]) landed 241 bytes over the prototype's 24,981,
-which had held it, and the attach alone 277 over the prototype's 3,418. The dock of an app frame
-kept in the window as a toast shows on a short screen ([#1790]) was never in the estimates, and
-over the same build with its change merged every function of the controls is 25,614 bytes, 392
-more, where its pull request measured 398 over an older main. The pieces left keep their
-estimates: up to 400 bytes for the toolbar that folds into one button on a phone ([#1734]), up to
-100 for the button grid's cell that spans columns ([#1736]), 300 to 500 for the slider ([#1735])
-and none for the meter ([#1766]), which adds only to the sheet. With the dock these come to 25,914
-to 26,614 bytes, 502 over 25.5 KiB at the upper estimate.
-
-The step follows the rule of the 0.9.11 batches, the first quarter step that holds the upper
-estimate with room of at least the median piece, 183 bytes. 25.75 KiB, 26,368 bytes, would not
-hold it, and 26 KiB, 26,624 bytes, would hold it with 10 to spare, under the median piece, so the
-limit rose to the step after, 26.25 KiB, with 266 over the upper estimate. It rose in a pull
-request of its own, so no piece fails on size whatever order they merge in. Building on and asking
-Jason once a piece would pass the limit was the option it beat, since the same raise would then
-land inside whichever piece merged last. No other limit moves.
-
-| Entry                          | Main at ec1b172 | With the dock | The batch, estimated | Limit before | Limit set | Over the upper estimate |
-| ------------------------------ | --------------- | ------------- | -------------------- | ------------ | --------- | ----------------------- |
-| Every function of the controls | 25,222 bytes    | 25,614 bytes  | 25,914–26,614 bytes  | 25.5 KiB     | 26.25 KiB | 266 bytes               |
-
 The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
 bundles the sheets into one file with its own rules and holds only its own part to a budget of its
 own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut
@@ -1274,6 +1248,32 @@ from 16,543 to 16,762, with 1,670 to spare, for the remote screen ([#1732]), whi
 the remote screen's button in control ([#1732]), which no estimate above named. After the batch's
 raise the only limit set is that of `attachRemoteScreen` alone, and no limit moves. The package
 packs to 127,690 bytes, where 0.9.26 packs to 125,033 by the same command.
+
+On Jason's call, recorded on the batch's issue ([#1731]), the limit of every function of the
+controls rose once more for the rest of the batch, to 26.25 KiB, 26,880 bytes. Measured by
+size-limit with Rolldown 1.5.1 over a build of main at ec1b172, every function of the controls is
+25,222 bytes of 26,112, with 890 to spare. Two things were larger than the batch's estimates. The
+pointer sent in the picture's own pixels ([#1781]) landed 241 bytes over the prototype's 24,981,
+which had held it, and the attach alone 277 over the prototype's 3,418. The dock of an app frame
+kept in the window as a toast shows on a short screen ([#1790]) was never in the estimates. Its pull
+request ([#1793]) measures it at about 400 bytes, 392 over main at ec1b172, which takes every
+function of the controls to 25,614. The pieces left keep their estimates: up to 400 bytes for the
+toolbar that folds into one button on a phone ([#1734]), up to 100 for the button grid's cell that
+spans columns ([#1736]), 300 to 500 for the slider ([#1735]) and none for the meter ([#1766]), which
+adds only to the sheet. With the dock at 400 these come to 25,922 to 26,622 bytes, 510 over 25.5 KiB
+at the upper estimate.
+
+The step follows the rule of the 0.9.11 batches, the first quarter step that holds the upper
+estimate with room of at least the median piece, 183 bytes. 25.75 KiB, 26,368 bytes, would not
+hold it, and 26 KiB, 26,624 bytes, would hold it with 2 to spare, under the median piece, so the
+limit rose to the step after, 26.25 KiB, with 258 over the upper estimate. It rose in a pull
+request of its own, so no piece fails on size whatever order they merge in. Building on and asking
+Jason once a piece would pass the limit was the option it beat, since the same raise would then
+land inside whichever piece merged last. No other limit moves.
+
+| Entry                          | Main at ec1b172 | The dock        | The batch, estimated | Limit before | Limit set | Over the upper estimate |
+| ------------------------------ | --------------- | --------------- | -------------------- | ------------ | --------- | ----------------------- |
+| Every function of the controls | 25,222 bytes    | About 400 bytes | 25,922–26,622 bytes  | 25.5 KiB     | 26.25 KiB | 258 bytes               |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
@@ -1407,6 +1407,9 @@ packs to 127,690 bytes, where 0.9.26 packs to 125,033 by the same command.
 [#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744
 [#1761]: https://github.com/jasonsdevspace/design-kit/issues/1761
 [#1775]: https://github.com/jasonsdevspace/design-kit/issues/1775
+[#1731]: https://github.com/jasonsdevspace/design-kit/issues/1731
+[#1790]: https://github.com/jasonsdevspace/design-kit/issues/1790
+[#1793]: https://github.com/jasonsdevspace/design-kit/pull/1793
 [#1732]: https://github.com/jasonsdevspace/design-kit/issues/1732
 [#1733]: https://github.com/jasonsdevspace/design-kit/issues/1733
 [#1734]: https://github.com/jasonsdevspace/design-kit/issues/1734
@@ -1419,8 +1422,6 @@ packs to 127,690 bytes, where 0.9.26 packs to 125,033 by the same command.
 [#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
 [#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782
 [#1762]: https://github.com/jasonsdevspace/design-kit/issues/1762
-[#1731]: https://github.com/jasonsdevspace/design-kit/issues/1731
-[#1790]: https://github.com/jasonsdevspace/design-kit/issues/1790
 
 ## The sheets beside other systems
 
