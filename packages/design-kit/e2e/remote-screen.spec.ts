@@ -681,7 +681,9 @@ test.describe('attached', () => {
         await attachedPage(page);
         await takeByEnter(page);
         const from = await box(buttonOf(page));
-        const off = await box(page.locator('#elsewhere'));
+        // Off the button onto the strip's words, inside the window, since Firefox drops a lift
+        // let go outside it.
+        const off = await box(page.locator('.dk-remote-strip > p'));
         await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
         await page.mouse.down();
         await page.mouse.move(off.x + off.width / 2, off.y + off.height / 2);
@@ -700,7 +702,9 @@ test.describe('attached', () => {
         await attachedPage(page);
         await takeByEnter(page);
         const from = await box(buttonOf(page));
-        const off = await box(page.locator('#elsewhere'));
+        // Off the button onto the strip's words, inside the window, since Firefox drops a lift
+        // let go outside it.
+        const off = await box(page.locator('.dk-remote-strip > p'));
         await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
         await page.mouse.down();
         await page.mouse.move(off.x + off.width / 2, off.y + off.height / 2);
