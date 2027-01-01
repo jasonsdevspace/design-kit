@@ -7,6 +7,129 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.10.0-rc.0
+
+A remote screen draws another computer's picture on a dark part, in the picture's own shape at any
+width, with the words and the edge of its state. It takes the keyboard for another computer by
+Enter, a click or its strip's button, and gives it back by Control, Alt and Shift let go alone or by
+the button again. A screen that fills an app's body can stand short of it by a token that names the
+room a toast of one row takes, so such a toast covers nothing and moves nothing. An off link row
+keeps its `href`, so Safari's Tab passes over it as it passes the live rows beside it, and the page
+stops its press with one listener on the document. A page that imports `waitOf()` in its entry and
+the busy button only in a part it loads later is no longer sent the busy button in its entry. The
+reference says what Try again puts back on a page that waited from its first HTML: the waiting
+statuses again, as a new wait, with the result said on the status line. The reference's products
+say what a retry loaded on the status line, so a screen reader visitor who presses Try again hears
+the result after the heading. A page that writes the 0.9.26 off link row reads Upgrading. The
+function `attachRemoteScreen()`, its types `RemoteKey`, `RemoteOptions` and `RemoteScreen`, the
+classes `dk-remote`, `dk-remote-screen`, `dk-remote-picture`, `dk-remote-strip`, `dk-remote-rest`
+and `dk-remote-held`, and the token `--dk-app-toast-room` are added. No class, token or export is
+removed, and no token's value changes. The theme script is unchanged, so
+`themeScriptHash` is the same.
+
+- **Upgrading.** What a page may have to change in its own markup, rules or script:
+    - **An off link row.** A page writing the 0.9.26 off link row, with no `href` and with
+      `role="link"` and `tabindex="0"`, keeps today's behavior, Safari's stop for Tab included,
+      until it moves. A page that moves gives the row its `href` back, takes away its `role` and
+      `tabindex`, and adds the reference's listener on the document, in the capture phase, for both
+      `click` and `auxclick` in the same change, since a row with its `href` and no listener looks
+      off and still goes there. A React page may guard the row's `onClick` and `onAuxClick` in
+      place of the listener. The `href` leads to a page that works, such as results that say there
+      are none, since the link's menu, a long press, a drag to the tab bar and a press before the
+      script runs still open it.
+- **Tokens.** What changes in `tokens.css` and what reads it:
+    - **`--dk-app-toast-room`.** It is added, the room a toast of one row takes at the foot of an
+      app's body while it floats there, `--dk-target`, two `--dk-space-1`, 3px and two
+      `--dk-space-2`, 71px at the usual text size. Each row more adds one `--dk-target`. It is
+      worked out on the root and again on each `dk-app`, from the tokens set there, so a frame that
+      sets its own target or steps keeps the room its toast takes. A `dk-look` inside the frame
+      reads the frame's room, since its toast reads the frame's steps and not the look's. A page
+      reads it and never sets it.
+- **Sheets.** What changes in `base.css` and `components.css`:
+    - **A remote screen.** `dk-remote` on a `dk-look dk-look-dark` wrapper keeps the focus ring's
+      room inside its edge. `dk-remote-screen` is edged in `--dk-line` at rest and in the accent in
+      control, and `dk-remote-picture`, a `video`, `canvas` or `img` with its `width` and `height`,
+      is as wide as its column and no taller than three quarters of the window, with the stream fit
+      inside it whole. `dk-remote-strip` holds the strip's words and button, sized by both states'
+      words so nothing moves as control changes, and in control its words take the text color and
+      its own button is drawn as `dk-button-accent`, its selection included, with no transition.
+      Only the words in `dk-remote-rest` or `dk-remote-held` for the state in force show, by
+      `data-control` on the wrapper, which also gives the screen every touch. Forced colors draw the
+      edge in `Highlight` in control.
+    - **The room for a toast.** For a toast of one row, the room an app's body keeps under its last
+      element and its scroll padding read `--dk-app-toast-room`. Neither changes at any text size.
+      On a page that sets `--dk-target` on the body or on its last element, the room for one row
+      now follows the toast's own target, which the frame sets, so it is no more than the toast
+      takes.
+- **Controls.** What changes in the controls:
+    - **`attachRemoteScreen()`.** It is added. `attachRemoteScreen(remote, options)` takes the
+      `.dk-remote` that holds the screen and its strip, and sets `data-control` on it while the
+      screen holds the keys. Focus alone takes nothing unless a page passes `takeOnFocus`, and the
+      Enter or click that takes control is not sent. In control every key goes to `onKey` as
+      `{ down, code, key }` and none to the page's own listeners. Control, Alt and Shift pressed and
+      let go with no other key give control back with focus on the screen, and `chord` names other
+      keys. Focus moving elsewhere in the page ends control, and the teardown gives control back
+      with nothing said. Every key sent down is sent up once as control ends, as focus leaves and as
+      the page is hidden, a key down before control started is never sent, and on macOS and iOS a
+      key pressed under Command is lifted at once. Keyboard Lock is asked for only in control and in
+      full screen, and a refusal reaches the page as no error. Each change is said once on the
+      `status` line or through `say`, from the wrapper's `data-taken`, `data-given`,
+      `data-connected`, `data-lost` and `data-back`, with English that names the computer where one
+      is missing, and the changes of one task are said as one message in the order they came.
+      `take()` and `giveBack()` do the same from the page's code, and `picture(on)` says the first
+      picture, its loss and its return. It throws an error that names a missing `.dk-remote-screen`
+      or strip button, and its types are `RemoteKey`, `RemoteOptions` and `RemoteScreen`. Decision
+      record 65 holds the choice.
+    - **`waitOf()`.** It is a module of its own, and the busy button reads its wait through it.
+      Before, it shared the busy button's module, and a bundler that keeps modules whole put that
+      module, and the busy button with it, in the entry of a page whose entry imported `waitOf()`.
+      It is still exported from `./controls`, and neither `waitOf()` nor `attachBusy` changes what
+      it does.
+- **Package.** size-limit, run with Rolldown 1.5.1 over a build at the `design-kit-v0.9.26` tag and
+  over this release, gives every function of the controls together at 24,571 bytes, up from 23,522,
+  for the remote screen's attach. `attachRemoteScreen` alone has a size limit of its own, 3.75 KiB,
+  and is at 3,005. `waitOf` alone, at 145 bytes, has a size limit of its own, 0.25 KiB, and no other
+  function changes. `components.css` is at 16,762, up from 16,543, for the remote screen and the
+  room for a toast, `tokens.css` at 2,762, up from 2,727, for the room for a toast, and `base.css`
+  at 1,522, up from 1,495, for the selection of a remote screen's button in control. The limit on
+  `components.css` rose from 16.25 KiB to 18 KiB and the limit on every function of the controls
+  from 23.25 KiB to 25.5 KiB, once for every piece 0.10.0 brings. Every other limit stays, and the
+  package packs to 127,690 bytes, up from 125,033, with `remote.js` and `wait.js` and their types
+  added.
+- **Docs.** The links pinned to a tag point at `design-kit-v0.10.0-rc.0`. What the reference now
+  says:
+    - **A remote screen.** The new section, under App pieces, writes the screen at rest and in
+      control, with its picture's room as a kept room of two copies, a picture of the stream's
+      shape and the longer of its connecting and no-picture lines, so its height holds as the
+      picture comes. The screen is described by the line in its room, then the strip's words. It
+      attaches the screen, says how control is taken, held and given back, when each key is let go
+      and what is said, and says "Connected to Office PC." as the picture takes the waiting status's
+      place, since a screen reader hears nothing there otherwise. The strip's words say how to give
+      control back at rest as well as in control.
+    - **A screen that leaves room for a toast.** The new section, under App frame, writes a screen
+      whose least height stands short of the body by `--dk-app-toast-room`, with its keys at its
+      foot, and says what it does on a screen under 24rem tall. The table of tokens names
+      `--dk-app-toast-room`.
+    - **A row that is off.** It writes the row with its `href` and `aria-disabled` alone, prints the
+      listener, says how a React page guards `onClick` and `onAuxClick`, and turns a row off or on
+      by `aria-disabled` alone. The accessibility statement no longer lists the off link row's stop
+      in Safari among its known limitations. Decision record 64 holds the choice.
+    - **Try again after a first load fails.** The new section, under "A waiting line drawn with the
+      first HTML", puts the waiting statuses back after the emptied callout in place of a
+      `.dk-loading` line in an `aria-busy` part, sends focus to the part's heading, and says only
+      the result on the screen's status line, once after every retry, while the first load says
+      nothing of its result. It says why the warning about a line drawn again is about the first
+      HTML's one wait and not a retry's, and shows the store's basket, which the server draws
+      waiting and the client hydrates, as the worked example. "A failure with Try again" and the
+      waiting section's failure sentence link to it. Decision record 38 holds the amendment.
+    - **A failure with Try again.** It draws its products under a `StatusProvider` and says the
+      result once on the screen's status line after every retry that loads, in words that come
+      from what loaded, such as "Showing 3 products.", while the first load says nothing of its
+      result. Its `load` gives the products' names, which the part draws as a list, or shows "No
+      products to show." where none loaded, in place of `children`, and a load that ends after the
+      part has left the page draws and says nothing. It says why the result is said after a retry,
+      and links to "Try again after a first load fails" for a page that waited from its first HTML.
+
 ## 0.9.26
 
 The code, styles and types of `0.9.26-rc.0`, so a page on that prerelease changes nothing.
