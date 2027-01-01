@@ -51,6 +51,7 @@ export const VALUE_EXPORTS = {
         'attachPanel',
         'attachPopover',
         'attachProgress',
+        'attachRemoteScreen',
         'attachRoving',
         'attachSiteHeader',
         'attachSitePages',

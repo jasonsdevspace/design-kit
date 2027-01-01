@@ -11196,11 +11196,12 @@ remote screen, on a [dark part](#a-dark-part-of-a-page) under the heading that n
     <div class="dk-remote-strip">
         <p id="pc-how">
             <span class="dk-remote-rest">
-                Press Enter, or select the screen, to take control of Office PC.
+                Press Enter, or select the screen, to take control of Office PC. To give back
+                control, press Control, Option and Shift together, then let go.
             </span>
             <span class="dk-remote-held">
-                In control of Office PC. Press Control, Option and Shift together, then let go, to
-                give back control.
+                In control of Office PC. To give back control, press Control, Option and Shift
+                together, then let go.
             </span>
         </p>
         <button type="button" class="dk-button">
@@ -11237,16 +11238,18 @@ the taller of the two from the first paint, and its height stays the same as the
 shows after its wait, as the picture comes and as it goes. The page keeps each line short, since a
 line taller than the picture makes the room taller than the picture, which then sits at the room's
 top with the dark part under it, as the no-picture line here does at 320 pixels and twice the text
-size. When the picture comes, the page puts it in
-place of the waiting status and leaves both copies. When the picture stops, the page puts its
-no-picture line, a `.dk-loading` line such as "No picture from Office PC. Check that it is on.", in
-the picture's place, and the picture again in the line's place when it is back.
+size. When the picture comes, the page puts it in place of the waiting status and leaves both
+copies. As the picture takes the waiting status's place, `picture(true)` says "Connected to Office
+PC." on the attach's status line, in the wrapper's `data-connected` where the page gives its own
+words, since a screen reader hears nothing there otherwise. When the picture stops, the page
+puts its no-picture line, a `.dk-loading` line such as "No picture from Office PC. Check that it is
+on.", in the picture's place, and the picture again in the line's place when it is back.
 
 The words of both states are in the markup, each in a `dk-remote-rest` or a `dk-remote-held`
 element, and only those of the state in force show and are read: the state's words in the screen's
 name, the strip's words and the button's label. The wrapper carries `data-control` while the screen
-holds the keys. The sheet only reads it, so what takes the keys sets it as it takes them and takes
-it off as it gives them back:
+holds the keys. The sheet only reads it, and `attachRemoteScreen()`, below, sets it as it takes the
+keys and takes it off as it gives them back, so the markup here draws the state the attach gives:
 
 <!-- example: remoteHeld -->
 
@@ -11277,11 +11280,12 @@ it off as it gives them back:
     <div class="dk-remote-strip">
         <p id="held-how">
             <span class="dk-remote-rest">
-                Press Enter, or select the screen, to take control of Office PC.
+                Press Enter, or select the screen, to take control of Office PC. To give back
+                control, press Control, Option and Shift together, then let go.
             </span>
             <span class="dk-remote-held">
-                In control of Office PC. Press Control, Option and Shift together, then let go, to
-                give back control.
+                In control of Office PC. To give back control, press Control, Option and Shift
+                together, then let go.
             </span>
         </p>
         <button type="button" class="dk-button">
@@ -11299,6 +11303,67 @@ control, so the page does not pan under a drag on it, where at rest a pan on it 
 In forced colors the edge is drawn in the highlight color in control. A page's accent on the part
 turns the edge, the ring and the button with it, and a page's `--dk-ring-width: 0` takes the edge
 away, leaves the ring offset's room around the screen and leaves the words.
+
+`attachRemoteScreen()` from `./controls` is what takes the keys and gives them back. A page
+attaches it once, with the `.dk-remote` that holds the screen and its strip, a
+[status line](#status-line) or a `say` function to speak on, and an `onKey` that sends each key to
+the other computer. It starts at rest, taking off a `data-control` the markup wrote. The page tells
+it with `picture(true)` and `picture(false)` as its stream starts and stops:
+
+```js
+// `sendKey` sends a key to the other computer, pressed or let go.
+import { attachRemoteScreen } from '@jasonsdevspace/design-kit/controls';
+
+const remote = attachRemoteScreen(document.querySelector('.dk-remote'), {
+    onKey: sendKey,
+    status: document.querySelector('.screen-status'),
+});
+// As the stream's first frame is drawn.
+remote.picture(true);
+```
+
+Focus alone takes nothing, so Tab passes over the screen at rest. Enter on the screen, a click or a
+tap on it, a screen reader's activation or the strip's button takes control, with focus on the
+screen. That Enter or click is not sent to the other computer, so a press meant only to take control
+presses nothing there. A page that wants focus alone to take control passes `takeOnFocus: true`.
+Then Tab stops at the screen, so a visitor tabbing through the page must give control back to go
+on, and the strip's words at rest are never heard, so a page that passes it says so in the strip's
+words.
+
+In control every key goes to `onKey` while the screen has focus, as `{ down, code, key }`, Tab and
+Escape among them. None reaches a listener the page added, a toast's F8 included, except one on
+`window` in the capture phase added before the attach. The browser acts on none but the shortcuts it
+keeps for itself, which Keyboard Lock hands over in full screen. Control, Alt and Shift pressed
+together and let go with no other key between them give control back, with focus left on the
+screen, so a shortcut of the three and a letter still reaches the other computer. On a Mac, Option
+is Alt. A page names another chord with `chord`, a list of `key` values, and says it in the strip's
+words. The strip's button gives control back too, with focus left on the button, and so does a press
+on the button let go away from it. `take()` and `giveBack()` do the same from the page's own code.
+
+Every key sent down is sent up once, as control ends and as focus leaves the screen. As the page is
+hidden, every key is let go and control is kept. Focus moving to the strip's button keeps control
+until the button is pressed, focus moving to another window keeps it, and focus moving anywhere else
+in the page gives it back. A key already down as control starts is never sent, nor its lift. On a
+Mac, an iPhone or an iPad, a key other than a modifier pressed under Command is lifted at once. In
+full screen, where the browser offers Keyboard Lock, control asks for it, so system shortcuts reach
+the other computer, and lets it go as control or full screen ends. A browser that refuses the lock
+leaves the page no error.
+
+Each change is said once on the status line, in the wrapper's words where the page gives them:
+`data-connected` as the first picture comes, "Connected to Office PC.", `data-taken` as control is
+taken, "In control of Office PC.", `data-given` as it is given back, "No longer in control of Office
+PC.", `data-lost` as the picture stops, "No picture from Office PC. Check that it is on.", and
+`data-back` as it comes back, "The picture from Office PC is back." Where one is missing, the
+English is said with the computer's name, read from the element the screen's `aria-labelledby` names
+first. The same state twice says nothing. Changes made in one task are said as one message, in the
+order they came, so control given back as the picture is lost says "No longer in control of Office
+PC. No picture from Office PC. Check that it is on." The attach changes none of the markup's words.
+
+The attach throws an error that names a missing `.dk-remote-screen` or strip button. Aborting its
+`signal` gives control back with nothing said, sends up every key still down, takes off the status
+line anything it said that is still waiting to be heard, and leaves the words as the markup has
+them. A React page attaches it from a ref callback with an `AbortController` of its own, and aborts
+before it closes its stream, so closing it says no lost picture.
 
 ## React components
 
@@ -11547,16 +11612,18 @@ part, `attachRoving()`, which moves among a group's cells by the arrow keys, `at
 which marks the section in view in a page's contents, `attachForm()`, which checks a form against
 the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
 busy button's wait, `waitOf()`, which gives the wait `--dk-wait` sets for an element in
-milliseconds, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
-closes a site header's pages when focus leaves the button and the list, the button goes out of sight
-or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
-header, `pageWindow()`, which gives the numbers a [row of page numbers](#a-row-of-page-numbers)
-shows, and the types `AttachOptions`, which carries the `signal` that holds a control,
-`CopyOptions`, `CopySayOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`,
-`DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`, `SayOptions`,
-`FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`,
-`RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`,
-`BusyOptions`, `ProgressOptions` and `PageGap`.
+milliseconds, `attachProgress()`, which says progress at its steps, `attachRemoteScreen()`, which
+takes a [remote screen](#a-remote-screen)'s keys for another computer and gives them back,
+`attachSitePages()`, which closes a site header's pages when focus leaves the button and the list,
+the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what scrolls
+into view clear of a pinned site header, `pageWindow()`, which gives the numbers a [row of page
+numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, which carries the `signal`
+that holds a control, `CopyOptions`, `CopySayOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
+`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
+`SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
+`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
+`Refuse`, `BusyOptions`, `ProgressOptions`, `RemoteKey`, `RemoteOptions`, `RemoteScreen` and
+`PageGap`.
 
 ### `@jasonsdevspace/design-kit/react`
 

@@ -1889,11 +1889,12 @@ const remoteScreen = (id: string, held: boolean): ReactElement => (
             <div className="dk-remote-strip">
                 <p id={`${id}-how`}>
                     <span className="dk-remote-rest">
-                        Press Enter, or select the screen, to take control of Office PC.
+                        Press Enter, or select the screen, to take control of Office PC. To give
+                        back control, press Control, Option and Shift together, then let go.
                     </span>
                     <span className="dk-remote-held">
-                        In control of Office PC. Press Control, Option and Shift together, then let
-                        go, to give back control.
+                        In control of Office PC. To give back control, press Control, Option and
+                        Shift together, then let go.
                     </span>
                 </p>
                 <button type="button" className="dk-button">

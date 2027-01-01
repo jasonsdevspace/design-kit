@@ -19,3 +19,10 @@ export declare const endGame: () => void;
 
 /** Asks the store for a product, and gives its answer. */
 export declare const ask: () => Promise<{ readonly taken: boolean; readonly words: string }>;
+
+/** Sends a key to the other computer, pressed or let go. */
+export declare const sendKey: (key: {
+    readonly down: boolean;
+    readonly code: string;
+    readonly key: string;
+}) => void;

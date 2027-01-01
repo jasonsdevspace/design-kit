@@ -6,6 +6,7 @@ import {
     dialog,
     pinnedTable,
     progress,
+    remote,
     stepper,
     themeSwitch,
 } from '../examples/examples.js';
@@ -56,6 +57,7 @@ export const BODY = `${renderToStaticMarkup(
         </button>
         {progress}
         {dialog}
+        {remote}
         <StatusLine className="screen-status" />
         <StatusLine className="piece-status" />
         <div id="kept-part">
@@ -126,6 +128,7 @@ const grid = $('.dk-button-grid');
 const cell = $('.dk-button-grid button');
 const busy = $('#busy');
 const bar = $('#import');
+const remote = $('.dk-remote');
 const key = (target, name) =>
     target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 const detach = (handle) => handle();
@@ -359,6 +362,22 @@ window.pieces = {
         },
         detach,
     },
+    // Control taken by a click on the screen, and its first picture, each said.
+    'a remote screen': {
+        attach: (signal) => {
+            screen(signal);
+            return kit.attachRemoteScreen(remote, { status: line, signal });
+        },
+        use: (control) => {
+            $('.dk-remote-screen').click();
+            control.picture(true);
+        },
+        after: (control) => {
+            $('.dk-remote-screen').click();
+            control.take();
+            control.picture(false);
+        },
+    },
     progress: {
         attach: (signal) => {
             screen(signal);
@@ -427,6 +446,7 @@ export const PIECES = [
     "a table's frame",
     'a group the arrow keys move through',
     'a busy button',
+    'a remote screen',
     'progress',
     'the dialog',
     'a focus request',

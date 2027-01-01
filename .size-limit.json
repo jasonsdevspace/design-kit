@@ -154,6 +154,13 @@
         "limit": "1.25 KiB"
     },
     {
+        "name": "attachRemoteScreen alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachRemoteScreen }",
+        "gzip": true,
+        "limit": "3.75 KiB"
+    },
+    {
         "name": "Callout alone",
         "path": "packages/design-kit/dist/react.js",
         "import": "{ Callout }",

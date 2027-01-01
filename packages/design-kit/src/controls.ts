@@ -77,6 +77,14 @@ export {
 } from './form.js';
 export { attachStepper, type StepperOptions, type StepperStep } from './stepper.js';
 
+// Taking the keyboard for another computer.
+export {
+    attachRemoteScreen,
+    type RemoteKey,
+    type RemoteOptions,
+    type RemoteScreen,
+} from './remote.js';
+
 // The theme.
 export { attachThemeSwitch, chooseTheme } from './theme-switch.js';
 

@@ -47,6 +47,7 @@ import {
     attachPanel,
     attachPopover,
     attachProgress,
+    attachRemoteScreen,
     attachRoving,
     attachSiteHeader,
     attachSitePages,
@@ -71,6 +72,9 @@ import {
     type PanelControl,
     type ProgressOptions,
     type Refuse,
+    type RemoteKey,
+    type RemoteOptions,
+    type RemoteScreen,
     type RovingOptions,
     type RovingOrientation,
     type Say,
@@ -613,6 +617,18 @@ export const importing = Progress({
 export const waiting = Progress({ label: 'Importing products' });
 const quarters: ProgressOptions = { steps: 4, done: 'Imported 40 products.', status: null };
 export const progressOf = (bar: HTMLProgressElement): (() => void) => attachProgress(bar, quarters);
+
+// A remote screen hands each key to the page and returns what takes and gives back control.
+const sent: RemoteKey[] = [];
+const remoteOptions: RemoteOptions = { onKey: (key) => sent.push(key), chord: ['Control', 'Alt'] };
+export const remoteOf = (remote: HTMLElement): RemoteScreen =>
+    attachRemoteScreen(remote, remoteOptions);
+export const pictureOf = (remote: HTMLElement): void => {
+    attachRemoteScreen(remote).picture(true);
+};
+
+// @ts-expect-error A remote screen's chord is a list of keys.
+export const chordByWord = (remote: HTMLElement) => attachRemoteScreen(remote, { chord: 'Alt' });
 
 // @ts-expect-error Progress is named by its label.
 export const unnamed = Progress({ value: 1, words: '1 of 1' });

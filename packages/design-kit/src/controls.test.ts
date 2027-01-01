@@ -250,6 +250,23 @@ describe('the controls', () => {
             'a contents list needs its nav',
         ],
         [
+            'a remote screen with no screen',
+            (signal) => controls.attachRemoteScreen(nothing as unknown as HTMLElement, { signal }),
+            'a remote screen needs its .dk-remote-screen',
+        ],
+        [
+            'a remote screen with no button in its strip',
+            (signal) => {
+                const remote = {
+                    ...nothing,
+                    querySelector: (part: string) =>
+                        part === ':scope > .dk-remote-screen' ? {} : null,
+                };
+                return controls.attachRemoteScreen(remote as unknown as HTMLElement, { signal });
+            },
+            'a remote screen needs a .dk-button in its .dk-remote-strip',
+        ],
+        [
             'a pinned site header a query did not find',
             (signal) =>
                 controls.attachSiteHeader(null as unknown as HTMLElement, {
