@@ -1785,10 +1785,7 @@ test("keeps the frame's dock in place on a phone on its side at a large text siz
     page,
     browserName,
 }) => {
-    test.skip(
-        browserName !== 'chromium',
-        'the text size is set through Chromium, and Safari keeps no scroll position this way'
-    );
+    test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
     await open(page, { body: FRAME, width: 844, height: 390 });
     await textSize(page, 1.5);
     // Scrolled to the end, with the dock's button in view, where a thumb has just pressed it.
@@ -1807,6 +1804,231 @@ test("keeps the frame's dock in place on a phone on its side at a large text siz
     expect(
         await page.locator('#save').evaluate((element) => element.getBoundingClientRect().top)
     ).toBeCloseTo(before, 0);
+});
+
+/**
+ * Where the frame's foot, its dock or its tab bar where it has none, starts, and whether it is in
+ * the window.
+ */
+const footInWindow = (page: Page) =>
+    page.evaluate(() => {
+        const foot =
+            document.querySelector('.dk-app-dock') ?? document.querySelector('.dk-app-tabs');
+        const toastTop = document.querySelector('.dk-app-toast')?.getBoundingClientRect().top ?? 0;
+        const { top = 0, bottom = 0 } = foot?.getBoundingClientRect() ?? {};
+        // A toast that started above the window would let a foot move with nothing in sight.
+        return {
+            top: Math.round(top),
+            inWindow: top >= 0 && bottom <= window.innerHeight && toastTop >= 0,
+        };
+    });
+
+/** Whether an element is wholly in the window. */
+const wholly = (control: Locator) =>
+    control.evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return top >= 0 && bottom <= window.innerHeight;
+    });
+
+/** A frame whose foot is a tab bar, with no dock. */
+const TABS_FRAME = FRAME.replace(
+    /<section class="dk-app-dock"[\s\S]*?<\/section>/,
+    '<nav class="dk-app-tabs dk-tabbar" aria-label="Sections"><ul>' +
+        '<li><a href="#play" aria-current="page">Play</a></li><li><a href="#games">Games</a></li>' +
+        '</ul></nav>'
+);
+
+const LONGER = 'Round 3 saved, with every score and the notes on who went first.';
+
+/** Shows a message, a longer one that takes another row and then none, the foot held throughout. */
+const holdsTheFoot = async (page: Page, where: string): Promise<void> => {
+    const before = await footInWindow(page);
+    expect(before.inWindow, `${where}, before`).toBe(true);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    expect(await footInWindow(page), `${where}, shown`).toEqual(before);
+    await show(page, LONGER, 'Undo');
+    await settled(page);
+    expect(await footInWindow(page), `${where}, a longer message`).toEqual(before);
+    await closeButton(page).evaluate((button: HTMLElement) => {
+        button.click();
+    });
+    expect(await footInWindow(page), `${where}, gone`).toEqual(before);
+};
+
+// Each way a page may come to a screen too short for the frame, where the toast takes its row above
+// the frame's foot and the page scrolls whole.
+interface FootCase {
+    readonly what: string;
+    readonly body: string;
+    readonly scrolled?: boolean;
+    readonly reduced?: boolean;
+    readonly css?: string;
+}
+
+const SHORT_CASES: readonly FootCase[] = [
+    { what: 'unscrolled', body: FRAME.replace(LINES, '') },
+    { what: 'scrolled to the end', body: FRAME, scrolled: true },
+    { what: 'unscrolled, asking for less motion', body: FRAME.replace(LINES, ''), reduced: true },
+    {
+        what: 'unscrolled, on a page that scrolls smoothly',
+        body: FRAME.replace(LINES, ''),
+        css: 'html { scroll-behavior: smooth; }',
+    },
+    { what: 'unscrolled, with a tab bar and no dock', body: TABS_FRAME.replace(LINES, '') },
+    { what: 'scrolled to the end, with a tab bar and no dock', body: TABS_FRAME, scrolled: true },
+];
+
+for (const { what, body, scrolled = false, reduced = false, css = '' } of SHORT_CASES)
+    test(`keeps the frame's foot in place on a screen too short for the frame, ${what}`, async ({
+        page,
+    }) => {
+        // A window under 24rem at the usual text size, so every engine reaches the short frame.
+        if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, { body, height: 360, css });
+        if (scrolled)
+            await page.evaluate(() => {
+                window.scrollTo({
+                    top: document.documentElement.scrollHeight,
+                    behavior: 'instant',
+                });
+            });
+        await holdsTheFoot(page, what);
+    });
+
+const TWICE_CASES: readonly FootCase[] = [
+    { what: 'with a dock', body: FRAME.replace(LINES, '') },
+    { what: 'asking for less motion', body: FRAME.replace(LINES, ''), reduced: true },
+    {
+        what: 'on a page that scrolls smoothly',
+        body: FRAME.replace(LINES, ''),
+        css: 'html { scroll-behavior: smooth; }',
+    },
+    { what: 'with a tab bar and no dock', body: TABS_FRAME.replace(LINES, '') },
+];
+
+for (const { what, body, reduced = false, css = '' } of TWICE_CASES)
+    test(`keeps the frame's foot in the window where the page fits a screen too short for the frame at twice the text size, ${what}`, async ({
+        page,
+    }) => {
+        // A phone upright at twice the text size, whose window is under 24rem, with the page
+        // unscrolled and a body short enough that the page fits the window until the toast shows.
+        await open(page, { body, width: 390, height: 760, css });
+        await textSize(page, 2);
+        // Asked for after the text size, since Chromium keeps the usual size where it comes first.
+        if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+        await holdsTheFoot(page, what);
+    });
+
+const FIELD =
+    '<div class="dk-field"><label class="dk-field-label" for="notes">Notes</label>' +
+    '<input class="dk-input" id="notes" name="notes"></div>';
+
+test("keeps a control with focus in the frame's body in the window as the foot is held", async ({
+    page,
+}) => {
+    // A text field first in the body, with focus, where holding the dock alone would scroll it
+    // past the window's top.
+    await open(page, {
+        body: FRAME.replace(LINES, FIELD).replace('<p id="last">', '<p>A note.</p><p id="last">'),
+        width: 390,
+        height: 760,
+    });
+    await textSize(page, 2);
+    const field = page.locator('#notes');
+    await field.focus();
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    await show(page, `${LONGER} ${LONGER}`, 'Undo');
+    await settled(page);
+    expect(await wholly(field)).toBe(true);
+});
+
+test('keeps a control with focus in the window where scroll anchoring holds the dock on a phone on its side', async ({
+    page,
+}) => {
+    // A field with focus a little above the dock, on a page scrolled to its end, where the
+    // browser's scroll anchor would take it past the window's top to hold the dock.
+    await open(page, {
+        body: FRAME.replace(LINES, LINES + FIELD).replace(
+            '<p id="last">',
+            '<p>A note.</p><p id="last">'
+        ),
+        width: 844,
+        height: 390,
+    });
+    await textSize(page, 1.5);
+    await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    });
+    const field = page.locator('#notes');
+    await field.evaluate((element: HTMLElement) => {
+        element.focus({ preventScroll: true });
+    });
+    expect(await wholly(field), 'before').toBe(true);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    expect(await wholly(field), 'shown').toBe(true);
+    await show(page, LONGER, 'Undo');
+    await settled(page);
+    expect(await wholly(field), 'a longer message').toBe(true);
+});
+
+test("takes the foot's top afresh for a message that replaces a shown one after the visitor scrolls", async ({
+    page,
+}) => {
+    await open(page, { body: FRAME.replace(LINES, ''), width: 390, height: 760 });
+    await textSize(page, 2);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    // The visitor scrolls back to the top while the toast is shown, which moves the dock.
+    await page.evaluate(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    const scrolled = await footInWindow(page);
+    await show(page, LONGER, 'Undo');
+    await settled(page);
+    expect((await footInWindow(page)).top).toBe(scrolled.top);
+});
+
+test("holds the foot where the frame's body has focus, which reaches down to where the toast comes", async ({
+    page,
+}) => {
+    // The body takes focus, as a press in it leaves it in Safari and in Firefox on macOS, and is no
+    // control to keep in sight.
+    await open(page, { body: FRAME.replace(LINES, ''), width: 390, height: 664 });
+    await textSize(page, 2);
+    await page.locator('.dk-app-body').focus();
+    await holdsTheFoot(page, 'the body focused');
+});
+
+test('leaves a scroll the page makes as it shows a message standing', async ({ page }) => {
+    // A page scrolled to its end, with the dock in the window, that shows a message and scrolls its
+    // first line into view in one task, as one that adds a round at the top.
+    await open(page, { body: FRAME, height: 360 });
+    const y = await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        const kit = (window as unknown as { kit: Kit }).kit;
+        kit.last = kit.show('Round 31 added.');
+        document
+            .querySelector('.dk-app-body > p')
+            ?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return window.scrollY;
+    });
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+});
+
+test("leaves a frame's dock below the window to move, so the lines being read stay", async ({
+    page,
+}) => {
+    // A window under 24rem at the usual text size, at the top of a body longer than the window.
+    await open(page, { body: FRAME, height: 360 });
+    const first = page.locator('.dk-app-body > p').first();
+    const before = await first.evaluate((line) => line.getBoundingClientRect().top);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    expect(await first.evaluate((line) => line.getBoundingClientRect().top)).toBe(before);
 });
 
 test("stops what the keyboard reaches in the frame's body short of a toast floating over it", async ({
