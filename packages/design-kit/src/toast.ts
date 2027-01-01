@@ -56,6 +56,22 @@ const partOf = (frame: HTMLElement | undefined, name: string) =>
     frame?.querySelector(`:scope > .dk-app-${name}`) ??
     frame?.querySelector(`.dk-app-${name}:not(.dk-picture, .dk-picture *)`);
 
+/** The foot of a frame: the frame's dock, or its tab bar where it has no dock. */
+const footOf = (frame: HTMLElement | undefined) => partOf(frame, 'dock') ?? partOf(frame, 'tabs');
+
+/** The top and bottom of what the window shows, past a pinch zoom where the window tells it. */
+const shownOf = (view: Window): readonly [number, number] => {
+    const zoom = view.visualViewport;
+    return zoom ? [zoom.offsetTop, zoom.offsetTop + zoom.height] : [0, view.innerHeight];
+};
+
+/** The top of an element where it starts in what the window shows, or none. */
+const topInSight = (view: Window, box: Element): number | undefined => {
+    const { top } = box.getBoundingClientRect();
+    const [from, to] = shownOf(view);
+    return top >= from && top < to ? top : undefined;
+};
+
 /**
  * Marks the frame a toast sits in with the rows the sheet keeps room for in its body, and says
  * whether the toast floats over that body. The sheet floats the toast and keeps the room only for a
@@ -80,17 +96,17 @@ const floatsIn = (frame: HTMLElement, rows: string | undefined, target: number):
  * the sheet's room counts by, from one to five, so the sheet keeps that much room for it. In an
  * app's frame it writes the same count on the frame, as data-toast-rows, empty for a toast it could
  * not measure, since the sheet keeps the room in the frame's body by that mark, where a rule that
- * read the toast from the frame would have Chromium restyle the whole frame for every change in
- * it. The mark is on the frame, the toast's own ancestor, so it lasts as long as the toast does,
+ * read the toast from the frame would have Chromium restyle the whole frame for every change in it.
+ * The mark is on the frame, the toast's own ancestor, so it lasts as long as the toast does,
  * through a body the page draws afresh. Where the body would keep less than a row and a half above
  * that room, or is not the frame's own child, it marks the toast to take its row above the dock
- * instead, takes the frame's mark off, and scrolls the page by as much as the dock moved, so the
- * dock stays under the thumb. All are attributes rather than styles, so a page's policy may refuse
- * every style it did not serve, and each is written only where it changes, so measuring a floating
- * toast that has not changed restyles nothing. A toast in a container out of sight, which has no
- * size, is left unmarked until it is measured again. It takes the frame it marked last and returns
- * the one it found, marked or not, so the mark comes off a frame the toast has left and a dismiss
- * takes it off the element that carries it.
+ * instead, takes the frame's mark off, and scrolls the page at once by as much as the frame's foot
+ * moved where it started in sight, so the foot stays under the thumb. All are attributes rather
+ * than styles, so a page's policy may refuse every style it did not serve, and each is written only
+ * where it changes, so measuring a floating toast that has not changed restyles nothing. A toast in
+ * a container out of sight, which has no size, is left unmarked until it is measured again. It
+ * takes the frame it marked last and returns the one it found, marked or not, so the mark comes off
+ * a frame the toast has left and a dismiss takes it off the element that carries it.
  */
 const measureToast = (
     element: HTMLElement,
@@ -98,23 +114,96 @@ const measureToast = (
     marked?: HTMLElement
 ): HTMLElement | undefined => {
     const frame = element.closest<HTMLElement>('.dk-app') ?? undefined;
-    const dock = partOf(frame, 'dock');
+    const foot = footOf(frame);
     // A frame the toast marked and has since left keeps no room for it.
     if (marked !== frame) delete marked?.dataset['toastRows'];
     const target = parseFloat(getComputedStyle(close).minWidth);
-    const before = dock?.getBoundingClientRect().top ?? 0;
+    const view = viewOf(element.ownerDocument);
+    const before = view && foot ? topInSight(view, foot) : undefined;
     delete element.dataset['row'];
     const rows = rowsOf(element, target);
     markWith(element, 'rows', rows);
     if (frame && !floatsIn(frame, rows, target)) {
         element.dataset['row'] = '';
         delete frame.dataset['toastRows'];
-        viewOf(element.ownerDocument)?.scrollBy(
-            0,
-            (dock?.getBoundingClientRect().top ?? 0) - before
-        );
+        if (before !== undefined)
+            view?.scrollBy({
+                top: (foot?.getBoundingClientRect().top ?? 0) - before,
+                behavior: 'instant',
+            });
     }
     return frame;
+};
+
+/** What a toast holds in place as it comes and goes, and the control it keeps in sight. */
+interface Held {
+    readonly top: number;
+    readonly focus?: Element | undefined;
+}
+
+/**
+ * The control that shows focus where it is in the toast's own document and in the frame, outside
+ * the foot and the toast, starts in sight, and ends above the toast's place, or none. A control
+ * inside a frame of the page's origin is read in that frame's document and gives none, and one
+ * inside a frame of another origin reads as the frame. A button that a tap gave focus, as Chrome on
+ * Android gives it, shows none. An element that reaches down to the toast's place, as the frame's
+ * body does where it takes focus, is not kept in sight, since the toast comes at its end, as the
+ * scroll clear of a toast leaves one taller than its room.
+ */
+const focusKept = (
+    element: HTMLElement,
+    frame: HTMLElement,
+    foot: Element,
+    view: Window
+): Element | undefined => {
+    const active = deepActive(element);
+    return active?.ownerDocument === element.ownerDocument &&
+        holds(frame, active) &&
+        !holds(foot, active) &&
+        !holds(element, active) &&
+        topInSight(view, active) !== undefined &&
+        active.matches(':focus-visible') &&
+        active.getBoundingClientRect().bottom <
+            (element.closest('.dk-app-toast') ?? element).getBoundingClientRect().top - 1
+        ? active
+        : undefined;
+};
+
+/**
+ * The top of the frame's foot, where it starts in sight, with the control that shows focus where
+ * the hold may keep one in sight. A foot out of sight is held nowhere, so the lines a visitor is
+ * reading stay where they are.
+ */
+const heldFrom = (element: HTMLElement): Held | undefined => {
+    const view = viewOf(element.ownerDocument);
+    const frame = element.closest<HTMLElement>('.dk-app');
+    const foot = footOf(frame ?? undefined);
+    const top = view && foot ? topInSight(view, foot) : undefined;
+    if (!view || !frame || !foot || top === undefined) return undefined;
+    return { top, focus: focusKept(element, frame, foot, view) };
+};
+
+/**
+ * Scrolls the page at once by as much as the frame's foot moved from the top it was held at, as a
+ * toast shows, changes size or leaves. On a screen too short for the frame the toast takes its row
+ * above the foot and the page scrolls whole, so where the page fitted the window, or the browser's
+ * scroll anchor did not hold the foot, the foot would move under the thumb. Where the anchor held
+ * it, it has not moved and nothing scrolls. A control that shows focus above the foot is kept in
+ * sight, so the scroll stops where the control's top reaches the window's, and goes back by as much
+ * where the anchor took it past. The scroll is instant, so a page that scrolls smoothly still has
+ * the foot in place as it is read again.
+ */
+const holdFoot = (element: HTMLElement, { top, focus }: Held) => {
+    const view = viewOf(element.ownerDocument);
+    const now = footOf(
+        element.closest<HTMLElement>('.dk-app') ?? undefined
+    )?.getBoundingClientRect().top;
+    if (!view || now === undefined) return;
+    const by = Math.min(
+        now - top,
+        focus ? focus.getBoundingClientRect().top - shownOf(view)[0] : Infinity
+    );
+    if (by) view.scrollBy({ top: by, behavior: 'instant' });
 };
 
 /**
@@ -229,10 +318,42 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
     let marked: HTMLElement | undefined;
     // While a message is shown, the toast is measured again whenever its size or the screen's
     // changes, a turned phone or a new text size among them, so its room never goes stale.
-    const remeasure = () => {
+    const measure = () => {
         marked = measureToast(element, close, marked);
     };
-    const watch = sizeWatch(remeasure);
+    // The top of the frame's foot as the message being shown came, held while it is shown, whether
+    // the size watch has reported the toast's size since, and the toast's height at the last hold.
+    let held: Held | undefined;
+    let unreported = false;
+    let drawn = 0;
+    const heightOf = () => element.getBoundingClientRect().height;
+    const holdAgain = () => {
+        if (held) holdFoot(element, held);
+        drawn = heightOf();
+    };
+    const remeasure = () => {
+        measure();
+        holdAgain();
+    };
+    // A toast whose size lands after it is drawn, as one does where a visitor asks for less motion,
+    // holds the foot again from where the message came. One the same height as at the last hold
+    // takes the foot's top again, so a scroll the page made as it showed the message stands.
+    const watched = () => {
+        unreported = false;
+        measure();
+        if (held && heightOf() === drawn) held = heldFrom(element);
+        else holdAgain();
+    };
+    // A window that changes size moves the foot itself, so the foot is held from where it is now.
+    const resized = () => {
+        measure();
+        if (held) held = heldFrom(element);
+        drawn = heightOf();
+    };
+    const watch = sizeWatch(watched);
+    // A message that replaces a shown one takes the foot's top afresh, so a scroll the visitor made
+    // stands, unless the last message's size has not landed yet, where it keeps that one's top.
+    const heldNow = () => (shown && unreported && heightOf() !== drawn ? held : heldFrom(element));
     let timer = 0;
     // Each message's number, which only grows, so what dismisses one never dismisses a later one.
     let count = 0;
@@ -297,6 +418,8 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         // Focus goes back by the rule every piece hands it back by, the toast having had it as it
         // left where focus was in it as it was taken from the page.
         const hadFocus = mayHandBack(element, !element.isConnected && (focused || leftWith));
+        const leaving = heldFrom(element);
+        held = undefined;
         shown = 0;
         focused = false;
         leftWith = false;
@@ -316,6 +439,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         delete marked?.dataset['toastRows'];
         delete element.closest<HTMLElement>('.dk-app')?.dataset['toastRows'];
         marked = undefined;
+        if (leaving) holdFoot(element, leaving);
         if (hadFocus) {
             giveBack();
             const now = deepActive(element);
@@ -329,7 +453,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         doc.removeEventListener('keydown', onKey);
         close.hidden = true;
         watch?.disconnect();
-        viewOf(doc)?.removeEventListener('resize', remeasure);
+        viewOf(doc)?.removeEventListener('resize', resized);
         hush(status);
     };
     const show: ShowToast = (words, action) => {
@@ -339,6 +463,8 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         let reached = false;
         if (!holds(element, active))
             [arrivedAt, via, reached] = [active ?? undefined, ...framesOf(active, doc)];
+        held = heldNow();
+        unreported = true;
         const id = (shown = count += 1);
         message.textContent = words;
         say(status, speaker, action ? `${words} ${action.label} is available.` : words, {
@@ -364,7 +490,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         remeasure();
         watch?.observe(element);
         // Added once however many messages are shown, as the DOM ignores the same listener again.
-        viewOf(doc)?.addEventListener('resize', remeasure, { signal });
+        viewOf(doc)?.addEventListener('resize', resized, { signal });
         // Only where focus was outside the toast as the message came, since focus in it needs no
         // room, and in the toast's document or a frame inside it, since a control on the page or
         // in another frame is measured in a view the toast is not drawn in.

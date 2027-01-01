@@ -1226,6 +1226,21 @@ selects nothing and opens no callout, with 1,657 to spare. No other entry moves 
 | Every function of the controls | 24,571 bytes    | 25,222 bytes | 25.5 KiB | 890 bytes   |
 | `components.css`               | 16,762 bytes    | 16,775 bytes | 18 KiB   | 1,657 bytes |
 
+With [#1790] the toast's attach holds an app frame's dock, or its tab bar where it has no dock, in
+the window as a message comes and goes on a screen too short for the frame. It was not among the
+batch's estimates above, so its bytes come out of the room the raise left for the pieces that were.
+Measured by size-limit over a build of the change and over one of main at ec1b172, `attachToast`
+alone goes from 4,393 to 4,791 bytes, 398 more, with 73 to spare under its 4.75 KiB, and every
+function of the controls from 25,222 to 25,632 bytes, 410 more, with 1,248 to spare under its limit,
+now 26.25 KiB. Over main at a9303de, before the pointer of [#1781], the prototype in the change's
+design measured 374 and 398, and the fixes after its review added 24 and 18 more. Only a comment
+changes in `components.css`, which the build strips, so no sheet moves, and no limit moves.
+
+| Entry                          | Main at ec1b172 | Sent         | Limit     | Room left   |
+| ------------------------------ | --------------- | ------------ | --------- | ----------- |
+| `attachToast` alone            | 4,393 bytes     | 4,791 bytes  | 4.75 KiB  | 73 bytes    |
+| Every function of the controls | 25,222 bytes    | 25,632 bytes | 26.25 KiB | 1,248 bytes |
+
 The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
 bundles the sheets into one file with its own rules and holds only its own part to a budget of its
 own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut
