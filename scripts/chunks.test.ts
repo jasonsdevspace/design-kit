@@ -29,6 +29,7 @@ const SHARED = [
     'state.js',
     'teardown.js',
     'theme.js',
+    'wait.js',
     'watches.js',
     'words.js',
 ];
@@ -204,6 +205,24 @@ describe('the controls in parts', () => {
         );
         expect(chunks.find(({ entry }) => entry)?.code).not.toContain(PRESSES);
         expect(chunks.find(({ view }) => view)?.code).toContain(PRESSES);
+    }, 60_000);
+
+    // A bundler keeps a module whole, and one that both the entry and a later chunk read goes into
+    // the entry, so the wait a page reads in its entry must be a module apart from the busy button
+    // its later view attaches, or the entry carries the button.
+    it('send the busy button only with the view of a page whose entry reads waitOf', async () => {
+        const chunks = await pageOf(
+            "import { waitOf } from '@jasonsdevspace/design-kit/controls';\n" +
+                'console.log(waitOf(document.body));',
+            "import { attachBusy } from '@jasonsdevspace/design-kit/controls';\n" +
+                "export const attach = () => attachBusy(document.querySelector('button'));\n"
+        );
+        expect(chunks.find(({ entry }) => entry)?.code).toContain('--dk-wait');
+        expect(chunks.find(({ entry }) => entry)?.code).not.toContain('data-busy');
+        expect(chunks.find(({ view }) => view)?.code).toContain('data-busy');
+        const imports = importsIn(join(packaged, 'dist'));
+        expect(imports.get('busy.js')).toContain('wait.js');
+        expect(imports.get('wait.js')).toEqual([]);
     }, 60_000);
 
     it.each(APART)(

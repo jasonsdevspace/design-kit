@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { attachBusy, waitOf } from './busy.js';
+import { attachBusy } from './busy.js';
+import { waitOf } from './wait.js';
 
 /*
  * The wait `waitOf` reads from an element's computed `--dk-wait`, one time in seconds or
