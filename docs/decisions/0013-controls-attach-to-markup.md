@@ -1213,6 +1213,19 @@ of [#1781] as well. No other entry moves and no limit moves.
 | `attachRemoteScreen` alone     | none            | 3,418 bytes   | 3,005 bytes  | 3.75 KiB |
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 24,571 bytes | 25.5 KiB |
 
+With [#1781] the attach sends the pointer too. Measured by size-limit over a build of the change and
+over one of main at f649784, the attach alone goes from 3,005 to 3,695 bytes, 690 more, beside the
+prototype's 3,418, which held a pointer too, with 145 bytes to spare. Every function of the
+controls goes from 24,571 to 25,222 bytes, 651 more, beside the prototype's 24,981, with 890 to
+spare. `components.css` goes from 16,762 to 16,775 bytes, 13 more, for a screen in control that
+selects nothing and opens no callout, with 1,657 to spare. No other entry moves and no limit moves.
+
+| Entry                          | Main at f649784 | Sent         | Limit    | Room left   |
+| ------------------------------ | --------------- | ------------ | -------- | ----------- |
+| `attachRemoteScreen` alone     | 3,005 bytes     | 3,695 bytes  | 3.75 KiB | 145 bytes   |
+| Every function of the controls | 24,571 bytes    | 25,222 bytes | 25.5 KiB | 890 bytes   |
+| `components.css`               | 16,762 bytes    | 16,775 bytes | 18 KiB   | 1,657 bytes |
+
 The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
 bundles the sheets into one file with its own rules and holds only its own part to a budget of its
 own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut

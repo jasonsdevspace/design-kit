@@ -4,18 +4,47 @@ import type { Say } from './status.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
- * A remote screen, which takes the keyboard for another computer while a visitor has control and
- * gives it back by a chord or the strip's button. No entry of the package names this module, so a
- * page imports it only through `./controls`.
+ * A remote screen, which takes the keyboard and the pointer for another computer while a visitor
+ * has control and gives them back by a chord or the strip's button. No entry of the package names
+ * this module, so a page imports it only through `./controls`.
  */
 
 /** A key pressed or let go on the screen, by the key's place and by what it types. */
 export type RemoteKey = { readonly down: boolean; readonly code: string; readonly key: string };
 
+/**
+ * A press, a move, a lift or a wheel on the screen, at a place in the picture's own pixels, or at
+ * none while the pointer is locked, when only its movement is known.
+ */
+export type RemotePointer = {
+    readonly type: 'pointerdown' | 'pointermove' | 'pointerup' | 'wheel';
+    readonly x: number | null;
+    readonly y: number | null;
+    /**
+     * The buttons down, as `buttons` gives them, and 0 for a move whose press was not sent. A second
+     * button pressed or let go while another is held comes as a `pointermove` whose `buttons`
+     * changed, so a page that sends one event for each button compares it with the last record's. A
+     * second finger is never sent.
+     */
+    readonly buttons: number;
+    /** A wheel's delta, or a move's movement. */
+    readonly dx: number;
+    readonly dy: number;
+    /** A wheel's `deltaMode`, in pixels, lines or pages, and 0 for the rest. */
+    readonly mode: number;
+};
+
 /** The options of `attachRemoteScreen`. */
 export type RemoteOptions = AttachOptions & {
     /** Hears every key while the screen has control, each to send to the other computer. */
     readonly onKey?: ((key: RemoteKey) => void) | undefined;
+    /** Hears every press, move, lift and wheel on the picture while the screen has control. */
+    readonly onPointer?: ((pointer: RemotePointer) => void) | undefined;
+    /**
+     * Whether control locks the pointer to the screen, so only its movement is known, which is off
+     * unless a page opts in.
+     */
+    readonly pointerLock?: boolean | undefined;
     /**
      * The keys, by `key`, pressed and let go with no other key, that give control back: Control,
      * Alt and Shift until a page sets it.
@@ -52,6 +81,16 @@ type Keyboard = { lock?: () => Promise<void>; unlock?: () => void };
 /** The keys macOS and iOS still lift while Command is down. */
 const LIFTED = ['Meta', 'Shift', 'Control', 'Alt', 'AltGraph', 'CapsLock'];
 
+/** Asks for a lock a browser may refuse, by a rejection or a throw, with no error for the page. */
+const ask = (lock: () => unknown) => {
+    try {
+        void Promise.resolve(lock()).catch(() => undefined);
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 /** A remote screen's parts. A part it cannot do without is an error that names it. */
 const partsOf = (remote: HTMLElement) => {
     const screen = remote.querySelector<HTMLElement>(':scope > .dk-remote-screen');
@@ -64,8 +103,9 @@ const partsOf = (remote: HTMLElement) => {
 };
 
 /**
- * Lets a screen take every key for another computer once a visitor presses Enter on it, selects it
- * or presses the strip's button, hands each to the page's `onKey`, and gives them back as Control,
+ * Lets a screen take every key and the pointer for another computer once a visitor presses Enter on
+ * it, selects it or presses the strip's button, hands each key to the page's `onKey` and each
+ * press, move, lift and wheel on the picture to its `onPointer`, and gives them back as Control,
  * Alt and Shift are pressed and let go with no other key, or as the button is pressed again. Pass
  * the `.dk-remote` that holds the screen and its strip. It throws where the markup lacks the screen
  * or the strip's button. The words are the page's: what the screen and the strip show in each
@@ -127,7 +167,19 @@ export const attachRemoteScreen = (
     let connected = false;
     let locked = false;
     const keyboard = (navigator as Navigator & { keyboard?: Keyboard }).keyboard;
-    const letGo = () => {
+    // The last record sent of a press still down, so a button the other computer holds is lifted
+    // where it last was.
+    let pressing: RemotePointer | null = null;
+    let pressingId = 0;
+    const lifted = () => {
+        if (pressing)
+            chosen.onPointer?.({ ...pressing, type: 'pointerup', buttons: 0, dx: 0, dy: 0 });
+        pressing = null;
+    };
+    // A press is kept down where focus only moves between the screen and the strip's button, as a
+    // press on the screen moves it back, and every key is let go.
+    const letGo = (pointer = true) => {
+        if (pointer) lifted();
         for (const [code, key] of held) chosen.onKey?.({ down: false, code, key });
         held.clear();
         seen = new Set();
@@ -137,16 +189,10 @@ export const attachRemoteScreen = (
     const lockKeys = () => {
         const wanted = control && !!document.fullscreenElement?.contains(screen);
         if (wanted === locked) return;
-        locked = wanted;
-        if (!wanted) {
-            keyboard?.unlock?.();
-            return;
-        }
-        // A browser that refuses the lock, by a rejection or a throw, leaves the page no error.
-        try {
-            void keyboard?.lock?.().catch(() => undefined);
-        } catch {
+        if (wanted) locked = ask(() => keyboard?.lock?.());
+        else {
             locked = false;
+            keyboard?.unlock?.();
         }
     };
     const set = (on: boolean, spoken = true) => {
@@ -155,6 +201,10 @@ export const attachRemoteScreen = (
         if (!on) letGo();
         remote.toggleAttribute('data-control', on);
         lockKeys();
+        // The pointer is locked only as control is taken, in the visitor's own press or key, since a
+        // browser grants the lock only in one.
+        if (on && chosen.pointerLock) ask(() => screen.requestPointerLock());
+        else if (!on && document.pointerLockElement === screen) document.exitPointerLock();
         if (spoken)
             speak(
                 on
@@ -223,8 +273,9 @@ export const attachRemoteScreen = (
     // the page but the strip's button, whose click gives it back. A window that loses focus keeps
     // the screen as its document's focus, and control with it.
     const left = ({ relatedTarget }: FocusEvent) => {
-        letGo();
-        if (relatedTarget !== screen && relatedTarget !== button && document.hasFocus()) set(false);
+        const away = relatedTarget !== screen && relatedTarget !== button;
+        letGo(away);
+        if (away && document.hasFocus()) set(false);
     };
     screen.addEventListener('focusout', left, { signal });
     button.addEventListener('focusout', left, { signal });
@@ -278,16 +329,115 @@ export const attachRemoteScreen = (
         { signal }
     );
     // A click at rest takes control, a reader's among them, which comes with no press before it.
-    // The press and lift it follows came at rest, so neither was sent, and no click is heard by the
-    // page's listeners in either state.
-    screen.addEventListener(
-        'click',
-        (event) => {
-            stop(event);
-            if (!control) take();
+    // The press and lift it follows came at rest, so neither was sent, and a double-click's second
+    // press comes in control and is sent as a click of its own. No click of any kind is heard by
+    // the page's listeners in either state.
+    for (const type of ['click', 'dblclick', 'auxclick'])
+        screen.addEventListener(
+            type,
+            (event) => {
+                stop(event);
+                if (type === 'click' && !control) take();
+            },
+            { signal }
+        );
+    // A lock the browser ends, by Escape or by another window, gives control back, since the
+    // browser tells the visitor that is the way out.
+    let pointerHeld = false;
+    document.addEventListener(
+        'pointerlockchange',
+        () => {
+            const now = document.pointerLockElement === screen;
+            if (pointerHeld && !now) set(false);
+            pointerHeld = now && !!chosen.pointerLock;
         },
         { signal }
     );
+    // A place in the picture's own pixels, the letterbox left out, or null outside it. A press
+    // begun inside the picture is held to its nearest edge while it is down, so its lift is sent.
+    const mapped = ({ clientX, clientY }: MouseEvent) => {
+        const picture = screen.querySelector<
+            HTMLVideoElement & HTMLCanvasElement & HTMLImageElement
+        >('.dk-remote-picture:not(.dk-room-copy *)');
+        if (!picture) return null;
+        const width = picture.videoWidth || picture.naturalWidth || picture.width;
+        const height = picture.videoHeight || picture.naturalHeight || picture.height;
+        const box = picture.getBoundingClientRect();
+        const scale = Math.min(box.width / width, box.height / height);
+        // A picture with no size yet, such as a video with no frame and no `width`, has no place.
+        if (!(width && height && scale > 0)) return null;
+        const x = (clientX - box.left - (box.width - width * scale) / 2) / scale;
+        const y = (clientY - box.top - (box.height - height * scale) / 2) / scale;
+        if (!pressing && (x < 0 || y < 0 || x >= width || y >= height)) return null;
+        return {
+            x: Math.min(Math.max(Math.floor(x), 0), width - 1),
+            y: Math.min(Math.max(Math.floor(y), 0), height - 1),
+        };
+    };
+    // A wheel gives its delta and its mode, and a pointer, which has neither, its movement.
+    const recordOf = (
+        event: PointerEvent | WheelEvent,
+        type: RemotePointer['type'],
+        at: { x: number | null; y: number | null }
+    ): RemotePointer => {
+        const { deltaX, deltaY, deltaMode, movementX, movementY } = event as Partial<WheelEvent>;
+        return {
+            type,
+            ...at,
+            buttons: pressing || type === 'pointerdown' ? event.buttons : 0,
+            dx: deltaX ?? movementX ?? 0,
+            dy: deltaY ?? movementY ?? 0,
+            mode: deltaMode ?? 0,
+        };
+    };
+    const pointed = (event: PointerEvent | WheelEvent) => {
+        if (!control) return;
+        stop(event);
+        // Only the first finger or pen is the pointer. A second is stopped and never sent.
+        if ((event as PointerEvent).isPrimary === false) return;
+        const type = event.type as RemotePointer['type'];
+        // A press whose lift the browser never gave, such as one let go outside the window, is
+        // lifted where it was before anything with no button down is sent.
+        if (pressing && !event.buttons && type !== 'pointerup') lifted();
+        const at = document.pointerLockElement === screen ? { x: null, y: null } : mapped(event);
+        // No lift, and no move with a button held, is sent unless its press was, so neither the
+        // press that took control nor one begun outside the screen leaves a button down.
+        if (!at || (type === 'pointerup' && !pressing)) return;
+        const sent = recordOf(event, type, at);
+        if (type === 'pointerdown') {
+            // Capture keeps the press's moves and its lift on the screen once it leaves it.
+            try {
+                screen.setPointerCapture((event as PointerEvent).pointerId);
+            } catch {
+                // Refused under Pointer Lock, which keeps the pointer on the screen already, and
+                // for a press a script made, with no pointer to capture, as in jsdom.
+            }
+            pressing = sent;
+            pressingId = (event as PointerEvent).pointerId;
+        } else if (type === 'pointerup') pressing = null;
+        else if (pressing) pressing = sent;
+        chosen.onPointer?.(sent);
+    };
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel'])
+        screen.addEventListener(type, pointed as EventListener, { signal, passive: false });
+    // A capture lost or a press canceled with a button still down lifts it, for its own pointer.
+    for (const type of ['lostpointercapture', 'pointercancel'] as const)
+        screen.addEventListener(
+            type,
+            ({ pointerId }: PointerEvent) => {
+                if (pointerId === pressingId) lifted();
+            },
+            { signal }
+        );
+    // A menu or a drag of the picture would cancel the press, so in control neither starts.
+    for (const type of ['contextmenu', 'dragstart'])
+        screen.addEventListener(
+            type,
+            (event) => {
+                if (control) stop(event);
+            },
+            { signal }
+        );
     // The screen starts at rest whatever the markup wrote, so the held example's `data-control`
     // never shows control with no key taken.
     remote.removeAttribute('data-control');

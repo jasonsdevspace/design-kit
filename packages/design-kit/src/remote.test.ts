@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { attachRemoteScreen, type RemoteOptions } from './remote.js';
+import { attachRemoteScreen, type RemoteOptions, type RemoteScreen } from './remote.js';
 
 /*
  * A remote screen's attach in jsdom: its parts, a later attach's options, a page's own chord, a key
  * let go as the window loses focus and as the page is hidden, the early lift macOS needs under
  * Command, Keyboard Lock asked for in full screen alone and refused with no error, a page's own
  * listeners kept out of the keys and clicks it takes, its messages in the page's words or English,
- * and what its teardown leaves.
+ * and what its teardown leaves. For the pointer, a button still down lifted by each way a press
+ * can end unseen, Pointer Lock asked for in control alone and refused with no error, its moves
+ * given with no place, and a press taken on focus sending no lift and no button. A picture
+ * with no size yet, a second finger and focus moving between the strip's button and the screen
+ * send nothing, and a lift the browser lost is sent before what follows it. A lock the browser
+ * ends gives control back, and no double-click or other button's click reaches the page.
  */
 
 const MARKUP = `
@@ -18,7 +23,10 @@ const MARKUP = `
             aria-labelledby="pc-name pc-state">
             <span id="pc-state"><span class="dk-remote-rest">(not in control)</span
             ><span class="dk-remote-held">(in control)</span></span>
-            <canvas class="dk-remote-picture" width="1920" height="1080"></canvas>
+            <div class="dk-room-copy" aria-hidden="true" inert="">
+                <canvas class="dk-remote-picture" width="1920" height="1080"></canvas>
+            </div>
+            <canvas class="dk-remote-picture" id="picture" width="1920" height="1080"></canvas>
         </div>
         <div class="dk-remote-strip">
             <p>Press Enter, or select the screen, to take control of Office PC.</p>
@@ -43,6 +51,30 @@ const chord = (target: Element, keys: readonly (readonly [string, string])[]) =>
     for (const [name, code] of keys) key(target, 'keydown', { key: name, code });
     for (const [name, code] of keys) key(target, 'keyup', { key: name, code });
 };
+
+/**
+ * Draws the picture at half its own size from the window's corner, so a point in the window is
+ * half the picture's pixels. jsdom lays nothing out, and the copy's picture keeps a box of none.
+ */
+const drawPicture = () => {
+    vi.spyOn(document.getElementById('picture')!, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 960, 540)
+    );
+};
+
+const point = (target: Element, type: string, init: PointerEventInit = {}) =>
+    target.dispatchEvent(
+        new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 1,
+            isPrimary: true,
+            ...init,
+        })
+    );
+
+/** A press at the picture's middle, with the left button. */
+const MIDDLE = { clientX: 480, clientY: 270, buttons: 1 } as const;
 
 const CONTROL_ALT_SHIFT = [
     ['Control', 'ControlLeft'],
@@ -94,6 +126,8 @@ describe('attachRemoteScreen', () => {
         Reflect.deleteProperty(navigator, 'keyboard');
         Reflect.deleteProperty(document, 'fullscreenElement');
         Reflect.deleteProperty(document, 'hidden');
+        Reflect.deleteProperty(document, 'pointerLockElement');
+        Reflect.deleteProperty(document, 'exitPointerLock');
         document.body.replaceChildren();
     });
 
@@ -467,5 +501,257 @@ describe('attachRemoteScreen', () => {
         expect(latest).toBe(
             'No longer in control of Office PC. No picture from Office PC. Check that it is on.'
         );
+    });
+    it.each([
+        ['a lost capture', (screen: HTMLElement) => point(screen, 'lostpointercapture')],
+        ['pointercancel', (screen: HTMLElement) => point(screen, 'pointercancel')],
+        ['control ending', (_screen: HTMLElement, control: RemoteScreen) => control.giveBack()],
+        [
+            'focus leaving for another window',
+            (screen: HTMLElement) => {
+                vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+                screen.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }));
+            },
+        ],
+        [
+            'the page hidden',
+            () => {
+                Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+                document.dispatchEvent(new Event('visibilitychange'));
+            },
+        ],
+    ])('lifts a button still down once, where it was, on %s', (_how, end) => {
+        const { remote, screen } = draw();
+        drawPicture();
+        const onPointer = vi.fn();
+        const control = attach(remote, { onPointer });
+        control.take();
+        point(screen, 'pointerdown', MIDDLE);
+        end(screen, control);
+        expect(onPointer.mock.calls.map(([sent]) => sent as object)).toEqual([
+            { type: 'pointerdown', x: 960, y: 540, buttons: 1, dx: 0, dy: 0, mode: 0 },
+            { type: 'pointerup', x: 960, y: 540, buttons: 0, dx: 0, dy: 0, mode: 0 },
+        ]);
+        // Lifted once, so the button's own lift after sends nothing more.
+        point(screen, 'pointerup', { clientX: 480, clientY: 270 });
+        expect(onPointer).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * Stands in for the browser's Pointer Lock, asked for by the screen and given or refused. The
+     * lock counts its calls itself, as the Keyboard Lock's does, since a mock catches the promise.
+     */
+    const pointerLock = (screen: HTMLElement, lock: () => unknown) => {
+        const asked = { times: 0 };
+        Object.defineProperty(screen, 'requestPointerLock', {
+            configurable: true,
+            value: () => {
+                asked.times += 1;
+                return lock();
+            },
+        });
+        const exited = vi.fn();
+        Object.defineProperty(document, 'exitPointerLock', { configurable: true, value: exited });
+        let locked: Element | null = null;
+        Object.defineProperty(document, 'pointerLockElement', {
+            configurable: true,
+            get: () => locked,
+        });
+        return {
+            asked,
+            exited,
+            lock: () => {
+                locked = screen;
+                document.dispatchEvent(new Event('pointerlockchange'));
+            },
+            unlock: () => {
+                locked = null;
+                document.dispatchEvent(new Event('pointerlockchange'));
+            },
+        };
+    };
+
+    it('asks for Pointer Lock only as control is taken, and gives each move with no place', () => {
+        const { remote, screen } = draw();
+        drawPicture();
+        const { asked, exited, lock } = pointerLock(screen, () => Promise.resolve());
+        const onPointer = vi.fn();
+        const control = attach(remote, { onPointer, pointerLock: true });
+        expect(asked.times, 'at rest').toBe(0);
+        control.take();
+        expect(asked.times).toBe(1);
+        lock();
+        point(screen, 'pointermove', { clientX: 0, clientY: 0, movementX: 5, movementY: -3 });
+        expect(onPointer).toHaveBeenLastCalledWith({
+            type: 'pointermove',
+            x: null,
+            y: null,
+            buttons: 0,
+            dx: 5,
+            dy: -3,
+            mode: 0,
+        });
+        control.giveBack();
+        expect(exited).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for no Pointer Lock where the page does not opt in', () => {
+        const { remote, screen } = draw();
+        const { asked } = pointerLock(screen, () => Promise.resolve());
+        attach(remote).take();
+        expect(asked.times).toBe(0);
+    });
+
+    it.each([
+        ['rejects', () => Promise.reject(new Error('refused'))],
+        [
+            'throws',
+            () => {
+                throw new Error('refused');
+            },
+        ],
+    ])('lets no Pointer Lock that %s reach the page as an error', async (_how, lock) => {
+        const { remote, screen } = draw();
+        pointerLock(screen, lock);
+        const refused = vi.fn();
+        process.on('unhandledRejection', refused);
+        expect(() => {
+            attach(remote, { pointerLock: true }).take();
+        }).not.toThrow();
+        await new Promise((done) => setTimeout(done, 20));
+        process.off('unhandledRejection', refused);
+        expect(refused).not.toHaveBeenCalled();
+        expect(remote.hasAttribute('data-control')).toBe(true);
+    });
+
+    it('sends no lift, and only moves with no buttons, of a press that took control on focus', () => {
+        const { remote, screen } = draw();
+        drawPicture();
+        const onPointer = vi.fn();
+        attach(remote, { onPointer, takeOnFocus: true });
+        point(screen, 'pointerdown', MIDDLE);
+        screen.focus();
+        expect(remote.hasAttribute('data-control')).toBe(true);
+        point(screen, 'pointermove', { clientX: 490, clientY: 270, buttons: 1 });
+        point(screen, 'pointerup', { clientX: 490, clientY: 270 });
+        expect(onPointer.mock.calls.map(([sent]) => sent as object)).toEqual([
+            { type: 'pointermove', x: 980, y: 540, buttons: 0, dx: 0, dy: 0, mode: 0 },
+        ]);
+    });
+    it('sends nothing of a press on a video with no size yet', () => {
+        const { remote, screen } = draw();
+        const picture = document.getElementById('picture')!;
+        const video = document.createElement('video');
+        video.className = 'dk-remote-picture';
+        picture.replaceWith(video);
+        vi.spyOn(video, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 960, 540));
+        const onPointer = vi.fn();
+        attach(remote, { onPointer }).take();
+        point(screen, 'pointerdown', MIDDLE);
+        point(screen, 'pointerup', { clientX: 480, clientY: 270 });
+        expect(onPointer).not.toHaveBeenCalled();
+    });
+
+    it("keeps a press down as focus moves from the strip's button to the screen", () => {
+        const { remote, screen, button } = draw();
+        drawPicture();
+        const onPointer = vi.fn();
+        attach(remote, { onPointer }).take();
+        button.focus();
+        point(screen, 'pointerdown', MIDDLE);
+        screen.focus();
+        expect(onPointer.mock.calls.map(([sent]) => (sent as { type: string }).type)).toEqual([
+            'pointerdown',
+        ]);
+    });
+
+    it('sends nothing of a second finger, and lifts the first only for its own end', () => {
+        const { remote, screen } = draw();
+        drawPicture();
+        const onPointer = vi.fn();
+        attach(remote, { onPointer }).take();
+        point(screen, 'pointerdown', MIDDLE);
+        const second = { pointerId: 2, isPrimary: false } as const;
+        point(screen, 'pointerdown', { ...MIDDLE, ...second });
+        point(screen, 'pointermove', { clientX: 490, clientY: 270, buttons: 1, ...second });
+        point(screen, 'pointercancel', second);
+        point(screen, 'lostpointercapture', second);
+        expect(onPointer.mock.calls.map(([sent]) => (sent as { type: string }).type)).toEqual([
+            'pointerdown',
+        ]);
+    });
+
+    it('sends a lift the browser lost where it was, before a move with no buttons', () => {
+        const { remote, screen } = draw();
+        drawPicture();
+        const onPointer = vi.fn();
+        attach(remote, { onPointer }).take();
+        point(screen, 'pointerdown', MIDDLE);
+        point(screen, 'pointermove', { clientX: 490, clientY: 280, buttons: 0 });
+        expect(onPointer.mock.calls.map(([sent]) => sent as object)).toEqual([
+            { type: 'pointerdown', x: 960, y: 540, buttons: 1, dx: 0, dy: 0, mode: 0 },
+            { type: 'pointerup', x: 960, y: 540, buttons: 0, dx: 0, dy: 0, mode: 0 },
+            { type: 'pointermove', x: 980, y: 560, buttons: 0, dx: 0, dy: 0, mode: 0 },
+        ]);
+    });
+    it.each(['at rest', 'in control'])(
+        "keeps a page's dblclick and auxclick listeners from the screen %s",
+        (state) => {
+            const { remote, screen } = draw();
+            const heard = vi.fn();
+            document.addEventListener('dblclick', heard);
+            document.addEventListener('auxclick', heard);
+            const control = attach(remote);
+            if (state === 'in control') control.take();
+            screen.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+            screen.dispatchEvent(
+                new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+            );
+            document.removeEventListener('dblclick', heard);
+            document.removeEventListener('auxclick', heard);
+            expect(heard).not.toHaveBeenCalled();
+        }
+    );
+
+    it('gives control back, said once, as the browser ends the Pointer Lock', async () => {
+        const { remote, screen } = draw();
+        const { lock, unlock } = pointerLock(screen, () => Promise.resolve());
+        const say = vi.fn();
+        attach(remote, { say, pointerLock: true }).take();
+        lock();
+        await settle();
+        unlock();
+        expect(remote.hasAttribute('data-control')).toBe(false);
+        await settle();
+        expect(say.mock.calls.map(([words]) => words as string)).toEqual([
+            'In control of Office PC.',
+            'No longer in control of Office PC.',
+        ]);
+    });
+
+    it('says nothing more as the Pointer Lock goes after the page gives control back', async () => {
+        const { remote, screen } = draw();
+        const { lock, unlock } = pointerLock(screen, () => Promise.resolve());
+        const say = vi.fn();
+        const control = attach(remote, { say, pointerLock: true });
+        control.take();
+        lock();
+        control.giveBack();
+        unlock();
+        control.take();
+        await settle();
+        expect(say.mock.calls.map(([words]) => words as string)).toEqual([
+            'In control of Office PC. No longer in control of Office PC. In control of Office PC.',
+        ]);
+        expect(remote.hasAttribute('data-control')).toBe(true);
+    });
+
+    it('keeps control as a lock ends where the page does not opt in', () => {
+        const { remote, screen } = draw();
+        const { lock, unlock } = pointerLock(screen, () => Promise.resolve());
+        attach(remote).take();
+        lock();
+        unlock();
+        expect(remote.hasAttribute('data-control')).toBe(true);
     });
 });
