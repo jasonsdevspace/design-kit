@@ -1,13 +1,28 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, colorOf, forceColors, ringByKeyboard, style, writePage } from './page.js';
+import {
+    box,
+    colorOf,
+    forceColors,
+    frames,
+    ORIGIN,
+    ringByKeyboard,
+    servePage,
+    style,
+    writePage,
+} from './page.js';
 
 /*
  * An off link row in a plain list and in a list of options is muted with the plain pointer, and
  * takes no underline under a pointer, a press or, in a list of options, the keyboard. The row the
  * reference writes with no href keeps its stop and the ring a live link row has. Off rows take the
  * system's gray in forced colors, and every off row's title, a link's or a button's, is at the
- * normal weight where a live one's is at the medium weight.
+ * normal weight where a live one's is at the medium weight. The off link row the reference writes
+ * now, which keeps its href, is passed by Safari's Tab as the live rows are and reached by every
+ * other Tab, keeps focus as it turns off and on, and goes nowhere by any press the reference's
+ * listener stops, a row drawn after it runs and a router of the page's own included.
  */
 
 /** A row's words, a title alone, as a plain list or a list of options writes them. */
@@ -139,3 +154,190 @@ test("draws an off row's title at the normal weight and a live one's at the medi
         );
     }
 });
+
+/** The off row's list and the listener that stops its press, as the reference prints them. */
+const OFF_ROW = (() => {
+    const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+    const section = reference.slice(reference.indexOf('#### A row that is off'));
+    const html = /^```html\n([\s\S]*?)^```/m.exec(section)?.[1];
+    const script = /^```js\n([\s\S]*?)^```/m.exec(section)?.[1];
+    if (!html || !script)
+        throw new Error("expected the reference to print an off row's list and its listener");
+    return { html, script };
+})();
+
+/** A live link row, added after the reference's two. */
+const CRUX = `<li><a class="dk-row" href="./crux/">${words('Crux')}</a></li>`;
+
+/** The reference's list between two fields, with a live row and a button after it, served with its listener. */
+const openReference = (page: Page): Promise<void> =>
+    servePage(page, {
+        title: 'Brands',
+        body:
+            '<main class="dk-page"><h1>Brands</h1><input aria-label="Search">' +
+            OFF_ROW.html.replace('</ul>', `${CRUX}</ul>`) +
+            '<button type="button" class="dk-button">Apply</button><input aria-label="Notes"></main>',
+        script: OFF_ROW.script,
+    });
+
+/** The first word of what holds focus at each press of a key from the search field until the notes. */
+const stops = async (page: Page, key: string): Promise<string[]> => {
+    await page.getByRole('textbox', { name: 'Search' }).focus();
+    const seen: string[] = [];
+    for (let step = 0; step < 8; step++) {
+        await page.keyboard.press(key);
+        const at = await page.evaluate(
+            () =>
+                document.activeElement?.getAttribute('aria-label') ??
+                document.activeElement?.textContent.trim() ??
+                ''
+        );
+        if (at === 'Notes') return seen;
+        seen.push(at.split(/\s+/)[0] ?? '');
+    }
+    throw new Error(`expected ${key} to reach the notes, it stopped at ${seen.join(', ')}`);
+};
+
+test("passes over the reference's off link row by Safari's Tab, as it passes the live rows, and stops on every row by Option+Tab", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(
+        browserName !== 'webkit' || process.platform !== 'darwin',
+        "Safari's setting for Tab is the Mac's"
+    );
+    await openReference(page);
+    expect(await stops(page, 'Tab'), 'by Tab').toEqual([]);
+    expect(await stops(page, 'Alt+Tab'), 'by Option+Tab').toEqual([
+        'Acme',
+        'Bolt',
+        'Crux',
+        'Apply',
+    ]);
+});
+
+test("stops Tab on the reference's off link row where Tab stops on the live rows", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName === 'webkit', "Safari's Tab passes over every row, as held above");
+    await openReference(page);
+    expect(await stops(page, 'Tab')).toEqual(['Acme', 'Bolt', 'Crux', 'Apply']);
+});
+
+test("keeps focus on a link row as it turns off and on, by the reference's steps", async ({
+    page,
+}) => {
+    await openReference(page);
+    const row = page.getByRole('link', { name: /^Bolt/ });
+    await row.focus();
+    for (const off of [false, true, false]) {
+        await row.evaluate((element, turnOff) => {
+            if (turnOff) element.setAttribute('aria-disabled', 'true');
+            else element.removeAttribute('aria-disabled');
+        }, off);
+        // Past the frames a browser takes to drop focus from a control that can no longer hold it.
+        await frames(page);
+        await expect(row, off ? 'turned off' : 'turned on').toBeFocused();
+    }
+});
+
+/** The off row a case presses: the reference's own, or one the page draws once its listener has run. */
+type Row = 'Bolt' | 'Dune';
+
+/** Each press a visitor or a script can give a row, with the row it is given to. */
+interface Press {
+    readonly name: string;
+    readonly row: Row;
+    /** Whether a router of the page's own listens for the press on the html element. */
+    readonly router?: boolean;
+    readonly press: (row: Locator, page: Page) => Promise<void>;
+}
+
+const PRESSES: readonly Press[] = [
+    ...(
+        [
+            ['a click', {}],
+            ['a Shift click', { modifiers: ['Shift'] }],
+            ['a Cmd or Ctrl click', { modifiers: ['ControlOrMeta'] }],
+            ['a middle click', { button: 'middle' }],
+        ] satisfies [string, Parameters<Locator['click']>[0]][]
+    ).map(([name, options]) => ({
+        name,
+        row: 'Bolt' as const,
+        press: (row: Locator) => row.click({ ...options, force: true }),
+    })),
+    ...(['Enter', 'Shift+Enter', 'ControlOrMeta+Enter'] as const).map((key) => ({
+        name: key.replace('ControlOrMeta', 'Cmd or Ctrl'),
+        row: 'Bolt' as const,
+        press: async (row: Locator, page: Page) => {
+            await row.focus();
+            await page.keyboard.press(key);
+        },
+    })),
+    {
+        name: "a script's click(), as a reader's activation sends",
+        row: 'Bolt',
+        press: (row) => row.evaluate((element: HTMLElement) => element.click()),
+    },
+    {
+        name: 'a click on an off row drawn after the listener ran',
+        row: 'Dune',
+        press: (row) => row.click({ force: true }),
+    },
+    {
+        name: "a click, under a router of the page's own on the html element",
+        row: 'Bolt',
+        router: true,
+        press: (row) => row.click({ force: true }),
+    },
+];
+
+/** The addresses of the off rows, the reference's and the one drawn later. */
+const OFF_PATHS = new Set(['/bolt/', '/dune/']);
+
+/** Long enough for a press that got through to ask for its page or open a tab, in every engine. */
+const SETTLE = 1000;
+
+for (const { name, row, router = false, press } of PRESSES) {
+    test(`goes nowhere from the reference's off link row by ${name}, where the live row goes`, async ({
+        page,
+        context,
+    }) => {
+        await openReference(page);
+        if (row === 'Dune')
+            await page
+                .getByRole('list', { name: 'Brands' })
+                .evaluate((list) =>
+                    list.insertAdjacentHTML(
+                        'beforeend',
+                        '<li><a class="dk-row" href="./dune/" aria-disabled="true">' +
+                            '<span class="dk-row-text"><span class="dk-row-title">Dune</span></span></a></li>'
+                    )
+                );
+        if (router)
+            // A router routes a press on a link in the bubble phase unless the press was stopped.
+            await page.evaluate(() => {
+                document.documentElement.addEventListener('click', (event) => {
+                    const link =
+                        event.target instanceof Element ? event.target.closest('a[href]') : null;
+                    if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented) return;
+                    event.preventDefault();
+                    history.pushState(null, '', link.href);
+                });
+            });
+        const through: string[] = [];
+        context.on('request', (request) => {
+            if (OFF_PATHS.has(new URL(request.url()).pathname))
+                through.push(`a request for ${request.url()}`);
+        });
+        context.on('page', (other) => through.push(`a page at ${other.url()}`));
+        await press(page.getByRole('link', { name: new RegExp(`^${row}`) }), page);
+        expect(page.url(), 'the address just after the press').toBe(`${ORIGIN}/`);
+        await page.waitForTimeout(SETTLE);
+        expect(through, 'what the press asked for').toEqual([]);
+        expect(page.url(), 'the address once the press has settled').toBe(`${ORIGIN}/`);
+        await page.getByRole('link', { name: 'Acme', exact: true }).click();
+        await expect(page).toHaveURL(`${ORIGIN}/acme/`);
+    });
+}

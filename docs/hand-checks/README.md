@@ -2732,8 +2732,11 @@ None of these is a fault, and each is noted under side effects.
 The page is the reference's list of brands, whose Bolt row is an off link row, and a plain form
 under it that React draws. The form holds a `ChoiceField` of radios whose Next day choice is `off`
 and a `CheckboxField` that is `off`, each with its reason in its words, as the reference writes
-them. Bolt has no `href`, so a press on it has nowhere to go, and `off` stops a press on either
-control before React reads it. It is served from a folder that also has React installed, with
+them, and a live Crux row after Bolt. Bolt keeps an `href` to this page with `?brand=bolt`, so a
+press that got through would load the page with that query, and the page's listener on the document
+stops it, as the reference's does. The page's last line shows the address's query, `Query: none`
+when it has none, for a phone whose address bar hides it. `off` stops a press on either control
+before React reads it. It is served from a folder that also has React installed, with
 `npm install react react-dom`, such as with `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -2758,7 +2761,7 @@ control before React reads it. It is served from a folder that also has React in
                     </a>
                 </li>
                 <li>
-                    <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
+                    <a class="dk-row" href="?brand=bolt" aria-disabled="true">
                         <span class="dk-row-text">
                             <span class="dk-row-title">Bolt</span>
                             <span class="dk-visually-hidden">,</span>
@@ -2767,8 +2770,15 @@ control before React reads it. It is served from a folder that also has React in
                         <span class="dk-row-sign" aria-hidden="true">›</span>
                     </a>
                 </li>
+                <li>
+                    <a class="dk-row" href="./crux/">
+                        <span class="dk-row-text"><span class="dk-row-title">Crux</span></span>
+                        <span class="dk-row-sign" aria-hidden="true">›</span>
+                    </a>
+                </li>
             </ul>
             <form id="order"></form>
+            <p id="query"></p>
         </main>
         <script type="module">
             import { CheckboxField, ChoiceField } from '@jasonsdevspace/design-kit/react';
@@ -2793,6 +2803,23 @@ control before React reads it. It is served from a folder that also has React in
                 },
                 true
             );
+
+            document.querySelector('#query').textContent = `Query: ${location.search || 'none'}`;
+
+            for (const type of ['click', 'auxclick']) {
+                document.addEventListener(
+                    type,
+                    (event) => {
+                        if (
+                            event.target instanceof Element &&
+                            event.target.closest('a.dk-row[aria-disabled="true"]')
+                        ) {
+                            event.preventDefault();
+                        }
+                    },
+                    true
+                );
+            }
 
             createRoot(document.querySelector('#order')).render(
                 h(
@@ -2847,11 +2874,28 @@ stopped by the page's own handler, which browser tests hold.
       says `Bolt` and `None with Acme` as a link, and says it is unavailable.
     - **Press Bolt,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA or JAWS.
       Logged: the console's click line, the reader's words and the address the browser shows. MUST:
-      no page opens, and the address is the page's own.
-    - **Move on once.** Logged: the reader's words. MUST: the reader says `Delivery` or `Standard`,
-      so its cursor stayed on Bolt.
-    - **After.** The console holds a click line for Bolt, where it held none, the address is the
-      page's own, and the reader is past Bolt.
+      no page opens, and the address has no `?brand=bolt`. MUST: on a phone, where the address bar
+      hides the query, the page's last line says `Query: none`.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Crux`, so its cursor
+      stayed on Bolt.
+    - **After.** The console holds a click line for Bolt, where it held none, the address has no
+      `?brand=bolt`, and the reader is past Bolt.
+- **An off link row by Safari's Tab to each item.** It answers whether Tab stops on an off link row
+  as it stops on the live rows beside it, once Safari is set to reach each item. It is walked in
+  Safari on macOS by the keyboard alone, with no reader, and with "Press Tab to highlight each item
+  on a webpage" on in Safari's Advanced settings.
+    - **Before.** The page loaded, and focus in the address bar.
+    - **Press Tab until focus is past Crux.** Logged: each place focus stops. MUST: focus stops on
+      Acme, Bolt and Crux in turn, and Bolt is ringed as Acme and Crux are.
+    - **Press Shift+Tab back to Bolt, then Enter.** Logged: the page's last line. MUST: it says
+      `Query: none`.
+    - **After.** Focus on Bolt, and the page's last line says `Query: none`, as it did.
+- **An off link row tapped.** It answers whether a tap on an off link row goes nowhere. It is
+  walked on each phone with no reader.
+    - **Before.** The page loaded, with no reader on, and its last line says `Query: none`.
+    - **Tap Bolt.** Logged: whether Bolt flashes a tap highlight. MUST: the page's last line says
+      `Query: none`.
+    - **After.** The page as it was, with its last line saying `Query: none`.
 - **An off radio said and pressed.** It answers whether an off radio is said as unavailable and not
   chosen, and whether a press on it leaves the chosen radio as it was.
     - **Before.** The page loaded again, and the reader on Standard, heard as a radio button and as

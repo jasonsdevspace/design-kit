@@ -10211,7 +10211,8 @@ its own padding, since it cuts the row and its ring at its edge.
 A row a visitor cannot use for now, such as a filter that would find nothing once another is chosen,
 is off. It takes `aria-disabled="true"`, so it keeps its stop and focus stays on it. Say why it is
 off in its `dk-row-detail`, such as "None with Acme", which is read as part of its name. An off link
-row has no `href`, and the page puts its `href` back once the row is on:
+row keeps its `href` and takes no `role` and no `tabindex`, so every browser's Tab treats it as it
+treats the live rows beside it, Safari's, which passes over links, included:
 
 ```html
 <ul class="dk-rows" role="list" aria-label="Brands">
@@ -10222,7 +10223,7 @@ row has no `href`, and the page puts its `href` back once the row is on:
         </a>
     </li>
     <li>
-        <a class="dk-row" role="link" aria-disabled="true" tabindex="0">
+        <a class="dk-row" href="./bolt/" aria-disabled="true">
             <span class="dk-row-text">
                 <span class="dk-row-title">Bolt</span>
                 <span class="dk-visually-hidden">,</span>
@@ -10234,15 +10235,43 @@ row has no `href`, and the page puts its `href` back once the row is on:
 </ul>
 ```
 
-A link with an `href` still opens by a middle click, from its menu or by a drag to the tab bar,
-which no script stops. A link with no `href` is no link to a screen reader and no stop for the
-keyboard, so the row takes `role="link"` and `tabindex="0"` to stay both. To turn a row off, the
-page sets `tabindex="0"` and `role="link"` before it takes the `href` away, and to turn it on, it
-puts the `href` back before it takes them away, since a focused link left for a moment with neither
-an `href` nor a `tabindex` drops focus to the page. A page whose own script handles a row's press,
-as a router does, checks `aria-disabled` in its `click` handler and returns early, calling
-`preventDefault()`, and so does a button row's handler, as for [a button that is off](#buttons). A
-button row takes `disabled` in place of `aria-disabled` only where it should leave the tab order.
+The page stops an off row's press with one listener on the document, since a click and Enter, with
+or without a key held, each send the row a `click`, and a middle click sends an `auxclick`. It reads
+the row as the press lands, so a row the page draws or turns off later is covered too. It listens in
+the capture phase, before any listener below it, so a router that listens on the page's root or the
+`html` element sees the press already stopped, and no handler below can keep the press from it:
+
+```js
+for (const type of ['click', 'auxclick']) {
+    document.addEventListener(
+        type,
+        (event) => {
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a.dk-row[aria-disabled="true"]')
+            ) {
+                event.preventDefault();
+            }
+        },
+        true
+    );
+}
+```
+
+To turn a row off, the page sets `aria-disabled="true"`, and to turn it on, it takes it away. The
+row stays a link throughout, so focus stays on it. The link's menu, a long press on a phone and a
+drag to the tab bar still open an off row's `href`, which no script stops, and so does a press
+before the page's script has run. So the `href` must lead to a page that works, where the live row
+would, such as results that say there are none. A React page, which writes the row itself, may call
+`preventDefault()` in the row's `onClick` and `onAuxClick` while it is off in place of the listener,
+and keeps the listener for any off row it draws outside React. A page whose own script handles a
+row's press, as a router does, checks `aria-disabled` in its `click` handler and returns early,
+calling `preventDefault()`, and so does a button row's handler, as for [a button that is
+off](#buttons). A button row takes `disabled` in place of `aria-disabled` only where it should leave
+the tab order.
+
+The off link row of 0.9.26, with no `href` and with `role="link"` and `tabindex="0"`, still works
+and is drawn the same, but Safari's Tab stops on it and passes over the live rows beside it.
 
 An off row is drawn as an off button is, in the muted color with the plain pointer and its title at
 the normal weight, lighter than a live row's, and takes no underline under a pointer, a press or

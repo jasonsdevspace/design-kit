@@ -1,6 +1,6 @@
 # 6. A control's state is an attribute, and its rules weigh nothing
 
-**Status:** accepted, amended in 0.9.26
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -56,6 +56,9 @@ each and wins over every other state.
   has a button that looks off and still acts.
 - A choice and a checkbox field marked `off` stop the press too, before React reads the box, as
   [record 63](0063-an-off-choice-stops-its-press-before-react-reads-the-box.md) has it.
+- An off link row keeps its `href`, and the page stops its press with one listener on the
+  document, as [record 64](0064-an-off-link-row-keeps-its-href-and-the-page-stops-its-press.md)
+  has it.
 - `Button` takes no `disabled` prop, so a React page that wants a button out of the tab order writes
   the `<button>` itself. The sheet draws `disabled`, and a button in a disabled fieldset, the same
   as off.
@@ -112,3 +115,4 @@ The paths are in `packages/design-kit`.
   it.
 - 0.9.9: to draw `aria-current` on a button as the place the visitor is in, apart from pressed.
 - 0.9.26: for an off choice and an off checkbox field, by record 63.
+- 0.10.0: for an off link row, by record 64.

@@ -331,11 +331,6 @@ README shows.
   buttons are then stops for Tab where the page's other buttons are not, as with the libraries that
   give their buttons a tabindex. TalkBack and VoiceOver on iOS are walked on a device before a
   release that changes a panel, since a panel that takes focus may be read as one stop.
-- In Safari's default settings Tab passes over links and buttons and stops on an element with a
-  tabindex, so an [off link row](../packages/design-kit/REFERENCE.md#a-row-that-is-off), which has
-  no `href` and takes `tabindex="0"`, is a stop for Tab where the live rows beside it are not.
-  Option+Tab, or Tab with Safari's setting to reach each item, reaches every row, and so does a
-  screen reader.
 - In Safari 26, and probably earlier, Escape in a [panel under its
   button](../packages/design-kit/REFERENCE.md#a-panel-under-its-button) inside a dialog closes the
   dialog too, where the other browsers close the panel alone. WebKit 26.0 and 26.5 were tried and
