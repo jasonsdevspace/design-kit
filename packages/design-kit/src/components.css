@@ -621,11 +621,12 @@
     }
 
     /*
-     * The one action a view leads with, filled in the accent. Its edge is already the accent, so
-     * a pointer over it underlines the words instead. Its ground changes at once, as its words do,
-     * so as it turns off or on its words never sit on a ground half faded to the other look.
+     * The one action a view leads with, filled in the accent, and a remote screen's button in
+     * control, which gives control back. Its edge is already the accent, so a pointer over it
+     * underlines the words instead. Its ground changes at once, as its words do, so as it turns off
+     * or on its words never sit on a ground half faded to the other look.
      */
-    :where(.dk-button-accent) {
+    :where(.dk-button-accent, .dk-remote[data-control] .dk-button) {
         border-color: var(--dk-accent);
         background: var(--dk-accent);
         color: var(--dk-on-accent);
@@ -634,7 +635,7 @@
     }
 
     @media (hover: hover) {
-        :where(.dk-button-accent:hover) {
+        :where(.dk-button-accent:hover, .dk-remote[data-control] .dk-button:hover) {
             text-decoration: underline;
         }
     }
@@ -6361,10 +6362,12 @@
      * before its first frame, and the stream is fit inside it whole, so a frame of another shape
      * keeps its own. WebKit draws a video with no frame yet at 300 by 150 where its width is
      * automatic, so the width is the column's. The words of each state are in the markup, and
-     * only those of the state in force show. A screen in control turns its edge to the accent and
-     * its strip to the accent, so the state is in words as well as a color, and takes every
-     * touch, where at rest a pan scrolls the page. Forced colors draw the edge and the strip's
-     * outline in the highlight in control.
+     * only those of the state in force show. A screen in control turns its edge to the accent,
+     * its strip's words to the text color and its button to the accent button, the way out, so the
+     * state is in words as well as a color, and takes every touch, where at rest a pan scrolls the
+     * page. The strip stays on the dark part, since a control on a ground filled with the accent
+     * would lose its words and its ring. Forced colors draw the edge and the strip's outline in
+     * the highlight in control.
      */
     :where(.dk-remote) {
         padding: calc(var(--dk-ring-width) + var(--dk-ring-offset));
@@ -6411,8 +6414,7 @@
     }
 
     :where(.dk-remote[data-control] > .dk-remote-strip) {
-        background: var(--dk-accent);
-        color: var(--dk-on-accent);
+        color: var(--dk-fg);
     }
 
     @media (forced-colors: active) {

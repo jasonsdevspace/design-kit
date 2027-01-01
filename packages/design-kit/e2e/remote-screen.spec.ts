@@ -27,9 +27,10 @@ import { doubled, textSize } from './text-size.js';
  * connecting line, the picture, the no-picture line and the picture again, at each width and text
  * size and under text spacing, in a page's column and in a holder sized by what it holds, with the
  * picture at the room's top where a line is taller than it. The focus ring is drawn inside the
- * wrapper on the dark part, only the words of the state in force show and are read, the screen
- * takes every touch only in control, forced colors draw its state in the highlight color, and the
- * strip wraps whole at 320 pixels.
+ * wrapper on the dark part, only the words of the state in force show and are read, the strip's
+ * button is the accent button in control on the dark part, the screen takes every touch only in
+ * control, forced colors draw its state in the highlight color, and the strip wraps whole at 320
+ * pixels.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -269,26 +270,45 @@ test('gives the screen every touch only in control', async ({ page }) => {
     }
 });
 
-test('draws the edge and the strip in the accent in control, in words as well as a color', async ({
+test("draws the edge in the accent and the strip's button as the accent button in control, on the dark part", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 768, height: HEIGHT });
     await servePage(page, { title: 'Office PC', theme: 'light', body: REST });
-    const edge = async () =>
-        (await style(page.locator('.dk-remote-screen'), 'border-top-color'))['border-top-color'];
-    const strip = async () =>
-        (await style(page.locator('.dk-remote-strip'), 'background-color'))['background-color'];
-    const rest = [await edge(), await strip()];
+    const drawn = () =>
+        page.locator('.dk-remote').evaluate((wrapper) => {
+            const of = (selector: string, ...names: string[]) => {
+                const found = wrapper.querySelector(selector);
+                if (!found) throw new Error(`expected ${selector}`);
+                const at = getComputedStyle(found);
+                return names.map((name) => at.getPropertyValue(name)).join(' ');
+            };
+            const accent = document.createElement('button');
+            accent.className = 'dk-button dk-button-accent';
+            wrapper.append(accent);
+            const looks = ['color', 'background-color', 'border-top-color', 'font-weight'];
+            const seen = {
+                edge: of('.dk-remote-screen', 'border-top-color'),
+                strip: of('.dk-remote-strip', 'background-color'),
+                button: of('.dk-remote-strip .dk-button', ...looks),
+                accent: of(':scope > .dk-button-accent', ...looks),
+            };
+            accent.remove();
+            return seen;
+        });
+    const rest = await drawn();
+    expect(rest.button).not.toBe(rest.accent);
     await page.locator('.dk-remote').evaluate((wrapper) => {
         wrapper.setAttribute('data-control', '');
     });
-    const held = [await edge(), await strip()];
-    expect(held[0]).not.toBe(rest[0]);
-    expect(held[0]).toBe(held[1]);
-    const ground = await groundOf(page.locator('.dk-remote'));
-    expect(contrast(held[0] ?? '', ground), 'the edge in control').toBeGreaterThanOrEqual(3);
+    const held = await drawn();
+    expect(held.edge).not.toBe(rest.edge);
+    expect(held.button, 'the button as the accent button').toBe(held.accent);
+    expect(held.strip, 'the strip on the dark part').toBe(rest.strip);
+    const ground = await groundOf(page.locator('.dk-remote-strip'));
+    expect(contrast(held.edge, ground), 'the edge in control').toBeGreaterThanOrEqual(3);
     const words = (await style(page.locator('.dk-remote-strip p'), 'color'))['color'] ?? '';
-    expect(contrast(words, held[1] ?? ''), "the strip's words").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(words, ground), "the strip's words").toBeGreaterThanOrEqual(4.5);
 });
 
 test('draws the edge and the strip outlined in the highlight color in control, in forced colors @no-webkit', async ({

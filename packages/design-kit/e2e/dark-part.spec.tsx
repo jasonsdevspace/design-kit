@@ -8,10 +8,10 @@ import { bundle } from './bundle.js';
 import {
     box,
     capture,
-    channels,
     contrast,
     folding,
     forceColors,
+    groundOf as layered,
     ringByKeyboard,
     servePage,
     style,
@@ -213,9 +213,7 @@ test('draws a remote screen on the dark part, its words, edge and ring at their 
             const what = `${state} on a ${theme} page`;
             await open(page, { theme, css: STILL, body: `<main class="dk-page">${screen}</main>` });
             expect(await groundOf(page, '.dk-remote'), what).toBe(PAGE_DARK);
-            const strip = page.locator('.dk-remote-strip');
-            const { 'background-color': under = '' } = await style(strip, 'background-color');
-            const ground = channels(under)[3] === 1 ? under : PAGE_DARK;
+            const ground = await layered(page.locator('.dk-remote-strip'));
             expect(
                 contrast(await textOf(page, '.dk-remote-strip p'), ground),
                 `the strip's words ${what}`
@@ -228,6 +226,19 @@ test('draws a remote screen on the dark part, its words, edge and ring at their 
                 expect(contrast(edge, PAGE_DARK), `the edge ${what}`).toBeGreaterThanOrEqual(3);
             else expect(edge, `the edge ${what}`).toBe(await lineOf(page));
             const button = page.locator('.dk-remote-strip .dk-button');
+            const { color: label = '', 'border-top-color': buttonEdge = '' } = await style(
+                button,
+                'color',
+                'border-top-color'
+            );
+            expect(
+                contrast(label, await layered(button)),
+                `the button's label ${what}`
+            ).toBeGreaterThanOrEqual(4.5);
+            expect(
+                contrast(buttonEdge, ground),
+                `the button's edge ${what}`
+            ).toBeGreaterThanOrEqual(3);
             await ringByKeyboard(button, browserName);
             const { 'outline-color': ring = '' } = await style(button, 'outline-color');
             expect(contrast(ring, ground), `the button's ring ${what}`).toBeGreaterThanOrEqual(3);

@@ -11250,12 +11250,14 @@ holds the keys, set by the page as it takes them and taken off as it gives them 
 </div>
 ```
 
-In control, the screen's edge and the strip turn to the accent, with the words of that state, so
-the state is in words as well as a color. The screen takes every touch in control, so a drag on it
-reaches the other computer, where at rest a pan on it scrolls the page. In forced colors the edge
-and the strip's outline are drawn in the highlight color in control. A page's accent on the part
-turns the edge, the ring and the strip with it, and a page's `--dk-ring-width: 0` takes the edge and
-the padding away and leaves the words.
+In control, the screen's edge turns to the accent, the strip's words to the text color, and the
+strip's button, which gives control back, is drawn as the [accent button](#buttons), with the words
+of that state, so the state is in words as well as a color. The strip stays on the dark part, so
+its words, the button's edge and its focus ring keep their contrast. The screen takes every touch
+in control, so a drag on it reaches the other computer, where at rest a pan on it scrolls the page.
+In forced colors the edge and the strip's outline are drawn in the highlight color in control. A
+page's accent on the part turns the edge, the ring and the button with it, and a page's
+`--dk-ring-width: 0` takes the edge and the padding away and leaves the words.
 
 ## React components
 
