@@ -77,11 +77,12 @@ export {
 } from './form.js';
 export { attachStepper, type StepperOptions, type StepperStep } from './stepper.js';
 
-// Taking the keyboard for another computer.
+// Taking the keyboard and the pointer for another computer.
 export {
     attachRemoteScreen,
     type RemoteKey,
     type RemoteOptions,
+    type RemotePointer,
     type RemoteScreen,
 } from './remote.js';
 

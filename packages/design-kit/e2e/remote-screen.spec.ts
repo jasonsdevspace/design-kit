@@ -47,6 +47,15 @@ import { doubled, textSize } from './text-size.js';
  * the button or the screen for elsewhere ends control and lets a held key go, a key held as control
  * starts is never sent, and each of the five messages is said once, in the page's words where it
  * gives them.
+ *
+ * In control the pointer goes to the page's `onPointer` in the picture's own pixels, from its middle
+ * to its edge, and a move or a press in the letterbox sends nothing. Nothing of a move at rest or of
+ * the press that takes control is sent, a press begun outside the screen and dragged onto it sends
+ * its moves with no buttons and no lift, and a press begun inside and let go in the letterbox sends
+ * its move and its lift at the edge. A right press is sent and opens no menu, and a wheel is sent
+ * with its mode and scrolls nothing. A drag across an image for a picture sends its moves with its
+ * button down and no lift until its own, and a double-click at rest takes control with its first click
+ * and sends its second.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -485,25 +494,42 @@ ${renderToStaticMarkup(StatusLine({ className: 'screen-status' }))}</main>
 ${renderToStaticMarkup(createElement(Toast))}`;
 
 /**
- * Attaches the screen, keeping each key it sends in `sent` and each key and click the page's own
- * listeners hear in `page`, with the words said in `heard` and the handle as `control`.
+ * Attaches the screen, keeping each key it sends in `sent`, each pointer record in `pointed` and
+ * each key, click and menu the page's own listeners hear in `page`, with the words said in `heard`,
+ * each wheel's mode as the window saw it in `modes` and the handle as `control`.
  */
 const SCRIPT = `import { attachRemoteScreen, attachToast } from './controls.js';
 window.sent = [];
+window.pointed = [];
+window.modes = [];
 window.page = [];
-${hearing('.screen-status')}for (const type of ['keydown', 'keyup', 'click'])
+window.addEventListener('wheel', (event) => window.modes.push(event.deltaMode), true);
+${hearing('.screen-status')}for (const type of ['keydown', 'keyup', 'click', 'contextmenu', 'dblclick', 'auxclick'])
     document.addEventListener(type, (event) => {
         window.page.push(type + ' ' + (event.code ?? ''));
     });
 window.show = attachToast(document.querySelector('.dk-toast'));
 window.control = attachRemoteScreen(document.querySelector('.dk-remote'), {
     onKey: ({ down, code }) => window.sent.push((down ? 'down ' : 'up ') + code),
+    onPointer: (pointer) => window.pointed.push(pointer),
     status: document.querySelector('.screen-status'),
 });
 window.ready = true;`;
 
+type Pointed = {
+    type: string;
+    x: number | null;
+    y: number | null;
+    buttons: number;
+    dx: number;
+    dy: number;
+    mode: number;
+};
+
 type Attached = {
     sent: string[];
+    pointed: Pointed[];
+    modes: number[];
     page: string[];
     heard: string[];
     control: { take: () => void; giveBack: () => void; picture: (on: boolean) => void };
@@ -521,7 +547,7 @@ const attachedPage = async (page: Page, attributes = '') => {
     await page.waitForFunction(() => 'ready' in window);
 };
 
-const read = <Key extends 'sent' | 'page' | 'heard'>(page: Page, key: Key) =>
+const read = <Key extends 'sent' | 'pointed' | 'modes' | 'page' | 'heard'>(page: Page, key: Key) =>
     page.evaluate((name) => (window as unknown as Attached)[name], key);
 
 /** Empties what the screen has sent and what the page's listeners have heard. */
@@ -529,6 +555,7 @@ const forget = (page: Page) =>
     page.evaluate(() => {
         const kept = window as unknown as Attached;
         kept.sent.length = 0;
+        kept.pointed.length = 0;
         kept.page.length = 0;
     });
 
@@ -800,5 +827,219 @@ test.describe('attached', () => {
         await next(() => picture(true), 'The picture from Office PC is back.');
         await page.waitForTimeout(500);
         expect(await read(page, 'heard')).toEqual(said);
+    });
+});
+
+/**
+ * The picture's middle, a place a quarter of the way into what it draws across and down, and the
+ * middle of its left letterbox, in the window's CSS pixels, with the letterbox's width, once the
+ * picture has taken the waiting status's place.
+ */
+const placesOf = async (page: Page) => {
+    await put(page, PICTURE);
+    const { x, y, width, height } = await box(page.locator('.dk-room > .dk-remote-picture'));
+    const drawn = Math.min(width, height / SHAPE);
+    const letterbox = (width - drawn) / 2;
+    return {
+        middle: { x: x + width / 2, y: y + height / 2 },
+        quarter: {
+            x: x + letterbox + drawn / 4,
+            y: y + (height - drawn * SHAPE) / 2 + (drawn * SHAPE) / 4,
+        },
+        letterbox: { x: x + letterbox / 2, y: y + height / 2 },
+        side: letterbox,
+    };
+};
+
+/** Each record's type, place and buttons, in a word each. */
+const recordsOf = async (page: Page) =>
+    (await read(page, 'pointed')).map(
+        ({ type, x, y, buttons }) =>
+            `${type} ${String(x === null ? x : Math.round(x / 4) * 4)},${String(y === null ? y : Math.round(y / 4) * 4)} ${String(buttons)}`
+    );
+
+test.describe('attached, the pointer', () => {
+    test('sends nothing of a move at rest, nor of the press and the lift that take control', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.move(middle.x + 8, middle.y + 8);
+        await page.mouse.down();
+        await page.mouse.up();
+        expect(await inControl(page)).toBe(true);
+        await page.waitForTimeout(100);
+        expect(await read(page, 'pointed')).toEqual([]);
+    });
+
+    test("sends a move and a press at the picture's middle at its middle, in its own pixels", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle, quarter } = await placesOf(page);
+        await takeByEnter(page);
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.down();
+        await page.mouse.up();
+        const pointed = await read(page, 'pointed');
+        expect(pointed.map(({ type, buttons }) => `${type} ${String(buttons)}`)).toEqual([
+            'pointermove 0',
+            'pointerdown 1',
+            'pointerup 0',
+        ]);
+        for (const { x, y } of pointed) {
+            expect(Math.abs((x ?? Number.NaN) - 960), 'across').toBeLessThanOrEqual(2);
+            expect(Math.abs((y ?? Number.NaN) - 540), 'down').toBeLessThanOrEqual(2);
+        }
+        // The middle is the middle at any scale, so a place off it holds the scale.
+        await page.mouse.move(quarter.x, quarter.y);
+        const { x, y } = (await read(page, 'pointed')).at(-1) ?? { x: null, y: null };
+        expect(Math.abs((x ?? Number.NaN) - 480), 'a quarter across').toBeLessThanOrEqual(2);
+        expect(Math.abs((y ?? Number.NaN) - 270), 'a quarter down').toBeLessThanOrEqual(2);
+    });
+
+    test('sends nothing of a move or a press in the letterbox', async ({ page }) => {
+        await attachedPage(page);
+        const { letterbox, side } = await placesOf(page);
+        expect(side, 'a letterbox to point at').toBeGreaterThan(8);
+        await takeByEnter(page);
+        await page.mouse.move(letterbox.x, letterbox.y);
+        await page.mouse.down();
+        await page.mouse.move(letterbox.x, letterbox.y + 20);
+        await page.mouse.up();
+        expect(await read(page, 'pointed')).toEqual([]);
+        expect(await inControl(page)).toBe(true);
+    });
+
+    test('sends the moves of a press begun outside the screen with no buttons, and no lift', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        // A place beside the screen that keeps focus where it is as it is pressed.
+        await page.evaluate(() => {
+            const pad = document.createElement('div');
+            pad.id = 'pad';
+            pad.style.blockSize = '40px';
+            pad.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+            });
+            document.querySelector('.dk-remote')?.before(pad);
+        });
+        const pad = await box(page.locator('#pad'));
+        await takeByEnter(page);
+        await page.mouse.move(pad.x + 20, pad.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(middle.x, middle.y, { steps: 4 });
+        await page.mouse.up();
+        const records = await recordsOf(page);
+        expect(records.length, 'a move sent').toBeGreaterThan(0);
+        expect(records.filter((record) => !/^pointermove \S+ 0$/.test(record))).toEqual([]);
+        expect(await inControl(page)).toBe(true);
+    });
+
+    test('sends the move and the lift of a press begun inside and let go in the letterbox at the edge', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle, letterbox } = await placesOf(page);
+        await takeByEnter(page);
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.down();
+        await page.mouse.move(letterbox.x, letterbox.y, { steps: 4 });
+        await page.mouse.up();
+        expect((await recordsOf(page)).slice(-2)).toEqual([
+            'pointermove 0,540 1',
+            'pointerup 0,540 0',
+        ]);
+    });
+
+    test('sends a right press with its buttons, and opens no menu', async ({ page }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        await takeByEnter(page);
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.up({ button: 'right' });
+        expect(await recordsOf(page)).toEqual([
+            'pointermove 960,540 0',
+            'pointerdown 960,540 2',
+            'pointerup 960,540 0',
+        ]);
+        const opened = await screenOf(page).evaluate((screen) =>
+            screen.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+        );
+        expect(opened, 'the menu canceled').toBe(false);
+        expect(await read(page, 'page')).toEqual([]);
+    });
+
+    test('sends a wheel over the picture with its mode, and scrolls nothing', async ({ page }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        await page.evaluate(() => {
+            const room = document.createElement('div');
+            room.style.blockSize = '200vh';
+            document.body.append(room);
+        });
+        await takeByEnter(page);
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.wheel(0, 120);
+        await expect.poll(async () => (await read(page, 'modes')).length).toBe(1);
+        await page.waitForTimeout(200);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        const wheels = (await read(page, 'pointed')).filter(({ type }) => type === 'wheel');
+        expect(wheels.map(({ mode, dy }) => ({ mode, down: dy > 0 }))).toEqual([
+            { mode: (await read(page, 'modes'))[0], down: true },
+        ]);
+    });
+
+    test('sends a drag across an image for a picture with its button down, and no lift until its own', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        // An image of the stream's shape, drawn in the page, as a page shows a still of the screen.
+        await page.evaluate(async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1920;
+            canvas.height = 1080;
+            const image = document.createElement('img');
+            image.className = 'dk-remote-picture';
+            image.width = 1920;
+            image.height = 1080;
+            image.alt = '';
+            image.src = canvas.toDataURL();
+            await image.decode();
+            const room = document.querySelector('.dk-remote .dk-room');
+            for (const child of [...(room?.children ?? [])])
+                if (!child.classList.contains('dk-room-copy')) child.remove();
+            room?.append(image);
+        });
+        const { x, y, width, height } = await box(page.locator('.dk-room > .dk-remote-picture'));
+        await takeByEnter(page);
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2 + 120, y + height / 2 + 60, { steps: 8 });
+        await page.mouse.up();
+        const records = (await read(page, 'pointed')).map(
+            ({ type, buttons }) => `${type} ${String(buttons)}`
+        );
+        expect(records[0]).toBe('pointermove 0');
+        expect(records.slice(1, 2)).toEqual(['pointerdown 1']);
+        expect(records.slice(2, -1).filter((record) => record !== 'pointermove 1')).toEqual([]);
+        expect(records.length, "the drag's moves sent").toBeGreaterThan(4);
+        expect(records.at(-1)).toBe('pointerup 0');
+    });
+
+    test('takes control by the first click of a double-click at rest and sends its second at its place', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        await forget(page);
+        await page.mouse.dblclick(middle.x, middle.y);
+        expect(await inControl(page)).toBe(true);
+        expect(await recordsOf(page)).toEqual(['pointerdown 960,540 1', 'pointerup 960,540 0']);
+        expect(await read(page, 'page')).toEqual([]);
     });
 });

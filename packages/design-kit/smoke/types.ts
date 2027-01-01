@@ -74,6 +74,7 @@ import {
     type Refuse,
     type RemoteKey,
     type RemoteOptions,
+    type RemotePointer,
     type RemoteScreen,
     type RovingOptions,
     type RovingOrientation,
@@ -626,6 +627,13 @@ export const remoteOf = (remote: HTMLElement): RemoteScreen =>
 export const pictureOf = (remote: HTMLElement): void => {
     attachRemoteScreen(remote).picture(true);
 };
+// It hands each press, move, lift and wheel to the page, at no place under Pointer Lock.
+const pointed: (number | null)[] = [];
+export const pointerOf = (remote: HTMLElement): RemoteScreen =>
+    attachRemoteScreen(remote, {
+        onPointer: ({ x, mode }: RemotePointer) => pointed.push(x, mode),
+        pointerLock: true,
+    });
 
 // @ts-expect-error A remote screen's chord is a list of keys.
 export const chordByWord = (remote: HTMLElement) => attachRemoteScreen(remote, { chord: 'Alt' });

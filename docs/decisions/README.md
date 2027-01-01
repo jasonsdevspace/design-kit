@@ -242,5 +242,6 @@ costs, and the test behind it.
     them](0065-a-remote-screen-takes-the-keys-by-choice-and-never-sends-the-press-that-takes-them.md):
     control taken by Enter, a click or the strip's button with that press stopped, given back by a
     chord on its release or the button, every held key let go as it ends and every word the page's,
-    over focus as control with the press that gives focus sent on, the taking press sent on and a
-    chord read on its third press.
+    the pointer sent in the picture's own pixels with no button left down, over focus as control
+    with the press that gives focus sent on, the taking press sent on and a chord read on its third
+    press.
