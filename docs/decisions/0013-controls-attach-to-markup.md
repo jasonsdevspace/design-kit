@@ -1224,6 +1224,16 @@ it, and not again at the pin move. At 0.9.26 the three sheets came to 19,865 byt
 file, minified again and joined, against 20,961 gzipped one by one as the limits here measure them
 ([#1762]).
 
+As released in 0.10.0-rc.0, measured by size-limit with Rolldown 1.5.1 over this release's build and
+over a build at the `design-kit-v0.9.26` tag, every function of the controls goes from 23,522 bytes
+to 24,571, with 1,541 to spare, for the remote screen's attach ([#1733]), which alone is 3,005 with 835. `waitOf` alone stays at 145 with 111, and no other function moves. `components.css` goes from
+16,543 to 16,762, with 1,670 to spare, for the remote screen ([#1732]), which took it to 16,774, and
+the room for a toast ([#1748]), which took 12 back. `tokens.css` goes from 2,727 to 2,762, with 310,
+for the room for a toast, beside its estimate of 40 to 60. `base.css` goes from 1,495 to 1,522, with
+14 to spare, for the selection of the remote screen's button in control ([#1732]), which no estimate
+above named. No limit moves after the batch's raise. The package packs to 127,690 bytes, where
+0.9.26 packs to 125,033 by the same command.
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1584,4 +1594,5 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   KiB and 25.5 KiB once for the batch from a prototype of the remote screen and an estimate for each
   other piece ([#1782]), with no other limit moved, for the size entry of `attachRemoteScreen` alone
   at 3.75 KiB ([#1733]), and for its sheet limits holding design-kit's part of every page of the
-  site, whose own styles the site holds to a budget apart ([#1762]).
+  site, whose own styles the site holds to a budget apart ([#1762]), with the figures as 0.10.0-rc.0
+  released them.
