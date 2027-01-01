@@ -362,7 +362,7 @@ window.pieces = {
         },
         detach,
     },
-    // Control taken by a click on the screen and its first picture come, each said.
+    // Control taken by a click on the screen, and its first picture, each said.
     'a remote screen': {
         attach: (signal) => {
             screen(signal);

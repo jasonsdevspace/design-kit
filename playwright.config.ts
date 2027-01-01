@@ -424,8 +424,7 @@ export default defineConfig({
                 // A dark part and what opens from it, by each engine's own reading of a scheme.
                 'design-kit/e2e/dark-part.spec.tsx',
                 // A remote screen's room and picture, its ring, which Firefox draws at its own
-                // width and offset, its edge in forced colors, and the order its keys and focus
-                // come in as control is taken and given back.
+                // width and offset, and its edge in forced colors.
                 'design-kit/e2e/remote-screen.spec.ts',
                 // A panel under its button, closed as focus leaves it, for a frame too, which Firefox
                 // names a task late.

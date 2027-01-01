@@ -40,12 +40,13 @@ import { doubled, textSize } from './text-size.js';
  * Attached, Tab passes the screen at rest, and Enter, a click and a press dragged within it take
  * control with nothing of them sent or heard by the page. In control every key goes to the page's
  * `onKey` and none to its listeners, F8 to a toast's action among them, and Control, Alt and Shift
- * let go alone give control back with focus on the screen, in any order and on either side, while
- * another key between them keeps it. The strip's button takes and gives back control, said once
- * each, with focus left on it, and a key's click on it acts on the state now after a press dragged
- * off. Focus leaving the button or the screen for elsewhere ends control and lets a held key go, a
- * key held as control starts is never sent, and each of the five messages is said once, in the
- * page's words where it gives them.
+ * let go alone give control back with focus on the screen, in any order and by the right-hand keys
+ * of a US layout too, while another key between them keeps it. The strip's button takes and gives
+ * back control, said once each, with focus left on it, and a key's click on it acts on the state
+ * now after a press dragged off, and a press on it let go away from it ends control. Focus leaving
+ * the button or the screen for elsewhere ends control and lets a held key go, a key held as control
+ * starts is never sent, and each of the five messages is said once, in the page's words where it
+ * gives them.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -237,9 +238,10 @@ test('draws the focus ring inside the wrapper, on the dark part, on a light page
 });
 
 /** The strip's words in each state. */
-const HOW_REST = 'Press Enter, or select the screen, to take control of Office PC.';
+const HOW_REST =
+    'Press Enter, or select the screen, to take control of Office PC. To give back control, press Control, Option and Shift together, then let go.';
 const HOW_HELD =
-    'In control of Office PC. Press Control, Option and Shift together, then let go, to give back control.';
+    'In control of Office PC. To give back control, press Control, Option and Shift together, then let go.';
 
 for (const [state, markup, name, description, button, inRoom] of [
     [
@@ -684,12 +686,32 @@ test.describe('attached', () => {
         await page.mouse.down();
         await page.mouse.move(off.x + off.width / 2, off.y + off.height / 2);
         await page.mouse.up();
-        // Control ends as focus leaves for elsewhere, where WebKit has not already ended it.
-        await page.locator('#elsewhere').focus();
+        // Control has ended, at the press in WebKit and as the press was let go elsewhere.
         expect(await inControl(page)).toBe(false);
+        await page.locator('#elsewhere').focus();
         await buttonOf(page).focus();
         await page.keyboard.press('Enter');
         expect(await inControl(page)).toBe(true);
+    });
+
+    test("ends control as a press on the strip's button is let go away from it, so no key reaches the page", async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        await takeByEnter(page);
+        const from = await box(buttonOf(page));
+        const off = await box(page.locator('#elsewhere'));
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(off.x + off.width / 2, off.y + off.height / 2);
+        await page.mouse.up();
+        expect(await inControl(page)).toBe(false);
+        await expect
+            .poll(() => read(page, 'heard'))
+            .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
+        await forget(page);
+        await page.keyboard.press('KeyA');
+        expect(await read(page, 'sent')).toEqual([]);
     });
 
     test("ends control as focus moves from the strip's button elsewhere", async ({ page }) => {
@@ -730,7 +752,7 @@ test.describe('attached', () => {
         expect(await read(page, 'sent')).toEqual([]);
     });
 
-    test("sends F8 in control, with a toast's action shown, and keeps focus on the screen @no-webkit @no-firefox", async ({
+    test("sends F8 in control, with a toast's action shown, and keeps focus on the screen", async ({
         page,
     }) => {
         await attachedPage(page);

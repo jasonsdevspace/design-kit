@@ -95,12 +95,12 @@ describe('attachRemoteScreen', () => {
     });
 
     it.each([
-        ['<div class="dk-remote"></div>', '.dk-remote-screen'],
+        ['.dk-remote-screen', '<div class="dk-remote"></div>'],
         [
-            '<div class="dk-remote"><div class="dk-remote-screen"></div><div class="dk-remote-strip"></div></div>',
             'a .dk-button in its .dk-remote-strip',
+            '<div class="dk-remote"><div class="dk-remote-screen"></div><div class="dk-remote-strip"></div></div>',
         ],
-    ])('names a missing part under a signal already aborted too', (markup, part) => {
+    ])('names a missing %s under a signal already aborted too', (part, markup) => {
         document.body.innerHTML = markup;
         expect(() =>
             attachRemoteScreen(document.querySelector<HTMLElement>('.dk-remote')!, {
@@ -153,11 +153,8 @@ describe('attachRemoteScreen', () => {
         expect(onKey).toHaveBeenCalledTimes(2);
     });
 
-    it.each([
-        ['MacIntel', true],
-        ['iPhone', true],
-        ['Win32', false],
-    ])('on %s, lifts a letter under Command at once: %s', (platform, early) => {
+    /** The lifts sent as Command, Shift and Z are pressed on the platform given. */
+    const liftsUnderCommand = (platform: string) => {
         vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
         const { remote, screen } = draw();
         const onKey = vi.fn();
@@ -165,8 +162,15 @@ describe('attachRemoteScreen', () => {
         key(screen, 'keydown', { key: 'Meta', code: 'MetaLeft', metaKey: true });
         key(screen, 'keydown', { key: 'Shift', code: 'ShiftLeft', metaKey: true });
         key(screen, 'keydown', { key: 'z', code: 'KeyZ', metaKey: true });
-        const lifts = onKey.mock.calls.filter(([sent]) => !(sent as { down: boolean }).down);
-        expect(lifts).toEqual(early ? [[{ down: false, code: 'KeyZ', key: 'z' }]] : []);
+        return onKey.mock.calls.filter(([sent]) => !(sent as { down: boolean }).down);
+    };
+
+    it.each(['MacIntel', 'iPhone'])('lifts a letter under Command at once on %s', (platform) => {
+        expect(liftsUnderCommand(platform)).toEqual([[{ down: false, code: 'KeyZ', key: 'z' }]]);
+    });
+
+    it('waits for the lift of a letter under Command on Win32', () => {
+        expect(liftsUnderCommand('Win32')).toEqual([]);
     });
 
     it('asks for Keyboard Lock in control in full screen, and lets it go as either ends', () => {
@@ -296,4 +300,128 @@ describe('attachRemoteScreen', () => {
         expect(onKey).toHaveBeenLastCalledWith({ down: false, code: 'KeyA', key: 'a' });
         expect(say).not.toHaveBeenCalled();
     });
+    it('starts at rest where the markup drew the screen in control', () => {
+        const { remote, screen } = draw();
+        remote.setAttribute('data-control', '');
+        const onKey = vi.fn();
+        attach(remote, { onKey });
+        expect(remote.hasAttribute('data-control')).toBe(false);
+        screen.focus();
+        key(screen, 'keydown', { key: 'a', code: 'KeyA' });
+        expect(onKey).not.toHaveBeenCalled();
+    });
+
+    it('takes control as focus arrives where the page passes takeOnFocus', () => {
+        const { remote, screen } = draw();
+        const say = vi.fn();
+        attach(remote, { takeOnFocus: true, say });
+        screen.focus();
+        expect(remote.hasAttribute('data-control')).toBe(true);
+        expect(say.mock.calls.map(([words]) => words as string)).toEqual([
+            'In control of Office PC.',
+        ]);
+    });
+
+    it('says connected, not back, at a first picture that follows a lost one', () => {
+        const { remote } = draw();
+        const say = vi.fn();
+        const control = attach(remote, { say });
+        control.picture(false);
+        control.picture(true);
+        expect(say.mock.calls.map(([words]) => words as string)).toEqual([
+            'No picture from Office PC. Check that it is on.',
+            'Connected to Office PC.',
+        ]);
+    });
+
+    it("gives control back by a reader's activation of the strip's button, with focus left on it", () => {
+        const { remote, button } = draw();
+        const say = vi.fn();
+        const control = attach(remote, { say });
+        control.take();
+        button.focus();
+        expect(remote.hasAttribute('data-control'), 'on the button').toBe(true);
+        button.click();
+        expect(remote.hasAttribute('data-control')).toBe(false);
+        expect(document.activeElement).toBe(button);
+        expect(say.mock.calls.map(([words]) => words as string)).toEqual([
+            'In control of Office PC.',
+            'No longer in control of Office PC.',
+        ]);
+    });
+
+    it("keeps a page's capture listeners out of the keys it takes", () => {
+        const { remote, screen } = draw();
+        const heard = vi.fn();
+        // Those that capture on the document and on a part around the screen, as React's do, added
+        // before the attach, and one that captures on the window added after it.
+        document.addEventListener('keydown', heard, true);
+        document.body.addEventListener('keydown', heard, true);
+        attach(remote).take();
+        window.addEventListener('keydown', heard, true);
+        key(screen, 'keydown', { key: 'a', code: 'KeyA' });
+        window.removeEventListener('keydown', heard, true);
+        document.removeEventListener('keydown', heard, true);
+        document.body.removeEventListener('keydown', heard, true);
+        expect(heard).not.toHaveBeenCalled();
+    });
+
+    it('takes nothing by an Enter that repeats onto the screen at rest', () => {
+        const { remote, screen } = draw();
+        attach(remote);
+        screen.focus();
+        key(screen, 'keydown', { key: 'Enter', code: 'Enter', repeat: true });
+        expect(remote.hasAttribute('data-control')).toBe(false);
+    });
+
+    /** The words put on a status line, once each wait to put them in has passed. */
+    const onLine = async (line: HTMLElement) => {
+        await vi.advanceTimersByTimeAsync(150);
+        return [...line.children].map((said) => said.textContent);
+    };
+
+    it.each([
+        [
+            'control given back as the picture is lost',
+            (control: ReturnType<typeof attach>) => {
+                control.take();
+            },
+            (control: ReturnType<typeof attach>) => {
+                control.giveBack();
+                control.picture(false);
+            },
+            [
+                'No longer in control of Office PC.',
+                'No picture from Office PC. Check that it is on.',
+            ],
+        ],
+        [
+            'control taken by a click as the first picture comes',
+            () => undefined,
+            (control: ReturnType<typeof attach>, screen: HTMLElement) => {
+                screen.click();
+                control.picture(true);
+            },
+            ['In control of Office PC.', 'Connected to Office PC.'],
+        ],
+    ])(
+        'says both changes on its line, in order, for %s in one task',
+        async (_case, before, both, words) => {
+            vi.useFakeTimers();
+            try {
+                const { remote, screen } = draw();
+                const line = document.createElement('div');
+                line.setAttribute('role', 'log');
+                document.body.append(line);
+                const control = attach(remote, { status: line });
+                before(control);
+                await onLine(line);
+                line.replaceChildren();
+                both(control, screen);
+                expect(await onLine(line)).toEqual(words);
+            } finally {
+                vi.useRealTimers();
+            }
+        }
+    );
 });

@@ -57,12 +57,6 @@ export { attachPopover } from './popover.js';
 export { attachToast, type ShowToast, type ToastAction } from './toast.js';
 
 // Cells and rows.
-export {
-    attachRemoteScreen,
-    type RemoteKey,
-    type RemoteOptions,
-    type RemoteScreen,
-} from './remote.js';
 export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
 export { attachTable } from './table.js';
 
@@ -82,6 +76,14 @@ export {
     type Refuse,
 } from './form.js';
 export { attachStepper, type StepperOptions, type StepperStep } from './stepper.js';
+
+// Taking the keyboard for another computer.
+export {
+    attachRemoteScreen,
+    type RemoteKey,
+    type RemoteOptions,
+    type RemoteScreen,
+} from './remote.js';
 
 // The theme.
 export { attachThemeSwitch, chooseTheme } from './theme-switch.js';
