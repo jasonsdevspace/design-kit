@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -17,6 +19,7 @@ import {
     style,
     tabKey,
 } from './page.js';
+import { SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -45,7 +48,11 @@ import { textSize } from './text-size.js';
  * of a page, nothing drawn before a message or printed, the same function returned when attached
  * again, a solid edge in forced colors outside WebKit, which draws none, and no audit findings in
  * either theme. A toast the page attaches inside a frame of its own origin is reached by F8 pressed
- * in the frame and hands focus back to the control there.
+ * in the frame and hands focus back to the control there. A screen the reference writes short of an
+ * app's body by the room the tokens name for a toast of one row has nothing to scroll and moves no
+ * key under such a toast, or keeps its content's height on a screen too short for the frame, the
+ * room for more rows stays a target a row apart from it, and the room follows the toast in a frame
+ * that sets its own target or steps and in a look inside the frame.
  */
 
 const TOAST = renderToStaticMarkup(<Toast />);
@@ -1848,6 +1855,365 @@ test("stops what the keyboard reaches in the frame's body short of a toast float
                 message: `at ${String(scale)}x`,
             })
             .toBeLessThanOrEqual(card.y);
+    }
+});
+
+/** The reference's style for a screen that stands short of an app's body by a toast's room. */
+const ROOM_CSS = (() => {
+    const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+    const section = reference.slice(
+        reference.indexOf('#### A screen that leaves room for a toast')
+    );
+    const css = /^```css\n([\s\S]*?)^```/m.exec(section)?.[1];
+    if (!css?.includes('--dk-app-toast-room'))
+        throw new Error('expected the reference to print the style of a screen short of the body');
+    return css;
+})();
+
+/** A table wider than a phone, as the reference writes one, for a screen's header. */
+const WIDE_TABLE =
+    '<p class="dk-table-title" id="scores-title">Scores by round</p>' +
+    '<div class="dk-table-scroll" role="region" aria-labelledby="scores-title" tabindex="0">' +
+    '<table class="dk-table dk-table-pinned" aria-labelledby="scores-title"><thead><tr>' +
+    '<th scope="col">Player</th>' +
+    Array.from(
+        { length: 8 },
+        (_, index) => `<th scope="col" class="dk-table-number">Round ${String(index + 1)}</th>`
+    ).join('') +
+    '</tr></thead><tbody><tr><th scope="row">Ana</th>' +
+    Array.from({ length: 8 }, () => '<td class="dk-table-number">24</td>').join('') +
+    '</tr></tbody></table></div>';
+
+/** The frame with the reference's screen as its body's one child, its keys at its foot. */
+const screenFrame = (header = ''): string =>
+    FRAME.replace(
+        `${LINES}<p id="last">The last line.</p>`,
+        `<div class="round"><header><h2>Scores</h2><p>Ana 24, Ben 31</p>${header}</header>` +
+            '<div class="round-keys"><button type="button" class="dk-button">1</button> ' +
+            '<button type="button" class="dk-button">2</button> ' +
+            '<button type="button" class="dk-button">3</button></div></div>'
+    );
+
+/** Where each of the screen's keys is drawn. */
+const keysDrawn = (page: Page): Promise<number[][]> =>
+    page.locator('.round-keys .dk-button').evaluateAll((keys) =>
+        keys.map((key) => {
+            const drawn = key.getBoundingClientRect();
+            return [drawn.x, drawn.y, drawn.width, drawn.height];
+        })
+    );
+
+/**
+ * The lengths given as they resolve on the element the selector finds, read from an element put in
+ * it out of the flow, so what the body holds last stays as it was.
+ */
+const lengthsIn = (page: Page, selector: string, lengths: readonly string[]): Promise<number[]> =>
+    page.evaluate(
+        ([where, values]) => {
+            const holder = document.querySelector(where);
+            if (!holder) throw new Error(`expected ${where} on the page`);
+            return values.map((length) => {
+                const probe = document.createElement('div');
+                probe.style.cssText = `position: absolute; visibility: hidden; height: ${length}`;
+                holder.append(probe);
+                const height = probe.getBoundingClientRect().height;
+                probe.remove();
+                return height;
+            });
+        },
+        [selector, lengths] as const
+    );
+
+/** The sum of a toast's room for the rows given, as the element it resolves on reads the tokens. */
+const roomOf = (rows: number): string =>
+    `calc(${String(rows)} * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2))`;
+
+/**
+ * The screen and the body's content less the room, the body's scroll down and sideways, the step
+ * between the header and the keys, the keys' foot and the toast's top.
+ */
+const screenNow = async (page: Page) => {
+    const [room] = await lengthsIn(page, '.dk-app', ['var(--dk-app-toast-room)']);
+    return page.evaluate((toastRoom) => {
+        const body = document.querySelector('.dk-app-body');
+        const screen = document.querySelector('.round');
+        const header = document.querySelector('.round header');
+        const keys = document.querySelector('.round-keys');
+        const shown = document.querySelector('.dk-toast');
+        const place = document.querySelector('.dk-app-toast');
+        if (!body || !screen || !header || !keys || !shown || !place)
+            throw new Error('expected the screen');
+        const style = getComputedStyle(body);
+        return {
+            room: toastRoom ?? 0,
+            screen: screen.getBoundingClientRect().height,
+            content:
+                body.clientHeight -
+                Number.parseFloat(style.paddingTop) -
+                Number.parseFloat(style.paddingBottom),
+            scroll: body.scrollHeight - body.clientHeight,
+            sideways: body.scrollWidth - body.clientWidth,
+            apart: keys.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+            step: Number.parseFloat(getComputedStyle(screen).rowGap),
+            own:
+                header.getBoundingClientRect().height +
+                Number.parseFloat(getComputedStyle(screen).rowGap) +
+                keys.getBoundingClientRect().height,
+            keysFoot: keys.getBoundingClientRect().bottom,
+            toastTop: shown.getBoundingClientRect().top,
+            placeTop: place.getBoundingClientRect().top,
+        };
+    }, room);
+};
+
+test('leaves nothing to scroll and moves no key under a toast of one row, on a screen short of the body by its room', async ({
+    page,
+    browserName,
+}) => {
+    const frame = page.locator('.dk-app');
+    const body = page.locator('.dk-app-body');
+    // A phone, a wider phone and a wide screen at the usual text size, and the wide screen at twice
+    // it in a window tall enough for the screen, where a toast of one row floats over the body.
+    for (const [width, height, scale] of [
+        [320, 760, 1],
+        [390, 760, 1],
+        [1280, 760, 1],
+        ...(browserName === 'chromium' ? [[1280, 1000, 2] as const] : []),
+    ] as const) {
+        const where = `${String(width)} by ${String(height)} at ${String(scale)}x`;
+        await open(page, { body: screenFrame(), width, height, css: ROOM_CSS });
+        if (scale === 2) await textSize(page, 2);
+        const before = await keysDrawn(page);
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        await expect(frame, where).toHaveAttribute('data-toast-rows', '1');
+        const drawn = await screenNow(page);
+        expect(Math.abs(drawn.screen - (drawn.content - drawn.room)), where).toBeLessThanOrEqual(1);
+        expect(drawn.room, `${where}, the room`).toBeGreaterThan(0);
+        expect(drawn.scroll, `${where}, the body's scroll`).toBeLessThanOrEqual(0);
+        expect(drawn.keysFoot, `${where}, the keys`).toBeLessThanOrEqual(drawn.toastTop);
+        expect(await keysDrawn(page), `${where}, shown`).toEqual(before);
+        await closeButton(page).click();
+        await expect(frame, where).not.toHaveAttribute('data-toast-rows');
+        expect(await keysDrawn(page), `${where}, gone`).toEqual(before);
+    }
+    // At twice the text size on a phone even a short toast takes two rows, a target more than the
+    // room, and the body scrolls by that target so the last key can be scrolled clear of it. The
+    // window is tall enough for the screen to fit the body less the room, as it does at the usual
+    // size, so what scrolls is the second row alone.
+    for (const width of browserName === 'chromium' ? [320, 390] : []) {
+        const where = `${String(width)} at 2x`;
+        await open(page, { body: screenFrame(), width, height: 900, css: ROOM_CSS });
+        await textSize(page, 2);
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        await expect(frame, where).toHaveAttribute('data-toast-rows', '2');
+        const [target = 0] = await lengthsIn(page, '.dk-app', ['var(--dk-target)']);
+        const drawn = await screenNow(page);
+        expect(Math.abs(drawn.screen - (drawn.content - drawn.room)), where).toBeLessThanOrEqual(1);
+        expect(Math.abs(drawn.scroll - target), `${where}, the body's scroll`).toBeLessThanOrEqual(
+            1
+        );
+        await body.evaluate((element) => {
+            element.scrollTop = element.scrollHeight;
+        });
+        const scrolled = await screenNow(page);
+        expect(scrolled.keysFoot, `${where}, the keys`).toBeLessThanOrEqual(scrolled.toastTop);
+    }
+    // A table in the screen's header scrolls in its own frame, not the body sideways, and where the
+    // screen outgrows the body the header and the keys stay a flow step apart, and the keys scroll
+    // clear of the toast's place at the body's end.
+    for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+        const where = `a table at 320 at ${String(scale)}x`;
+        await open(page, { body: screenFrame(WIDE_TABLE), width: 320, height: 844, css: ROOM_CSS });
+        if (scale === 2) await textSize(page, 2);
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        const drawn = await screenNow(page);
+        expect(drawn.sideways, `${where}, the body sideways`).toBeLessThanOrEqual(0);
+        expect(drawn.apart, where).toBeGreaterThanOrEqual(drawn.step - 0.5);
+        await body.evaluate((element) => {
+            element.scrollTop = element.scrollHeight;
+        });
+        const scrolled = await screenNow(page);
+        expect(scrolled.keysFoot, `${where}, the keys`).toBeLessThanOrEqual(scrolled.placeTop);
+    }
+    // On a screen under 24rem tall the frame is as long as what it holds and the page scrolls
+    // whole, so the toast takes its row above the dock, the body keeps no room, and the screen keeps
+    // its content's height.
+    if (browserName === 'chromium') {
+        const where = '390 by 760 at 2x';
+        await open(page, { body: screenFrame(), width: 390, height: 760, css: ROOM_CSS });
+        await textSize(page, 2);
+        expect(
+            await page.evaluate(() => matchMedia('(max-height: 24rem)').matches),
+            `${where}, a short screen`
+        ).toBe(true);
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        await expect(toast(page), where).toHaveAttribute('data-row', '');
+        await expect(frame, where).not.toHaveAttribute('data-toast-rows');
+        const drawn = await screenNow(page);
+        expect(Math.abs(drawn.screen - drawn.own), `${where}, the screen`).toBeLessThanOrEqual(1);
+        expect(drawn.keysFoot, `${where}, the keys`).toBeLessThanOrEqual(drawn.toastTop);
+        expect(drawn.sideways, `${where}, the body sideways`).toBeLessThanOrEqual(0);
+        expect(await sideways(page), `${where}, the page sideways`).toBe(0);
+    }
+});
+
+test('keeps the room for each count of rows a target apart, from the room the tokens name for one', async ({
+    page,
+    browserName,
+}) => {
+    // The body's last element is a division, since the wider text spacing sets a paragraph's own
+    // margin below it, and the frame is marked by hand, with no toast attached to change the mark.
+    const marked = FRAME.replace(
+        '<p id="last">The last line.</p>',
+        '<div id="last">The last line.</div>'
+    );
+    for (const { where, scale, css } of [
+        { where: 'at the usual text size', scale: 1, css: '' },
+        ...(browserName === 'chromium'
+            ? [{ where: 'at twice the text size', scale: 2, css: '' }]
+            : []),
+        { where: 'under the wider text spacing', scale: 1, css: SPACED },
+    ]) {
+        // Tall enough at twice the text size for the frame to hold its body, where a screen under
+        // 24rem has the page scroll whole and keep no room.
+        await open(page, { body: marked, height: 1000, css, attach: false });
+        if (scale === 2) await textSize(page, 2);
+        const [room = 0, target = 0] = await lengthsIn(page, '.dk-app', [
+            'var(--dk-app-toast-room)',
+            'var(--dk-target)',
+        ]);
+        expect(room, `${where}, the room the tokens name`).toBeGreaterThan(target);
+        for (const rows of [1, 2, 3, 4, 5]) {
+            const kept = await page.evaluate((count) => {
+                const frame = document.querySelector('.dk-app');
+                const body = document.querySelector('.dk-app-body');
+                const last = document.querySelector('#last');
+                if (!frame || !body || !last) throw new Error('expected the frame');
+                frame.setAttribute('data-toast-rows', String(count));
+                return [
+                    Number.parseFloat(getComputedStyle(last).marginBottom),
+                    Number.parseFloat(getComputedStyle(body).scrollPaddingBottom),
+                ];
+            }, rows);
+            const expected = room + (rows - 1) * target;
+            for (const [what, length = 0] of [
+                ['the margin', kept[0]],
+                ['the scroll padding', kept[1]],
+            ] as const)
+                expect(
+                    Math.abs(length - expected),
+                    `${where}, ${String(rows)} rows, ${what}`
+                ).toBeLessThanOrEqual(0.5);
+        }
+    }
+});
+
+test('keeps the room its toast takes in a frame that sets its own target or steps', async ({
+    page,
+}) => {
+    for (const { where, css, look = false, body = FRAME } of [
+        { where: 'a frame that sets nothing', css: '' },
+        { where: 'a target on the root', css: ':root { --dk-target: 3.5rem; }' },
+        { where: 'a target on the frame alone', css: '.dk-app { --dk-target: 3.5rem; }' },
+        {
+            where: 'a target on a frame that wears a look',
+            css: '.dk-app { --dk-target: 3.5rem; }',
+            look: true,
+        },
+        // A look inside the frame, the reference's screen or the body's last element, takes the
+        // frame's room, since its toast reads the frame's steps and not the look's.
+        {
+            where: "the reference's screen wearing a look with its own step",
+            css: `${ROOM_CSS} .dk-look { --dk-space-2: 0.25rem; }`,
+            body: screenFrame().replace(
+                '<div class="round">',
+                '<div class="round dk-look" id="last">'
+            ),
+        },
+        {
+            where: "a look with its own step as the body's last element",
+            css: '.dk-look { --dk-space-2: 0.25rem; }',
+            body: FRAME.replace('<p id="last">', '<p id="last" class="dk-look">'),
+        },
+        { where: 'a step on the frame', css: '.dk-app { --dk-space-2: 1rem; }' },
+        { where: "a target on the frame's body", css: '.dk-app-body { --dk-target: 3.5rem; }' },
+        { where: "a target on the body's last line", css: '#last { --dk-target: 3.5rem; }' },
+        { where: "a page's own room on its root", css: ':root { --dk-app-toast-room: 5rem; }' },
+        { where: 'a room of none on the root', css: ':root { --dk-app-toast-room: none; }' },
+        // Safari draws a rem on the root itself from 16px, whatever the root's size, so the room is
+        // read at a root size of 20px too.
+        { where: 'a root text size of 20px', css: ':root { font-size: 20px; }' },
+    ]) {
+        await open(page, {
+            body: look ? body.replace('class="dk-app"', 'class="dk-app dk-look"') : body,
+            css,
+        });
+        await show(page, 'Round 3 saved.', 'Undo');
+        await settled(page);
+        const frame = page.locator('.dk-app');
+        await expect(frame, where).toHaveAttribute('data-toast-rows', /^[1-5]$/);
+        const rows = (await frame.getAttribute('data-toast-rows')) ?? '';
+        // The sum as the toast reads the tokens, in its place outside the body, and the sums for
+        // two to five rows as the body's last element reads them.
+        const [toastRoom = 0] = await lengthsIn(page, '.dk-app-toast', [roomOf(1)]);
+        const [frameRoom = 0] = await lengthsIn(page, '.dk-app', ['var(--dk-app-toast-room)']);
+        const sums = await lengthsIn(page, '#last', [2, 3, 4, 5].map(roomOf));
+        // Each count of rows marked by hand and read at once, since a wider step makes even a short
+        // toast two rows tall, then the toast's own count put back.
+        const kept = await page.evaluate((own) => {
+            const marked = document.querySelector('.dk-app');
+            const body = document.querySelector('.dk-app-body');
+            const last = document.querySelector('#last');
+            if (!marked || !body || !last) throw new Error('expected the frame');
+            const read = [1, 2, 3, 4, 5].map((count) => {
+                marked.setAttribute('data-toast-rows', String(count));
+                return [
+                    Number.parseFloat(getComputedStyle(last).marginBottom),
+                    Number.parseFloat(getComputedStyle(body).scrollPaddingBottom),
+                ];
+            });
+            marked.setAttribute('data-toast-rows', own);
+            return read;
+        }, rows);
+        expect(toastRoom, `${where}, the toast's room`).toBeGreaterThan(0);
+        expect(Math.abs(frameRoom - toastRoom), `${where}, the token`).toBeLessThanOrEqual(0.5);
+        // The toast's place draws as tall as the room, so the sum cannot drift from the toast's
+        // box unseen. A wider step makes even a short toast two rows tall, and there the place
+        // is taller than the room for one.
+        if (rows === '1')
+            expect(
+                Math.abs(
+                    (await box(page.locator('.dk-app-toast'), "the toast's place")).height -
+                        frameRoom
+                ),
+                `${where}, the toast's place`
+            ).toBeLessThanOrEqual(1);
+        const [margin = 0, padding = 0] = kept[0] ?? [];
+        expect(Math.abs(margin - toastRoom), `${where}, the margin`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(padding - toastRoom), `${where}, the padding`).toBeLessThanOrEqual(0.5);
+        // The rooms for two to five rows read the target where the body's last element is, as
+        // they always have, set there or inherited.
+        sums.forEach((sum, index) => {
+            expect(
+                Math.abs((kept[index + 1]?.[0] ?? 0) - sum),
+                `${where}, ${String(index + 2)} rows`
+            ).toBeLessThanOrEqual(0.5);
+        });
+        if (css === '') {
+            const [rootRoom = 0] = await lengthsIn(page, 'body', ['var(--dk-app-toast-room)']);
+            expect(Math.abs(frameRoom - rootRoom), `${where}, the root's`).toBeLessThanOrEqual(0.5);
+        }
+        await page.locator('.dk-app-body').evaluate((element) => {
+            element.scrollTop = element.scrollHeight;
+        });
+        expect(
+            bottom(await box(page.locator('#last'), 'the last line')),
+            `${where}, ${rows} rows`
+        ).toBeLessThanOrEqual((await box(toast(page), 'the toast')).y);
     }
 });
 

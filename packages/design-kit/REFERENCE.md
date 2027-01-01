@@ -114,6 +114,7 @@ both themes.
     - [Code blocks](#code-blocks)
 - [App pieces](#app-pieces)
     - [App frame](#app-frame)
+        - [A screen that leaves room for a toast](#a-screen-that-leaves-room-for-a-toast)
         - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
     - [Tab bar](#tab-bar)
     - [Button grid](#button-grid)
@@ -295,6 +296,7 @@ just as a custom property renamed in the sheet breaks a page.
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
+| `--dk-app-toast-room`                                                                             | `--dk-target`, two `--dk-space-1`, 3px for the toast's two edges and the rule above it, and two `--dk-space-2`, 71px at the usual text size, the room a toast of one row takes at the foot of an app's body while it floats there, which a screen that fills the body stands short of. Each row more adds one `--dk-target`. A page reads it and never sets it, since the frame works it out again |
 | `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by design-kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                              |
 | `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4-held`, or `--dk-app-side` on an app's page                                                                                                                                                                                        |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
@@ -10007,6 +10009,50 @@ area only by what the column's own margin does not already clear. On paper the f
 as wide as what it holds and the body prints whole.
 
 </details>
+
+#### A screen that leaves room for a toast
+
+A screen that fills the body, such as one with its controls at its foot, would have something to
+scroll as a toast shows, and the toast would cover its last part. Set its least height short of the
+body by `--dk-app-toast-room`, the room a toast of one row takes, and, where the frame holds, such a
+toast covers nothing and moves nothing. A toast of more rows, as even a short one is on a phone at
+twice the text size or under wider text spacing, takes more room than that, one `--dk-target` for
+each row more, and the body scrolls to clear it as it does for any screen.
+
+```html
+<main id="main-content" tabindex="0" class="dk-app-body">
+    <div class="round">
+        <header>...</header>
+        <div class="round-keys">...</div>
+    </div>
+</main>
+```
+
+```css
+.round {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--dk-flow-step);
+    min-height: calc(100% - var(--dk-app-toast-room));
+}
+
+.round-keys {
+    align-self: end;
+}
+```
+
+The screen is the body's one child, so the room the body keeps under its last element is the
+screen's own margin. Only the least height reads the property, so a screen taller than the body
+scrolls as it would. The column is `minmax(0, 1fr)` so a wide piece in the screen, such as a table,
+scrolls in its own frame, and the gap keeps the header and keys a flow step apart where the screen
+outgrows the body. The keys stand that room above the body's foot whether or not a toast shows, so
+they never move as one comes and goes.
+
+On a screen under 24rem tall, as a phone is at twice the text size, the frame is as long as what it
+holds and the page scrolls whole. There a toast takes its row above the dock, the body keeps no
+room, and the least height reads as none, so the screen keeps its content's height with its keys a
+flow step under its header.
 
 #### A compact action beside the main one
 
