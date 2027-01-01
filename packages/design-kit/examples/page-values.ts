@@ -26,3 +26,14 @@ export declare const sendKey: (key: {
     readonly code: string;
     readonly key: string;
 }) => void;
+
+/** Sends the pointer to the other computer, at a place in its picture or with only its movement. */
+export declare const sendPointer: (pointer: {
+    readonly type: 'pointerdown' | 'pointermove' | 'pointerup' | 'wheel';
+    readonly x: number | null;
+    readonly y: number | null;
+    readonly buttons: number;
+    readonly dx: number;
+    readonly dy: number;
+    readonly mode: number;
+}) => void;
