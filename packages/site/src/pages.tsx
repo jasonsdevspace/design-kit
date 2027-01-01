@@ -852,7 +852,7 @@ const LiveCopy = ({
         {shownWith === undefined ? null : <div className="site-shown-with">{shownWith}</div>}
         <Explained by={explained}>{asShown(state.draw(kit, (name) => name, served))}</Explained>
         {shownAfter === undefined ? null : (
-            <div className="site-shown-with dk-stack">{shownAfter}</div>
+            <div className="site-shown-with site-shown-after dk-stack">{shownAfter}</div>
         )}
     </div>
 );
