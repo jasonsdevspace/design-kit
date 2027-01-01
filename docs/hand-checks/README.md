@@ -820,6 +820,81 @@ for (const type of ['change', 'blur']) {
     - **Wait 3 seconds.** MUST: the log holds the error's line once, and the error stands as it did.
     - **After.** Players holds 99 with its error over it, where it held 5 with none.
 
+### A failure with Try again
+
+The page is the reference's products, drawn under a `StatusProvider`. Its first load fails after a
+second, and `?retry=quick` after its address sets the retry's load to work after 200ms, where it
+otherwise works after 2 seconds. A load that works finds 3 products. It is served, such as with
+`npx vite --host` so the phones reach it too, from a folder with design-kit installed, React added
+with `npm install react react-dom`, and `products.tsx` copied from the reference beside the page:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Shop</title>
+        <meta name="viewport" content="width=device-width" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main>
+            <h1>Shop</h1>
+            <div id="root"></div>
+        </main>
+        <script type="module" src="/products-page.tsx"></script>
+    </body>
+</html>
+```
+
+The module entry, `products-page.tsx`:
+
+```tsx
+import { StatusProvider } from '@jasonsdevspace/design-kit/react';
+import { createRoot } from 'react-dom/client';
+
+import { Products } from './products';
+
+const quick = new URLSearchParams(location.search).get('retry') === 'quick';
+let first = true;
+
+const load = () =>
+    new Promise<readonly string[]>((resolve, reject) => {
+        const failing = first;
+        first = false;
+        if (failing) setTimeout(reject, 1000);
+        else setTimeout(() => resolve(['Tea', 'Coffee', 'Cocoa']), quick ? 200 : 2000);
+    });
+
+const root = document.querySelector('#root');
+if (root)
+    createRoot(root).render(
+        <StatusProvider>
+            <Products load={load} />
+        </StatusProvider>
+    );
+```
+
+Each walk is on VoiceOver with Safari on macOS and on an iPad, and TalkBack with Chrome on a Pixel.
+
+- **A retry that loads.** It answers whether a retry that loads is heard as the heading and then the
+  result, each once. The page is loaded with no `?retry`.
+    - **Before.** The page loaded with the focus logger pasted, the failure shown, and the reader on
+      Try again.
+    - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
+      second, and one `log "3 products are shown."` line. MUST: the heading is said once. MUST:
+      `3 products are shown.` is said once and in full, after the heading.
+    - **After.** The 3 products drawn, where the failure was shown, and DOM focus on the heading,
+      where it was on Try again.
+- **A quick retry.** It answers whether a retry that loads while the heading is still being said
+  leaves both heard whole. The page is loaded with `?retry=quick`.
+    - **Before.** As above.
+    - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
+      second, and one `log "3 products are shown."` line. MUST: the heading is said once and in
+      full, then `3 products are shown.` once and in full.
+    - **After.** As above.
+
 ### A waiting line drawn with the first HTML
 
 The page is the reference's three waiting lines, each a status of its own, at its waits of 400ms, 5
