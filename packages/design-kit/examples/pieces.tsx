@@ -1087,6 +1087,62 @@ export const APP: readonly Control[] = [
                 draw: () => pageRows('dk-rows', PAGES),
             },
             {
+                name: 'A row that is off',
+                attribute: 'aria-disabled="true"',
+                js: `for (const type of ['click', 'auxclick']) {
+    document.addEventListener(
+        type,
+        (event) => {
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a.dk-row[aria-disabled="true"]')
+            ) {
+                event.preventDefault();
+            }
+        },
+        true
+    );
+}`,
+                // Each row leads to this page with its brand in the query, so a press on a live row
+                // is seen to go there, and a press on the off row that got through would be too.
+                draw: () => (
+                    <ul className="dk-rows" role="list" aria-label="Brands">
+                        <li>
+                            <a className="dk-row" href="?brand=acme">
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Acme</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a className="dk-row" href="?brand=bolt" aria-disabled="true">
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Bolt</span>
+                                    <span className="dk-visually-hidden">,</span>{' '}
+                                    <span className="dk-row-detail">None with Acme</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a className="dk-row" href="?brand=crux">
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Crux</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                    </ul>
+                ),
+            },
+            {
                 name: 'Rows that each hold a button',
                 attribute: 'class="dk-rows"',
                 draw: (kit) => playerRows('dk-rows', kit),

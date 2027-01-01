@@ -49,8 +49,8 @@ export const LIVE_SCRIPT_BUDGET = 19.25 * KB;
 export const BEHAVIOR_SCRIPT_BUDGET = 18.5 * KB;
 
 /**
- * The app pieces page's script: every page's, and the kit's remote screen, which only its live
- * copy there uses.
+ * The app pieces page's script: every page's, the kit's remote screen, which only its live copy
+ * there uses, and the listener that stops a press on its row that is off.
  */
 export const APP_PIECES_SCRIPT_BUDGET = 14.25 * KB;
 

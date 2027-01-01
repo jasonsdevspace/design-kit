@@ -869,12 +869,12 @@ const LiveCopy = ({
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
  * one main. A picture's words, where it has them, sit under its name, outside both copies, so a
- * screen reader that passes over the picture hears what it holds. A state drawn alone has its live
- * copy only, which holds what the page shows the state with, apart from the state's own markup:
- * before the state, such as a button that shows it, and after it, such as what it has done. It does
- * nothing until a script attaches it, so its copy waits hidden until `live-script.ts` or
- * `remote-script.ts` shows it, and with no script the card holds its name and its code. The code is closed until a
- * reader opens it: its markup, with the main, the rule a page writes for it where no sheet
+ * screen reader that passes over the picture hears what it holds. A live copy can hold what the
+ * page shows the state with after it, apart from the state's own markup, such as what it has done.
+ * A state drawn alone has its live copy only, which can also hold what the page shows it with
+ * before it, such as a button that shows it. It does nothing until a script attaches it, so its
+ * copy waits hidden until `live-script.ts` or `app-pieces-script.ts` shows it, and with no script
+ * the card holds its name and its code. The code is closed until a reader opens it: its markup, with the main, the rule a page writes for it where no sheet
  * of the kit holds one, and the React a page writes for it where a component draws it, which the
  * site's script shows as tabs. A piece that only an explainer holds is drawn inside one in each
  * copy, so it takes the sizes and the measure an explainer gives it.
@@ -1004,13 +1004,13 @@ const StateCode = ({
  * where something to show a state with is given to a control not drawn alone, rather than a page
  * that draws it twice or under a picture.
  */
-const checkedAlone = (control: Control, shownWith: ReactNode, shownAfter: ReactNode) => {
+const checkedAlone = (control: Control, shownWith: ReactNode) => {
     if (control.alone === true) {
         if (control.states.length !== 1)
             throw new Error(`${control.name} is drawn alone, so it holds one state`);
         if (control.pictured === true || control.states.some((state) => state.pictured))
             throw new Error(`${control.name} is drawn alone, so it is live, not pictured`);
-    } else if (shownWith !== undefined || shownAfter !== undefined) {
+    } else if (shownWith !== undefined) {
         throw new Error(`${control.name} is shown with something but is not drawn alone`);
     }
     return null;
@@ -1018,6 +1018,23 @@ const checkedAlone = (control: Control, shownWith: ReactNode, shownAfter: ReactN
 
 /** Whether a state of a control is drawn as a picture, by its control's word or its own. */
 const picturedIn = (control: Control, state: State) => control.pictured ?? state.pictured ?? false;
+
+/**
+ * What the page shows each state with after it, by the state's name, or a build that fails where
+ * one names no live state of the controls, rather than words that are never shown or sit under a
+ * picture.
+ */
+const checkedAfter = (
+    controls: readonly Control[],
+    shownAfter: Readonly<Record<string, ReactNode>>
+) => {
+    const live = controls.flatMap((control) =>
+        control.states.filter((state) => !picturedIn(control, state)).map(({ name }) => name)
+    );
+    const stray = Object.keys(shownAfter).filter((name) => !live.includes(name));
+    if (stray.length > 0) throw new Error(`shown after no live state: ${stray.join(', ')}`);
+    return shownAfter;
+};
 
 /** Whether every state of a control is drawn as a picture. */
 const isPictured = (control: Control) =>
@@ -1067,8 +1084,8 @@ const StateLinks = ({ control }: { readonly control: Control }) =>
  * Each control under its own heading, with its lead and links to each of its states, then each of
  * its states, its two copies side by side, or one above the other at the column's full width where
  * `wide` is set, then the tests that check it and the link back to the list of sections. A
- * control's note joins its lead, and what a control alone is shown with sits in its live copy,
- * before the state or after it.
+ * control's note joins its lead, what a control alone is shown with sits in its live copy before
+ * the state, and what a state is shown with after it, by the state's name, sits after it there.
  * Where `explained` is set, each copy is drawn inside the kit's explainer.
  */
 const Shown = ({
@@ -1090,7 +1107,7 @@ const Shown = ({
 }) =>
     controls.map((control) => (
         <section key={control.name}>
-            {checkedAlone(control, shownWith[control.name], shownAfter[control.name])}
+            {checkedAlone(control, shownWith[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
             <Lead control={control} note={notes[control.name]} />
             <StateLinks control={control} />
@@ -1106,7 +1123,7 @@ const Shown = ({
                         alone={control.alone ?? false}
                         explained={explained}
                         shownWith={shownWith[control.name]}
-                        shownAfter={shownAfter[control.name]}
+                        shownAfter={checkedAfter(controls, shownAfter)[state.name]}
                         markup={markupFor(markup, control, state)}
                         id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
@@ -1198,6 +1215,12 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 
 /** The remote screen's control, by the name its heading, its id, its note and its keys go by. */
 const REMOTE = 'Remote screen';
+
+/** The remote screen's one state, by its name. */
+const REMOTE_STATE = 'A screen to take control of';
+
+/** The row that is off, by its state's name. */
+const OFF_ROW_STATE = 'A row that is off';
 
 /** The toast's control, by the name its heading, its id, its tests and its note go by. */
 const TOAST = 'Toast';
@@ -1384,7 +1407,10 @@ const said = (controls: readonly Control[]) => {
     return controls;
 };
 
-/** The note after the button grid's lead, leading to the grid working on the behavior page. */
+/**
+ * The notes after the leads of the button grid, the rows and the remote screen, each saying how to
+ * try it.
+ */
 const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     'Button grid': (
         <>
@@ -1392,26 +1418,41 @@ const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
             <a href={`${BEHAVIOR_PAGE}#arrow-keys-through-a-grid`}>Arrow keys through a grid</a>.
         </>
     ),
+    Rows: (
+        <>
+            A press on Bolt, the row that is off, leaves the page where it is, and the line under it
+            shows the address&rsquo;s query, which a press on Acme or Crux changes.
+        </>
+    ),
     [REMOTE]: (
         <>
-            To try it, press Enter on the screen, select it or press Take control of Office PC, then
-            type. Each key the page would send to Office PC is listed under the screen. The picture
-            is a still one, since no computer is connected here.
+            Take control and type on a keyboard, and the latest keys the page would send to Office
+            PC are listed after the screen. While you are in control, every key goes to Office PC,
+            Tab included. The picture is a still one, since no computer is connected here. Stop the
+            picture shows the screen as a stream that stops, and Start the picture brings it back.
         </>
     ),
 };
 
 /**
- * The keys the remote screen's live copy would send, in a code block after the screen and outside
- * it, so a reader finds them in the page once control is given back. It is no live region, since
- * a screen reader would read every key over what the screen says as control changes.
- * `remote-script.ts` writes each key into it as `onKey` hears it.
+ * What the page shows two states with after them. The remote screen's live copy has a button that
+ * stops its picture and starts it again, as a stream would, and the keys it would send, in a code
+ * block after the screen and outside it, so a reader finds them in the page once control is given
+ * back. The block is no live region, since a screen reader would read every key over what the
+ * screen says as control changes. The row that is off has the address's query under it, for a
+ * phone whose address bar hides it, drawn once the script can say it. `app-pieces-script.ts`
+ * attaches both.
  */
-const REMOTE_KEYS = {
-    [REMOTE]: (
+const APP_AFTER = {
+    [REMOTE_STATE]: (
         <>
+            <p>
+                <button type="button" className="dk-button site-picture">
+                    Stop the picture
+                </button>
+            </p>
             <p className="dk-code-title" id="office-pc-keys-title">
-                Keys sent to Office PC
+                Latest keys sent to Office PC
             </p>
             <pre
                 className="dk-code"
@@ -1423,6 +1464,11 @@ const REMOTE_KEYS = {
                 <code className="site-remote-keys">No keys sent yet.</code>
             </pre>
         </>
+    ),
+    [OFF_ROW_STATE]: (
+        <p className="site-query" hidden>
+            Query: none
+        </p>
     ),
 };
 
@@ -1465,7 +1511,7 @@ export const App = ({ build }: { readonly build: Build }) => (
         }
         sections={listed(APP.map(({ name }) => name))}
     >
-        <Shown controls={said(APP)} build={build} notes={appNotes()} shownAfter={REMOTE_KEYS} />
+        <Shown controls={said(APP)} build={build} notes={appNotes()} shownAfter={APP_AFTER} />
     </Page>
 );
 

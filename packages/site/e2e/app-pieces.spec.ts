@@ -25,7 +25,7 @@ test.describe('the app pieces page', () => {
         await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
-        await expect(live.locator('.dk-rows')).toHaveCount(7);
+        await expect(live.locator('.dk-rows')).toHaveCount(8);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
         // The cards that lead nowhere, each a heading over its details, with no link, in a list of
         // their own and in the list of pictures.
@@ -559,7 +559,7 @@ test.describe("the app pieces page's remote screen", () => {
         const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
         const copy = copyOf(page);
         const remote = copy.locator('.dk-remote');
-        const keys = page.getByRole('region', { name: 'Keys sent to Office PC' });
+        const keys = page.getByRole('region', { name: 'Latest keys sent to Office PC' });
         await expect(copy).toBeVisible();
         // In the copy, after the screen and outside it, where no screen reader hears it change.
         await expect(copy.locator('.dk-remote ~ .site-shown-with').getByRole('region')).toHaveCount(
@@ -590,6 +590,78 @@ test.describe("the app pieces page's remote screen", () => {
             .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
     });
 
+    test('starts its list of keys again each time control is taken, and keeps the latest 24', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        const remote = copyOf(page).locator('.dk-remote');
+        const keys = page.getByRole('region', { name: 'Latest keys sent to Office PC' });
+        const lines = async () => ((await keys.textContent()) ?? '').split('\n');
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        const letters = 'abcdefghijklmnopqrst';
+        for (const letter of letters) await page.keyboard.press(letter);
+        // Each letter sends a press and a lift, so the list keeps the last twelve letters' records.
+        await expect.poll(lines).toHaveLength(24);
+        const kept = await lines();
+        expect(kept[0]).toBe('{"down":true,"code":"KeyI","key":"i"}');
+        expect(kept.at(-1)).toBe('{"down":false,"code":"KeyT","key":"t"}');
+
+        await remote.getByRole('button', { name: 'Give back control' }).click();
+        await expect(remote).not.toHaveAttribute('data-control');
+        // Kept once control is given back, so it can be read then.
+        expect(await lines()).toEqual(kept);
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        await expect(keys).toHaveText('No keys sent yet.');
+        await page.keyboard.press('KeyB');
+        await expect
+            .poll(lines)
+            .toEqual([
+                '{"down":true,"code":"KeyB","key":"b"}',
+                '{"down":false,"code":"KeyB","key":"b"}',
+            ]);
+    });
+
+    test('says nothing of its picture as the page loads, and stops it and starts it again, saying each', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        await expect(copyOf(page)).toBeVisible();
+        await expect(page.locator(STATUS)).toHaveText('');
+        await page.evaluate(hear, { line: STATUS });
+        const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+        const room = copyOf(page).locator('.dk-remote-screen > .dk-room');
+        const toggle = copyOf(page).locator('.site-shown-with').getByRole('button');
+        const lost = 'No picture from Office PC. Check that it is on.';
+        // The button is after the screen and outside it.
+        await expect(copyOf(page).locator('.dk-remote button.site-picture')).toHaveCount(0);
+
+        await toggle.click();
+        await expect(toggle).toHaveText('Start the picture');
+        await expect(room.locator(':scope > img.dk-remote-picture')).toHaveCount(0);
+        await expect(room.locator(':scope > .dk-loading')).toHaveText(lost);
+        await expect.poll(heard).toEqual([lost]);
+        await toggle.click();
+        await expect(toggle).toHaveText('Stop the picture');
+        await expect(room.locator(':scope > img.dk-remote-picture')).toHaveCount(1);
+        await expect(room.locator(':scope > .dk-loading')).toHaveCount(0);
+        await expect.poll(heard).toEqual([lost, 'Connected to Office PC.']);
+        await toggle.click();
+        await expect.poll(heard).toEqual([lost, 'Connected to Office PC.', lost]);
+        await toggle.click();
+        await expect
+            .poll(heard)
+            .toEqual([
+                lost,
+                'Connected to Office PC.',
+                lost,
+                'The picture from Office PC is back.',
+            ]);
+    });
+
     for (const [platform, key] of [
         ['MacIntel', 'Option'],
         ['Win32', 'Alt'],
@@ -604,6 +676,44 @@ test.describe("the app pieces page's remote screen", () => {
             await expect(strip).not.toContainText(key === 'Alt' ? 'Option' : 'Alt');
         });
     }
+});
+
+test.describe("the app pieces page's row that is off", () => {
+    test('stops every press on the off row and leaves the page where it is, while the live rows go', async ({
+        page,
+        context,
+    }) => {
+        await page.goto('/app-pieces/');
+        const rows = page.getByRole('group', { name: 'A row that is off' });
+        const bolt = rows.getByRole('link', { name: /^Bolt\s*,\s*None with Acme$/ });
+        const query = rows.locator('.site-query');
+        await expect(bolt).toHaveAttribute('aria-disabled', 'true');
+        await expect(bolt).toHaveAttribute('href', '?brand=bolt');
+        await expect(query).toHaveText('Query: none');
+        const opened: string[] = [];
+        context.on('page', (other) => opened.push(other.url()));
+
+        // Forced, since Playwright waits for a link marked aria-disabled to be enabled, and the
+        // press still reaches the page as a visitor's would.
+        await bolt.click({ force: true });
+        await bolt.click({ button: 'middle', force: true });
+        await bolt.click({ modifiers: ['ControlOrMeta'], force: true });
+        // Tab stops on it as on the live rows beside it, and Enter goes nowhere either.
+        await rows.getByRole('link', { name: 'Acme', exact: true }).focus();
+        await page.keyboard.press('Tab');
+        await expect(bolt).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(bolt).toBeFocused();
+        expect(new URL(page.url()).search).toBe('');
+        await expect(query).toHaveText('Query: none');
+        expect(opened).toEqual([]);
+
+        await rows.getByRole('link', { name: 'Crux' }).click();
+        await expect(page).toHaveURL(/\?brand=crux$/);
+        await expect(
+            page.getByRole('group', { name: 'A row that is off' }).locator('.site-query')
+        ).toHaveText('Query: ?brand=crux');
+    });
 });
 
 test.describe('the app pieces page, in the order its screen reads', () => {

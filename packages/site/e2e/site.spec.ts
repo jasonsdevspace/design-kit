@@ -360,7 +360,7 @@ test.describe('the scripts each built page names', () => {
     }
 });
 
-for (const path of [`${BASE}behavior/`, ...LIVE_PATHS]) {
+for (const path of [`${BASE}behavior/`, `${BASE}app-pieces/`, ...LIVE_PATHS]) {
     test(`${path} reads the one copy of design-kit's shared state that every page's script holds`, async ({
         page,
     }) => {
@@ -372,10 +372,13 @@ for (const path of [`${BASE}behavior/`, ...LIVE_PATHS]) {
         const files = await Promise.all(
             scripts.map(async (response) => ({ url: response.url(), code: await response.text() }))
         );
-        // The event design-kit's shared state counts the page going out of sight by, which no other
-        // module of design-kit and nothing of the site's own names.
-        const mark = 'visibilitychange';
-        const copies = (code: string) => code.split(mark).length - 1;
+        // The listener design-kit's shared state counts the page going out of sight with, added
+        // once as the module runs, with no options, and doing nothing but count. A piece that acts
+        // as the page is hidden, such as the remote screen, listens for the same event in a
+        // listener of its own, which this passes over.
+        const counter =
+            /addEventListener\(\s*[`'"]visibilitychange[`'"]\s*,\s*\(\)\s*=>\s*\{\s*[\w$]+\s*(?:\+=\s*1|\+\+)\s*;?\s*\}\s*\)/g;
+        const copies = (code: string) => [...code.matchAll(counter)].length;
         const shared = files.filter(({ url }) => url.includes('/assets/script-'));
         const own = files.filter(({ url }) => !url.includes('/assets/script-'));
         expect(own.length).toBeGreaterThan(0);
