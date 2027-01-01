@@ -50,6 +50,9 @@ const CONTROL_ALT_SHIFT = [
     ['Shift', 'ShiftLeft'],
 ] as const;
 
+/** The end of a task, once its words are said. */
+const settle = () => Promise.resolve();
+
 const attached: AbortController[] = [];
 const attach = (remote: HTMLElement, options: RemoteOptions = {}) => {
     const by = new AbortController();
@@ -244,18 +247,23 @@ describe('attachRemoteScreen', () => {
         expect(remote.hasAttribute('data-control')).toBe(true);
     });
 
-    it('says each change once, in English with the computer named', () => {
+    it('says each change once, in English with the computer named', async () => {
         const { remote, screen } = draw();
         const say = vi.fn();
         const control = attach(remote, { say });
         control.picture(true);
         control.picture(true);
+        await settle();
         control.take();
         control.take();
+        await settle();
         chord(screen, CONTROL_ALT_SHIFT);
+        await settle();
         control.picture(false);
         control.picture(false);
+        await settle();
         control.picture(true);
+        await settle();
         expect(say.mock.calls.map(([words]) => words as string)).toEqual([
             'Connected to Office PC.',
             'In control of Office PC.',
@@ -265,7 +273,7 @@ describe('attachRemoteScreen', () => {
         ]);
     });
 
-    it("says each change in the wrapper's words where the page gives them", () => {
+    it("says each change in the wrapper's words where the page gives them", async () => {
         const { remote } = draw();
         const words = {
             'data-connected': 'Office PC is up.',
@@ -277,11 +285,16 @@ describe('attachRemoteScreen', () => {
         for (const [name, value] of Object.entries(words)) remote.setAttribute(name, value);
         const say = vi.fn();
         const control = attach(remote, { say });
-        control.picture(true);
-        control.take();
-        control.giveBack();
-        control.picture(false);
-        control.picture(true);
+        for (const change of [
+            () => control.picture(true),
+            () => control.take(),
+            () => control.giveBack(),
+            () => control.picture(false),
+            () => control.picture(true),
+        ]) {
+            change();
+            await settle();
+        }
         expect(say.mock.calls.map(([said]) => said as string)).toEqual(Object.values(words));
     });
 
@@ -292,6 +305,7 @@ describe('attachRemoteScreen', () => {
         const say = vi.fn();
         attach(remote, { onKey, say }).take();
         key(screen, 'keydown', { key: 'a', code: 'KeyA' });
+        await settle();
         say.mockClear();
         for (const by of attached.splice(0)) by.abort();
         await Promise.resolve();
@@ -300,6 +314,16 @@ describe('attachRemoteScreen', () => {
         expect(onKey).toHaveBeenLastCalledWith({ down: false, code: 'KeyA', key: 'a' });
         expect(say).not.toHaveBeenCalled();
     });
+    it('says nothing of a change made after its abort, in the task it is taken down in', async () => {
+        const { remote } = draw();
+        const say = vi.fn();
+        const control = attach(remote, { say });
+        for (const by of attached.splice(0)) by.abort();
+        control.picture(false);
+        await settle();
+        expect(say).not.toHaveBeenCalled();
+    });
+
     it('starts at rest where the markup drew the screen in control', () => {
         const { remote, screen } = draw();
         remote.setAttribute('data-control', '');
@@ -311,39 +335,44 @@ describe('attachRemoteScreen', () => {
         expect(onKey).not.toHaveBeenCalled();
     });
 
-    it('takes control as focus arrives where the page passes takeOnFocus', () => {
+    it('takes control as focus arrives where the page passes takeOnFocus', async () => {
         const { remote, screen } = draw();
         const say = vi.fn();
         attach(remote, { takeOnFocus: true, say });
         screen.focus();
         expect(remote.hasAttribute('data-control')).toBe(true);
+        await settle();
         expect(say.mock.calls.map(([words]) => words as string)).toEqual([
             'In control of Office PC.',
         ]);
     });
 
-    it('says connected, not back, at a first picture that follows a lost one', () => {
+    it('says connected, not back, at a first picture that follows a lost one', async () => {
         const { remote } = draw();
         const say = vi.fn();
         const control = attach(remote, { say });
         control.picture(false);
+        await settle();
         control.picture(true);
+        await settle();
         expect(say.mock.calls.map(([words]) => words as string)).toEqual([
             'No picture from Office PC. Check that it is on.',
             'Connected to Office PC.',
         ]);
     });
 
-    it("gives control back by a reader's activation of the strip's button, with focus left on it", () => {
+    it("gives control back by a reader's activation of the strip's button, with focus left on it", async () => {
         const { remote, button } = draw();
         const say = vi.fn();
         const control = attach(remote, { say });
         control.take();
+        await settle();
         button.focus();
         expect(remote.hasAttribute('data-control'), 'on the button').toBe(true);
         button.click();
         expect(remote.hasAttribute('data-control')).toBe(false);
         expect(document.activeElement).toBe(button);
+        await settle();
         expect(say.mock.calls.map(([words]) => words as string)).toEqual([
             'In control of Office PC.',
             'No longer in control of Office PC.',
@@ -390,10 +419,7 @@ describe('attachRemoteScreen', () => {
                 control.giveBack();
                 control.picture(false);
             },
-            [
-                'No longer in control of Office PC.',
-                'No picture from Office PC. Check that it is on.',
-            ],
+            ['No longer in control of Office PC. No picture from Office PC. Check that it is on.'],
         ],
         [
             'control taken by a click as the first picture comes',
@@ -402,10 +428,10 @@ describe('attachRemoteScreen', () => {
                 screen.click();
                 control.picture(true);
             },
-            ['In control of Office PC.', 'Connected to Office PC.'],
+            ['In control of Office PC. Connected to Office PC.'],
         ],
     ])(
-        'says both changes on its line, in order, for %s in one task',
+        'says both changes on its line as one message, in order, for %s in one task',
         async (_case, before, both, words) => {
             vi.useFakeTimers();
             try {
@@ -424,4 +450,22 @@ describe('attachRemoteScreen', () => {
             }
         }
     );
+
+    it('leaves both changes heard through a say that keeps only its latest words', async () => {
+        const { remote } = draw();
+        // As useStatus keeps a hook's words, each message in the place of the one before.
+        let latest = '';
+        const say = (words: unknown) => {
+            latest = String(words);
+        };
+        const control = attach(remote, { say });
+        control.take();
+        await settle();
+        control.giveBack();
+        control.picture(false);
+        await settle();
+        expect(latest).toBe(
+            'No longer in control of Office PC. No picture from Office PC. Check that it is on.'
+        );
+    });
 });

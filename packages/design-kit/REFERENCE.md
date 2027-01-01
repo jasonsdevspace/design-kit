@@ -11355,7 +11355,9 @@ taken, "In control of Office PC.", `data-given` as it is given back, "No longer 
 PC.", `data-lost` as the picture stops, "No picture from Office PC. Check that it is on.", and
 `data-back` as it comes back, "The picture from Office PC is back." Where one is missing, the
 English is said with the computer's name, read from the element the screen's `aria-labelledby` names
-first. The same state twice says nothing. The attach changes none of the markup's words.
+first. The same state twice says nothing. Changes made in one task are said as one message, in the
+order they came, so control given back as the picture is lost says "No longer in control of Office
+PC. No picture from Office PC. Check that it is on." The attach changes none of the markup's words.
 
 The attach throws an error that names a missing `.dk-remote-screen` or strip button. Aborting its
 `signal` gives control back with nothing said, sends up every key still down, takes off the status

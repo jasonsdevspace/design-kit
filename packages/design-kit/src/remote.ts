@@ -93,11 +93,21 @@ export const attachRemoteScreen = (
     down.set = (next) => {
         chosen = next;
     };
-    // Control and the picture speak as two parts of the line, so a change of each in one task,
-    // such as control given back as the picture is lost, is said whole rather than one in the
-    // other's place.
+    // The changes of one task, such as control given back as the picture is lost, are said as one
+    // message once the task's own code is done, in the order they came, through `status` or `say`
+    // alike. Two parts on the line would keep both only for `status`, since a page's `say`, as
+    // `useStatus` gives it, keeps only its latest words. Words of a change made after the abort,
+    // in the task the attach is taken down in, are never said.
     const part = {};
-    const pictures = {};
+    let pending: string[] = [];
+    const speak = (words: string) => {
+        if (pending.push(words) > 1) return;
+        queueMicrotask(() => {
+            const message = pending.join(' ');
+            pending = [];
+            if (!signal.aborted) speakOn(chosen, part, message);
+        });
+    };
     // The computer's name is the words of the element the screen's name is read from first.
     const said = (attribute: string, english: string) =>
         remote.getAttribute(attribute) ??
@@ -146,9 +156,7 @@ export const attachRemoteScreen = (
         remote.toggleAttribute('data-control', on);
         lockKeys();
         if (spoken)
-            speakOn(
-                chosen,
-                part,
+            speak(
                 on
                     ? said('data-taken', 'In control of NAME.')
                     : said('data-given', 'No longer in control of NAME.')
@@ -288,10 +296,7 @@ export const attachRemoteScreen = (
         // The screen's own words are taken off its line, or out of their wait there, so a change
         // said just before the teardown is never heard after it. A page's own `say` keeps what it
         // was handed.
-        if (!chosen.say && chosen.status) {
-            unsay(chosen.status, part);
-            unsay(chosen.status, pictures);
-        }
+        if (!chosen.say && chosen.status) unsay(chosen.status, part);
     });
     const handle: RemoteScreen = {
         take: () => {
@@ -305,9 +310,7 @@ export const attachRemoteScreen = (
             pictured = on;
             // The first picture answers the connecting line, whose place would be silent, and
             // each later one is the picture come back.
-            speakOn(
-                chosen,
-                pictures,
+            speak(
                 !on
                     ? said('data-lost', 'No picture from NAME. Check that it is on.')
                     : connected

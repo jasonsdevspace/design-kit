@@ -1203,15 +1203,15 @@ the next quarter of a kilobyte, so the pointer of [#1781] lands under it too.
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 25,281–25,981 bytes  | 23.25 KiB    | 25.5 KiB  | 131 bytes               |
 
 With [#1733] the attach lands, and `attachRemoteScreen` alone takes its entry at 3.75 KiB, as set
-above, with 863 bytes to spare. Measured by size-limit over a build of the change and over one of
-main at b634c3c, the attach alone is 2,977 bytes beside the prototype's 3,418, and every function of
-the controls goes from 23,522 to 24,548 bytes beside the prototype's 24,981, which held the pointer
+above, with 835 bytes to spare. Measured by size-limit over a build of the change and over one of
+main at b634c3c, the attach alone is 3,005 bytes beside the prototype's 3,418, and every function of
+the controls goes from 23,522 to 24,571 bytes beside the prototype's 24,981, which held the pointer
 of [#1781] as well. No other entry moves and no limit moves.
 
 | Entry                          | Main at b634c3c | The prototype | Sent         | Limit    |
 | ------------------------------ | --------------- | ------------- | ------------ | -------- |
-| `attachRemoteScreen` alone     | none            | 3,418 bytes   | 2,977 bytes  | 3.75 KiB |
-| Every function of the controls | 23,522 bytes    | 24,981 bytes  | 24,548 bytes | 25.5 KiB |
+| `attachRemoteScreen` alone     | none            | 3,418 bytes   | 3,005 bytes  | 3.75 KiB |
+| Every function of the controls | 23,522 bytes    | 24,981 bytes  | 24,571 bytes | 25.5 KiB |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

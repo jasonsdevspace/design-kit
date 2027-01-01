@@ -75,8 +75,10 @@ Option D, in `attachRemoteScreen(remote, options)` from `./controls`.
   status line comes from the wrapper's `data-taken`, `data-given`, `data-connected`, `data-lost`
   and `data-back`, with English that names the computer where one is missing, read from the
   element the screen's `aria-labelledby` names first. The attach only switches `data-control` and
-  never writes a word into the page. Each change is said once, through `speakOn`, with control and
-  the picture as two parts of the line, so a change of each in one task is said whole.
+  never writes a word into the page. Each change is said once, through `speakOn`, and the changes
+  of one task are joined into one message in the order they came, so control given back as the
+  picture is lost is said whole through the status line and through a `say` that keeps only its
+  latest words, as `useStatus` does.
 
 Keyboard Lock is asked for only in control and in full screen, where browsers allow it, and let go
 as either ends. A refusal is caught, so no rejection reaches the page.
@@ -106,9 +108,9 @@ as either ends. A refusal is caught, so no rejection reaches the page.
 - A page writes every word of both states in its markup, and a page in another language that gives
   no `data-` words gets English spoken. A page that writes `data-control` in its markup starts at
   rest, since the attach takes it off.
-- The attach alone is 2,977 bytes gzipped, under a limit of its own of 3.75 KiB, set by [record
+- The attach alone is 3,005 bytes gzipped, under a limit of its own of 3.75 KiB, set by [record
   13](0013-controls-attach-to-markup.md)'s rule for a new entry. Every function of the controls
-  grows from 23,522 to 24,548 bytes, under the 25.5 KiB that [#1782] set ahead of it. No sheet
+  grows from 23,522 to 24,571 bytes, under the 25.5 KiB that [#1782] set ahead of it. No sheet
   changes.
 - It takes a `signal` and later holders' options, as [record
   22](0022-every-attach-takes-a-signal-that-takes-its-piece-down.md) and [record
@@ -140,14 +142,15 @@ The paths are in `packages/design-kit`.
   elsewhere. It finds Keyboard Lock asked for in control in full screen and let go as either ends,
   none asked outside full screen, a refused lock reaching the page as no error, the keys of a screen
   attached again sent to the newest holder, each change said once in English and in the wrapper's
-  words, a change of control and of the picture in one task both said on the line in order, a first
-  picture after a lost one said as connected, and the takedown letting every key go, saying nothing
-  and leaving the words as the markup drew them. It finds a page's listeners that capture on the
-  document and around the screen hearing no key, control taken as focus arrives where a page passes
-  `takeOnFocus`, markup drawn with `data-control` starting at rest, a reader's activation of the
-  strip's button giving control back with focus left on it, and an Enter that repeats onto the
-  screen at rest taking nothing. `src/controls.test.ts` finds the error that names a missing screen
-  or strip button, under a signal already aborted too.
+  words, a change of control and of the picture in one task said as one message in order, on the
+  line and through a `say` that keeps only its latest words, a first picture after a lost one said
+  as connected, a change made after the abort never said, and the takedown letting every key go,
+  saying nothing and leaving the words as the markup drew them. It finds a page's listeners that
+  capture on the document and around the screen hearing no key, control taken as focus arrives where
+  a page passes `takeOnFocus`, markup drawn with `data-control` starting at rest, a reader's
+  activation of the strip's button giving control back with focus left on it, and an Enter that
+  repeats onto the screen at rest taking nothing. `src/controls.test.ts` finds the error that names
+  a missing screen or strip button, under a signal already aborted too.
 - Each change of state is walked by hand with NVDA, JAWS, VoiceOver on a Mac and an iPhone, and
   TalkBack on a Pixel on the release candidate, as [#1731] lists, with the chord under VoiceOver and
   the strip's button with a phone's reader on.
