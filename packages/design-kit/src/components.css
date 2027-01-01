@@ -4541,9 +4541,7 @@
                 > .dk-app-body
                 > :where(.dk-app-body > *):nth-last-child(1 of :not(:--out-of-sight))
         ) {
-            margin-bottom: calc(
-                1 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
-            );
+            margin-bottom: var(--dk-app-toast-room);
         }
 
         :where(
@@ -4562,9 +4560,7 @@
         }
 
         :where(.dk-app[data-toast-rows='1'] > .dk-app-body) {
-            scroll-padding-bottom: calc(
-                1 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
-            );
+            scroll-padding-bottom: var(--dk-app-toast-room);
         }
 
         :where(.dk-app[data-toast-rows='3'] > .dk-app-body) {

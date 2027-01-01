@@ -1202,6 +1202,19 @@ the next quarter of a kilobyte, so the pointer of [#1781] lands under it too.
 | `components.css`               | 16,543 bytes    | 16,706 bytes  | 17,576–18,176 bytes  | 16.25 KiB    | 18 KiB    | 256 bytes               |
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 25,281–25,981 bytes  | 23.25 KiB    | 25.5 KiB  | 131 bytes               |
 
+The room a message of one row takes ([#1748]) came in under its estimate. Measured by size-limit
+over a build of the change and over one at c543b95, `tokens.css` goes from 2,727 bytes to 2,763,
+36 where 40 to 60 were estimated, with 309 to spare under 3 KiB, and `components.css` from 16,774
+to 16,762, 12 fewer where 0 to 20 more were estimated, with 1,670 to spare under 18 KiB. The token
+is declared on the root and again on each frame, and the sheet's two rules for one row read it in
+place of the sum they wrote out. `base.css` and every function of the controls do not move, and no
+limit moves.
+
+| Entry            | Main at c543b95 | With the change | Change    | Estimated        | Limit  |
+| ---------------- | --------------- | --------------- | --------- | ---------------- | ------ |
+| `tokens.css`     | 2,727 bytes     | 2,763 bytes     | +36 bytes | +40 to +60 bytes | 3 KiB  |
+| `components.css` | 16,774 bytes    | 16,762 bytes    | −12 bytes | 0 to +20 bytes   | 18 KiB |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416

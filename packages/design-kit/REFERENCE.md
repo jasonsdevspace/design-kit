@@ -114,6 +114,7 @@ both themes.
     - [Code blocks](#code-blocks)
 - [App pieces](#app-pieces)
     - [App frame](#app-frame)
+        - [A screen that leaves room for a toast](#a-screen-that-leaves-room-for-a-toast)
         - [A compact action beside the main one](#a-compact-action-beside-the-main-one)
     - [Tab bar](#tab-bar)
     - [Button grid](#button-grid)
@@ -295,6 +296,7 @@ just as a custom property renamed in the sheet breaks a page.
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
+| `--dk-app-toast-room`                                                                             | the room a toast of one row takes at the foot of an app's body while it floats there, `--dk-target`, two `--dk-space-1`, 3px and two `--dk-space-2`, which a screen that fills the body stands short of. Each row more adds one `--dk-target`. A page reads it and never sets it, since the frame works it out again                                                                               |
 | `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by design-kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                              |
 | `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4-held`, or `--dk-app-side` on an app's page                                                                                                                                                                                        |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
@@ -329,12 +331,13 @@ its own palette](#layers-and-palettes) does. A field's `placeholder` draws from 
 look that changes its ground and text sets that too.
 
 A look works out again each value design-kit works out from its scale and its columns: the held
-steps, `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
-`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` under 16 pixels moves the
-sides of a band it holds, or its own where the page pads it by them, and a wider one leaves them at
-16 pixels. A panel's inset follows the look's steps on a wide page, on a phone and in an app's
-frame, while the page outside keeps its own. A value the page sets itself on its root, such as
-`--dk-band-left`, is worked out again inside a look, so the page sets it on the look too.
+steps, `--dk-app-side`, `--dk-app-toast-room`, `--dk-column-inset`, `--dk-app-inset`,
+`--dk-band-left`, `--dk-band-right`, `--dk-card-inset` and `--dk-dialog-inset`. A look that sets
+`--dk-space-4` under 16 pixels moves the sides of a band it holds, or its own where the page pads it
+by them, and a wider one leaves them at 16 pixels. A panel's inset follows the look's steps on a
+wide page, on a phone and in an app's frame, while the page outside keeps its own. A value the page
+sets itself on its root, such as `--dk-band-left`, is worked out again inside a look, so the page
+sets it on the look too.
 
 ```html
 <section class="dk-look masthead">...</section>
@@ -10007,6 +10010,44 @@ area only by what the column's own margin does not already clear. On paper the f
 as wide as what it holds and the body prints whole.
 
 </details>
+
+#### A screen that leaves room for a toast
+
+A screen that fills the body, such as one with its controls at its foot, would have something to
+scroll as a toast shows, and the toast would cover its last part. Set its least height short of the
+body by `--dk-app-toast-room`, the room a toast of one row takes, and such a toast covers nothing
+and moves nothing. A toast of more rows, as a short one is under wider text spacing, takes more room
+than that, one `--dk-target` for each row more, and the body scrolls to clear it as it does for any
+screen.
+
+```html
+<main id="main-content" tabindex="0" class="dk-app-body">
+    <div class="round">
+        <header>...</header>
+        <div class="round-keys">...</div>
+    </div>
+</main>
+```
+
+```css
+.round {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--dk-flow-step);
+    min-height: calc(100% - var(--dk-app-toast-room));
+}
+
+.round-keys {
+    align-self: end;
+}
+```
+
+The screen is the body's one child, so the room the body keeps under its last element is the
+screen's own margin. Only the least height reads the property, so a screen taller than the body
+scrolls as it would. The column is `minmax(0, 1fr)` so a wide piece in the screen, such as a table,
+scrolls in its own frame, and the gap keeps the header and keys a flow step apart where the screen
+outgrows the body.
 
 #### A compact action beside the main one
 

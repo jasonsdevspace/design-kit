@@ -299,6 +299,16 @@
          */
         --dk-app-side: var(--dk-space-4-held);
         /*
+         * The room a toast of one row takes at the foot of an app's body while it floats there:
+         * its row a target tall, the padding and edges around it, the rule its place opens on and
+         * the step above and below it. A screen that fills the body and stands short of it by
+         * this covers nothing under such a toast and has nothing to scroll. A longer toast takes
+         * more, and the body scrolls to clear it.
+         */
+        --dk-app-toast-room: calc(
+            var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
+        );
+        /*
          * How far the page's column stands in from each side of a band that runs the width of the
          * page. The percentage is the width of the box that holds whatever reads the value, as with
          * any padding, so a band that fills the page reads the page's width. A page that changes
@@ -362,6 +372,17 @@
     ) {
         --dk-card-inset: var(--dk-space-4-held);
         --dk-dialog-inset: var(--dk-space-4-held);
+    }
+
+    /*
+     * A frame works the room of a toast of one row out again from the tokens set on it, which the
+     * toast in it reads, so a frame that sets its own target or steps keeps the room its toast
+     * takes, and a value a page sets on its root never reaches the frame's rules.
+     */
+    :where(.dk-app) {
+        --dk-app-toast-room: calc(
+            var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
+        );
     }
 
     /* A panel under its button is small at any width, so it takes the held step everywhere. */
