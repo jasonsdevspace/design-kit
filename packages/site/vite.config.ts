@@ -255,12 +255,13 @@ const crawlerFilesPlugin = (): Plugin => ({
 });
 
 /**
- * The target and the CSS options the build minifies with. The target is design-kit's browser
- * floor, as the pinned version gives it, for the script and the sheets alike, so each light-dark()
- * is kept as written, as record 0011 and design-kit's README say. It moves when the pin does. The
- * site's audit builds design-kit's sheets alone with these same settings, so their text comes out
- * as the site's shared sheet holds it and can be cut out of it, and an option set here reaches both
- * builds.
+ * The target and the CSS options the build minifies with. The target is design-kit's browser floor,
+ * as the pinned version gives it, for the script and the sheets alike, so each light-dark() is kept
+ * as written, as record 11 and design-kit's README say. It moves when the pin does. The site's
+ * audit builds design-kit's sheets alone with these same settings, so their text comes out as the
+ * site's shared sheet holds it and can be cut out of it. The target and the `css` options set here
+ * reach both builds, and an option set elsewhere in `build`, such as `cssTarget` or `cssMinify`,
+ * reaches only the site's.
  */
 export const SHEET_SETTINGS = {
     target: browserFloor(),

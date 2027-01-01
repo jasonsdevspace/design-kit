@@ -205,16 +205,17 @@ The paths are in `packages/site`.
   `e2e/state-copies.spec.ts` finds Escape closing an open panel and leaving the preview note.
 - `bench/lighthouse.ts` also holds each page's script and the site's own styles, gzipped, to the
   budgets in `src/budgets.ts`, measured over the files the build wrote, and says the whole sheets'
-  size beside them. It builds design-kit's three sheets alone, in the order design-kit gives them,
-  with the target and CSS options the site's build uses, and cuts that text out of the shared
-  sheet. `src/budgets.test.ts` finds the scripts a page loads or preloads and the sheets it links
-  counted, however their tags are written, a file from outside the build's assets folder refused,
-  and with it a built file the page names and does not count. It finds each page given its budget,
-  a page past one, or with nothing found to measure, failed, and a page whose files cannot be read
-  taken for a miss, with the audit carrying on. It finds a page's own styles the same whatever
-  design-kit's part weighs, a page whose own styles go past their budget failed, a second sheet of
-  the page's own counted whole, and a page whose sheets hold design-kit's text other than whole
-  and once, or not in design-kit's order, failed by name.
+  size beside them. It builds design-kit's three sheets alone, with the target and CSS options the
+  site's build uses, which write them as the shared sheet holds them whatever order `site.css`
+  imports them in, and cuts that text out of the shared sheet. `src/budgets.test.ts` finds the
+  scripts a page loads or preloads and the sheets it links counted, however their tags are written,
+  a file from outside the build's assets folder refused, and with it a built file the page names and
+  does not count. It finds each page given its budget, a page past one, or with nothing found to
+  measure, failed, and a page whose files cannot be read taken for a miss, with the audit carrying
+  on. It finds a page's own styles the same whatever design-kit's part weighs, a page whose own
+  styles go past their budget failed, a second sheet of the page's own counted whole, and a page
+  whose sheets hold design-kit's text other than whole and once, or with one of its sheets left out,
+  failed by name.
 
 ## Amendments
 

@@ -155,20 +155,18 @@ export const gzipped = (bytes: string | Uint8Array): number => gzipSync(bytes).l
  * @param found how many times design-kit's text was found in the page's sheets
  */
 const notCut = (found: number) =>
-    `design-kit's three sheets, built alone, were found ${String(found)} times ` +
-    'in the sheets the page links, not whole exactly once. The causes that lead here: site.css ' +
-    'importing them in another order than tokens, base, then components, a rule of the ' +
-    "site's in one of design-kit's dk layers, which Lightning CSS merges into design-kit's " +
-    'block, CSS options that differ between the two builds, or a minifier that joins the ' +
-    'sheets differently in the two builds';
+    `design-kit's three sheets, built alone, were found ${String(found)} times in the sheets the ` +
+    'page links, not whole exactly once. The causes that lead here: site.css importing only some ' +
+    "of them, a rule of the site's in one of design-kit's dk layers, which Lightning CSS merges " +
+    "into design-kit's block, design-kit's sheets imported by two of the page's sheets, a target " +
+    'or CSS options that differ between the two builds, or a minifier that joins the sheets ' +
+    'differently in the two builds';
 
 /**
  * The site's own text of each sheet a page links: the sheet that holds design-kit's text with that
  * text cut out, the parts before and after it joined, and every other sheet whole. design-kit's
  * text must be found whole exactly once among the sheets, or the page is refused with the reason.
- * It is looked for in design-kit's order, not in whatever order `site.css` imports, so the site
- * cannot change design-kit's part of the file without a word, and text found twice is refused too,
- * since the page would then download design-kit's sheets twice.
+ * Text found twice is refused too, since the page would then download design-kit's sheets twice.
  *
  * @param sheets the text of each sheet the page links
  * @param kit design-kit's three sheets as the site's build writes them alone, with no final newline
@@ -204,6 +202,8 @@ export const sheetSizes = (
     sheets: readonly string[],
     kit: string
 ): Pick<Sizes, 'sheets' | 'style'> => {
+    // A page that links no sheet has nothing to cut, and the budget's check names it.
+    if (sheets.length === 0) return { sheets: 0, style: 0 };
     const sum = (texts: readonly string[]) =>
         texts.reduce((total, text) => total + gzipped(text), 0);
     return { sheets: sum(sheets), style: sum(ownStyles(sheets, kit)) };

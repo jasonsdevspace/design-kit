@@ -210,13 +210,18 @@ describe("a page's own styles", () => {
         const refusal = (found: number) =>
             `design-kit's three sheets, built alone, were found ${String(found)} times in the ` +
             'sheets the page links, not whole exactly once. The causes that lead here: site.css ' +
-            'importing them in another order than tokens, base, then components, a rule of the ' +
-            "site's in one of design-kit's dk layers, which Lightning CSS merges into " +
-            "design-kit's block, CSS options that differ between the two builds, or a minifier " +
-            'that joins the sheets differently in the two builds';
+            "importing only some of them, a rule of the site's in one of design-kit's dk layers, " +
+            "which Lightning CSS merges into design-kit's block, design-kit's sheets imported by " +
+            "two of the page's sheets, a target or CSS options that differ between the two " +
+            'builds, or a minifier that joins the sheets differently in the two builds';
         for (const [why, sheets, found] of [
             ['missing', [BEFORE + AFTER], 0],
-            ['imported in another order', [BEFORE + BASE_SHEET + TOKENS + COMPONENTS + AFTER], 0],
+            ['with one of its sheets left out', [BEFORE + TOKENS + COMPONENTS + AFTER], 0],
+            [
+                "with design-kit's sheets in another order than the build writes them",
+                [BEFORE + BASE_SHEET + TOKENS + COMPONENTS + AFTER],
+                0,
+            ],
             [
                 'with a rule of the site’s merged into it',
                 [BEFORE + KIT.replace('margin:0', 'margin:0;padding:0') + AFTER],
@@ -230,6 +235,12 @@ describe("a page's own styles", () => {
         expect(() => ownStyles([BEFORE + AFTER], ''), 'nothing to look for').toThrow(refusal(0));
     });
 
+    it('of a page that links no sheet are a miss that names it, not a refusal', () => {
+        expect(
+            weighed(() => ({ script: 1024, ...sheetSizes([], KIT) }), budgetOf('index.html')).missed
+        ).toEqual(['no sheets found to measure']);
+    });
+
     it('that cannot be cut make a miss that says why, with the audit carrying on', () => {
         const { missed, sizes } = weighed(
             () => ({ script: 1024, ...sheetSizes([BEFORE + AFTER], KIT) }),
@@ -240,6 +251,21 @@ describe("a page's own styles", () => {
         expect(missed[0]).toMatch(
             /^downloads not measured, design-kit's three sheets, built alone, were found 0 times/
         );
+    });
+});
+
+describe("a page's own styles, wherever its sheets link", () => {
+    it("cut design-kit's text from the sheet that holds it alone, whichever place that sheet links in", () => {
+        // Longer than the text before design-kit's, so a cut made at the wrong sheet shows.
+        const palette = '@layer dk;@layer page{:root{--dk-accent:teal;--dk-column:64rem}}';
+        for (const sheets of [
+            [BEFORE + KIT + AFTER, palette],
+            [palette, BEFORE + KIT + AFTER],
+        ]) {
+            expect(ownStyles(sheets, KIT)).toEqual(
+                sheets.map((text) => (text === palette ? palette : BEFORE + AFTER))
+            );
+        }
     });
 });
 

@@ -1,7 +1,5 @@
 /*
- * design-kit's three sheets alone, from the version the site pins, in the order the reference shows
- * and record 13's figures join them in. The audit builds this with the site's own settings and cuts
- * the text out of the site's shared sheet, so what is left is the site's own.
+ * design-kit's three sheets alone, from the version the site pins, as the reference imports them.
  */
 @import 'design-kit-release/tokens.css';
 @import 'design-kit-release/base.css';
