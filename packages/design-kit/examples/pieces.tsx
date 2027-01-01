@@ -1103,12 +1103,13 @@ export const APP: readonly Control[] = [
         true
     );
 }`,
-                // Each row leads to this page with its brand in the query, so a press on a live row
-                // is seen to go there, and a press on the off row that got through would be too.
-                draw: () => (
-                    <ul className="dk-rows" role="list" aria-label="Brands">
+                // Each row leads to this page with its brand in the query, back at the rows, so a
+                // press on a live row is seen to go there, and a press on the off row that got
+                // through would be too.
+                draw: (_kit, id) => (
+                    <ul className="dk-rows" role="list" aria-label="Brands" id={id('brands')}>
                         <li>
-                            <a className="dk-row" href="?brand=acme">
+                            <a className="dk-row" href={`?brand=acme#${id('brands')}`}>
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">Acme</span>
                                 </span>
@@ -1118,7 +1119,11 @@ export const APP: readonly Control[] = [
                             </a>
                         </li>
                         <li>
-                            <a className="dk-row" href="?brand=bolt" aria-disabled="true">
+                            <a
+                                className="dk-row"
+                                href={`?brand=bolt#${id('brands')}`}
+                                aria-disabled="true"
+                            >
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">Bolt</span>
                                     <span className="dk-visually-hidden">,</span>{' '}
@@ -1130,7 +1135,7 @@ export const APP: readonly Control[] = [
                             </a>
                         </li>
                         <li>
-                            <a className="dk-row" href="?brand=crux">
+                            <a className="dk-row" href={`?brand=crux#${id('brands')}`}>
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">Crux</span>
                                 </span>
@@ -1407,7 +1412,7 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Remote screen',
-        lead: 'A remote screen shows another computer’s screen, as a remote desktop or a KVM does, and takes the keyboard for that computer while you are in control. The page brings the picture and sends the keys, and design-kit draws the screen, its two states and the way out of control.',
+        lead: 'A remote screen shows another computer’s screen, as a remote desktop or a KVM switch does, and takes the keyboard for that computer while you are in control. The page brings the picture and sends the keys.',
         laidOut: true,
         // Drawn once, live, since it is a dark part in both themes, so a preview in the other theme
         // would draw the same screen again, and it takes no key until it is attached.

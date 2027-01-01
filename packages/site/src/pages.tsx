@@ -1420,16 +1420,19 @@ const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     ),
     Rows: (
         <>
-            A press on Bolt, the row that is off, leaves the page where it is, and the line under it
-            shows the address&rsquo;s query, which a press on Acme or Crux changes.
+            Press Bolt, the row that is off, and the page stays where it is. Press Acme or Crux and
+            the page opens again with that brand in its query, shown in the line after the rows.
         </>
     ),
+    // Its first sentence finishes the lead, which holds two sentences at most, in one paragraph.
     [REMOTE]: (
         <>
-            Take control and type on a keyboard, and the latest keys the page would send to Office
-            PC are listed after the screen. While you are in control, every key goes to Office PC,
-            Tab included. The picture is a still one, since no computer is connected here. Stop the
-            picture shows the screen as a stream that stops, and Start the picture brings it back.
+            design-kit draws the screen, shows whether you are in control and says how to give back
+            control. Take control and type on a keyboard, and the latest keys the page would send to
+            Office PC are listed after the screen. While you are in control, every key goes to
+            Office PC, Tab included. The picture is a still one, since no computer is connected
+            here. Press Stop the picture to see the screen when its stream stops, and Start the
+            picture to bring it back.
         </>
     ),
 };
@@ -1452,7 +1455,7 @@ const APP_AFTER = {
                 </button>
             </p>
             <p className="dk-code-title" id="office-pc-keys-title">
-                Latest keys sent to Office PC
+                Latest keys for Office PC
             </p>
             <pre
                 className="dk-code"
@@ -1461,7 +1464,7 @@ const APP_AFTER = {
                 tabIndex={0}
                 translate="no"
             >
-                <code className="site-remote-keys">No keys sent yet.</code>
+                <code className="site-remote-keys">No keys yet.</code>
             </pre>
         </>
     ),
@@ -1504,7 +1507,8 @@ export const App = ({ build }: { readonly build: Build }) => (
                         The frame and the tab bar are pictures in both themes instead, since a live
                         copy would give this page a second main heading and a second set of places
                         to go. Under each picture&rsquo;s name, a sentence says what a screen reader
-                        finds in it.
+                        finds in it. The remote screen is shown live only, since it is dark in both
+                        themes.
                     </>
                 }
             />

@@ -36,7 +36,7 @@ for (const query of document.querySelectorAll<HTMLElement>('main .site-query')) 
 const KEPT = 24;
 
 /** What the list says before the first key of a turn in control. */
-const NONE = 'No keys sent yet.';
+const NONE = 'No keys yet.';
 
 /*
  * The live copy of the remote screen. No computer is behind it, so its picture is a still one

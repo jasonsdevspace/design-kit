@@ -559,7 +559,7 @@ test.describe("the app pieces page's remote screen", () => {
         const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
         const copy = copyOf(page);
         const remote = copy.locator('.dk-remote');
-        const keys = page.getByRole('region', { name: 'Latest keys sent to Office PC' });
+        const keys = page.getByRole('region', { name: 'Latest keys for Office PC' });
         await expect(copy).toBeVisible();
         // In the copy, after the screen and outside it, where no screen reader hears it change.
         await expect(copy.locator('.dk-remote ~ .site-shown-with').getByRole('region')).toHaveCount(
@@ -567,7 +567,7 @@ test.describe("the app pieces page's remote screen", () => {
         );
         await expect(remote.getByRole('region')).toHaveCount(0);
         await expect(keys).not.toHaveAttribute('aria-live');
-        await expect(keys).toHaveText('No keys sent yet.');
+        await expect(keys).toHaveText('No keys yet.');
 
         await remote.locator('.dk-remote-screen').focus();
         await page.keyboard.press('Enter');
@@ -595,7 +595,7 @@ test.describe("the app pieces page's remote screen", () => {
     }) => {
         await page.goto('/app-pieces/');
         const remote = copyOf(page).locator('.dk-remote');
-        const keys = page.getByRole('region', { name: 'Latest keys sent to Office PC' });
+        const keys = page.getByRole('region', { name: 'Latest keys for Office PC' });
         const lines = async () => ((await keys.textContent()) ?? '').split('\n');
         await remote.locator('.dk-remote-screen').focus();
         await page.keyboard.press('Enter');
@@ -615,7 +615,7 @@ test.describe("the app pieces page's remote screen", () => {
         await remote.locator('.dk-remote-screen').focus();
         await page.keyboard.press('Enter');
         await expect(remote).toHaveAttribute('data-control', '');
-        await expect(keys).toHaveText('No keys sent yet.');
+        await expect(keys).toHaveText('No keys yet.');
         await page.keyboard.press('KeyB');
         await expect
             .poll(lines)
@@ -688,7 +688,7 @@ test.describe("the app pieces page's row that is off", () => {
         const bolt = rows.getByRole('link', { name: /^Bolt\s*,\s*None with Acme$/ });
         const query = rows.locator('.site-query');
         await expect(bolt).toHaveAttribute('aria-disabled', 'true');
-        await expect(bolt).toHaveAttribute('href', '?brand=bolt');
+        await expect(bolt).toHaveAttribute('href', '?brand=bolt#brands');
         await expect(query).toHaveText('Query: none');
         const opened: string[] = [];
         context.on('page', (other) => opened.push(other.url()));
@@ -709,10 +709,13 @@ test.describe("the app pieces page's row that is off", () => {
         expect(opened).toEqual([]);
 
         await rows.getByRole('link', { name: 'Crux' }).click();
-        await expect(page).toHaveURL(/\?brand=crux$/);
-        await expect(
-            page.getByRole('group', { name: 'A row that is off' }).locator('.site-query')
-        ).toHaveText('Query: ?brand=crux');
+        await expect(page).toHaveURL(/\?brand=crux#brands$/);
+        // The page opens again at the rows, so the query line after them is in sight, not at its
+        // top far above them.
+        const again = page.getByRole('group', { name: 'A row that is off' });
+        await expect(again.locator('.site-query')).toHaveText('Query: ?brand=crux');
+        await expect(again.getByRole('list', { name: 'Brands' })).toBeInViewport();
+        await expect(again.locator('.site-query')).toBeInViewport();
     });
 });
 
