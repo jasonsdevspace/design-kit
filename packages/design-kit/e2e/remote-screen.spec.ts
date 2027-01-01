@@ -53,7 +53,9 @@ import { doubled, textSize } from './text-size.js';
  * the press that takes control is sent, a press begun outside the screen and dragged onto it sends
  * its moves with no buttons and no lift, and a press begun inside and let go in the letterbox sends
  * its move and its lift at the edge. A right press is sent and opens no menu, and a wheel is sent
- * with its mode and scrolls nothing.
+ * with its mode and scrolls nothing. A drag across an image for a picture sends its moves with its
+ * button down and no lift until its own, and a double-click at rest takes control with its first click
+ * and sends its second.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -502,7 +504,7 @@ window.pointed = [];
 window.modes = [];
 window.page = [];
 window.addEventListener('wheel', (event) => window.modes.push(event.deltaMode), true);
-${hearing('.screen-status')}for (const type of ['keydown', 'keyup', 'click', 'contextmenu'])
+${hearing('.screen-status')}for (const type of ['keydown', 'keyup', 'click', 'contextmenu', 'dblclick', 'auxclick'])
     document.addEventListener(type, (event) => {
         window.page.push(type + ' ' + (event.code ?? ''));
     });
@@ -990,5 +992,54 @@ test.describe('attached, the pointer', () => {
         expect(wheels.map(({ mode, dy }) => ({ mode, down: dy > 0 }))).toEqual([
             { mode: (await read(page, 'modes'))[0], down: true },
         ]);
+    });
+
+    test('sends a drag across an image for a picture with its button down, and no lift until its own', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        // An image of the stream's shape, drawn in the page, as a page shows a still of the screen.
+        await page.evaluate(async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1920;
+            canvas.height = 1080;
+            const image = document.createElement('img');
+            image.className = 'dk-remote-picture';
+            image.width = 1920;
+            image.height = 1080;
+            image.alt = '';
+            image.src = canvas.toDataURL();
+            await image.decode();
+            const room = document.querySelector('.dk-remote .dk-room');
+            for (const child of [...(room?.children ?? [])])
+                if (!child.classList.contains('dk-room-copy')) child.remove();
+            room?.append(image);
+        });
+        const { x, y, width, height } = await box(page.locator('.dk-room > .dk-remote-picture'));
+        await takeByEnter(page);
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2 + 120, y + height / 2 + 60, { steps: 8 });
+        await page.mouse.up();
+        const records = (await read(page, 'pointed')).map(
+            ({ type, buttons }) => `${type} ${String(buttons)}`
+        );
+        expect(records[0]).toBe('pointermove 0');
+        expect(records.slice(1, 2)).toEqual(['pointerdown 1']);
+        expect(records.slice(2, -1).filter((record) => record !== 'pointermove 1')).toEqual([]);
+        expect(records.length, "the drag's moves sent").toBeGreaterThan(4);
+        expect(records.at(-1)).toBe('pointerup 0');
+    });
+
+    test('takes control by the first click of a double-click at rest and sends its second at its place', async ({
+        page,
+    }) => {
+        await attachedPage(page);
+        const { middle } = await placesOf(page);
+        await forget(page);
+        await page.mouse.dblclick(middle.x, middle.y);
+        expect(await inControl(page)).toBe(true);
+        expect(await recordsOf(page)).toEqual(['pointerdown 960,540 1', 'pointerup 960,540 0']);
+        expect(await read(page, 'page')).toEqual([]);
     });
 });

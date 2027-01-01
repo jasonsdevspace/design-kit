@@ -6427,9 +6427,13 @@
         visibility: hidden;
     }
 
+    /* In control a press or a long touch on the picture selects nothing and opens no callout. */
     :where(.dk-remote[data-control] > .dk-remote-screen) {
         border-color: var(--dk-accent);
         touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
     }
 
     :where(.dk-remote[data-control] > .dk-remote-strip) {
