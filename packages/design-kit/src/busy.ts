@@ -4,8 +4,8 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 import { waitOf } from './wait.js';
 
 /*
- * The busy button, which refuses a press while busy and says so once a wait is long enough to
- * notice, the wait `waitOf` reads. No entry of the package names this module, so a page imports it
+ * The busy button, which refuses a press while busy and says so once its wait, the one `waitOf`
+ * reads, is long enough to notice. No entry of the package names this module, so a page imports it
  * only through `./controls`.
  */
 

@@ -1360,8 +1360,9 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   importing in one direction, from the parts to the modules they share, with no
   cycle. With the package installed under a page's `node_modules`, it builds a page whose entry is
   the line the reference gives for a later chunk, read from the reference, and finds the presses in
-  that entry's chunk and in no other, and a page whose entry imports `focusOnArrival` unused and
-  finds them only in the chunk of the view it loads later.
+  that entry's chunk and in no other, a page whose entry imports `focusOnArrival` unused and finds
+  them only in the chunk of the view it loads later, and a page whose entry reads `waitOf` and
+  finds the busy button only in the chunk of the view that attaches one.
 - `scripts/react-entry.test.ts` finds no presses, by their selector `input[type="image"]`, and no
   listener for the page going out of sight in a page that keeps only `StatusProvider` and
   `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in
@@ -1371,12 +1372,12 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
   status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
   alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
-  `attachPopover` alone, `pageWindow` alone, `waitOf` alone, `Callout` alone and each sheet to their budgets, on the
-  built package. `smoke/sheets.test.ts` finds each sheet the build writes with every character of
-  its source but its comments, its space and the selectors the build opens, holds those to the
-  source's by what they match and weigh, finds that Lightning CSS gives the same rules from both
-  once the source's selectors are put back, with the browser floor and without, and reads the same
-  tokens and values from both as text.
+  `attachPopover` alone, `pageWindow` alone, `waitOf` alone, `Callout` alone and each sheet to their
+  budgets, on the built package. `smoke/sheets.test.ts` finds each sheet the build writes with every
+  character of its source but its comments, its space and the selectors the build opens, holds those
+  to the source's by what they match and weigh, finds that Lightning CSS gives the same rules from
+  both once the source's selectors are put back, with the browser floor and without, and reads the
+  same tokens and values from both as text.
   `smoke/modules.test.ts` finds no comment in a module the build writes, and the docs of every
   function of the controls in the types.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
