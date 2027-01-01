@@ -354,7 +354,7 @@ test.describe('the scripts each built page names', () => {
                 shown.length > 0
             );
             // The one script every page loads, and a second on the pages with examples of their own.
-            const second = loads || path === `${BASE}behavior/`;
+            const second = loads || [`${BASE}behavior/`, `${BASE}app-pieces/`].includes(path);
             expect(scripts, scripts.join(', ')).toHaveLength(second ? 2 : 1);
         });
     }

@@ -75,9 +75,9 @@ export const ROUTES = [
         path: `${BASE}app-pieces/`,
         title: 'App pieces · design-kit',
         nav: 'App pieces',
-        card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like a phone app.',
+        card: 'The frame, tab bar, raised panel, tiles, rows, pinned table, button grid and remote screen of a page that works like a phone app.',
         description:
-            'The design-kit pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
+            'The design-kit pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table, button grids and a remote screen, in both themes, with the code behind each.',
     },
     {
         file: 'layouts/index.html',

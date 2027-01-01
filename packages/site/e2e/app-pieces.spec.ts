@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { hear } from '../../design-kit/e2e/hear.js';
 import { footRoom } from '../../design-kit/e2e/spacing.js';
@@ -546,6 +546,66 @@ test.describe('the app pieces page', () => {
     });
 });
 
+test.describe("the app pieces page's remote screen", () => {
+    /** The remote screen's live copy, the only one the page draws. */
+    const copyOf = (page: Page) =>
+        page.locator('.site-copy:not([inert])').filter({ has: page.locator('.dk-remote') });
+
+    test('takes control, lists each key it would send outside the screen, and gives control back, saying each change', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        await page.evaluate(hear, { line: STATUS });
+        const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+        const copy = copyOf(page);
+        const remote = copy.locator('.dk-remote');
+        const keys = page.getByRole('region', { name: 'Keys sent to Office PC' });
+        await expect(copy).toBeVisible();
+        // In the copy, after the screen and outside it, where no screen reader hears it change.
+        await expect(copy.locator('.dk-remote ~ .site-shown-with').getByRole('region')).toHaveCount(
+            1
+        );
+        await expect(remote.getByRole('region')).toHaveCount(0);
+        await expect(keys).not.toHaveAttribute('aria-live');
+        await expect(keys).toHaveText('No keys sent yet.');
+
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        // Each change is heard before the next, since words replaced before they are put in go
+        // unsaid.
+        await expect.poll(heard).toEqual(['In control of Office PC.']);
+        await page.keyboard.press('KeyA');
+        // The Enter that took control is not sent.
+        await expect(keys).toHaveText(
+            [
+                '{"down":true,"code":"KeyA","key":"a"}',
+                '{"down":false,"code":"KeyA","key":"a"}',
+            ].join('\n')
+        );
+        await remote.getByRole('button', { name: 'Give back control' }).click();
+        await expect(remote).not.toHaveAttribute('data-control');
+        await expect
+            .poll(heard)
+            .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
+    });
+
+    for (const [platform, key] of [
+        ['MacIntel', 'Option'],
+        ['Win32', 'Alt'],
+    ] as const) {
+        test(`names ${key} in the way to give back control on ${platform}`, async ({ page }) => {
+            await page.addInitScript((name) => {
+                Object.defineProperty(Navigator.prototype, 'platform', { get: () => name });
+            }, platform);
+            await page.goto('/app-pieces/');
+            const strip = copyOf(page).locator('.dk-remote-strip > p');
+            await expect(strip).toContainText(`press Control, ${key} and Shift together`);
+            await expect(strip).not.toContainText(key === 'Alt' ? 'Option' : 'Alt');
+        });
+    }
+});
+
 test.describe('the app pieces page, in the order its screen reads', () => {
     const ORDER = [
         'App frame',
@@ -555,6 +615,7 @@ test.describe('the app pieces page, in the order its screen reads', () => {
         'Rows',
         'Pinned table',
         'Button grid',
+        'Remote screen',
     ];
 
     test('runs its sections as a screen reads, with its list of contents in the same order', async ({

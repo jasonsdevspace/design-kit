@@ -829,6 +829,35 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
     by ? <div className="site-explained dk-explainer">{children}</div> : children;
 
 /**
+ * A state's live copy, a group named by the state's name, with what a state drawn alone is shown
+ * with before it and after it, each apart from the state's own markup.
+ */
+const LiveCopy = ({
+    state,
+    id,
+    explained,
+    shownWith,
+    shownAfter,
+}: {
+    readonly state: State;
+    readonly id: string;
+    readonly explained: boolean;
+    readonly shownWith: ReactNode;
+    readonly shownAfter: ReactNode;
+}) => (
+    <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
+        <p className="site-copy-label" aria-hidden="true">
+            <ThemeName of="page" /> <span className="site-live">Live</span>
+        </p>
+        {shownWith === undefined ? null : <div className="site-shown-with">{shownWith}</div>}
+        <Explained by={explained}>{asShown(state.draw(kit, (name) => name, served))}</Explained>
+        {shownAfter === undefined ? null : (
+            <div className="site-shown-with dk-stack">{shownAfter}</div>
+        )}
+    </div>
+);
+
+/**
  * One state of a control, in one card: its name as a heading and the code that draws it at the top,
  * then its copies, and its code at the foot. The state is drawn live in the visitor's theme and
  * again in the other theme beside it. The other copy is inert, so the keyboard and a screen reader
@@ -841,10 +870,10 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
  * one main. A picture's words, where it has them, sit under its name, outside both copies, so a
  * screen reader that passes over the picture hears what it holds. A state drawn alone has its live
- * copy only, which holds what the page shows the state
- * with, such as a button that shows it, before the state itself, apart from the state's own
- * markup. It draws nothing until a script shows it, so its copy waits hidden until `live-script.ts`
- * attaches it, and with no script the card holds its name and its code. The code is closed until a
+ * copy only, which holds what the page shows the state with, apart from the state's own markup:
+ * before the state, such as a button that shows it, and after it, such as what it has done. It does
+ * nothing until a script attaches it, so its copy waits hidden until `live-script.ts` or
+ * `remote-script.ts` shows it, and with no script the card holds its name and its code. The code is closed until a
  * reader opens it: its markup, with the main, the rule a page writes for it where no sheet
  * of the kit holds one, and the React a page writes for it where a component draws it, which the
  * site's script shows as tabs. A piece that only an explainer holds is drawn inside one in each
@@ -856,6 +885,7 @@ const StateShown = ({
     alone = false,
     explained = false,
     shownWith,
+    shownAfter,
     markup,
     id,
     laidOut,
@@ -866,6 +896,7 @@ const StateShown = ({
     readonly alone?: boolean;
     readonly explained?: boolean;
     readonly shownWith?: ReactNode;
+    readonly shownAfter?: ReactNode;
     readonly markup: string;
     readonly id: string;
     readonly laidOut: boolean;
@@ -904,17 +935,13 @@ const StateShown = ({
                     </Explained>
                 </div>
             ) : (
-                <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
-                    <p className="site-copy-label" aria-hidden="true">
-                        <ThemeName of="page" /> <span className="site-live">Live</span>
-                    </p>
-                    {shownWith === undefined ? null : (
-                        <div className="site-shown-with">{shownWith}</div>
-                    )}
-                    <Explained by={explained}>
-                        {asShown(state.draw(kit, (name) => name, served))}
-                    </Explained>
-                </div>
+                <LiveCopy
+                    state={state}
+                    id={id}
+                    explained={explained}
+                    shownWith={shownWith}
+                    shownAfter={shownAfter}
+                />
             )}
             {alone ? null : (
                 <div className="site-copy site-other dk-picture" inert>
@@ -977,13 +1004,13 @@ const StateCode = ({
  * where something to show a state with is given to a control not drawn alone, rather than a page
  * that draws it twice or under a picture.
  */
-const checkedAlone = (control: Control, shownWith: ReactNode) => {
+const checkedAlone = (control: Control, shownWith: ReactNode, shownAfter: ReactNode) => {
     if (control.alone === true) {
         if (control.states.length !== 1)
             throw new Error(`${control.name} is drawn alone, so it holds one state`);
         if (control.pictured === true || control.states.some((state) => state.pictured))
             throw new Error(`${control.name} is drawn alone, so it is live, not pictured`);
-    } else if (shownWith !== undefined) {
+    } else if (shownWith !== undefined || shownAfter !== undefined) {
         throw new Error(`${control.name} is shown with something but is not drawn alone`);
     }
     return null;
@@ -1040,7 +1067,8 @@ const StateLinks = ({ control }: { readonly control: Control }) =>
  * Each control under its own heading, with its lead and links to each of its states, then each of
  * its states, its two copies side by side, or one above the other at the column's full width where
  * `wide` is set, then the tests that check it and the link back to the list of sections. A
- * control's note joins its lead, and what a control alone is shown with sits in its live copy.
+ * control's note joins its lead, and what a control alone is shown with sits in its live copy,
+ * before the state or after it.
  * Where `explained` is set, each copy is drawn inside the kit's explainer.
  */
 const Shown = ({
@@ -1050,6 +1078,7 @@ const Shown = ({
     explained = false,
     notes = {},
     shownWith = {},
+    shownAfter = {},
 }: {
     readonly controls: readonly Control[];
     readonly build: Build;
@@ -1057,10 +1086,11 @@ const Shown = ({
     readonly explained?: boolean;
     readonly notes?: Readonly<Record<string, ReactNode>>;
     readonly shownWith?: Readonly<Record<string, ReactNode>>;
+    readonly shownAfter?: Readonly<Record<string, ReactNode>>;
 }) =>
     controls.map((control) => (
         <section key={control.name}>
-            {checkedAlone(control, shownWith[control.name])}
+            {checkedAlone(control, shownWith[control.name], shownAfter[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
             <Lead control={control} note={notes[control.name]} />
             <StateLinks control={control} />
@@ -1076,6 +1106,7 @@ const Shown = ({
                         alone={control.alone ?? false}
                         explained={explained}
                         shownWith={shownWith[control.name]}
+                        shownAfter={shownAfter[control.name]}
                         markup={markupFor(markup, control, state)}
                         id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
@@ -1164,6 +1195,9 @@ const picturedNotes = (version: string) => {
 };
 
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
+
+/** The remote screen's control, by the name its heading, its id, its note and its keys go by. */
+const REMOTE = 'Remote screen';
 
 /** The toast's control, by the name its heading, its id, its tests and its note go by. */
 const TOAST = 'Toast';
@@ -1358,6 +1392,38 @@ const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
             <a href={`${BEHAVIOR_PAGE}#arrow-keys-through-a-grid`}>Arrow keys through a grid</a>.
         </>
     ),
+    [REMOTE]: (
+        <>
+            To try it, press Enter on the screen, select it or press Take control of Office PC, then
+            type. Each key the page would send to Office PC is listed under the screen. The picture
+            is a still one, since no computer is connected here.
+        </>
+    ),
+};
+
+/**
+ * The keys the remote screen's live copy would send, in a code block after the screen and outside
+ * it, so a reader finds them in the page once control is given back. It is no live region, since
+ * a screen reader would read every key over what the screen says as control changes.
+ * `remote-script.ts` writes each key into it as `onKey` hears it.
+ */
+const REMOTE_KEYS = {
+    [REMOTE]: (
+        <>
+            <p className="dk-code-title" id="office-pc-keys-title">
+                Keys sent to Office PC
+            </p>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-labelledby="office-pc-keys-title"
+                tabIndex={0}
+                translate="no"
+            >
+                <code className="site-remote-keys">No keys sent yet.</code>
+            </pre>
+        </>
+    ),
 };
 
 /** The notes, or a build that fails where a note names no piece on the page. */
@@ -1380,9 +1446,9 @@ export const App = ({ build }: { readonly build: Build }) => (
         lead={
             <>
                 App pieces build a page that works like a phone app: a frame that fills the screen,
-                a tab bar, a raised panel, tiles, rows, a pinned table and button grids. Use them
-                where a screen has one main job, with its main button and its places to go under the
-                thumb.
+                a tab bar, a raised panel, tiles, rows, a pinned table, button grids and a remote
+                screen. Use them where a screen has one main job, with its main button and its
+                places to go under the thumb.
             </>
         }
         intro={
@@ -1399,7 +1465,7 @@ export const App = ({ build }: { readonly build: Build }) => (
         }
         sections={listed(APP.map(({ name }) => name))}
     >
-        <Shown controls={said(APP)} build={build} notes={appNotes()} />
+        <Shown controls={said(APP)} build={build} notes={appNotes()} shownAfter={REMOTE_KEYS} />
     </Page>
 );
 
