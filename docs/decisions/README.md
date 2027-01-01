@@ -141,7 +141,8 @@ costs, and the test behind it.
 38. [A waiting line drawn with the first HTML is kept, never drawn
     again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a class for
     each status, the wait in CSS and the element kept, over a function that hands the line over, a
-    mark from the theme script, one container for every line and a log.
+    mark from the theme script, one container for every line and a log, with Try again after a
+    failed first load drawing the statuses again as a new wait.
 39. [A theme switch's markup checks System](0039-a-theme-switchs-markup-checks-system.md): the
     System radio checked in the markup, over a choice drawn by the sheet and the choice of the page
     that draws the picture.

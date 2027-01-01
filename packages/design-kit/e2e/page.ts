@@ -104,6 +104,76 @@ export const pastLanding = (page: Page): Promise<void> =>
             })
     );
 
+/** The words of each waiting line the reference writes in a first HTML, in order. */
+export const WAITING_LINES = [
+    'Preparing the store.',
+    'A first visit takes longer, while the store is set up in this browser.',
+    'This is taking longer than it should. Reload the page to try again.',
+] as const;
+
+/**
+ * A script of the page's own after the statuses that holds every line's wait still where it starts,
+ * before the page's first frame, so no wait can end before a test reads it.
+ */
+export const STILL = '<script>for (const wait of document.getAnimations()) wait.pause();</script>';
+
+/**
+ * Holds every line's wait still at the time given, in milliseconds from when the page drew it. Each
+ * line's wait is an animation that started as the page drew the statuses, so one time for all of
+ * them is the page at that moment.
+ */
+export const at = (page: Page, time: number) =>
+    page.evaluate((now) => {
+        for (const animation of document.getAnimations()) {
+            animation.pause();
+            animation.currentTime = now;
+        }
+    }, time);
+
+/** The aria snapshot of each status, in order, which reads the words a reader would. */
+export const snapshots = (page: Page): Promise<string[]> =>
+    page
+        .locator('.dk-waiting')
+        .all()
+        .then((statuses) => Promise.all(statuses.map((status) => status.ariaSnapshot())));
+
+/** What each status holds as the aria snapshot reads it, words or none. */
+export const heldBy = (count: number): string[] =>
+    WAITING_LINES.map((line, index) =>
+        index < count ? `- status:\n  - paragraph: ${line}` : '- status'
+    );
+
+/**
+ * The words each status holds in Chromium's own accessibility tree, read over the DevTools
+ * protocol, in the order the tree has them: the text of every node under a status that the tree
+ * does not ignore.
+ */
+export const treeWords = async (page: Page): Promise<string[]> => {
+    const session = await page.context().newCDPSession(page);
+    try {
+        const { nodes } = await session.send('Accessibility.getFullAXTree');
+        const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+        const textUnder = (id: string): string[] => {
+            const node = byId.get(id);
+            if (node === undefined) return [];
+            const own =
+                !node.ignored && node.role?.value === 'StaticText'
+                    ? [String(node.name?.value ?? '')]
+                    : [];
+            return [...own, ...(node.childIds ?? []).flatMap(textUnder)];
+        };
+        return nodes
+            .filter((node) => !node.ignored && node.role?.value === 'status')
+            .map((node) => textUnder(node.nodeId).join(''));
+    } finally {
+        await session.detach();
+    }
+};
+
+/** What each status holds in Chromium's tree, its line's words or nothing. */
+export const wordsBy = (count: number): string[] =>
+    WAITING_LINES.map((line, index) => (index < count ? line : ''));
+
 /** The record `follow` keeps under the name given, `followed` where none is given. */
 export const followedIn = (page: Page, into = 'followed'): Promise<Followed[]> =>
     page.evaluate((name) => (window as unknown as Record<string, Followed[]>)[name] ?? [], into);

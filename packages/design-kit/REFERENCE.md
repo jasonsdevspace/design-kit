@@ -92,6 +92,7 @@ both themes.
     - [Where focus can be](#where-focus-can-be)
     - [A part of the page that is loading](#a-part-of-the-page-that-is-loading)
         - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
+            - [Try again after a first load fails](#try-again-after-a-first-load-fails)
     - [Progress](#progress)
 - [Content pages](#content-pages)
     - [A heading on a narrow phone](#a-heading-on-a-narrow-phone)
@@ -5562,14 +5563,16 @@ words it otherwise.
 </div>
 ```
 
-Try again empties the callout and puts the part's `.dk-loading` line back while the load runs
-again, with the callout outside the part's `aria-busy`, so a screen reader holds back nothing the
-callout says. A failure is put in a moment after the callout empties, so one that comes back at once
-is still a change a screen reader hears, and the same failure is read a second time. Emptying the
-callout takes away Try again, the control that had focus, so `useFocusAfterDraw` sends focus to what
-is loading again, the part's heading, which takes it by its tabindex of -1. A failure moves no
-focus, since the alert reads it, and focus moved as an alert is read would cut it short or read it
-twice. The next Tab from the heading reaches Try again.
+Try again empties the callout and puts the part's `.dk-loading` line back while the load runs again,
+with the callout outside the part's `aria-busy`, so a screen reader holds back nothing the callout
+says. A page that waited from its first HTML puts back its waiting statuses instead, as [Try again
+after a first load fails](#try-again-after-a-first-load-fails) has it. A failure is put in a moment
+after the callout empties, so one that comes back at once is still a change a screen reader hears,
+and the same failure is read a second time. Emptying the callout takes away Try again, the control
+that had focus, so `useFocusAfterDraw` sends focus to what is loading again, the part's heading,
+which takes it by its tabindex of -1. A failure moves no focus, since the alert reads it, and focus
+moved as an alert is read would cut it short or read it twice. The next Tab from the heading reaches
+Try again.
 
 <!-- source: products -->
 
@@ -8341,7 +8344,8 @@ blinks out and back, and may be heard a second time. Whatever the script says go
 attaches a shadow root to the element holding its waiting line needs nothing more, since an
 element's own children leave sight and the tree as it takes a shadow root with no slot. Where the
 wait fails with script running, the page puts a danger callout with a way forward in the statuses'
-place, as for a part. [Decision
+place, as for a part, and Try again puts them back, as [Try again after a first load
+fails](#try-again-after-a-first-load-fails) has it. [Decision
 0038](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md)
 records why.
 
@@ -8353,6 +8357,138 @@ sheets, as [a widget in a shadow root](#a-widget-in-a-shadow-root) loads them. A
 loads no design-kit sheet draws the lines at once and keeps them with scripts off, so a widget's
 snippet for another site's page writes words that read right in both. A waiting status never sits
 inside an `aria-busy` part, which keeps it out of the tree, so it would never be heard.
+
+##### Try again after a first load fails
+
+Try again on a page that waited from its first HTML empties the callout and puts the waiting
+statuses back after it, where they stood before the failure. They are the same statuses the first
+HTML drew, and no `.dk-loading` line goes in an `aria-busy` part. The warning above about a line
+drawn again is about one wait, the first HTML's, met again as the script starts. A failure has
+already taken those statuses out, so a retry's statuses are a new wait the visitor asked for, and
+each line waiting from the start and heard again is what a new wait should do. A retry that hangs
+still reaches the reload line.
+
+Focus goes to the part's heading, as for any [Try again](#a-failure-with-try-again). The statuses
+say the wait, so the script says only the result on the screen's [status line](#status-line), once,
+after every retry, a quick one too. The result is a change the visitor asked for, drawn away from
+focus, so WCAG 4.1.3 asks for it to be said, and silence after the heading sounds like a retry still
+loading. The first load says nothing of its result, as a region that loads as the page opens says
+nothing.
+
+Where a retry fails, the statuses go in the same change that fills the callout, a moment after it
+empties, as [A failure with Try again](#a-failure-with-try-again) has it. The alert is assertive, so
+it may cut off the heading or a waiting line being spoken, which is right, since the failure is what
+the visitor must hear next.
+
+<!-- source: basket -->
+
+```tsx
+import { useEffect, useId, useState } from 'react';
+
+import { Button, Callout, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
+
+/**
+ * How long a failure waits after the callout empties, so a failure that comes back at once is
+ * still a change a screen reader hears.
+ */
+const SETTLE = 100;
+
+/** What the basket shows once it loads, and what the status line says after Try again. */
+const EMPTY = 'Your basket is empty.';
+
+type Loading = 'waiting' | 'failed' | 'loaded';
+
+/**
+ * The store's basket, which the server draws waiting and the client hydrates, under a
+ * `StatusProvider`, so the statuses the first HTML drew are kept until the basket draws. `load` is
+ * the same across renders, as a module's own function is, since the first load runs again when it
+ * changes.
+ */
+export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
+    const [state, setState] = useState<Loading>('waiting');
+    const heading = useId();
+    const focusNext = useFocusAfterDraw();
+    const say = useStatus();
+    // The first load, whose result is not said, as for a part that loads as the page opens. A load
+    // the cleanup has dropped draws nothing, so under `StrictMode` only one load's end draws.
+    useEffect(() => {
+        let current = true;
+        load().then(
+            () => {
+                if (current) setState('loaded');
+            },
+            () => {
+                window.setTimeout(() => {
+                    if (current) setState('failed');
+                }, SETTLE);
+            }
+        );
+        return () => {
+            current = false;
+        };
+    }, [load]);
+    const tryAgain = () => {
+        // A new wait the visitor asked for, so the statuses are drawn again and each line waits
+        // again from the start.
+        setState('waiting');
+        focusNext(heading);
+        load().then(
+            () => {
+                setState('loaded');
+                // The basket draws away from focus on the heading, so the result is said, once.
+                say(EMPTY);
+            },
+            () => {
+                window.setTimeout(() => {
+                    setState('failed');
+                }, SETTLE);
+            }
+        );
+    };
+    const failed = state === 'failed';
+    return (
+        <section aria-labelledby={heading}>
+            <h2 id={heading} tabIndex={-1}>
+                Basket
+            </h2>
+            <Callout
+                tone="danger"
+                live="alert"
+                title={failed ? 'The basket could not be loaded' : undefined}
+                actions={failed ? <Button onClick={tryAgain}>Try again</Button> : undefined}
+            >
+                {failed ? <p>Check your connection.</p> : null}
+            </Callout>
+            {state === 'waiting' ? (
+                <>
+                    <div className="dk-waiting" role="status">
+                        <p className="dk-loading">Preparing the store.</p>
+                    </div>
+                    <div className="dk-waiting first-visit" role="status">
+                        <p className="dk-loading">
+                            A first visit takes longer, while the store is set up in this browser.
+                        </p>
+                    </div>
+                    <div className="dk-waiting stalled" role="status">
+                        <p className="dk-loading">
+                            This is taking longer than it should. Reload the page to try again.
+                        </p>
+                    </div>
+                </>
+            ) : null}
+            {state === 'loaded' ? <p>{EMPTY}</p> : null}
+            <noscript>
+                <p className="dk-muted">
+                    The store needs JavaScript. Turn it on in this browser and reload the page.
+                </p>
+            </noscript>
+        </section>
+    );
+};
+```
+
+A page that keeps its part's room, as [Keeping a part's room](#keeping-a-parts-room) has it, puts
+the copy back with the statuses.
 
 ### Progress
 
