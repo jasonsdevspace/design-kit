@@ -30,10 +30,12 @@ import type { Lab } from './waiting-try-again-page.js';
  * hydration, nothing said of the first load's result, the statuses taken out in the change that
  * fills the alert with no focus moved, Try again drawing them again as a new wait with focus sent
  * to the heading once, each line showing only after its own wait with focus left on the heading,
- * and the result said once on the status line after every retry, a quick one too, where a retry
- * that fails takes the statuses out in the change that fills the alert a moment after it empties.
- * Each line's wait is held by Web Animations, in Chromium, whose tree is read over CDP too. The
- * other engines hold the waits in waiting.spec.tsx and the callout's turns in try-again.spec.tsx.
+ * and the result, from what loaded, said once on the status line after every retry, a quick one
+ * too, and never by a basket taken off the page first, where a retry that fails takes the statuses
+ * out in the change that fills the alert a moment after it empties, and says nothing on the status
+ * line. Each line's wait is held by Web Animations. It runs in Chromium alone, since it reads the
+ * tree over CDP. WebKit and Firefox hold the waits in waiting.spec.tsx, and WebKit the callout's
+ * turns in try-again.spec.tsx.
  */
 
 let app = '';
@@ -50,12 +52,11 @@ const WAITS = '.first-visit { --dk-wait: 5s; } .stalled { --dk-wait: 20s; }';
 const FIRST_HTML = renderToString(
     <StrictMode>
         <StatusProvider>
-            <Basket load={() => new Promise<void>(() => undefined)} />
+            <Basket load={() => new Promise<number>(() => undefined)} />
         </StatusProvider>
     </StrictMode>
 );
 
-const RESULT = 'Your basket is empty.';
 const FAILURE = 'Error: The basket could not be loadedCheck your connection.';
 
 const loads = (page: Page) => page.evaluate(() => (window as unknown as Lab).loads);
@@ -71,12 +72,17 @@ const heard = (page: Page): Promise<string[]> =>
 const failures = async (page: Page) =>
     (await said(page)).map(({ words }) => words).filter((words) => words !== '');
 
-const end = (page: Page, works: boolean) =>
-    page.evaluate((ok) => {
-        const { pending } = window as unknown as Lab;
-        if (ok) pending?.resolve();
-        else pending?.reject();
-    }, works);
+/** Ends the load still running, working with the count of items given, or failing. */
+const end = (page: Page, items: number | false) =>
+    page.evaluate((count) => {
+        const lab = window as unknown as Lab;
+        if (count === false) {
+            lab.ended = performance.now();
+            lab.pending?.reject();
+        } else lab.pending?.resolve(count);
+    }, items);
+
+const ended = (page: Page) => page.evaluate(() => (window as unknown as Lab).ended ?? 0);
 
 /** Waits past the status line's put-in delay after the moment a kept part lands. */
 const pastSaying = async (page: Page) => {
@@ -148,8 +154,8 @@ test('keeps the statuses the first HTML drew through hydration', async ({ page }
 
 test('says nothing of the first load that works', async ({ page }) => {
     await open(page);
-    await end(page, true);
-    await expect(page.getByText(RESULT)).toBeVisible();
+    await end(page, 0);
+    await expect(page.getByText('Your basket is empty.')).toBeVisible();
     await pastSaying(page);
     expect(await heard(page)).toEqual([]);
 });
@@ -210,10 +216,11 @@ test('says the result once when the retry works after the last line', async ({ p
     await pressTryAgain(page);
     await at(page, 20_001);
     await frames(page);
-    await end(page, true);
-    await expect(page.getByText(RESULT)).toBeVisible();
+    await end(page, 3);
+    await expect(page.getByText('Your basket has 3 items.')).toBeVisible();
+    await expect.poll(() => heard(page)).toEqual(['Your basket has 3 items.']);
     await pastSaying(page);
-    expect(await heard(page)).toEqual([RESULT]);
+    expect(await heard(page)).toEqual(['Your basket has 3 items.']);
     await heardWhereWritten(page);
     await expect(page.locator('.dk-waiting')).toHaveCount(0);
     expect(await focusedId(page)).toBe(heading);
@@ -225,11 +232,25 @@ test('says the result once when the retry works before any line shows', async ({
     await at(page, 399);
     await frames(page);
     expect(await treeWords(page)).toEqual(wordsBy(0));
-    await end(page, true);
-    await expect(page.getByText(RESULT)).toBeVisible();
+    await end(page, 1);
+    await expect(page.getByText('Your basket has 1 item.')).toBeVisible();
     expect(await treeWords(page)).toEqual([]);
+    await expect.poll(() => heard(page)).toEqual(['Your basket has 1 item.']);
     await pastSaying(page);
-    expect(await heard(page)).toEqual([RESULT]);
+    expect(await heard(page)).toEqual(['Your basket has 1 item.']);
+    await heardWhereWritten(page);
+});
+
+test('says nothing of a retry that ends after the basket has left the page', async ({ page }) => {
+    await failed(page);
+    await pressTryAgain(page);
+    await page.evaluate(() => {
+        (window as unknown as Lab).hide();
+    });
+    await expect(page.locator('h2')).toHaveCount(0);
+    await end(page, 3);
+    await pastSaying(page);
+    expect(await heard(page)).toEqual([]);
 });
 
 for (const [time, when] of [
@@ -248,9 +269,11 @@ for (const [time, when] of [
         const { filled, emptied } = await lastFill(page);
         expect(filled?.removed).toBe(3);
         expect((filled?.at ?? 0) - (emptied?.at ?? 0)).toBeGreaterThanOrEqual(90);
+        expect((filled?.at ?? 0) - (await ended(page))).toBeGreaterThanOrEqual(90);
         await expect(page.locator('.dk-waiting')).toHaveCount(0);
         await pastLanding(page);
         expect(await failures(page)).toEqual([FAILURE, FAILURE]);
+        expect(await heard(page)).toEqual([]);
         expect(await focusedId(page)).toBe(heading);
         await page.keyboard.press('Tab');
         await expect(tryAgain(page)).toBeFocused();

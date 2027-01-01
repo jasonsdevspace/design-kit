@@ -1,19 +1,21 @@
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 
 import { Basket } from '../examples/basket.js';
 import { StatusProvider } from '../src/react.js';
 
 /*
- * The page waiting-try-again.spec.tsx hydrates with React's development build under `StrictMode`:
- * the reference's basket over the first HTML the server drew for it, whose every load the test ends,
- * failing or not, through the page. It keeps each change of the alert's words with the time it
- * came, each change that takes statuses out, puts them in or changes the alert, and, for each status
- * put in after the first HTML, its line's wait as it was drawn, with every wait on the page held
- * still in the same task, so a test sets the time each line has waited.
+ * The page waiting-try-again.spec.tsx hydrates with React's development build under `StrictMode`,
+ * so a hydration mismatch is reported and the first load runs twice, as a page in development runs
+ * it: the reference's basket over the first HTML the server drew for it, whose every load the test
+ * ends, failing or working with a count, through the page, and which the test can take off the page
+ * while the status line stays. It keeps each change of the alert's words with the time it came,
+ * each change that takes statuses out, puts them in or changes the alert, and, for each status put
+ * in after hydration, its line's wait as it was drawn, with every wait on the page held still in the
+ * same task, so a test sets the time each line has waited.
  */
 
-type Load = { readonly resolve: () => void; readonly reject: () => void };
+type Load = { readonly resolve: (items: number) => void; readonly reject: () => void };
 
 /** One change to the page, as one batch of mutations saw it. */
 export type Change = {
@@ -24,7 +26,10 @@ export type Change = {
     readonly added: number;
 };
 
-/** A status put in after the first HTML: its line's wait as drawn, and whether the first HTML drew it. */
+/**
+ * A status put in after hydration: its line's wait as drawn, and whether it is one of the first
+ * HTML's elements put back.
+ */
 export type Drawn = { readonly wait: number | null; readonly first: boolean };
 
 export type Lab = {
@@ -35,6 +40,10 @@ export type Lab = {
     drawn: Drawn[];
     errors: string[];
     first: Element[];
+    /** When the test last ended a load by failing it. */
+    ended?: number;
+    /** Takes the basket off the page, leaving the status line. */
+    hide: () => void;
 };
 
 const lab = window as unknown as Lab;
@@ -45,7 +54,7 @@ lab.drawn = [];
 lab.errors = [];
 
 const load = () =>
-    new Promise<void>((resolve, reject) => {
+    new Promise<number>((resolve, reject) => {
         lab.loads += 1;
         lab.pending = { resolve, reject };
     });
@@ -94,13 +103,22 @@ new MutationObserver((records) => {
         });
 }).observe(document.body, { childList: true, characterData: true, subtree: true });
 
+/** The basket while the test leaves it on the page, with no element of its own. */
+const Shown = () => {
+    const [shown, setShown] = useState(true);
+    lab.hide = () => {
+        setShown(false);
+    };
+    return shown ? <Basket load={load} /> : null;
+};
+
 const root = document.getElementById('root');
 if (root)
     hydrateRoot(
         root,
         <StrictMode>
             <StatusProvider>
-                <Basket load={load} />
+                <Shown />
             </StatusProvider>
         </StrictMode>,
         {

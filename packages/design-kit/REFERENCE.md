@@ -8361,29 +8361,29 @@ inside an `aria-busy` part, which keeps it out of the tree, so it would never be
 ##### Try again after a first load fails
 
 Try again on a page that waited from its first HTML empties the callout and puts the waiting
-statuses back after it, where they stood before the failure. They are the same statuses the first
-HTML drew, and no `.dk-loading` line goes in an `aria-busy` part. The warning above about a line
-drawn again is about one wait, the first HTML's, met again as the script starts. A failure has
-already taken those statuses out, so a retry's statuses are a new wait the visitor asked for, and
-each line waiting from the start and heard again is what a new wait should do. A retry that hangs
-still reaches the reload line.
+statuses back after it, where they stood before the failure. They are written as the first HTML
+wrote them and drawn as new elements, and no `.dk-loading` line goes in an `aria-busy` part. The
+warning above about a line drawn again is about one wait, the first HTML's, met again as the script
+starts. A failure has already taken those statuses out, so a retry's statuses are a new wait the
+visitor asked for, and each line waiting from the start and heard again is what a new wait should
+do. A retry that hangs still reaches the reload line.
 
 Focus goes to the part's heading, as for any [Try again](#a-failure-with-try-again). The statuses
 say the wait, so the script says only the result on the screen's [status line](#status-line), once,
-after every retry, a quick one too. The result is a change the visitor asked for, drawn away from
-focus, so WCAG 4.1.3 asks for it to be said, and silence after the heading sounds like a retry still
-loading. The first load says nothing of its result, as a region that loads as the page opens says
-nothing.
+after every retry, a quick one too. The words come from what loaded, such as "Your basket has 3
+items." or "Your basket is empty." The result is a change the visitor asked for, drawn away from
+focus, and silence after the heading sounds like a retry still loading. The first load says nothing
+of its result, as a region that loads as the page opens says nothing.
 
-Where a retry fails, the statuses go in the same change that fills the callout, a moment after it
-empties, as [A failure with Try again](#a-failure-with-try-again) has it. The alert is assertive, so
-it may cut off the heading or a waiting line being spoken, which is right, since the failure is what
-the visitor must hear next.
+Where a retry fails, the statuses are taken out in the same change that fills the callout, a moment
+after it empties, as [A failure with Try again](#a-failure-with-try-again) has it. The alert is
+assertive, so it may cut off the heading or a waiting line being spoken, which is right, since the
+failure is what the visitor must hear next.
 
 <!-- source: basket -->
 
 ```tsx
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Button, Callout, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 
@@ -8394,28 +8394,45 @@ import { Button, Callout, useFocusAfterDraw, useStatus } from '@jasonsdevspace/d
 const SETTLE = 100;
 
 /** What the basket shows once it loads, and what the status line says after Try again. */
-const EMPTY = 'Your basket is empty.';
+const saidOf = (items: number) =>
+    items === 0
+        ? 'Your basket is empty.'
+        : items === 1
+          ? 'Your basket has 1 item.'
+          : `Your basket has ${String(items)} items.`;
 
 type Loading = 'waiting' | 'failed' | 'loaded';
 
 /**
- * The store's basket, which the server draws waiting and the client hydrates, under a
- * `StatusProvider`, so the statuses the first HTML drew are kept until the basket draws. `load` is
- * the same across renders, as a module's own function is, since the first load runs again when it
- * changes.
+ * The store's basket, which the server draws waiting and the client hydrates, each under a
+ * `StatusProvider`, so the client's tree matches the first HTML and the statuses it drew are kept
+ * until the basket draws. `load` gives the count of items in the basket, and is the same across
+ * renders, as a module's own function is, since the first load runs again when it changes.
  */
-export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
+export const Basket = ({ load }: { readonly load: () => Promise<number> }) => {
     const [state, setState] = useState<Loading>('waiting');
+    const [items, setItems] = useState(0);
     const heading = useId();
     const focusNext = useFocusAfterDraw();
     const say = useStatus();
+    // Whether the basket is still on the page, so a retry that ends after it has gone draws and
+    // says nothing.
+    const mounted = useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
     // The first load, whose result is not said, as for a part that loads as the page opens. A load
     // the cleanup has dropped draws nothing, so under `StrictMode` only one load's end draws.
     useEffect(() => {
         let current = true;
         load().then(
-            () => {
-                if (current) setState('loaded');
+            (count) => {
+                if (!current) return;
+                setItems(count);
+                setState('loaded');
             },
             () => {
                 window.setTimeout(() => {
@@ -8433,14 +8450,16 @@ export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
         setState('waiting');
         focusNext(heading);
         load().then(
-            () => {
+            (count) => {
+                if (!mounted.current) return;
+                setItems(count);
                 setState('loaded');
                 // The basket draws away from focus on the heading, so the result is said, once.
-                say(EMPTY);
+                say(saidOf(count));
             },
             () => {
                 window.setTimeout(() => {
-                    setState('failed');
+                    if (mounted.current) setState('failed');
                 }, SETTLE);
             }
         );
@@ -8476,7 +8495,7 @@ export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
                     </div>
                 </>
             ) : null}
-            {state === 'loaded' ? <p>{EMPTY}</p> : null}
+            {state === 'loaded' ? <p>{saidOf(items)}</p> : null}
             <noscript>
                 <p className="dk-muted">
                     The store needs JavaScript. Turn it on in this browser and reload the page.
@@ -8486,9 +8505,6 @@ export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
     );
 };
 ```
-
-A page that keeps its part's room, as [Keeping a part's room](#keeping-a-parts-room) has it, puts
-the copy back with the statuses.
 
 ### Progress
 

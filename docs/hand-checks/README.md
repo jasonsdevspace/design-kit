@@ -915,11 +915,14 @@ The page is the reference's basket, hydrated over the first HTML the server drew
 file holding the basket's `renderToString` output, with the `useId` ids the client draws, and a
 module entry that calls `hydrateRoot` on `Basket`. Its first load fails after a second, and
 `?retry=slow`, `?retry=quick` or `?retry=fail` after its address sets how the retry's load ends:
-working after about 2 seconds, working within 400ms, or failing. It is served from a folder that
-also has React installed, with `npm install react react-dom`, beside `basket.tsx`, the reference's
-example as it is written there, such as with `npx vite --host`, so the phones reach it too. The
-markup inside the root is kept on one line as the server wrote it, since hydration meets every space
-and line break a formatter adds as text the client did not draw:
+working after about 2 seconds, working after 200ms, before the first line's 400ms wait, or failing.
+A load that works finds 3 items in the basket. It is served, such as with `npx vite --host` so the
+phones reach it too, from a folder with design-kit installed, React added with
+`npm install react@19.3.1 react-dom@19.3.1` (the version the markup was taken from), and
+`basket.tsx` copied from the reference beside the page. The markup inside the root is kept on one
+line as the server wrote it, since hydration meets every space and line break a formatter adds as
+text the client did not draw, and React then draws the root again, so the statuses would be new ones
+that wait from the start:
 
 <!-- prettier-ignore -->
 ```html
@@ -963,10 +966,11 @@ const retry = new URLSearchParams(location.search).get('retry');
 let first = true;
 
 const load = () =>
-    new Promise<void>((resolve, reject) => {
+    new Promise<number>((resolve, reject) => {
         const failing = first || retry === 'fail';
         first = false;
-        setTimeout(failing ? reject : resolve, failing ? 1000 : retry === 'quick' ? 200 : 2000);
+        if (failing) setTimeout(reject, 1000);
+        else setTimeout(() => resolve(3), retry === 'quick' ? 200 : 2000);
     });
 
 const root = document.querySelector('#root');
@@ -983,23 +987,34 @@ Each walk is on VoiceOver with Safari on macOS and on an iPad, and TalkBack with
 
 - **A retry that waits.** It answers whether a retry that waits is heard as the heading, the first
   waiting line and the result, each once. The page is loaded with `?retry=slow`.
-    - **Before.** The page loaded and the failure shown, the reader on Try again.
-    - **Press Try again.** Logged: the reader's words. MUST: the heading is said. MUST:
-      `Preparing the store.` is said once. MUST: `Your basket is empty.` is said once and in full.
-      MUST: no waiting words are said after it. A waiting line cut off by the result passes.
+    - **Before.** The page loaded with the focus logger pasted, the failure shown, and the reader on
+      Try again. The console shows no hydration warning, and the `h2`'s id in the inspector matches
+      the markup's.
+    - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
+      second, and one `log "Your basket has 3 items."` line. MUST: the heading is said once. MUST:
+      `Preparing the store.` is said once. MUST: `Your basket has 3 items.` is said once and in
+      full. MUST: no waiting words are said after it. A waiting line cut off by the result passes.
     - **After.** The basket drawn and every line gone, where the failure was shown.
 - **A quick retry.** It answers whether a retry that ends before any line shows is heard as the
   heading and the result, with no waiting line. The page is loaded with `?retry=quick`.
     - **Before.** As above.
-    - **Press Try again.** Logged: the reader's words. MUST: the heading, then
-      `Your basket is empty.` once and in full. MUST: no waiting line is said.
+    - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
+      second, and one `log "Your basket has 3 items."` line. MUST: the heading is said once, then
+      the result once and in full. MUST: no waiting line is said.
     - **After.** As above.
 - **A retry that fails.** It answers whether a retry that fails reads the failure once, and leaves
-  Try again one Tab from the heading. The page is loaded with `?retry=fail`.
+  Try again one move from the heading. The page is loaded with `?retry=fail`.
     - **Before.** As above.
-    - **Press Try again.** Logged: the reader's words. MUST: the failure is read once and in full.
-      A heading cut off by the alert passes.
-    - **After.** The failure shown again, and the next Tab from the heading reaches Try again.
+    - **Press Try again.** Logged: the reader's words. MUST: the log shows one `h2` line and no
+      second, one `alert` line and no `log` line. MUST: the failure is read once and in full. A
+      heading cut off by the alert passes. MUST: no waiting words and nothing on the status line
+      are said after the failure.
+    - **Move on from the heading,** with Tab on the Mac and a swipe right on the iPad and the Pixel.
+      Logged: the reader's words. MUST: Tab reaches Try again. MUST: on the phones the reader says
+      the failure's title, then `Check your connection.`, then Try again as a button, one swipe
+      each.
+    - **After.** The failure shown again, a second `alert` line in the log, and DOM focus on the
+      heading after the press, where it was on Try again, and on Try again after Tab on the Mac.
 
 ### A waiting line in a kept room
 

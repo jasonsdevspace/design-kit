@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Button, Callout, useFocusAfterDraw, useStatus } from '../src/react.js';
 
@@ -9,28 +9,45 @@ import { Button, Callout, useFocusAfterDraw, useStatus } from '../src/react.js';
 const SETTLE = 100;
 
 /** What the basket shows once it loads, and what the status line says after Try again. */
-const EMPTY = 'Your basket is empty.';
+const saidOf = (items: number) =>
+    items === 0
+        ? 'Your basket is empty.'
+        : items === 1
+          ? 'Your basket has 1 item.'
+          : `Your basket has ${String(items)} items.`;
 
 type Loading = 'waiting' | 'failed' | 'loaded';
 
 /**
- * The store's basket, which the server draws waiting and the client hydrates, under a
- * `StatusProvider`, so the statuses the first HTML drew are kept until the basket draws. `load` is
- * the same across renders, as a module's own function is, since the first load runs again when it
- * changes.
+ * The store's basket, which the server draws waiting and the client hydrates, each under a
+ * `StatusProvider`, so the client's tree matches the first HTML and the statuses it drew are kept
+ * until the basket draws. `load` gives the count of items in the basket, and is the same across
+ * renders, as a module's own function is, since the first load runs again when it changes.
  */
-export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
+export const Basket = ({ load }: { readonly load: () => Promise<number> }) => {
     const [state, setState] = useState<Loading>('waiting');
+    const [items, setItems] = useState(0);
     const heading = useId();
     const focusNext = useFocusAfterDraw();
     const say = useStatus();
+    // Whether the basket is still on the page, so a retry that ends after it has gone draws and
+    // says nothing.
+    const mounted = useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
     // The first load, whose result is not said, as for a part that loads as the page opens. A load
     // the cleanup has dropped draws nothing, so under `StrictMode` only one load's end draws.
     useEffect(() => {
         let current = true;
         load().then(
-            () => {
-                if (current) setState('loaded');
+            (count) => {
+                if (!current) return;
+                setItems(count);
+                setState('loaded');
             },
             () => {
                 window.setTimeout(() => {
@@ -48,14 +65,16 @@ export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
         setState('waiting');
         focusNext(heading);
         load().then(
-            () => {
+            (count) => {
+                if (!mounted.current) return;
+                setItems(count);
                 setState('loaded');
                 // The basket draws away from focus on the heading, so the result is said, once.
-                say(EMPTY);
+                say(saidOf(count));
             },
             () => {
                 window.setTimeout(() => {
-                    setState('failed');
+                    if (mounted.current) setState('failed');
                 }, SETTLE);
             }
         );
@@ -91,7 +110,7 @@ export const Basket = ({ load }: { readonly load: () => Promise<void> }) => {
                     </div>
                 </>
             ) : null}
-            {state === 'loaded' ? <p>{EMPTY}</p> : null}
+            {state === 'loaded' ? <p>{saidOf(items)}</p> : null}
             <noscript>
                 <p className="dk-muted">
                     The store needs JavaScript. Turn it on in this browser and reload the page.
