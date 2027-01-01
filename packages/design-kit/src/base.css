@@ -105,8 +105,8 @@
     :where(
         .dk-button-accent,
         .dk-button-accent *,
-        .dk-remote[data-control] .dk-button,
-        .dk-remote[data-control] .dk-button *
+        [data-control] > .dk-remote-strip > .dk-button,
+        [data-control] > .dk-remote-strip > .dk-button *
     )::selection {
         background-color: var(--dk-on-accent);
         color: var(--dk-accent);

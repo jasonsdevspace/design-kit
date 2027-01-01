@@ -30,7 +30,8 @@ import { doubled, textSize } from './text-size.js';
  * wrapper on the dark part, only the words of the state in force show and are read, the strip's
  * button is the accent button in control on the dark part, the screen takes every touch only in
  * control, forced colors draw its state in the highlight color, and the strip wraps whole at 320
- * pixels.
+ * pixels. The strip keeps one size and its button one place as control changes, its button's label
+ * reads at once as control is given back, and a second button in the strip stays plain.
  */
 
 const REST = renderToStaticMarkup(remote);
@@ -71,7 +72,7 @@ const draw = (
         css,
     });
 
-/** What the room holds after its copies replaced by the markup given, in one change. */
+/** Replaces all the room holds but its copies with the markup given, in one change. */
 const put = (page: Page, markup: string) =>
     page.evaluate((html) => {
         const room = document.querySelector('.dk-remote .dk-room');
@@ -81,7 +82,7 @@ const put = (page: Page, markup: string) =>
         room.insertAdjacentHTML('beforeend', html);
     }, markup);
 
-/** The screen's and the strip's heights and the strip's top, to the pixel. */
+/** The screen's height and the strip's top, to a tenth of a pixel. */
 const measure = (page: Page) =>
     page.locator('.dk-remote').evaluate((wrapper) => {
         const round = (length: number) => Math.round(length * 10) / 10;
@@ -91,7 +92,10 @@ const measure = (page: Page) =>
         return `${String(round(screen.height))} over the strip at ${String(round(strip.top))}`;
     });
 
-/** The last child of the room, what is in sight in it, beside the room's own top. */
+/**
+ * The room's top and the top of what is in sight in it, beside the heights of its line's copy and
+ * its picture's copy.
+ */
 const tops = (page: Page) =>
     page.locator('.dk-remote .dk-room').evaluate((room) => ({
         room: room.getBoundingClientRect().top,
@@ -170,7 +174,8 @@ for (const [holder, around] of Object.entries(HOLDERS))
                     const { room, shown, line = 0, picture = 0 } = await tops(page);
                     if (markup !== PICTURE) continue;
                     // The reference's longer line is taller than the picture at the narrowest
-                    // width and the largest text, where the picture must sit at the room's top.
+                    // width and the largest text under text spacing, where the picture must sit at
+                    // the room's top.
                     if (width === 320 && scale === 2 && spaced)
                         expect(line, `${where}, the line beside the picture`).toBeGreaterThan(
                             picture
@@ -217,34 +222,134 @@ test('draws the focus ring inside the wrapper, on the dark part, on a light page
     expect(inner.x + inner.width + reach).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
 });
 
-for (const [state, markup, name, description, button] of [
+/** The strip's words in each state. */
+const HOW_REST = 'Press Enter, or select the screen, to take control of Office PC.';
+const HOW_HELD =
+    'In control of Office PC. Press Control, Option and Shift together, then let go, to give back control.';
+
+for (const [state, markup, name, description, button, inRoom] of [
     [
-        'at rest',
+        'at rest while it connects',
         REST,
         'Office PC (not in control)',
-        'Press Enter, or select the screen, to take control of Office PC.',
+        `Connecting to Office PC. ${HOW_REST}`,
         'Take control of Office PC',
+        undefined,
     ],
     [
-        'in control',
+        'in control with its picture',
         HELD,
         'Office PC (in control)',
-        'In control of Office PC. Press Control, Option and Shift together, then let go, to give back control.',
+        HOW_HELD,
         'Give back control',
+        undefined,
+    ],
+    [
+        'in control with no picture',
+        HELD,
+        'Office PC (in control)',
+        `No picture from Office PC. Check that it is on. ${HOW_HELD}`,
+        'Give back control',
+        NO_PICTURE,
     ],
 ] as const)
-    test(`shows and reads only the words of the state in force, ${state}`, async ({ page }) => {
+    test(`shows and reads only the words of the state in force, the room's line first, ${state}`, async ({
+        page,
+    }) => {
         await draw(page, markup, { width: 768 });
+        if (inRoom) await put(page, inRoom);
+        await at(page, 60_000);
         const screen = page.getByRole('application', { name, exact: true });
         await expect(screen).toHaveAccessibleName(name);
         await expect(screen).toHaveAccessibleDescription(description);
         await expect(page.getByRole('button', { name: button, exact: true })).toBeVisible();
-        await expect(page.locator('.dk-remote-strip p')).toHaveText(description, {
-            useInnerText: true,
-        });
-        const other = state === 'at rest' ? '.dk-remote-held' : '.dk-remote-rest';
+        const how = markup === REST ? HOW_REST : HOW_HELD;
+        await expect(page.locator('.dk-remote-strip p')).toHaveText(how, { useInnerText: true });
+        const other = markup === REST ? '.dk-remote-held' : '.dk-remote-rest';
         for (const hidden of await page.locator(other).all()) await expect(hidden).toBeHidden();
     });
+
+/** Where the strip's button stands and how tall the strip is, at rest and in control. */
+const stripAt = (page: Page) =>
+    page.locator('.dk-remote').evaluate((wrapper) => {
+        const read = () => {
+            const strip = wrapper.querySelector('.dk-remote-strip')?.getBoundingClientRect();
+            const button = wrapper
+                .querySelector('.dk-remote-strip > .dk-button')
+                ?.getBoundingClientRect();
+            if (!strip || !button) throw new Error('expected the strip and its button');
+            return `the strip ${String(strip.height)} tall, the button from ${String(button.left)}`;
+        };
+        wrapper.removeAttribute('data-control');
+        const rest = read();
+        wrapper.setAttribute('data-control', '');
+        return [rest, read()];
+    });
+
+for (const { width, scale } of [
+    { width: 768, scale: 1 },
+    { width: 1280, scale: 2 },
+] as const)
+    test(`keeps the strip one size and its button in place as control is taken, at ${String(width)} pixels and ${String(scale)}x`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(
+            scale === 2 && browserName !== 'chromium',
+            'the text size is set through Chromium'
+        );
+        await draw(page, HELD, { width });
+        if (scale === 2) await textSize(page, 2);
+        const [rest, held] = await stripAt(page);
+        expect(held).toBe(rest);
+    });
+
+test("keeps the strip's button's label readable the moment control is given back", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 768, height: HEIGHT });
+    await servePage(page, { title: 'Office PC', theme: 'light', body: HELD });
+    const button = page.locator('.dk-remote-strip > .dk-button');
+    const seen = await button.evaluate((drawn) => {
+        drawn.closest('.dk-remote')?.removeAttribute('data-control');
+        const at = getComputedStyle(drawn);
+        return { color: at.color, ground: at.backgroundColor };
+    });
+    const ground = seen.ground.endsWith(', 0)')
+        ? await groundOf(page.locator('.dk-remote-strip'))
+        : seen.ground;
+    expect(
+        contrast(seen.color, ground),
+        `the label ${seen.color} on ${seen.ground}`
+    ).toBeGreaterThanOrEqual(4.5);
+});
+
+test("draws only the strip's own button as the accent button in control", async ({ page }) => {
+    const second =
+        '<button type="button" class="dk-button" id="keys">Send Control, Alt and Delete</button>';
+    await page.setViewportSize({ width: 768, height: HEIGHT });
+    await servePage(page, {
+        title: 'Office PC',
+        theme: 'light',
+        body: REST.replace(
+            '<div class="dk-remote-strip">',
+            `<div class="dk-remote-strip"><p>${second}</p>`
+        ),
+    });
+    const looks = () =>
+        page
+            .locator('#keys')
+            .evaluate((drawn) =>
+                ['color', 'background-color', 'border-top-color', 'font-weight']
+                    .map((name) => getComputedStyle(drawn).getPropertyValue(name))
+                    .join(' ')
+            );
+    const rest = await looks();
+    await page.locator('.dk-remote').evaluate((wrapper) => {
+        wrapper.setAttribute('data-control', '');
+    });
+    expect(await looks()).toBe(rest);
+});
 
 test('keeps the screen in place as control changes', async ({ page }) => {
     await draw(page, HELD, { width: 768 });
@@ -311,7 +416,7 @@ test("draws the edge in the accent and the strip's button as the accent button i
     expect(contrast(words, ground), "the strip's words").toBeGreaterThanOrEqual(4.5);
 });
 
-test('draws the edge and the strip outlined in the highlight color in control, in forced colors @no-webkit', async ({
+test('draws the edge in the highlight color in control, and no second box around the strip, in forced colors @no-webkit', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 768, height: HEIGHT });
@@ -321,13 +426,9 @@ test('draws the edge and the strip outlined in the highlight color in control, i
     expect(await style(page.locator('.dk-remote-screen'), 'border-top-color')).toEqual({
         'border-top-color': highlight,
     });
-    const { 'outline-style': drawn, 'outline-color': outline } = await style(
-        page.locator('.dk-remote-strip'),
-        'outline-style',
-        'outline-color'
-    );
-    expect(drawn).toBe('solid');
-    expect(outline).toBe(highlight);
+    expect(await style(page.locator('.dk-remote-strip'), 'outline-style')).toEqual({
+        'outline-style': 'none',
+    });
     await page.locator('.dk-remote').evaluate((wrapper) => {
         wrapper.removeAttribute('data-control');
     });

@@ -1850,7 +1850,8 @@ export const coveredCard: ReactElement = (
  * keeps two copies, a picture of the stream's shape and the longer of its two lines, so the room is
  * the taller of them from the first paint. Drawn at rest while it connects, it holds its
  * connecting line, and drawn in control, the picture has come in the line's place. The words of
- * both states are in the markup, and the sheet shows those of the state in force.
+ * both states are in the markup, and the sheet shows those of the state in force. The screen is
+ * described by its room first, so a line in the room is read before the strip's words.
  */
 const remoteScreen = (id: string, held: boolean): ReactElement => (
     <>
@@ -1861,13 +1862,13 @@ const remoteScreen = (id: string, held: boolean): ReactElement => (
                 tabIndex={0}
                 role="application"
                 aria-labelledby={`${id}-name ${id}-state`}
-                aria-describedby={`${id}-how`}
+                aria-describedby={`${id}-room ${id}-how`}
             >
                 <span className="dk-visually-hidden" id={`${id}-state`}>
                     <span className="dk-remote-rest">(not in control)</span>
                     <span className="dk-remote-held">(in control)</span>
                 </span>
-                <div className="dk-room dk-room-keep-copy">
+                <div className="dk-room dk-room-keep-copy" id={`${id}-room`}>
                     <div className="dk-room-copy" aria-hidden="true" inert>
                         <canvas className="dk-remote-picture" width={1920} height={1080} />
                     </div>

@@ -626,7 +626,7 @@
      * underlines the words instead. Its ground changes at once, as its words do, so as it turns off
      * or on its words never sit on a ground half faded to the other look.
      */
-    :where(.dk-button-accent, .dk-remote[data-control] .dk-button) {
+    :where(.dk-button-accent, [data-control] > .dk-remote-strip > .dk-button) {
         border-color: var(--dk-accent);
         background: var(--dk-accent);
         color: var(--dk-on-accent);
@@ -635,7 +635,7 @@
     }
 
     @media (hover: hover) {
-        :where(.dk-button-accent:hover, .dk-remote[data-control] .dk-button:hover) {
+        :where(.dk-button-accent:hover, [data-control] > .dk-remote-strip > .dk-button:hover) {
             text-decoration: underline;
         }
     }
@@ -6351,23 +6351,22 @@
     }
 
     /*
-     * A remote screen: another computer's picture, drawn by the page in a video, a canvas or an
-     * image marked dk-remote-picture, in a focusable screen, over a strip of words and a button
-     * that take control and give it back. The reference writes the whole as a dark part, so its
-     * frame never glares in light, and it keeps the focus ring's room inside its edge, so the ring
-     * is drawn on the dark part. The picture's room is a kept room, whose copy holds a picture of
-     * the same shape, so the room's line stands in for it and the picture takes its place with no
-     * shift. The picture is as wide as the column and no taller than three quarters of the
-     * screen, in the shape its width and height give, which the page writes so it has a shape
-     * before its first frame, and the stream is fit inside it whole, so a frame of another shape
-     * keeps its own. WebKit draws a video with no frame yet at 300 by 150 where its width is
-     * automatic, so the width is the column's. The words of each state are in the markup, and
-     * only those of the state in force show. A screen in control turns its edge to the accent,
-     * its strip's words to the text color and its button to the accent button, the way out, so the
-     * state is in words as well as a color, and takes every touch, where at rest a pan scrolls the
-     * page. The strip stays on the dark part, since a control on a ground filled with the accent
-     * would lose its words and its ring. Forced colors draw the edge and the strip's outline in
-     * the highlight in control.
+     * A remote screen, another computer's picture in a focusable screen over a strip of words and a
+     * button. The wrapper is a dark part, so the frame never glares on a light page, and its padding
+     * is the focus ring's reach, so the ring is drawn on the dark part and not on the page's ground.
+     * The picture's room is a kept room whose two copies hold a picture of the same shape and the
+     * longer of its lines, so the room is as tall as the taller from the first paint. The picture is
+     * as wide as its column, since WebKit draws a video with no frame yet at 300 by 150 where its
+     * width is automatic, and no taller than three quarters of the window, with the stream fit
+     * inside it whole. Only the words of the state data-control names show, so the name, the strip
+     * and the button say the state as well as the color. The strip's words and its button's label
+     * hold both states' words in one cell, the one not in force hidden but still sized, so the strip
+     * keeps one size and the button stays put as control changes. In control the strip's button is
+     * the accent button, the way out, and the strip stays on the dark part, since a button on a
+     * ground filled with the accent loses its label and its ring. The button changes at once in
+     * both directions, since a fading fill would leave its label light on light as control is given
+     * back. The screen takes every touch only in control, so at rest a pan on it scrolls the page.
+     * Forced colors replace the accent, so the edge takes the highlight in control.
      */
     :where(.dk-remote) {
         padding: calc(var(--dk-ring-width) + var(--dk-ring-offset));
@@ -6401,11 +6400,31 @@
         margin: 0;
     }
 
+    :where(.dk-remote-strip > :is(p, .dk-button)) {
+        display: grid;
+    }
+
+    :where(.dk-remote-strip > .dk-button) {
+        transition: none;
+    }
+
+    :where(.dk-remote-strip :is(.dk-remote-rest, .dk-remote-held)) {
+        grid-area: 1 / 1;
+    }
+
     :where(
         .dk-remote:not([data-control]) .dk-remote-held,
         .dk-remote[data-control] .dk-remote-rest
     ) {
         display: none;
+    }
+
+    :where(
+        .dk-remote:not([data-control]) .dk-remote-strip .dk-remote-held,
+        .dk-remote[data-control] .dk-remote-strip .dk-remote-rest
+    ) {
+        display: block;
+        visibility: hidden;
     }
 
     :where(.dk-remote[data-control] > .dk-remote-screen) {
@@ -6420,10 +6439,6 @@
     @media (forced-colors: active) {
         :where(.dk-remote[data-control] > .dk-remote-screen) {
             border-color: Highlight;
-        }
-
-        :where(.dk-remote[data-control] > .dk-remote-strip) {
-            outline: var(--dk-ring-width) solid Highlight;
         }
     }
 

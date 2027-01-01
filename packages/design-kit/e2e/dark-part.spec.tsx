@@ -201,7 +201,7 @@ for (const [named, css, ground] of [
         }
     });
 
-test('draws a remote screen on the dark part, its words, edge and ring at their contrast, on a light page and a dark one', async ({
+test("draws a remote screen on the dark part, its words, edge and the button's ring at their contrast, on a light page and a dark one", async ({
     page,
     browserName,
 }) => {
