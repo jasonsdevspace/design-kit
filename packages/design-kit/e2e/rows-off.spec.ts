@@ -22,7 +22,7 @@ import {
  * normal weight where a live one's is at the medium weight. The off link row the reference writes
  * now, which keeps its href, is passed by Safari's Tab as the live rows are and reached by every
  * other Tab, keeps focus as it turns off and on, and goes nowhere by any press the reference's
- * listener stops, a row drawn after it runs included.
+ * listener stops, a row drawn after it runs and a router of the page's own included.
  */
 
 /** A row's words, a title alone, as a plain list or a list of options writes them. */
@@ -246,11 +246,15 @@ test("keeps focus on a link row as it turns off and on, by the reference's steps
 type Row = 'Bolt' | 'Dune';
 
 /** Each press a visitor or a script can give a row, with the row it is given to. */
-const PRESSES: readonly {
+interface Press {
     readonly name: string;
     readonly row: Row;
+    /** Whether a router of the page's own listens for the press on the html element. */
+    readonly router?: boolean;
     readonly press: (row: Locator, page: Page) => Promise<void>;
-}[] = [
+}
+
+const PRESSES: readonly Press[] = [
     ...(
         [
             ['a click', {}],
@@ -281,9 +285,21 @@ const PRESSES: readonly {
         row: 'Dune',
         press: (row) => row.click({ force: true }),
     },
+    {
+        name: "a click, under a router of the page's own on the html element",
+        row: 'Bolt',
+        router: true,
+        press: (row) => row.click({ force: true }),
+    },
 ];
 
-for (const { name, row, press } of PRESSES) {
+/** The addresses of the off rows, the reference's and the one drawn later. */
+const OFF_PATHS = new Set(['/bolt/', '/dune/']);
+
+/** Long enough for a press that got through to ask for its page or open a tab, in every engine. */
+const SETTLE = 1000;
+
+for (const { name, row, router = false, press } of PRESSES) {
     test(`goes nowhere from the reference's off link row by ${name}, where the live row goes`, async ({
         page,
         context,
@@ -299,13 +315,29 @@ for (const { name, row, press } of PRESSES) {
                             '<span class="dk-row-text"><span class="dk-row-title">Dune</span></span></a></li>'
                     )
                 );
-        const opened: string[] = [];
-        context.on('page', (other) => opened.push(other.url()));
+        if (router)
+            // A router routes a press on a link in the bubble phase unless the press was stopped.
+            await page.evaluate(() => {
+                document.documentElement.addEventListener('click', (event) => {
+                    const link =
+                        event.target instanceof Element ? event.target.closest('a[href]') : null;
+                    if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented) return;
+                    event.preventDefault();
+                    history.pushState(null, '', link.href);
+                });
+            });
+        const through: string[] = [];
+        context.on('request', (request) => {
+            if (OFF_PATHS.has(new URL(request.url()).pathname))
+                through.push(`a request for ${request.url()}`);
+        });
+        context.on('page', (other) => through.push(`a page at ${other.url()}`));
         await press(page.getByRole('link', { name: new RegExp(`^${row}`) }), page);
-        // A press that got through has left or opened a page before the live row's click runs.
+        expect(page.url(), 'the address just after the press').toBe(`${ORIGIN}/`);
+        await page.waitForTimeout(SETTLE);
+        expect(through, 'what the press asked for').toEqual([]);
+        expect(page.url(), 'the address once the press has settled').toBe(`${ORIGIN}/`);
         await page.getByRole('link', { name: 'Acme', exact: true }).click();
         await expect(page).toHaveURL(`${ORIGIN}/acme/`);
-        expect(opened, 'pages opened').toEqual([]);
-        expect(context.pages(), 'tabs').toHaveLength(1);
     });
 }

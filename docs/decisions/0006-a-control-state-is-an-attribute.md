@@ -1,6 +1,6 @@
 # 6. A control's state is an attribute, and its rules weigh nothing
 
-**Status:** accepted, amended in 0.9.26
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -115,3 +115,4 @@ The paths are in `packages/design-kit`.
   it.
 - 0.9.9: to draw `aria-current` on a button as the place the visitor is in, apart from pressed.
 - 0.9.26: for an off choice and an off checkbox field, by record 63.
+- 0.10.0: for an off link row, by record 64.
