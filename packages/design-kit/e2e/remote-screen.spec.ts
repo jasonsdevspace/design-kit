@@ -479,7 +479,7 @@ for (const [state, markup] of [
 /** The screen as a page attaches it, with its status line, a toast and a control elsewhere. */
 const ATTACHED = `<main class="dk-page"><h1>Computers</h1>${REST}
 <p><button type="button" id="elsewhere">Settings</button></p>
-${renderToStaticMarkup(createElement(StatusLine, { className: 'screen-status' }))}</main>
+${renderToStaticMarkup(StatusLine({ className: 'screen-status' }))}</main>
 ${renderToStaticMarkup(createElement(Toast))}`;
 
 /**
