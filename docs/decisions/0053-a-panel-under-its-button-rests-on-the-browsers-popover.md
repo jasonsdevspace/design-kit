@@ -1,6 +1,6 @@
 # 53. A panel under its button rests on the browser's popover
 
-**Status:** accepted
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -54,7 +54,9 @@ moves none. A screen reader's press carries no pointer either, so its press on t
 made with focus in the form already, leaves focus there too. The press that closes the panel by its
 button leaves the closing to the browser, since Safari moves focus off a pressed button first, and a
 panel closed by that would open again on the same press. The browser hands focus back as the panel
-closes, only where focus was inside it.
+closes, only where focus was inside it. `attachPopover` also hands focus to the button when the
+panel closes with focus in it, since the browser hands it back only from the outermost open popover,
+and a panel in a toolbar's sheet is nested, as record 66 has it.
 
 The Pages list keeps its markup, and shares the rule that draws both and the module that closes both
 as focus leaves.
@@ -99,3 +101,5 @@ the Pages list.
 ## Amendments
 
 - 0.9.17: accepted.
+- 0.10.0: `attachPopover` hands focus to its button from a panel nested in another popover, by
+  record 66.

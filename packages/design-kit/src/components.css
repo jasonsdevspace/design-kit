@@ -3976,7 +3976,7 @@
      * Firefox reads no max-content in a height, so design-kit's own columns take the grow away. A
      * page's own column still grows it there.
      */
-    :where(:is(.dk-tabbar-page, .dk-footer-page) > .dk-toolbar) {
+    :where(.dk-tabbar-page > .dk-toolbar, .dk-footer-page > .dk-toolbar) {
         flex-grow: 0;
     }
 

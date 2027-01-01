@@ -5166,8 +5166,9 @@ and opens one at a time, so a press on another panel's button closes the first a
 something outside both, a frame in the page included, and a button or a box in it takes focus as it
 is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
 pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
-moves no focus. Closing it from inside hands focus back to the button, and a press outside leaves
-focus where the browser puts it for that press. It stays open as the window loses focus, as a press
+moves no focus. Closing it from inside hands focus back to the button, for a panel opened inside
+another popover too, as in a [toolbar's](#toolbar) sheet, which the browser leaves to the page, and a
+press outside leaves focus where the browser puts it for that press. It stays open as the window loses focus, as a press
 lands on its own words and as a page draws what it holds again.
 
 Attach the button once it is in the page. The panel is found at each event, so it can be drawn

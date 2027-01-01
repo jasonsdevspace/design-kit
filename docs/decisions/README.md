@@ -245,3 +245,8 @@ costs, and the test behind it.
     the pointer sent in the picture's own pixels with no button left down, over focus as control
     with the press that gives focus sent on, the taking press sent on and a chord read on its third
     press.
+66. [A toolbar folds into its own list, drawn as a
+    sheet](0066-a-toolbar-folds-into-its-own-list-drawn-as-a-sheet.md): one list of tools marked
+    `popover`, drawn in the row from 40rem of the toolbar's width and opened as a sheet under that,
+    with focus handed back from a panel nested in it, over a sheet dialog that holds the tools twice
+    and a menu of the tools that do not fit.
