@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
 
 import { chromium } from '@playwright/test';
 import { launch } from 'chrome-launcher';
 import kit from 'design-kit-release/package.json' with { type: 'json' };
 import lighthouse from 'lighthouse';
-import { preview } from 'vite';
+import { build, preview, runnerImport } from 'vite';
 
 import {
     pagesBefore,
@@ -22,7 +24,15 @@ import {
     sayError,
     writeSummary,
 } from '../../../scripts/summary.mjs';
-import { type Budget, budgetOf, downloadsOf, kb, weighed } from '../src/budgets.ts';
+import {
+    budgetOf,
+    downloadsLine,
+    downloadsOf,
+    gzipped,
+    sheetSizes,
+    type Sizes,
+    weighed,
+} from '../src/budgets.ts';
 import { readChangelog, releasePages } from '../src/releases.ts';
 import { BASE, RELEASES, ROUTES } from '../src/routes.ts';
 import {
@@ -46,9 +56,11 @@ import {
  * the largest paint within the time a visit counts as good, and no more layout shift than a good
  * visit has. One trace on a shared machine can be slow for reasons of its own, so a page that
  * misses on its first is measured twice more and judged on the middle of the three, as `traces.ts`
- * sets out. Each page's script and its sheets are held to the budgets in `src/budgets.ts` too,
- * measured over the files the build wrote, gzipped, so a page that grows past one fails here
- * whatever a trace makes of it.
+ * sets out. Each page's script and the site's own styles are held to the budgets in
+ * `src/budgets.ts` too, measured over the files the build wrote, gzipped, so a page that grows past
+ * one fails here whatever a trace makes of it, and the whole of its sheets is said beside them. The
+ * site's own styles are its sheets with design-kit's three sheets cut out, built alone as the
+ * site's build writes them.
  *
  *   npm run bench:pages
  *
@@ -100,34 +112,78 @@ const AUDITED = [
 const DIST = new URL('../dist/', import.meta.url);
 
 /**
- * The bytes of script and of sheets the page built from an HTML file downloads, each file gzipped
- * as a server sends it.
+ * design-kit's three sheets as the site's build writes them, built alone from `kit-sheets.css`
+ * with the target and CSS options the site's config gives its own build, and read with no final
+ * newline, so the text can be found in the site's shared sheet and cut out of it. The config is
+ * loaded as Vite loads it for a build, and the output goes to a folder of its own, removed once
+ * read, so the site's build is left as it is.
  */
-const bytesOf = (file: string): Budget => {
-    const gzipped = (files: readonly string[]) =>
-        files.reduce((sum, each) => sum + gzipSync(readFileSync(new URL(each, DIST))).length, 0);
+const kitSheets = async (): Promise<string> => {
+    const { module } = await runnerImport<typeof import('../vite.config.ts')>(
+        fileURLToPath(new URL('../vite.config.ts', import.meta.url))
+    );
+    const { target, css } = module.SHEET_SETTINGS;
+    const out = await mkdtemp(join(tmpdir(), 'design-kit-sheets-'));
+    try {
+        await build({
+            root: SITE,
+            configFile: false,
+            publicDir: false,
+            logLevel: 'silent',
+            css,
+            build: {
+                target,
+                outDir: out,
+                emptyOutDir: true,
+                rollupOptions: { input: fileURLToPath(new URL('kit-sheets.css', import.meta.url)) },
+            },
+        });
+        const assets = join(out, 'assets');
+        const sheets = (await readdir(assets)).filter((each) => each.endsWith('.css'));
+        const [sheet] = sheets;
+        if (sheets.length !== 1 || sheet === undefined) {
+            throw new Error(
+                `design-kit's sheets built alone came to ${String(sheets.length)} files`
+            );
+        }
+        return (await readFile(join(assets, sheet), 'utf8')).replace(/\n$/, '');
+    } finally {
+        await rm(out, { recursive: true, force: true });
+    }
+};
+
+/**
+ * The bytes the page built from an HTML file downloads, each file gzipped as a server sends it:
+ * its script, the whole of its sheets, and the site's own part of them, with design-kit's text
+ * cut out.
+ *
+ * @param kit design-kit's three sheets as the site's build writes them alone
+ */
+const bytesOf = (file: string, kit: string): Sizes => {
     const { scripts, styles } = downloadsOf(
         readFileSync(new URL(file, DIST), 'utf8'),
         BASE,
         ORIGIN
     );
-    return { script: gzipped(scripts), style: gzipped(styles) };
+    return {
+        script: scripts.reduce((sum, each) => sum + gzipped(readFileSync(new URL(each, DIST))), 0),
+        ...sheetSizes(
+            styles.map((each) => readFileSync(new URL(each, DIST), 'utf8')),
+            kit
+        ),
+    };
 };
 
 /**
  * What a page's bytes miss of its budget, with each size and its budget said in the log. A page
- * whose files cannot be read is a miss too, said in the log in its place.
+ * whose files cannot be read, or whose sheets cannot be cut, is a miss too, said in the log in its
+ * place.
  */
-const pastItsBudget = (path: string, file: string): readonly string[] => {
+const pastItsBudget = (path: string, file: string, kit: string): readonly string[] => {
     const budget = budgetOf(file);
-    const { sizes, missed } = weighed(() => bytesOf(file), budget);
-    console.log(
-        sizes === undefined
-            ? `${path} downloads: ${missed.join(', ')}`
-            : `${path} downloads: script ${kb(sizes.script)} of ${kb(budget.script)}, ` +
-                  `sheets ${kb(sizes.style)} of ${kb(budget.style)}`
-    );
-    return missed;
+    const page = weighed(() => bytesOf(file, kit), budget);
+    console.log(downloadsLine(path, budget, page));
+    return page.missed;
 };
 
 /** Whether this run records what it measured, as `npm run bench:pages` asks. */
@@ -186,6 +242,7 @@ const main = async () => {
         stdio: 'inherit',
         env: { ...process.env, SITE_ORIGIN: ORIGIN },
     });
+    const kit = await kitSheets();
     const server = await preview({ root: SITE, preview: { port: PORT, strictPort: true } });
     const origin = ORIGIN;
     const chrome = await launch({
@@ -211,7 +268,7 @@ const main = async () => {
     try {
         for (const { path, file } of AUDITED) {
             const url = `${origin}${path}`;
-            const heavy = pastItsBudget(path, file);
+            const heavy = pastItsBudget(path, file, kit);
             failures.push(...heavy.map((each) => `${path} (${each})`));
             const access = await run(url, 'accessibility');
             const score = Math.round((access.categories['accessibility']?.score ?? 0) * 100);

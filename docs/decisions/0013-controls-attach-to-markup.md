@@ -1213,6 +1213,17 @@ of [#1781] as well. No other entry moves and no limit moves.
 | `attachRemoteScreen` alone     | none            | 3,418 bytes   | 3,005 bytes  | 3.75 KiB |
 | Every function of the controls | 23,522 bytes    | 24,981 bytes  | 24,571 bytes | 25.5 KiB |
 
+The limits on the three sheets hold design-kit's part of every page of design-kit.dev. The site
+bundles the sheets into one file with its own rules and holds only its own part to a budget of its
+own, the file with design-kit's sheets cut out, gzipped on its own, as record 12 has it. The cut
+holds because every rule of design-kit's sits in one of its layers, as record 2 has it and
+`scope.test.ts` holds it, so the site's minifier never merges a rule of the site's into them. A
+change to a sheet inside its limit here passes the site's audit with no change to the site's
+budget, so what a sheet adds to every page is weighed once, here, in the pull request that adds
+it, and not again at the pin move. At 0.9.26 the three sheets came to 19,865 bytes in the site's
+file, minified again and joined, against 20,961 gzipped one by one as the limits here measure them
+([#1762]).
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1356,6 +1367,7 @@ of [#1781] as well. No other entry moves and no limit moves.
 [#1779]: https://github.com/jasonsdevspace/design-kit/issues/1779
 [#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
 [#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782
+[#1762]: https://github.com/jasonsdevspace/design-kit/issues/1762
 
 ## The sheets beside other systems
 
@@ -1570,5 +1582,6 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - 0.10.0: for the size entry of `waitOf` alone, in a module of its own ([#1775]), with no limit
   moved, and for the limits of `components.css` and of every function of the controls, raised to 18
   KiB and 25.5 KiB once for the batch from a prototype of the remote screen and an estimate for each
-  other piece ([#1782]), with no other limit moved, and for the size entry of `attachRemoteScreen`
-  alone at 3.75 KiB ([#1733]).
+  other piece ([#1782]), with no other limit moved, for the size entry of `attachRemoteScreen` alone
+  at 3.75 KiB ([#1733]), and for its sheet limits holding design-kit's part of every page of the
+  site, whose own styles the site holds to a budget apart ([#1762]).
