@@ -4510,7 +4510,11 @@
          * restyle the whole frame for every element or word added, as record 27 sets out. The mark
          * is on the frame, the toast's own ancestor, so it lasts as long as the toast does, through
          * a body the page draws afresh. A picture of a frame, which no script marks, is told by its
-         * shown toast and the rows that carries, on the pictured frame alone.
+         * shown toast and the rows that carries, on the pictured frame alone. The room for one row
+         * reads `--dk-app-toast-room`, the name a screen that fills the body stands short of, so the
+         * two cannot drift apart. It is worked out on the frame, where the toast reads its target.
+         * The rooms for more rows write the same sum out with a target for each row more, read
+         * where the body's last element is.
          */
         :where(
             .dk-app[data-toast-rows]
