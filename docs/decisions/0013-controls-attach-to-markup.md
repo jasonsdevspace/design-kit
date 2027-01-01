@@ -1168,6 +1168,40 @@ module.
 | -------------- | --------- | --------- | -------- |
 | `waitOf` alone | 145 bytes | 145 bytes | 0.25 KiB |
 
+In 0.10.0, on Jason's call before the batch, the limits of `components.css` and of every function
+of the controls rose once for it ([#1782]), sized from a prototype of the remote screen and an
+estimate for each other piece. Measured by `npx size-limit --json` over a build of main at 86e32bb,
+`components.css` is 16,543 bytes of 16,640, with 97 to spare, and every function of the controls
+23,522 of 23,808, with 286. The prototype of the remote screen, its picture ([#1732]), its keyboard
+and pointer ([#1733]) and the pointer sent in the picture's own pixels ([#1781]) built together,
+takes `components.css` to 16,706, 66 over 16.25 KiB, and every function of the controls to 24,981,
+1,173 over 23.25 KiB, with `attachRemoteScreen` alone at 3,418.
+
+The other pieces of the batch have no prototype, so each carries an estimate. The room a message of
+one row takes ([#1748]) adds 0 to 20 bytes to `components.css` and 40 to 60 to `tokens.css`, a
+toolbar that folds into one button on a phone ([#1734]) 350 to 550 to the sheet and up to 400 to the
+controls, a button grid's cell that spans columns ([#1736]) 120 to 200 and up to 100, a slider
+([#1735]) 250 to 400 and 300 to 500, and a meter ([#1766]) 150 to 300 to the sheet. What Try again
+puts back and says ([#1778], [#1779]) adds nothing to either. With the prototype these come to
+17,576 to 18,176 bytes for `components.css` and 25,281 to 25,981 for the controls.
+
+Each limit is set at the first quarter step that holds the upper estimate with room to spare. For
+`components.css` that is 18 KiB, 18,432 bytes, with 256 over the upper estimate, since 17.75 KiB is
+18,176 bytes and would hold it with none. For every function of the controls it is 25.5 KiB, 26,112
+bytes, with 131 over it, since 25.25 KiB, 25,856 bytes, would not hold it. `tokens.css` keeps 3 KiB,
+which holds the 60 bytes with 285 to spare, and `base.css` keeps 1.5 KiB. The limits rose in a pull
+request of their own ahead of the batch, so no piece fails on size whatever order they merge in.
+Each piece's pull request gives its size measured before and after, beside its estimate here. A
+piece that would take an entry past a raised limit stops and reports its measured figures to Jason,
+and no limit is raised inside a piece's own pull request. `attachRemoteScreen` alone takes an entry of its
+own with [#1733], set by the rule above for a new one at 3.75 KiB, since main has no such export to
+measure yet.
+
+| Entry                          | Main at 86e32bb | The prototype | The batch, estimated | Limit before | Limit set |
+| ------------------------------ | --------------- | ------------- | -------------------- | ------------ | --------- |
+| `components.css`               | 16,543 bytes    | 16,706 bytes  | 17,576–18,176 bytes  | 16.25 KiB    | 18 KiB    |
+| Every function of the controls | 23,522 bytes    | 24,981 bytes  | 25,281–25,981 bytes  | 23.25 KiB    | 25.5 KiB  |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
@@ -1300,6 +1334,17 @@ module.
 [#1744]: https://github.com/jasonsdevspace/design-kit/issues/1744
 [#1761]: https://github.com/jasonsdevspace/design-kit/issues/1761
 [#1775]: https://github.com/jasonsdevspace/design-kit/issues/1775
+[#1732]: https://github.com/jasonsdevspace/design-kit/issues/1732
+[#1733]: https://github.com/jasonsdevspace/design-kit/issues/1733
+[#1734]: https://github.com/jasonsdevspace/design-kit/issues/1734
+[#1735]: https://github.com/jasonsdevspace/design-kit/issues/1735
+[#1736]: https://github.com/jasonsdevspace/design-kit/issues/1736
+[#1748]: https://github.com/jasonsdevspace/design-kit/issues/1748
+[#1766]: https://github.com/jasonsdevspace/design-kit/issues/1766
+[#1778]: https://github.com/jasonsdevspace/design-kit/issues/1778
+[#1779]: https://github.com/jasonsdevspace/design-kit/issues/1779
+[#1781]: https://github.com/jasonsdevspace/design-kit/issues/1781
+[#1782]: https://github.com/jasonsdevspace/design-kit/issues/1782
 
 ## The sheets beside other systems
 
@@ -1512,4 +1557,6 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   of what a frame scaled by zoom shows in newer WebKit ([#1761]), with no other limit moved and the
   figures as 0.9.26-rc.0 and 0.9.26 released them.
 - 0.10.0: for the size entry of `waitOf` alone, in a module of its own ([#1775]), with no limit
-  moved.
+  moved, and for the limits of `components.css` and of every function of the controls, raised to 18
+  KiB and 25.5 KiB once for the batch from a prototype of the remote screen and an estimate for each
+  other piece ([#1782]), with no other limit moved.

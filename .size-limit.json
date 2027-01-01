@@ -4,7 +4,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "*",
         "gzip": true,
-        "limit": "23.25 KiB"
+        "limit": "25.5 KiB"
     },
     {
         "name": "attachTable alone",
@@ -180,6 +180,6 @@
         "path": "packages/design-kit/dist/components.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "16.25 KiB"
+        "limit": "18 KiB"
     }
 ]
