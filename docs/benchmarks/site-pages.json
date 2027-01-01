@@ -1,156 +1,159 @@
 {
     "recorded": {
-        "date": "2026-12-28",
-        "commit": "635b643",
+        "date": "2026-12-31",
+        "commit": "3de4d1e",
         "machine": "Apple M4, 10 cores",
         "node": "v24.24.0"
     },
     "tools": {
-        "lighthouse": "13.8.0",
-        "chrome": "159",
-        "kit": "0.9.25"
+        "lighthouse": "13.9.0",
+        "chrome": "160",
+        "kit": "0.9.26"
     },
+    "traces": 5,
     "pages": [
         {
             "path": "/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.5,
+            "paint": 902.6,
             "shift": 0,
-            "bytes": 41236,
+            "bytes": 41404,
             "requests": 4
         },
         {
             "path": "/tokens/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.4,
+            "paint": 903.4,
             "shift": 0,
-            "bytes": 44294,
+            "bytes": 44738,
             "requests": 4
         },
         {
             "path": "/controls/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.2,
+            "paint": 903.4,
             "shift": 0,
-            "bytes": 75986,
+            "bytes": 76155,
             "requests": 7
         },
         {
             "path": "/app-pieces/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.6,
+            "paint": 902.8,
             "shift": 0,
-            "bytes": 48120,
+            "bytes": 48291,
             "requests": 4
         },
         {
             "path": "/layouts/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.4,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 53418,
+            "bytes": 53603,
             "requests": 6
         },
         {
             "path": "/page-chrome/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.5,
+            "paint": 902.8,
             "shift": 0,
-            "bytes": 44513,
+            "bytes": 44678,
             "requests": 4
         },
         {
             "path": "/explainer-pieces/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.4,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 42357,
+            "bytes": 42523,
             "requests": 4
         },
         {
             "path": "/behavior/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.7,
+            "paint": 902.8,
             "shift": 0,
-            "bytes": 51839,
+            "bytes": 51993,
             "requests": 5
         },
         {
             "path": "/together/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.8,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 48681,
+            "bytes": 48868,
             "requests": 5
         },
         {
             "path": "/own-palette/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.7,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 44427,
+            "bytes": 44713,
             "requests": 5
         },
         {
             "path": "/how-it-works/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 42064,
+            "bytes": 42230,
             "requests": 4
         },
         {
             "path": "/privacy/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903,
+            "paint": 902.7,
             "shift": 0,
-            "bytes": 40162,
+            "bytes": 40329,
             "requests": 4
         },
         {
             "path": "/releases/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.3,
+            "paint": 902.8,
             "shift": 0,
-            "bytes": 39667,
+            "bytes": 39884,
             "requests": 4
         },
         {
             "path": "/404.html",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.6,
+            "paint": 902.7,
             "shift": 0,
-            "bytes": 40550,
+            "bytes": 40720,
             "requests": 4
         },
         {
             "path": "/releases/8/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 901.9,
+            "paint": 902.5,
             "shift": 0,
-            "bytes": 39188,
+            "bytes": 39582,
             "requests": 4
         }
     ],
     "since": {
         "date": "2026-12-28",
-        "commit": "3a1a0937",
-        "kit": "0.9.24",
-        "bytes": 694947
+        "commit": "635b643",
+        "machine": "Apple M4, 10 cores",
+        "lighthouse": "13.8.0",
+        "kit": "0.9.25",
+        "bytes": 696502
     }
 }

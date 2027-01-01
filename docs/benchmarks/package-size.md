@@ -2,20 +2,20 @@
 
 Run `npm run bench:package` to reproduce it. The raw results are in [package-size.json](package-size.json).
 
-What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
+What a demo installs when it adds design-kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, which ship without their comments or indentation, and the sheets together are also shown gzipped as one, joined in the order a page loads them. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
 
 | Recorded   | Commit    | Machine            | Node     |
 | ---------- | --------- | ------------------ | -------- |
-| 2026-12-28 | `9ecdaac` | Apple M4, 10 cores | v24.24.0 |
+| 2026-12-31 | `51ca90e` | Apple M4, 10 cores | v24.24.0 |
 
-`@jasonsdevspace/design-kit@0.9.25`, 120.9 KB packed. The sheets a page loads come to 19.4 KB gzipped together. Since the record of version 0.9.24 on 2026-12-28 at `3b9b6571`, it packs 120.9 KB where it packed 120.7 KB, and the sheets together came to 19.3 KB.
+`@jasonsdevspace/design-kit@0.9.26`, 122.1 KB packed. The sheets a page loads come to 19.6 KB gzipped together. Since the record of version 0.9.25 on 2026-12-28 at `9ecdaac`, it packs 122.1 KB where it packed 120.9 KB, and the sheets together came to 19.4 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped |
 | ------------------- | -------- | ------- |
 | dist/base.css       | 4.8 KB   | 1.5 KB  |
-| dist/components.css | 127.0 KB | 16.2 KB |
+| dist/components.css | 128.8 KB | 16.3 KB |
 | dist/tokens.css     | 14.8 KB  | 2.7 KB  |
 
 The modules a page's build imports:
@@ -27,7 +27,7 @@ The modules a page's build imports:
 | dist/arrival-presses.js | 0.0 KB  | 0.0 KB  |
 | dist/arrival.js         | 3.3 KB  | 1.1 KB  |
 | dist/busy-hook.js       | 0.4 KB  | 0.2 KB  |
-| dist/busy.js            | 2.3 KB  | 0.9 KB  |
+| dist/busy.js            | 2.4 KB  | 0.9 KB  |
 | dist/button.js          | 2.0 KB  | 0.7 KB  |
 | dist/callout.js         | 2.9 KB  | 1.2 KB  |
 | dist/checkbox-field.js  | 1.7 KB  | 0.7 KB  |
@@ -62,7 +62,7 @@ The modules a page's build imports:
 | dist/progress-hook.js   | 1.0 KB  | 0.4 KB  |
 | dist/progress.js        | 2.7 KB  | 1.0 KB  |
 | dist/put-in.js          | 0.0 KB  | 0.1 KB  |
-| dist/react-parts.js     | 1.2 KB  | 0.5 KB  |
+| dist/react-parts.js     | 1.4 KB  | 0.6 KB  |
 | dist/react.js           | 0.8 KB  | 0.4 KB  |
 | dist/request.js         | 2.8 KB  | 1.1 KB  |
 | dist/roving-hook.js     | 1.4 KB  | 0.5 KB  |
@@ -82,7 +82,7 @@ The modules a page's build imports:
 | dist/theme-switch.js    | 7.0 KB  | 1.9 KB  |
 | dist/theme.js           | 2.5 KB  | 0.8 KB  |
 | dist/toast-view.js      | 0.9 KB  | 0.4 KB  |
-| dist/toast.js           | 10.4 KB | 3.0 KB  |
+| dist/toast.js           | 10.7 KB | 3.0 KB  |
 | dist/vite.js            | 1.2 KB  | 0.6 KB  |
 | dist/watches.js         | 0.2 KB  | 0.1 KB  |
 | dist/words.js           | 5.8 KB  | 2.1 KB  |
@@ -96,17 +96,17 @@ Every other file the package carries, which a page never loads:
 | dist/arrival-presses.d.ts | 0.0 KB  | 0.0 KB  |
 | dist/arrival.d.ts         | 2.3 KB  | 1.0 KB  |
 | dist/busy-hook.d.ts       | 0.6 KB  | 0.4 KB  |
-| dist/busy.d.ts            | 1.2 KB  | 0.6 KB  |
+| dist/busy.d.ts            | 1.8 KB  | 0.8 KB  |
 | dist/button.d.ts          | 4.7 KB  | 1.5 KB  |
 | dist/callout.d.ts         | 2.9 KB  | 1.2 KB  |
-| dist/checkbox-field.d.ts  | 2.5 KB  | 0.9 KB  |
+| dist/checkbox-field.d.ts  | 2.7 KB  | 1.0 KB  |
 | dist/chrome.d.ts          | 7.1 KB  | 2.0 KB  |
 | dist/contents.d.ts        | 0.7 KB  | 0.4 KB  |
 | dist/controls.d.ts        | 1.5 KB  | 0.5 KB  |
 | dist/copy.d.ts            | 2.1 KB  | 0.8 KB  |
 | dist/dialog.d.ts          | 2.0 KB  | 0.8 KB  |
 | dist/error-summary.d.ts   | 2.1 KB  | 0.9 KB  |
-| dist/fields.d.ts          | 10.7 KB | 2.8 KB  |
+| dist/fields.d.ts          | 10.9 KB | 2.9 KB  |
 | dist/find.d.ts            | 9.7 KB  | 3.2 KB  |
 | dist/focus-hook.d.ts      | 1.1 KB  | 0.5 KB  |
 | dist/focus.d.ts           | 9.6 KB  | 3.2 KB  |
@@ -131,7 +131,7 @@ Every other file the package carries, which a page never loads:
 | dist/progress-hook.d.ts   | 0.6 KB  | 0.4 KB  |
 | dist/progress.d.ts        | 1.6 KB  | 0.7 KB  |
 | dist/put-in.d.ts          | 0.2 KB  | 0.2 KB  |
-| dist/react-parts.d.ts     | 1.9 KB  | 0.9 KB  |
+| dist/react-parts.d.ts     | 2.6 KB  | 1.1 KB  |
 | dist/react.d.ts           | 1.3 KB  | 0.5 KB  |
 | dist/request.d.ts         | 4.2 KB  | 1.7 KB  |
 | dist/roving-hook.d.ts     | 0.6 KB  | 0.4 KB  |
@@ -151,8 +151,8 @@ Every other file the package carries, which a page never loads:
 | dist/theme-switch.d.ts    | 1.0 KB  | 0.5 KB  |
 | dist/theme.d.ts           | 4.3 KB  | 1.3 KB  |
 | dist/toast-view.d.ts      | 0.9 KB  | 0.5 KB  |
-| dist/toast.d.ts           | 1.2 KB  | 0.5 KB  |
-| dist/tokens.resolver.json | 32.0 KB | 2.0 KB  |
+| dist/toast.d.ts           | 1.9 KB  | 0.8 KB  |
+| dist/tokens.resolver.json | 32.7 KB | 2.0 KB  |
 | dist/vite.d.ts            | 2.7 KB  | 1.1 KB  |
 | dist/watches.d.ts         | 0.6 KB  | 0.3 KB  |
 | dist/words.d.ts           | 1.9 KB  | 0.9 KB  |

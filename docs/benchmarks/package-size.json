@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-12-28",
-        "commit": "9ecdaac",
+        "date": "2026-12-31",
+        "commit": "51ca90e",
         "machine": "Apple M4, 10 cores",
         "node": "v24.24.0"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.25",
-    "size": 123815,
-    "sheets": 19872,
+    "version": "0.9.26",
+    "size": 125033,
+    "sheets": 20055,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -52,8 +52,8 @@
         },
         {
             "path": "dist/base.css",
-            "size": 4892,
-            "gzip": 1499
+            "size": 4931,
+            "gzip": 1497
         },
         {
             "path": "dist/busy-hook.d.ts",
@@ -67,13 +67,13 @@
         },
         {
             "path": "dist/busy.d.ts",
-            "size": 1235,
-            "gzip": 604
+            "size": 1884,
+            "gzip": 848
         },
         {
             "path": "dist/busy.js",
-            "size": 2398,
-            "gzip": 905
+            "size": 2407,
+            "gzip": 940
         },
         {
             "path": "dist/button.d.ts",
@@ -97,13 +97,13 @@
         },
         {
             "path": "dist/checkbox-field.d.ts",
-            "size": 2581,
-            "gzip": 959
+            "size": 2728,
+            "gzip": 1020
         },
         {
             "path": "dist/checkbox-field.js",
-            "size": 1698,
-            "gzip": 679
+            "size": 1716,
+            "gzip": 694
         },
         {
             "path": "dist/chrome.d.ts",
@@ -117,8 +117,8 @@
         },
         {
             "path": "dist/components.css",
-            "size": 130051,
-            "gzip": 16579
+            "size": 131920,
+            "gzip": 16733
         },
         {
             "path": "dist/contents.d.ts",
@@ -132,13 +132,13 @@
         },
         {
             "path": "dist/controls.d.ts",
-            "size": 1535,
-            "gzip": 491
+            "size": 1543,
+            "gzip": 498
         },
         {
             "path": "dist/controls.js",
-            "size": 959,
-            "gzip": 312
+            "size": 967,
+            "gzip": 316
         },
         {
             "path": "dist/copy.d.ts",
@@ -172,13 +172,13 @@
         },
         {
             "path": "dist/fields.d.ts",
-            "size": 10924,
-            "gzip": 2885
+            "size": 11132,
+            "gzip": 2969
         },
         {
             "path": "dist/fields.js",
-            "size": 7896,
-            "gzip": 2109
+            "size": 7915,
+            "gzip": 2122
         },
         {
             "path": "dist/find.d.ts",
@@ -422,13 +422,13 @@
         },
         {
             "path": "dist/react-parts.d.ts",
-            "size": 1956,
-            "gzip": 935
+            "size": 2647,
+            "gzip": 1175
         },
         {
             "path": "dist/react-parts.js",
-            "size": 1198,
-            "gzip": 518
+            "size": 1446,
+            "gzip": 639
         },
         {
             "path": "dist/react.d.ts",
@@ -622,23 +622,23 @@
         },
         {
             "path": "dist/toast.d.ts",
-            "size": 1262,
-            "gzip": 560
+            "size": 1900,
+            "gzip": 834
         },
         {
             "path": "dist/toast.js",
-            "size": 10676,
-            "gzip": 3034
+            "size": 10931,
+            "gzip": 3119
         },
         {
             "path": "dist/tokens.css",
-            "size": 15107,
-            "gzip": 2720
+            "size": 15146,
+            "gzip": 2731
         },
         {
             "path": "dist/tokens.resolver.json",
-            "size": 32720,
-            "gzip": 2033
+            "size": 33486,
+            "gzip": 2066
         },
         {
             "path": "dist/vite.d.ts",
@@ -688,9 +688,10 @@
     ],
     "since": {
         "date": "2026-12-28",
-        "commit": "3b9b6571",
-        "version": "0.9.24",
-        "size": 123646,
-        "sheets": 19715
+        "commit": "9ecdaac",
+        "machine": "Apple M4, 10 cores",
+        "version": "0.9.25",
+        "size": 123815,
+        "sheets": 19872
     }
 }
