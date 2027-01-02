@@ -84,10 +84,10 @@
         --dk-line: light-dark(#d9d9d9, #3a3a3a);
         --dk-control: light-dark(#858585, #7d7d7d);
         /*
-         * The fill of a bar with its amount written across it, and a slider's empty track. It
-         * stands 3 to 1 against a track in the page's ground or a card's, and the amount written
-         * across it in --dk-fg reads at 4.5 to 1 on the fill and on the track. It sits under a
-         * control's edge, by a step in the dark theme and barely in the light.
+         * The fill of a bar with its amount written across it. It stands 3 to 1 against a track
+         * in the page's ground or a card's, and the amount written across it in --dk-fg reads at
+         * 4.5 to 1 on the fill and on the track. It sits under a control's edge, by a step in the
+         * dark theme and barely in the light.
          */
         --dk-bar: light-dark(#8a8a8a, #6b6b6b);
 

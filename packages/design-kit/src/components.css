@@ -8,16 +8,17 @@
  * the ::after a busy button draws its dots of work in. So only the classes, the focus rules and
  * those pseudo-elements carry weight.
  *
- * A widget's container comes first, then a covered card's corners, then the page chrome and a site header with its tools, then
- * a link hidden until focused, then the buttons and a row of them, the fields, a field with a
- * button beside it, a file field and a drop zone, the sets of choices, the callouts and a loading
- * line, then the explainer page and the steps, panel, table and code block it holds, then the theme
- * switch, the eyebrow, the breadcrumb, the pills, the tabs and the copy button's words, and then
- * the pieces an app is made of: its frame, the tab bar, the toast, the grid of buttons, the rows,
- * the stepper and the dialog with its sheet. Each piece keeps its rules together, at rest, under a
- * pointer, in its states, on a phone and in forced colors, in that order. The flow that spaces the
- * pieces in a container follows them all, then the print rules for every piece at once, and last
- * the rule that hides a kit element a page marks hidden.
+ * A widget's container comes first, then a covered card's corners, then the page chrome and a site
+ * header with its tools, then a link hidden until focused, then the buttons and a row of them, the
+ * fields, a progress bar and a slider, a field with a button beside it, a file field and a drop
+ * zone, the sets of choices, the callouts and a loading line, then the explainer page and the
+ * steps, panel, table and code block it holds, then the theme switch, the eyebrow, the breadcrumb,
+ * the pills, the tabs and the copy button's words, and then the pieces an app is made of: its
+ * frame, the tab bar, the toast, the grid of buttons, the rows, the stepper and the dialog with its
+ * sheet. Each piece keeps its rules together, at rest, under a pointer, in its states, on a phone
+ * and in forced colors, in that order. The flow that spaces the pieces in a container follows them
+ * all, then the print rules for every piece at once, and last the rule that hides a design-kit
+ * element a page marks hidden.
  *
  * `:--out-of-sight` in a selector stands for the list of pieces out of sight, which a step between
  * neighbors passes over. `out-of-sight.ts`, beside this sheet, holds the list, and the build puts
@@ -1345,15 +1346,16 @@
 
     /*
      * A slider, the native range input, so the keys, a press on the track and a screen reader's own
-     * steps are the browser's. Its track is drawn as a bar is, the part up to the thumb in the
-     * accent and the rest in --dk-bar, which stands 3 to 1 on the page's ground and a card's. Its
-     * value is shown in words on a line of their own under its label, at the body size as an
-     * input's text is, so the words never share a line the track could be pushed down from as they
-     * change. Chromium and Safari have no part for the filled side, so the thumb paints it, a band
-     * the track's height reaching out from the thumb's start, which the input clips on its inline
-     * axis alone, so the track's ends are square and the thumb stays whole where the input is
-     * shorter than it. Firefox draws its own part for it. The thumb is a disc of the least target
-     * size in the accent, never under 24px, the least WCAG asks, where a page sets the root smaller.
+     * steps are the browser's. Its track is drawn in two parts, the part up to the thumb in the
+     * accent and the rest in --dk-control, which stands 3 to 1 on the page's ground, a card's, a
+     * raised panel's and the highlight. Its value is shown in words on a line of their own straight
+     * above the track, at the body size as an input's text is, so words that grow as the value
+     * changes never wrap beside the label and move the track under a drag. Chromium and Safari have
+     * no part for the filled side, so the thumb paints it, a band the track's height reaching out
+     * from the thumb's middle, which the input clips on its horizontal axis alone, so the track's
+     * ends are square and the thumb stays whole where the input is shorter than it. Firefox draws
+     * its own part for it. The thumb is a disc of the least target size in the accent, never under
+     * 24px, the least WCAG asks, where a page sets the root smaller.
      */
     :where(.dk-slider-words) {
         font-size: var(--dk-text-body);
@@ -1373,7 +1375,7 @@
 
     :where(.dk-slider)::-webkit-slider-runnable-track {
         height: var(--dk-space-2);
-        background: var(--dk-bar);
+        background: var(--dk-control);
     }
 
     :where(.dk-slider)::-webkit-slider-thumb {
@@ -1384,7 +1386,7 @@
         border-radius: 50%;
         background: currentcolor;
         border-image: linear-gradient(currentcolor 0 0) fill 0 / calc(50% - var(--dk-space-2) / 2)
-            0 / 0 0 0 100vw;
+            calc(max(var(--dk-target-small), 24px) / 2) / 0 0 0 100vw;
     }
 
     /* A slider read right to left fills from its right end, which the thumb's band follows. */
@@ -1394,7 +1396,7 @@
 
     :where(.dk-slider)::-moz-range-track {
         height: var(--dk-space-2);
-        background: var(--dk-bar);
+        background: var(--dk-control);
     }
 
     :where(.dk-slider)::-moz-range-progress {
@@ -1410,8 +1412,20 @@
         background: currentcolor;
     }
 
+    :where(.dk-slider[aria-invalid='true']) {
+        color: var(--dk-danger);
+    }
+
     :where(.dk-slider:disabled) {
         color: var(--dk-control);
+    }
+
+    :where(.dk-slider:disabled)::-webkit-slider-runnable-track {
+        background: var(--dk-line);
+    }
+
+    :where(.dk-slider:disabled)::-moz-range-track {
+        background: var(--dk-line);
     }
 
     @media (forced-colors: active) {
@@ -1424,9 +1438,13 @@
             color: GrayText;
         }
 
-        /* The ring takes the system's color too, as the slider keeps its own colors. */
+        /*
+         * The ring takes the system's color too, as the slider keeps its own colors, and is drawn
+         * whole, so it replaces the dashed edge of a slider with an error while it has focus.
+         */
         :where(.dk-slider):focus-visible {
-            outline-color: Highlight;
+            outline: var(--dk-ring-width) solid Highlight;
+            outline-offset: var(--dk-ring-offset);
         }
 
         :where(.dk-slider)::-webkit-slider-runnable-track {
@@ -1849,7 +1867,8 @@
         :where(
             .dk-input[aria-invalid='true'],
             .dk-select[aria-invalid='true'],
-            .dk-textarea[aria-invalid='true']
+            .dk-textarea[aria-invalid='true'],
+            .dk-slider[aria-invalid='true']
         ) {
             outline: var(--dk-ring-width) dashed CanvasText;
             outline-offset: 1px;

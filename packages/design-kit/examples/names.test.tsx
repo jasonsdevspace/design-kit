@@ -85,6 +85,20 @@ describe('names and descriptions in jsdom, as Testing Library reads them', () =>
         );
         expect(slider.getAttribute('aria-valuetext')).toBe('High');
         expect(one(body, '.dk-slider-words').textContent).toBe('High');
+        // The words are a live region of their own unless turned off, which would read each step
+        // twice beside the value text.
+        expect(one(body, '.dk-slider-words').getAttribute('aria-live')).toBe('off');
+    });
+
+    it('never marks a slider required to a screen reader, which ARIA gives a slider no way to be', () => {
+        for (const mark of [undefined, 'optional'] as const) {
+            const body = drawn(
+                renderToStaticMarkup(
+                    <SliderField label="Volume" id="volume" words="Half" mark={mark} readOnly />
+                )
+            );
+            expect(one(body, '#volume').hasAttribute('aria-required'), String(mark)).toBe(false);
+        }
     });
 
     it('names a row link by its title, detail and figure, each apart from the hidden words', () => {

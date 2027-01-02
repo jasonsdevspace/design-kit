@@ -134,8 +134,8 @@ export default defineConfig({
                 'design-kit/e2e/close.spec.ts',
                 // A number field's inner room, and a press by pointer that gives no focus.
                 'design-kit/e2e/stepper.spec.tsx',
-                // A slider's parts, which each engine draws its own way, its events as a drag lets go
-                // and its words kept to a value the engine puts back.
+                // A slider's parts, which each engine draws its own way, its events as a drag lets
+                // go and its words kept to a value the engine puts back.
                 'design-kit/e2e/slider.spec.tsx',
                 // Where focus goes as a stepper is taken down, which is each engine's own.
                 'design-kit/e2e/stepper-takedown.spec.tsx',
@@ -351,8 +351,8 @@ export default defineConfig({
                 'design-kit/e2e/busy.spec.tsx',
                 // A number field keeps its spin buttons unless `appearance: textfield` takes them.
                 'design-kit/e2e/stepper.spec.tsx',
-                // A slider's parts, which each engine draws its own way, its events as a drag lets go
-                // and its words kept to a value the engine puts back.
+                // A slider's parts, which each engine draws its own way, its events as a drag lets
+                // go and its words kept to a value the engine puts back.
                 'design-kit/e2e/slider.spec.tsx',
                 // Where focus goes as a stepper is taken down, which is each engine's own.
                 'design-kit/e2e/stepper-takedown.spec.tsx',

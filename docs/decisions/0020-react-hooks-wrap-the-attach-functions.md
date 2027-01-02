@@ -229,7 +229,7 @@ on a server, in a server component too, and draw the same markup a page writes b
   the piece that adds it raises by record 13's rule where it must.
 - Record 5 is amended: `./react` exports hooks that attach some of the controls, while its markup
   components still carry no stylesheet, set no style and run no effect, but for the callout's
-  hold, which a client component of its own runs.
+  hold and the slider field's commit, each run by a client component of its own.
 - Record 13 is amended: a React page draws the status line with `StatusProvider`, which `useStatus`
   finds, attaches a form, a busy button, progress and a group of cells and moves focus through a kit
   hook, and the other controls in an effect of its own, and the attach functions are the contract
@@ -251,9 +251,10 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
 - The lint holds every module of markup components, the modules `src/react.tsx` gathers beside
   `src/hooks.tsx`, to importing no effect from React, so a markup component that reaches for one
   fails the checks, a component in a new module among them. `src/controls.test.ts` holds those
-  modules to importing no hook's module but the callout's one import of `src/hold-hook.tsx`,
-  holds that module to importing only the wait's length and hooks from React, and holds the markup
-  modules to taking from React only types and what React's server build exports.
+  modules to importing no hook's module but the callout's one import of `src/hold-hook.tsx` and
+  the slider field's one import of `src/commit-hook.tsx`, holds the first to importing only the
+  wait's length and hooks from React and the second to importing hooks from React alone, and holds
+  the markup modules to taking from React only types and what React's server build exports.
 - `src/react.test.tsx` renders the markup components with `renderToStaticMarkup` in plain Node,
   which fails if one reaches for the browser as it renders.
 - `e2e/live-callout.spec.tsx` finds a live callout mounted with its words committed with its region
@@ -261,6 +262,9 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   has it, and a callout without `live` hydrated in one commit. It finds a callout keeping its
   element, and focus on its Try again, as `live` is given or taken away. `.size-limit.json` holds
   `Callout` alone, its hold included, to a limit.
+- `e2e/slider.spec.tsx` drags a `SliderField` whose page holds its value and passes a new
+  `onCommit` at each render, in Chromium, WebKit and Firefox, and finds `onChange` at each step and
+  `onCommit` once, as the drag lets go.
 - Each hook adds browser tests in `e2e/`, since the unit tests run in Node with no document. They
   mount it, find the attach ran on its element, swap the element and find the new one attached,
   render again with the same options and find them not set again, drop an option and find it
@@ -335,9 +339,10 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   it.
 - 0.9.19: by record 7, under which a live callout that waits draws at its full size with its live
   region empty.
-- 0.10.0: for `SliderField`, the first field with a client part. A slider applies its setting on
-  the native `change` event, once a drag lets go and at each press of a key, and React's `onChange`
-  comes at every step instead, so the field listens for `change` on its input through a hook of its
-  own, `useCommit` in a module that starts with `'use client'`, as `LiveCallout` does. The hook
-  keeps the latest `onCommit` in a ref, so one listener serves every render, and runs the page's own
-  ref beside its own. The words and the value stay the page's, as every field's value is.
+- 0.10.0: for `SliderField`, the first field that is a client component. A slider applies its
+  setting on the native `change` event, once a drag lets go and at each press of a key, and React's
+  `onChange` comes at every step instead, so the field listens for `change` on its input through a
+  hook of its own, `useCommit` in a module that starts with `'use client'`, as `LiveCallout` does.
+  The hook keeps the latest `onCommit` in a ref, so a page that passes a new one at each render
+  keeps one listener, and runs the page's own ref beside its own. The words and the value stay the
+  page's, as every field's value is.

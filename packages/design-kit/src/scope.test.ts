@@ -14,14 +14,15 @@ import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
  * pseudo-class. The base alone may follow its :where() with a pseudo-element instead, since a
  * pseudo-element inside a :where() matches nothing, and a rule meant for every element has to reach
  * it too. The components may follow theirs with a number field's own spin buttons, a dialog's
- * backdrop, a progress bar's track and fill or a slider's track, thumb and filled part, the parts of
- * a browser's own element a component has to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
- * ::after, where it draws the dots that show it at work. That mark holds no words and is placed
- * absolutely, which the tests below hold it to. A choice that marks its words follows its own with
- * ::before, where it draws a strut of no width that holds its box beside the words' first line, and
- * with ::after, where it places a mark a page draws there and draws nothing of its own. So only
- * those classes, the focus rules and those pseudo-elements carry any weight, and none of it counts
- * against a page's own rule outside a layer.
+ * backdrop, a progress bar's track and fill or a slider's track, thumb and filled part, the parts
+ * of a browser's own element a component has to draw or take away and only a pseudo-element
+ * reaches, and a busy button may follow its own with ::after, where it draws the dots that show it
+ * at work. That mark holds no words and is placed absolutely, which the tests below hold it to. A
+ * choice that marks its words follows its own with ::before, where it draws a strut of no width
+ * that holds its box beside the words' first line, and with ::after, where it places a mark a page
+ * draws there and draws nothing of its own. So only those classes, the focus rules and those
+ * pseudo-elements carry any weight, and none of it counts against a page's own rule outside a
+ * layer.
  */
 
 /** The kit's layers, in the order the tokens declare them. Each sheet fills the one it names. */

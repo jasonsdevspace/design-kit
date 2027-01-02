@@ -167,6 +167,10 @@ export const slider = SliderField({
 });
 // @ts-expect-error A slider's value in words is the page's, so it is never left out.
 export const wordless = SliderField({ label: 'Picture quality', min: 1, max: 4 });
+// A slider always holds a value, so it is marked optional or not at all.
+export const optionalSlider = SliderField({ label: 'Volume', words: 'Half', mark: 'optional' });
+// @ts-expect-error ARIA gives a slider no aria-required, so it is never marked required.
+export const requiredSlider = SliderField({ label: 'Volume', words: 'Half', mark: 'required' });
 // @ts-expect-error The field draws a range input, so its type is not a page's to set.
 export const typed = SliderField({ label: 'Volume', words: 'Half', type: 'number' });
 

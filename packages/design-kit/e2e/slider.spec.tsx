@@ -7,11 +7,12 @@ import { doubled } from './text-size.js';
 
 /*
  * A slider's words kept to its value as the reference writes its script, when the script loads
- * over a value the browser put back, after a reset of its form and on each step, and a slider field
- * in React calling `onChange` at every step and `onCommit` once a drag lets go, its track drawn in
- * the accent up to the thumb and in the bar's gray past it, left to right and right to left, in both
- * themes and in forced colors, and its ring in the system's color in forced colors, where it keeps
- * its own colors.
+ * over a value the browser put back, when a page is restored, after a reset of its form and on
+ * each step, and a slider field in React calling `onChange` at every step and `onCommit` once a
+ * drag lets go and at each key, its track drawn in the accent up to the thumb and in the control
+ * gray past it, left to right and right to left, in both themes and in forced colors, a slider with
+ * an error drawn in the danger color and dashed in forced colors, and its ring in the system's
+ * color in forced colors, where it keeps its own colors.
  */
 
 const WORDS = ['Low', 'Medium', 'High', 'Best'];
@@ -19,8 +20,8 @@ const WORDS = ['Low', 'Medium', 'High', 'Best'];
 const FORM = `<main class="dk-page"><form>
 <div class="dk-field">
     <label class="dk-field-label" for="quality">Picture quality</label>
-    <output class="dk-slider-words" for="quality" id="quality-words" aria-live="off">High</output>
     <p class="dk-field-hint" id="quality-hint">A lower quality keeps the picture moving on a slow network.</p>
+    <output class="dk-slider-words" for="quality" id="quality-words" aria-live="off">High</output>
     <input class="dk-slider" type="range" id="quality" min="1" max="4" value="3"
         aria-valuetext="High" aria-describedby="quality-hint" />
 </div>
@@ -52,22 +53,50 @@ const shown = (page: Page) =>
         };
     });
 
-test('keeps the words to a value set before the script runs, and after a reset', async ({
-    page,
-}) => {
-    // A value the browser puts back as a page is restored lands before the page's script runs.
+test('keeps the words to a value the browser put back as the page loads', async ({ page }) => {
+    // What the words say as parsing ends, after the page's module script has run and before any
+    // pageshow, so only the script's own call as it loads can have written them.
     await page.addInitScript(() => {
         document.addEventListener(
             'DOMContentLoaded',
             () => {
-                const slider = document.querySelector<HTMLInputElement>('#quality');
-                if (slider) slider.value = '1';
+                (window as unknown as { loaded: unknown }).loaded =
+                    document.querySelector('#quality-words')?.textContent;
             },
             { capture: true, once: true }
         );
     });
+    // A value the browser puts back on a reload lands as the input is parsed, before the page's
+    // script runs, which a classic script right after the form stands in for.
+    const restored = `${FORM}<script>document.querySelector('#quality').value = '1';</script>`;
+    await servePage(page, { title: 'Slider', body: restored, script: SCRIPT });
+    await page.waitForFunction(() => 'ready' in window);
+    expect(await page.evaluate(() => (window as unknown as { loaded: unknown }).loaded)).toBe(
+        'Low'
+    );
+    expect(await shown(page)).toEqual({ value: '1', valuetext: 'Low', words: 'Low' });
+});
+
+test('keeps the words to a value the browser put back as it restores the page', async ({
+    page,
+}) => {
     await servePage(page, { title: 'Slider', body: FORM, script: SCRIPT });
     await page.waitForFunction(() => 'ready' in window);
+    // A page restored from the back and forward cache keeps its value with no input event, then
+    // hears pageshow.
+    await page.evaluate(() => {
+        const slider = document.querySelector<HTMLInputElement>('#quality');
+        if (slider) slider.value = '2';
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    expect(await shown(page)).toEqual({ value: '2', valuetext: 'Medium', words: 'Medium' });
+});
+
+test('keeps the words to the value after a reset and at each step', async ({ page }) => {
+    await servePage(page, { title: 'Slider', body: FORM, script: SCRIPT });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.locator('#quality').focus();
+    await page.keyboard.press('Home');
     expect(await shown(page)).toEqual({ value: '1', valuetext: 'Low', words: 'Low' });
     await page.getByRole('button', { name: 'Reset' }).click();
     await expect.poll(() => shown(page)).toEqual({ value: '3', valuetext: 'High', words: 'High' });
@@ -76,7 +105,9 @@ test('keeps the words to a value set before the script runs, and after a reset',
     expect(await shown(page)).toEqual({ value: '4', valuetext: 'Best', words: 'Best' });
 });
 
-test('calls onChange at every step and onCommit once a drag lets go', async ({ page }) => {
+test('calls onChange at every step and onCommit once a drag lets go and once at a key', async ({
+    page,
+}) => {
     await servePage(page, {
         title: 'Slider',
         body: '<div id="root"></div>',
@@ -100,6 +131,11 @@ test('calls onChange at every step and onCommit once a drag lets go', async ({ p
     expect(commits).toEqual([1]);
     await expect(slider).toHaveAttribute('aria-valuetext', 'Low');
     await expect(page.locator('#quality-words')).toHaveText('Low');
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuetext', 'Medium');
+    expect(await page.evaluate(() => (window as unknown as { commits: number[] }).commits)).toEqual(
+        [1, 2]
+    );
 });
 
 for (const theme of ['light', 'dark'] as const)
@@ -177,7 +213,7 @@ for (const theme of ['light', 'dark'] as const)
                     ).replace('value="3"', 'value="2"'),
                 });
                 const filled = await colorOf(page, forced ? 'Highlight' : 'var(--dk-accent)');
-                const empty = await colorOf(page, forced ? 'Canvas' : 'var(--dk-bar)');
+                const empty = await colorOf(page, forced ? 'Canvas' : 'var(--dk-control)');
                 const [nearStart, nearEnd] = dir === 'ltr' ? [0.15, 0.85] : [0.85, 0.15];
                 expect(await drawnAt(page, [nearStart, nearEnd])).toEqual([filled, empty]);
             });
@@ -217,34 +253,88 @@ for (const [holder, width] of [
         expect(parseFloat(slider.margin[0] ?? '')).toBeGreaterThan(0);
     });
 
+/** The form on each ground a slider may stand on. */
+const GROUNDS = {
+    page: FORM,
+    card: FORM.replace('<form>', '<form class="dk-panel">'),
+    'raised panel': FORM.replace('<form>', '<form class="dk-panel dk-panel-raised">'),
+} as const;
+
+/** The middle of the thumb at 3 of 1 to 4, sampled 8px over the track, and a point of the track past it. */
+const thumbAndTrack = async (page: Page) => {
+    const box = await page.locator('#quality').boundingBox();
+    if (!box) throw new Error('expected the slider drawn');
+    // At 3 of 1 to 4 the thumb's middle stands two thirds of the way along the room it moves in,
+    // which is the input's width less the thumb's. Over the track's middle line the thumb is
+    // sampled 8px up, past the track and inside a disc of 24px or more, and the track past the
+    // thumb on its middle line.
+    const across = await page.evaluate(() =>
+        Math.max(parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5, 24)
+    );
+    const middle = box.y + box.height / 2;
+    const [thumb = '', beside = '', track = ''] = await pixelsAt(page, [
+        { x: box.x + across / 2 + ((box.width - across) * 2) / 3, y: middle - 8 },
+        { x: box.x + box.width * 0.1, y: middle - 8 },
+        { x: box.x + box.width * 0.92, y: middle },
+    ]);
+    return { thumb, beside, track };
+};
+
 for (const theme of ['light', 'dark'] as const)
-    for (const ground of ['page', 'card'] as const)
-        test(`draws its thumb in the accent, standing 3 to 1 on a ${ground}, ${theme}`, async ({
+    for (const [ground, body] of Object.entries(GROUNDS))
+        test(`draws its thumb in the accent and its track past it, each 3 to 1 on a ${ground}, ${theme}`, async ({
             page,
         }) => {
-            const body =
-                ground === 'card' ? FORM.replace('<form>', '<form class="dk-panel">') : FORM;
             await writePage(page, { title: 'Slider', theme, body });
-            const slider = page.locator('#quality');
-            const box = await slider.boundingBox();
-            if (!box) throw new Error('expected the slider drawn');
-            // At 3 of 1 to 4 the thumb's middle stands two thirds of the way along the room it
-            // moves in, which is the input's width less the thumb's. Over the track's middle line
-            // the thumb is sampled 8px up, past the track and inside a disc of 24px or more.
-            const across = await page.evaluate(() =>
-                Math.max(parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5, 24)
-            );
-            const middle = box.y + box.height / 2;
-            const [thumb, beside] = await pixelsAt(page, [
-                { x: box.x + across / 2 + ((box.width - across) * 2) / 3, y: middle - 8 },
-                { x: box.x + box.width * 0.1, y: middle - 8 },
-            ]);
+            const { thumb, beside, track } = await thumbAndTrack(page);
             const accent = await colorOf(page, 'var(--dk-accent)');
-            const behind = await groundOf(slider);
+            const behind = await groundOf(page.locator('#quality'));
             expect(thumb).toBe(accent);
             expect(beside).toBe(behind);
             expect(contrast(accent, behind)).toBeGreaterThanOrEqual(3);
+            expect(contrast(track, behind), `${track} on ${behind}`).toBeGreaterThanOrEqual(3);
         });
+
+for (const theme of ['light', 'dark'] as const)
+    test(`draws the thumb of a slider with an error in the danger color, ${theme}`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            title: 'Slider',
+            theme,
+            body: FORM.replace(
+                '<input class="dk-slider"',
+                '<input aria-invalid="true" class="dk-slider"'
+            ),
+        });
+        const { thumb } = await thumbAndTrack(page);
+        expect(thumb).toBe(await colorOf(page, 'var(--dk-danger)'));
+    });
+
+test('draws a dashed line around a slider with an error and its whole ring on focus, in forced colors', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName === 'webkit', 'Safari has no forced colors');
+    await forceColors(page);
+    await writePage(page, {
+        title: 'Slider',
+        body: FORM.replace(
+            '<input class="dk-slider"',
+            '<input aria-invalid="true" class="dk-slider"'
+        ),
+    });
+    const slider = page.locator('#quality');
+    const outline = () =>
+        slider.evaluate((input) => {
+            const style = getComputedStyle(input);
+            return [style.outlineStyle, style.outlineColor];
+        });
+    expect(await outline()).toEqual(['dashed', await colorOf(page, 'CanvasText')]);
+    await page.keyboard.press('Shift');
+    await slider.focus();
+    expect(await outline()).toEqual(['solid', await colorOf(page, 'Highlight')]);
+});
 
 test('keeps its track in one place at every step at 320px and twice the text size', async ({
     page,
