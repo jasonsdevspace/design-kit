@@ -1305,18 +1305,34 @@ moves.
 | Every function of the controls | 25,632 bytes    | 25,733 bytes | 26.25 KiB | 1,147 bytes |
 | `attachPopover` alone          | 1,138 bytes     | 1,240 bytes  | 1.25 KiB  | 40 bytes    |
 
-With [#1735] a slider is drawn on the native range input, with its value in words straight above
-its track and the filled side of its track painted by its thumb, as record 67 has it. Measured by
-size-limit with Rolldown 1.5.1 over a build of the change and over one of main at 19d5e87,
-`components.css` goes from 17,060 to 17,380 bytes, 320 more where 250 to 400 were estimated, with
-1,052 to spare. Every function of the controls stays at 25,733 bytes, none where 300 to 500 were
-estimated, since the page writes the slider's words and design-kit adds no attach for it. No other
-entry moves and no limit moves.
+With [#1736] a button grid can keep a fixed count of columns, with a cell across two or more of
+them. Measured by size-limit with Rolldown 1.5.1 over a build of the change and over one of main at
+19d5e87, `components.css` goes from 17,060 to 17,136 bytes, 76 more where 120 to 200 were
+estimated, with 1,296 to spare. Every function of the controls goes from 25,733 to 25,735 bytes, 2
+more where up to 100 were estimated, with 1,145 to spare, for the tie `attachRoving` now gives to
+the cell first in reading order. `tokens.css` goes from 2,762 to 2,767 bytes, with 305 to spare, for
+the new property's reset on a widget, and `attachRoving` alone from 3,004 to 3,006, with 322 to
+spare. No other entry moves and no limit moves.
 
 | Entry                          | Main at 19d5e87 | Sent         | Limit     | Room left   |
 | ------------------------------ | --------------- | ------------ | --------- | ----------- |
-| `components.css`               | 17,060 bytes    | 17,380 bytes | 18 KiB    | 1,052 bytes |
-| Every function of the controls | 25,733 bytes    | 25,733 bytes | 26.25 KiB | 1,147 bytes |
+| `components.css`               | 17,060 bytes    | 17,136 bytes | 18 KiB    | 1,296 bytes |
+| `tokens.css`                   | 2,762 bytes     | 2,767 bytes  | 3 KiB     | 305 bytes   |
+| Every function of the controls | 25,733 bytes    | 25,735 bytes | 26.25 KiB | 1,145 bytes |
+| `attachRoving` alone           | 3,004 bytes     | 3,006 bytes  | 3.25 KiB  | 322 bytes   |
+
+With [#1735] a slider is drawn on the native range input, with its value in words straight above
+its track and the filled side of its track painted by its thumb, as record 67 has it. Measured by
+size-limit with Rolldown 1.5.1 over a build of the change and over one of main at 4e6d1a4,
+`components.css` goes from 17,136 to 17,456 bytes, 320 more where 250 to 400 were estimated, with
+976 to spare. Every function of the controls stays at 25,735 bytes, none where 300 to 500 were
+estimated, since the page writes the slider's words and design-kit adds no attach for it. No other
+entry moves and no limit moves.
+
+| Entry                          | Main at 4e6d1a4 | Sent         | Limit     | Room left   |
+| ------------------------------ | --------------- | ------------ | --------- | ----------- |
+| `components.css`               | 17,136 bytes    | 17,456 bytes | 18 KiB    | 976 bytes   |
+| Every function of the controls | 25,735 bytes    | 25,735 bytes | 26.25 KiB | 1,145 bytes |
 
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415

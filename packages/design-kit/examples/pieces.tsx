@@ -1252,7 +1252,7 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Button grid',
-        lead: 'A button grid sets buttons out in even rows, as a set to pick from, such as the cards in a hand, or as keys that act when pressed, such as a number pad. Its tall form is for keys pressed at arm’s length.',
+        lead: 'A button grid sets buttons out in even rows, as a set to pick from, such as the cards in a hand, or as keys that act when pressed, such as a number pad. Its tall form is for keys pressed at arm’s length, and its fixed form keeps the rows of a keyboard or a number pad at every width, with wide keys across two or more columns.',
         laidOut: true,
         states: [
             {

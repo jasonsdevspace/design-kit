@@ -2237,6 +2237,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The width over the height of a picture at a row’s start, such as 2 / 1, a square unless set',
     '--dk-button-grid-columns': 'The columns a grid of buttons asks for, 3 unless set',
     '--dk-button-grid-least': 'The least width of a cell in a grid of buttons',
+    '--dk-button-grid-span':
+        'The columns a wide cell in a fixed grid of buttons draws across, 2 unless set',
     '--dk-table-ground': 'The ground under a table’s pinned column',
     '--dk-table-pinned-size': 'The width of a table’s pinned column, 8rem unless set',
     '--dk-field-measure':
