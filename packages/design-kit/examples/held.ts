@@ -38,6 +38,7 @@ export const HELD = {
     'App frame': ['e2e/app.spec.ts', 'e2e/dock.spec.ts'],
     'Tab bar': ['e2e/tabbar.spec.ts'],
     'Button grid': ['e2e/buttongrid.spec.ts'],
+    'Remote screen': ['src/remote.test.ts', 'e2e/remote-screen.spec.ts'],
     'Raised panel': ['e2e/app.spec.ts', 'e2e/rows-tiles.spec.ts'],
     Rows: [
         'e2e/rows.spec.ts',

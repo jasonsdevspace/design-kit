@@ -189,13 +189,18 @@ test.describe('the code of each state', () => {
                  * choice's word into a switch's button as it attaches it, and a pictured switch's
                  * button shows the choice the script shows it with, where the markup draws the
                  * button before any choice, naming System. A room copy's button, which holds no
-                 * choices and is never attached, is read as it is drawn.
+                 * choices and is never attached, is read as it is drawn. A remote screen's strip
+                 * is read as the markup writes it too.
                  */
                 const switchesAsWritten = (copy: HTMLElement) => {
                     for (const button of copy.querySelectorAll(
                         '.dk-theme-switch:has(input[type="radio"]) > .dk-theme-switch-button'
                     ))
                         button.textContent = 'System';
+                    // The site's script names Alt in a remote screen's strip off a Mac, where the
+                    // markup writes Option, as a page gives its own words for each.
+                    for (const words of copy.querySelectorAll('.dk-remote-strip > p > span'))
+                        words.textContent = words.textContent.replaceAll('Alt', 'Option');
                 };
                 /**
                  * The panels of a copy as the markup draws them, without the tabindex the site's
