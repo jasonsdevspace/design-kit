@@ -460,3 +460,140 @@ for (const [name, change] of [
         }
     });
 }
+
+/*
+ * A grid with a fixed count of columns, as a keyboard's is: ten columns, the last row's keys across
+ * two and six, and a Delete key drawn as an icon, in an app's frame or a modal dialog on a phone.
+ */
+const KEYBOARD_KEYS = [
+    ...'QWERTYUIOPASDFGHJKL'.split('').map((key) => ({ key })),
+    { key: 'Delete', icon: true },
+    ...'ZXCVBNM,.?'.split('').map((key) => ({ key })),
+    { key: '123', span: 2 },
+    { key: 'Space', span: 6 },
+    { key: 'Enter', span: 2 },
+] as const;
+
+const keyboard = async (
+    page: Page,
+    { holder, width, scale }: { holder: 'app' | 'dialog'; width: number; scale: number }
+): Promise<Locator> => {
+    const keys = KEYBOARD_KEYS.map((one) => {
+        const span = 'span' in one ? ' dk-button-grid-span' : '';
+        const style = 'span' in one ? ` style="--dk-button-grid-span: ${String(one.span)}"` : '';
+        return 'icon' in one
+            ? '<button type="button" class="dk-button dk-button-icon"><svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 4h13v16H8l-6-8z"></path><path d="m11 9 6 6m0-6-6 6"></path></svg><span class="dk-visually-hidden">Delete</span></button>'
+            : `<button type="button" class="dk-button${span}"${style}><span class="dk-button-label">${one.key}</span></button>`;
+    }).join('');
+    const grid = `<div class="dk-button-grid dk-button-grid-fixed" role="group" aria-label="Keyboard" style="--dk-button-grid-columns: 10">${keys}</div>`;
+    await writePage(page, {
+        width,
+        title: 'Keyboard',
+        css: scale === 1 ? '' : `html { font-size: ${String(scale * 100)}%; }`,
+        body:
+            holder === 'app'
+                ? `<div class="dk-app"><main id="main-content" tabindex="-1" class="dk-app-body">${grid}</main></div>`
+                : `<dialog class="dk-dialog" aria-label="Keys">${grid}</dialog>`,
+    });
+    if (holder === 'dialog')
+        await page.locator('dialog').evaluate((dialog) => {
+            if (dialog instanceof HTMLDialogElement) dialog.showModal();
+        });
+    return page.getByRole('group', { name: 'Keyboard' });
+};
+
+/**
+ * Each key's box, the box of its words' ink or its icon, how many columns it spans, the grid's
+ * track and gap, and the room to the next key in its row.
+ */
+const keysDrawn = (grid: Locator) =>
+    grid.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const track = Number.parseFloat(style.gridTemplateColumns);
+        const gap = Number.parseFloat(style.columnGap);
+        const cells = [...element.children].map((cell) => {
+            const own = cell.getBoundingClientRect();
+            const icon = cell.querySelector('svg');
+            const label = cell.querySelector('.dk-button-label');
+            let ink = icon?.getBoundingClientRect();
+            if (!ink && label) {
+                const range = document.createRange();
+                range.selectNodeContents(label);
+                const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+                ink = new DOMRect(
+                    Math.min(...lines.map(({ left }) => left)),
+                    Math.min(...lines.map(({ top }) => top)),
+                    Math.max(...lines.map(({ right }) => right)) -
+                        Math.min(...lines.map(({ left }) => left)),
+                    Math.max(...lines.map(({ bottom }) => bottom)) -
+                        Math.min(...lines.map(({ top }) => top))
+                );
+            }
+            const span = Number.parseInt(
+                getComputedStyle(cell).gridColumnStart.replace('span ', ''),
+                10
+            );
+            return {
+                name: cell.textContent.trim(),
+                left: own.left,
+                right: own.right,
+                top: own.top,
+                width: own.width,
+                height: own.height,
+                inkLeft: ink?.left ?? own.left,
+                inkRight: ink?.right ?? own.right,
+                span: Number.isNaN(span) ? 1 : span,
+            };
+        });
+        return { track, gap, cells };
+    });
+
+for (const [holder, scale] of [
+    ['app', 1],
+    ['app', 2],
+    ['dialog', 1],
+    ['dialog', 2],
+] as const) {
+    test(`keeps each key of a fixed keyboard of ten at 24px with its gap, in ${holder === 'app' ? "an app's frame" : 'a modal dialog'} at 320px and ${String(scale)}x text`, async ({
+        page,
+    }) => {
+        const { gap, cells } = await keysDrawn(await keyboard(page, { holder, width: 320, scale }));
+        for (const cell of cells) {
+            expect(cell.width + gap, `${cell.name} with its gap`).toBeGreaterThanOrEqual(24);
+            expect(cell.height, `${cell.name} tall`).toBeGreaterThanOrEqual(24);
+        }
+        expect(await sideways(page)).toBe(0);
+    });
+}
+
+test("holds each key's words inside the key and each key inside its columns, in a fixed keyboard of ten at 320px and 1.25x text", async ({
+    page,
+}) => {
+    const { track, gap, cells } = await keysDrawn(
+        await keyboard(page, { holder: 'app', width: 320, scale: 1.25 })
+    );
+    for (const cell of cells) {
+        expect(cell.inkLeft, `${cell.name}'s words from its start`).toBeGreaterThanOrEqual(
+            cell.left - 0.5
+        );
+        expect(cell.inkRight, `${cell.name}'s words to its end`).toBeLessThanOrEqual(
+            cell.right + 0.5
+        );
+        expect(cell.width, `${cell.name} in its columns`).toBeLessThanOrEqual(
+            cell.span * track + (cell.span - 1) * gap + 0.5
+        );
+    }
+});
+
+test('holds the icon inside its key, in a fixed keyboard of ten in a modal dialog at 320px', async ({
+    page,
+}) => {
+    const { cells } = await keysDrawn(
+        await keyboard(page, { holder: 'dialog', width: 320, scale: 1 })
+    );
+    const key = cells.find(({ name }) => name === 'Delete');
+    expect(key, 'the Delete key').toBeDefined();
+    if (!key) return;
+    expect(key.inkLeft).toBeGreaterThanOrEqual(key.left - 0.5);
+    expect(key.inkRight).toBeLessThanOrEqual(key.right + 0.5);
+});

@@ -5368,9 +5368,38 @@
         gap: var(--dk-space-2);
     }
 
+    /*
+     * A grid with a fixed count, as a keyboard or a number pad is, draws the columns asked for at
+     * every width, each an even share, so its rows keep their shape and a wide key stays in its
+     * row. A share is at least the target where the grid is as wide as the reference says, and
+     * narrower only where it is not, since a grid wider than what holds it would scroll the page.
+     * A cell marked to span draws across the columns a page names, two unless it names more, and
+     * never more than the grid has, where the grid would add a column past its edge.
+     */
+    :where(.dk-button-grid-fixed) {
+        grid-template-columns: repeat(var(--_dk-button-grid-of), minmax(0, 1fr));
+    }
+
+    :where(.dk-button-grid-fixed > .dk-button-grid-span) {
+        grid-column: span min(var(--dk-button-grid-span, 2), var(--_dk-button-grid-of));
+    }
+
     :where(.dk-button-grid > .dk-button:not(.dk-button-small)) {
         min-width: 0;
         padding-inline: var(--dk-space-1);
+    }
+
+    /*
+     * A fixed grid's column can be narrower than a key's padding and edge, so its keys have no
+     * inline padding and an icon is held to its key's width. A key then stays inside its columns,
+     * and its words and icon stay inside the key wherever they fit.
+     */
+    :where(.dk-button-grid-fixed > .dk-button:not(.dk-button-small)) {
+        padding-inline: 0;
+    }
+
+    :where(.dk-button-grid-fixed > .dk-button > .dk-icon) {
+        max-inline-size: 100%;
     }
 
     :where(.dk-button-grid > .dk-button:not(.dk-button-tall)) {
