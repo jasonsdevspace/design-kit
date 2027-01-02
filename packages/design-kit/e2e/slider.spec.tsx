@@ -9,10 +9,13 @@ import { doubled } from './text-size.js';
  * A slider's words kept to its value as the reference writes its script, when the script loads
  * over a value the browser put back, when a page is restored, after a reset of its form and on
  * each step, and a slider field in React calling `onChange` at every step and `onCommit` once a
- * drag lets go and at each key, its track drawn in the accent up to the thumb and in the control
- * gray past it, left to right and right to left, in both themes and in forced colors, a slider with
- * an error drawn in the danger color and dashed in forced colors, and its ring in the system's
- * color in forced colors, where it keeps its own colors.
+ * drag lets go and at each press of a key. Its track is drawn in the accent up to the thumb and in
+ * the control gray past it, left to right and right to left, in both themes and in forced colors,
+ * its thumb and track stand 3 to 1 on a page, a card, a raised panel and the highlight, and it
+ * stands as tall as a text field beside it. A slider with an error is drawn in the danger color and
+ * dashed in forced colors, and its ring takes the system's color in forced colors, where it keeps
+ * its own colors. At 320px and twice the text size its track holds still at every step, and it has
+ * no accessibility findings.
  */
 
 const WORDS = ['Low', 'Medium', 'High', 'Best'];
@@ -260,9 +263,13 @@ const GROUNDS = {
     page: FORM,
     card: FORM.replace('<form>', '<form class="dk-panel">'),
     'raised panel': FORM.replace('<form>', '<form class="dk-panel dk-panel-raised">'),
+    highlight: FORM.replace(
+        '<form>',
+        '<form style="padding: 1rem; background: var(--dk-highlight)">'
+    ),
 } as const;
 
-/** The middle of the thumb at 3 of 1 to 4, sampled 8px over the track, and a point of the track past it. */
+/** At 3 of 1 to 4, the thumb 8px over the track, the ground beside it, and the track past it. */
 const thumbAndTrack = async (page: Page) => {
     const box = await page.locator('#quality').boundingBox();
     if (!box) throw new Error('expected the slider drawn');

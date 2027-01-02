@@ -91,10 +91,18 @@ describe('names and descriptions in jsdom, as Testing Library reads them', () =>
     });
 
     it('never marks a slider required to a screen reader, which ARIA gives a slider no way to be', () => {
-        for (const mark of [undefined, 'optional'] as const) {
+        // A page without types can still pass a required mark, which the field drops.
+        const required = { mark: 'required' } as unknown as { readonly mark: 'optional' };
+        for (const mark of [undefined, 'optional', 'required'] as const) {
             const body = drawn(
                 renderToStaticMarkup(
-                    <SliderField label="Volume" id="volume" words="Half" mark={mark} readOnly />
+                    <SliderField
+                        label="Volume"
+                        id="volume"
+                        words="Half"
+                        {...(mark === 'required' ? required : { mark })}
+                        readOnly
+                    />
                 )
             );
             expect(one(body, '#volume').hasAttribute('aria-required'), String(mark)).toBe(false);

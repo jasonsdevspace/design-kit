@@ -4324,8 +4324,8 @@ it, to the frame's own app frame body or main content.
 ### Slider
 
 A setting with a range, such as a picture's quality or a volume, is a slider: `dk-slider` on the
-native range input, with its value in words in a `dk-slider-words` output on a line of its own
-straight above the track. The same words are the input's `aria-valuetext`, so a screen reader says them at
+native range input. Its value in words is a `dk-slider-words` output, on a line of its own straight
+above the track. The same words are the input's `aria-valuetext`, so a screen reader says them at
 each step in place of a bare number. The words stay outside the label, so the slider's name stays
 the same at every step.
 
@@ -4416,37 +4416,38 @@ export const Quality = ({ apply }: { readonly apply: (quality: number) => void }
 
 **`SliderField` props**
 
-| `SliderField`          | Default      | What it does                                                                                                                            |
-| ---------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                | required     | Names the slider                                                                                                                        |
-| `words`                | required     | The value in words, such as "High", drawn straight above the track and given as the value text                                          |
-| `onCommit`             | none         | Called with the value once a drag lets go and at each press of a key, where the page applies the setting                                |
-| `hint`                 | none         | Drawn under the label when it holds something, and read as a description                                                                |
-| `error`                | none         | Drawn when it holds something, and marks the slider invalid                                                                             |
-| `id`                   | from `useId` | The input's id, and what the words' id starts with                                                                                      |
-| `mark`                 | none         | `'optional'` alone, which marks the field optional in words in its label. A slider always holds a value, so it is never marked required |
-| `markWords`, `measure` | none         | As on every field                                                                                                                       |
+| `SliderField`          | Default      | What it does                                                                                                                                         |
+| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                | required     | Names the slider                                                                                                                                     |
+| `words`                | required     | The value in words, such as "High", drawn straight above the track and given as the value text                                                       |
+| `onCommit`             | none         | Called with the value once a drag lets go and at each press of a key, where the page applies the setting                                             |
+| `hint`                 | none         | Drawn under the label when it holds something, and read as a description                                                                             |
+| `error`                | none         | Drawn when it holds something, and marks the slider invalid                                                                                          |
+| `id`                   | from `useId` | The input's id, and what the words' id starts with                                                                                                   |
+| `mark`                 | none         | `'optional'` alone, drawn in words in the label. A slider always holds a value, and ARIA gives it no `aria-required`, so it is never marked required |
+| `markWords`, `measure` | none         | As for every field                                                                                                                                   |
 
-Every other prop goes to the input, `ref`, `min`, `max`, `step`, `value` and `onChange` included,
-but for `type` and `aria-valuetext`, which the field sets, `aria-invalid`, which it sets from
-`error`, and `style`, which no field takes.
+Every other prop goes to the input, `ref`, `className`, `min`, `max`, `step`, `value` and `onChange`
+included, except `style`, as on every field, `type` and `aria-valuetext`, which the field sets, and
+`aria-invalid`, which it sets from `error`.
 
 #### How a slider is drawn
 
-The track up to the thumb is in the accent and the rest in `--dk-control`, the edge of a field,
-which stands 3 to 1 on the page's ground, a card's, a raised panel's and `--dk-highlight`, so a
-slider goes on any of them. The track's ends are square. The thumb is a disc 1.5rem across,
-`--dk-target-small`, and never under 24px, in the accent. The input is as tall as a field, 2.25rem,
-`--dk-field-height`, and 2.75rem, `--dk-target`, where a field is that tall. With a mouse, a press
-anywhere in that height moves the thumb there, above or below the thin track too, and on a phone or
-tablet a tap on the track does. In forced colors the track is `Canvas` with an edge in `CanvasText`.
-The part up to the thumb, the thumb and the focus ring are `Highlight`, since the slider keeps its
-own colors there. A disabled slider is drawn in `--dk-control` on a track in `--dk-line`, and in
+The track up to the thumb, its filled part, is in the accent and the rest in `--dk-control`, the
+edge of a field, which stands 3 to 1 on the page's ground, a card's, a raised panel's and
+`--dk-highlight`, so a slider goes on any of them. The track's ends are square. The thumb is a disc
+1.5rem across, `--dk-target-small`, and never under 24px, in the accent. The input is as tall as a
+field, 2.25rem, `--dk-field-height`, and 2.75rem, `--dk-target`, where a field is that tall. With a
+mouse, a press anywhere in that height moves the thumb there, above or below the thin track too. In
+Safari and Chrome on an iPad, and in Chrome on an Android phone, a tap on the track moves the thumb
+there too. In forced colors the track is `Canvas` with an edge in `CanvasText`. The filled part, the
+thumb and the focus ring are `Highlight`, since the slider keeps its own colors there. A disabled
+slider draws its thumb and filled part in `--dk-control` on a track in `--dk-line`, and in
 `GrayText` in forced colors.
 
 A slider with an error draws its thumb and filled part in `--dk-danger`, and in forced colors takes
 the dashed outline a field with an error does. A page shows a slider's error on `change` or on
-submit, never on `input`, since an error drawn mid-drag moves the track under the finger.
+submit, never on `input`, since an error drawn then pushes the track down as the visitor drags.
 
 ### Dialog
 

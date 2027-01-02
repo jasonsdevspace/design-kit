@@ -1352,10 +1352,10 @@
      * above the track, at the body size as an input's text is, so words that grow as the value
      * changes never wrap beside the label and move the track under a drag. Chromium and Safari have
      * no part for the filled side, so the thumb paints it, a band the track's height reaching out
-     * from the thumb's middle, which the input clips on its horizontal axis alone, so the track's
-     * ends are square and the thumb stays whole where the input is shorter than it. Firefox draws
-     * its own part for it. The thumb is a disc of the least target size in the accent, never under
-     * 24px, the least WCAG asks, where a page sets the root smaller.
+     * from the thumb's middle, which the input clips at its left and right edges alone, so the
+     * track's ends are square and the thumb stays whole where the input is shorter than it. Firefox
+     * draws its own part for it. The thumb is a disc of the least target size in the accent, never
+     * under 24px, the least WCAG asks, where a page sets the root smaller.
      */
     :where(.dk-slider-words) {
         font-size: var(--dk-text-body);
@@ -1440,7 +1440,7 @@
 
         /*
          * The ring takes the system's color too, as the slider keeps its own colors, and is drawn
-         * whole, so it replaces the dashed edge of a slider with an error while it has focus.
+         * solid, so with focus it takes the place of the dashed line a slider with an error has.
          */
         :where(.dk-slider):focus-visible {
             outline: var(--dk-ring-width) solid Highlight;

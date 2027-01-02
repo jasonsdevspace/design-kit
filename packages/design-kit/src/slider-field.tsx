@@ -56,7 +56,10 @@ export type SliderFieldProps = Omit<FieldParts, 'mark'> &
  * @see https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/REFERENCE.md#slider
  */
 export const SliderField = (props: SliderFieldProps) => {
-    const { words, onCommit, className, ref, ...parts } = props;
+    const { words, onCommit, className, ref, mark, ...rest } = props;
+    // A page without types can pass a required mark, which would give the input aria-required,
+    // so any mark but optional is dropped.
+    const parts = { ...rest, mark: mark === 'optional' ? mark : undefined };
     const { native, field } = useControl(parts);
     const both = useCommit(onCommit, ref);
     return (

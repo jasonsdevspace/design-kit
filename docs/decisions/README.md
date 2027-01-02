@@ -252,5 +252,5 @@ costs, and the test behind it.
     and a menu of the tools that do not fit.
 67. [A slider's thumb draws its filled
     side](0067-a-sliders-thumb-draws-its-filled-side.md): a band painted by the thumb's
-    `border-image` and clipped along the input's width, with square ends as its cost, over
-    `accent-color` on the browser's own slider and a property the page's script sets.
+    `border-image` and clipped at the input's left and right edges, with square ends as its cost,
+    over `accent-color` on the browser's own slider and a property the page's script sets.
