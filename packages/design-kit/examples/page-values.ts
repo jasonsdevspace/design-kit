@@ -14,6 +14,9 @@ export declare const components: string;
 export declare const othersBid: number;
 export declare const tricks: number;
 
+/** Applies a picture's quality, from 1 to 4. */
+export declare const applyQuality: (quality: number) => void;
+
 /** Ends the game. */
 export declare const endGame: () => void;
 

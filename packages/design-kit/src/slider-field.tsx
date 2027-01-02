@@ -53,7 +53,7 @@ export const SliderField = (props: SliderFieldProps) => {
     const { native, field } = useControl(parts);
     const both = useCommit(onCommit, ref);
     return (
-        <div className={spaced('dk-field', measured(parts.measure), className)}>
+        <div className={spaced('dk-field', measured(parts.measure))}>
             <label className="dk-field-label" htmlFor={field.id} id={`${field.id}-label`}>
                 <Labeled parts={parts} />
             </label>
@@ -68,11 +68,11 @@ export const SliderField = (props: SliderFieldProps) => {
             <FieldHint parts={parts} field={field} />
             <FieldError parts={parts} field={field} />
             <input
+                className={spaced('dk-slider', className)}
                 {...native}
                 {...field.wired}
-                ref={both}
                 type="range"
-                className="dk-slider"
+                ref={both}
                 aria-valuetext={words}
             />
         </div>

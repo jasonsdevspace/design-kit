@@ -64,6 +64,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'dockInline',
     'tabBar',
     'stepper',
+    'slider',
     'toast',
     'buttonGrid',
     'icon',

@@ -12,6 +12,7 @@ import {
     InputField,
     Progress,
     SelectField,
+    SliderField,
     StatusLine,
     StepperField,
     TextareaField,
@@ -1346,6 +1347,22 @@ export const stepper: ReactElement = (
 );
 
 /**
+ * A slider for a picture's quality, its starting words under its label and in its value text, as a
+ * page writes them before its script runs.
+ */
+export const slider: ReactElement = (
+    <SliderField
+        id="quality"
+        label="Picture quality"
+        hint="A lower quality keeps the picture moving on a slow network."
+        min={1}
+        max={4}
+        defaultValue={3}
+        words="High"
+    />
+);
+
+/**
  * A toast, as the component draws it before a page attaches it, with the button that shows it and
  * the count its Undo puts back.
  */
@@ -2434,6 +2451,7 @@ export const EXAMPLES = {
     dockInline,
     tabBar,
     stepper,
+    slider,
     toast,
     buttonGrid,
     icon,
