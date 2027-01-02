@@ -1,7 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { expectNoFindings } from './audit.js';
 import { bundle } from './bundle.js';
-import { capture, colorOf, forceColors, servePage, writePage } from './page.js';
+import { capture, colorOf, contrast, forceColors, groundOf, servePage, writePage } from './page.js';
+import { doubled } from './text-size.js';
 
 /*
  * A slider's words kept to its value as the reference writes its script, when the script loads
@@ -117,14 +119,14 @@ for (const theme of ['light', 'dark'] as const)
         expect(ring).toEqual([true, await colorOf(page, 'Highlight')]);
     });
 
-/** The color drawn at each fraction of the slider's width, on its middle line, read from pixels. */
-const drawnAt = async (page: Page, fractions: readonly number[]): Promise<string[]> => {
-    const slider = page.locator('#quality');
-    const box = await slider.boundingBox();
-    if (!box) throw new Error('expected the slider drawn');
+/** The colors drawn at points of the page, in CSS pixels, read from a picture of it. */
+const pixelsAt = async (
+    page: Page,
+    points: readonly { readonly x: number; readonly y: number }[]
+): Promise<string[]> => {
     const shot = (await capture(page, { scale: 'css' })).toString('base64');
     return page.evaluate(
-        async ({ shot, box, fractions }) => {
+        async ({ shot, points }) => {
             const image = new Image();
             image.src = `data:image/png;base64,${shot}`;
             await image.decode();
@@ -133,18 +135,26 @@ const drawnAt = async (page: Page, fractions: readonly number[]): Promise<string
             canvas.height = image.height;
             const context = canvas.getContext('2d');
             context?.drawImage(image, 0, 0);
-            return fractions.map((fraction) => {
+            return points.map(({ x, y }) => {
                 const [r = 0, g = 0, b = 0] =
-                    context?.getImageData(
-                        Math.round(box.x + box.width * fraction),
-                        Math.round(box.y + box.height / 2),
-                        1,
-                        1
-                    ).data ?? [];
+                    context?.getImageData(Math.round(x), Math.round(y), 1, 1).data ?? [];
                 return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
             });
         },
-        { shot, box, fractions }
+        { shot, points }
+    );
+};
+
+/** The color drawn at each fraction of the slider's width, on its middle line, read from pixels. */
+const drawnAt = async (page: Page, fractions: readonly number[]): Promise<string[]> => {
+    const box = await page.locator('#quality').boundingBox();
+    if (!box) throw new Error('expected the slider drawn');
+    return pixelsAt(
+        page,
+        fractions.map((fraction) => ({
+            x: box.x + box.width * fraction,
+            y: box.y + box.height / 2,
+        }))
     );
 };
 
@@ -171,3 +181,108 @@ for (const theme of ['light', 'dark'] as const)
                 const [nearStart, nearEnd] = dir === 'ltr' ? [0.15, 0.85] : [0.85, 0.15];
                 expect(await drawnAt(page, [nearStart, nearEnd])).toEqual([filled, empty]);
             });
+
+/** The slider's field beside a text field in a row, as a form of settings draws them. */
+const ROW = `<div class="dk-fields">
+${FORM.replace('<main class="dk-page"><form>', '').replace(/<button type="reset">Reset<\/button>\s*<\/form><\/main>/, '')}
+<div class="dk-field">
+    <label class="dk-field-label" for="name">Name</label>
+    <input class="dk-input" id="name" />
+</div>
+</div>`;
+
+for (const [holder, width] of [
+    ['a page, wide', 1000],
+    ['a page, narrow', 600],
+    ['an app frame, wide', 1000],
+] as const)
+    test(`stands as tall as a text field beside it and keeps its ring in view as it does, in ${holder}`, async ({
+        page,
+    }) => {
+        const body = holder.startsWith('an app')
+            ? `<div class="dk-app"><main class="dk-app-body">${ROW}</main></div>`
+            : `<main class="dk-page">${ROW}</main>`;
+        await writePage(page, { title: 'Slider', width, body });
+        const measure = (selector: string) =>
+            page.locator(selector).evaluate((control) => {
+                const style = getComputedStyle(control);
+                return {
+                    height: Math.round(control.getBoundingClientRect().height),
+                    margin: [style.scrollMarginBlockStart, style.scrollMarginBlockEnd],
+                };
+            });
+        const slider = await measure('#quality');
+        const input = await measure('#name');
+        expect(slider).toEqual(input);
+        expect(parseFloat(slider.margin[0] ?? '')).toBeGreaterThan(0);
+    });
+
+for (const theme of ['light', 'dark'] as const)
+    for (const ground of ['page', 'card'] as const)
+        test(`draws its thumb in the accent, standing 3 to 1 on a ${ground}, ${theme}`, async ({
+            page,
+        }) => {
+            const body =
+                ground === 'card' ? FORM.replace('<form>', '<form class="dk-panel">') : FORM;
+            await writePage(page, { title: 'Slider', theme, body });
+            const slider = page.locator('#quality');
+            const box = await slider.boundingBox();
+            if (!box) throw new Error('expected the slider drawn');
+            // At 3 of 1 to 4 the thumb's middle stands two thirds of the way along the room it
+            // moves in, which is the input's width less the thumb's. Over the track's middle line
+            // the thumb is sampled 8px up, past the track and inside a disc of 24px or more.
+            const across = await page.evaluate(() =>
+                Math.max(parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5, 24)
+            );
+            const middle = box.y + box.height / 2;
+            const [thumb, beside] = await pixelsAt(page, [
+                { x: box.x + across / 2 + ((box.width - across) * 2) / 3, y: middle - 8 },
+                { x: box.x + box.width * 0.1, y: middle - 8 },
+            ]);
+            const accent = await colorOf(page, 'var(--dk-accent)');
+            const behind = await groundOf(slider);
+            expect(thumb).toBe(accent);
+            expect(beside).toBe(behind);
+            expect(contrast(accent, behind)).toBeGreaterThanOrEqual(3);
+        });
+
+test('keeps its track in one place at every step at 320px and twice the text size', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { title: 'Slider', width: 320, height: 700, body: FORM });
+    await doubled(page, browserName);
+    await page.addScriptTag({ content: SCRIPT });
+    const slider = page.locator('#quality');
+    await slider.focus();
+    await page.keyboard.press('Home');
+    const tops: number[] = [];
+    for (let step = 0; step < WORDS.length; step++) {
+        if (step > 0) await page.keyboard.press('ArrowRight');
+        const drawn = await slider.boundingBox();
+        tops.push(Math.round(drawn?.y ?? -1));
+    }
+    expect(await slider.getAttribute('aria-valuetext')).toBe('Best');
+    expect(new Set(tops).size, tops.join(', ')).toBe(1);
+    expect(
+        await page.evaluate(
+            () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        )
+    ).toBe(true);
+});
+
+for (const [setting, theme, forced] of [
+    ['light', 'light', false],
+    ['dark', 'dark', false],
+    ['forced colors', 'light', true],
+] as const)
+    test(`has no accessibility findings, ${setting}`, async ({ page, browserName }) => {
+        test.skip(forced && browserName === 'webkit', 'Safari has no forced colors');
+        if (forced) await forceColors(page);
+        await writePage(page, {
+            title: 'Slider',
+            theme,
+            body: FORM.replace('<form>', '<h1>Settings</h1><form>'),
+        });
+        await expectNoFindings(page, { at: setting });
+    });
