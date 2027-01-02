@@ -665,7 +665,7 @@ for (const [name, cells, columns] of [
         10,
     ],
 ] as const) {
-    test(`keeps the columns of ${name} at every width from 320px, with the page never scrolled sideways`, async ({
+    test(`keeps the columns of ${name} at every width from 320px, each cell at the target where they fit, with the page never scrolled sideways`, async ({
         page,
     }) => {
         const keys = await grid(page, {
@@ -677,25 +677,14 @@ for (const [name, cells, columns] of [
             await page.setViewportSize({ width, height: 900 });
             expect(await columnsOf(keys), `${String(width)}px`).toBe(columns);
             expect(await sideways(page), `${String(width)}px`).toBe(0);
+            // Each cell holds the target wherever the grid has room for the count's targets.
+            const { target, gap, width: wide, cells: drawnCells } = await drawn(keys);
+            if (wide >= columns * target + (columns - 1) * gap)
+                for (const cell of drawnCells)
+                    expect(cell, `${String(width)}px`).toBeGreaterThanOrEqual(target - 0.5);
         }
     });
 }
-
-test('keeps every cell of a fixed grid at the target where the grid has room for its columns', async ({
-    page,
-}) => {
-    const keys = await grid(page, {
-        cells: Array.from(
-            { length: 10 },
-            (_, at) => `<button type="button" class="dk-button">${String(at)}</button>`
-        ).join(''),
-        style: '--dk-button-grid-columns: 5',
-        width: 320,
-    });
-    expect(await columnsOf(keys)).toBe(5);
-    const { target, cells } = await drawn(keys);
-    for (const cell of cells) expect(cell).toBeGreaterThanOrEqual(target - 0.5);
-});
 
 test("shares a fixed grid's width evenly under the target where the grid is too narrow for its columns", async ({
     page,
