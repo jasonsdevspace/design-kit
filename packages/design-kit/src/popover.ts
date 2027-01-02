@@ -50,6 +50,28 @@ export const attachPopover = (button: HTMLButtonElement, options?: AttachOptions
         },
         { capture: true, signal }
     );
+    // The browser hands focus back only from the first popover open in a stack, so a panel whose
+    // button sits in another open popover, as a tool's panel in a toolbar's sheet, would drop focus
+    // on the page's body as Escape, Close or Done closes it. Closed with focus in it, it hands
+    // focus to its button where the button is still in an open popover and focus is still in the
+    // panel or on the body. A lone panel is left to the browser, which hands nothing back on a
+    // press outside and leaves focus where the press lands. A shadow root knows no focus outside
+    // it, so that is read from the document.
+    let held = false;
+    const closing = (event: Event) => {
+        const panel = event.target as HTMLElement;
+        if (panel !== popoverOf(button) || (event as ToggleEvent).newState !== 'closed') return;
+        const at = root.activeElement ?? button.ownerDocument.activeElement;
+        if (event.type === 'beforetoggle') held = panel.contains(at);
+        else if (
+            held &&
+            button.closest(':popover-open') &&
+            (at === button.ownerDocument.body || panel.contains(at))
+        )
+            button.focus();
+    };
+    root.addEventListener('beforetoggle', closing, { capture: true, signal });
+    root.addEventListener('toggle', closing, { capture: true, signal });
     closeOnLeave(button, signal);
     return keep(attachedPopovers, button, down, down.stop);
 };

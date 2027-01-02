@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { remote, remoteHeld } from '../examples/examples.js';
+import { remote, remoteHeld, toolbar } from '../examples/examples.js';
 import { bundle } from './bundle.js';
 import {
     box,
@@ -20,11 +20,12 @@ import {
 /*
  * A part of a page that wears dk-look-dark draws in the dark colors on any page, and what opens from
  * it draws as it would from a page with no dark part: design-kit's panel, dialog and side panel, a
- * popover and pills of the page's own, a site header's pages and the theme switch's choices. Each is
- * held to its twin, the same piece read again with the part's class taken off, in each theme, as
- * the theme changes while it is open and as it closes with a transition. Every page is served from
- * an address, since WebKit 27.2 takes the system's scheme for light-dark() on a page written
- * straight into the browser.
+ * popover and pills of the page's own, a site header's pages, a toolbar's tools and the theme
+ * switch's choices. Each is held to its twin, the same piece read again with the part's class taken
+ * off, in each theme, as the theme changes while it is open and as it closes with a transition. A
+ * site header's pages and a toolbar's tools are dark where they sit in their row. Every page is
+ * served from an address, since WebKit 27.2 takes the system's scheme for light-dark() on a page
+ * written straight into the browser.
  */
 
 const PART = 'dk-look dk-look-dark masthead';
@@ -60,7 +61,7 @@ const BODY = `<section class="${PART}" id="part">${HEADER}<p id="text">Words and
 ${FIELD('field')}<p id="muted" style="color: var(--dk-muted)">Muted</p>${OPENS}</section><main class="dk-page"><h1>Mugs</h1></main>`;
 
 const PIECES = ['panel', 'own', 'own-pills', 'dialog', 'side', 'choices'] as const;
-type Piece = (typeof PIECES)[number] | 'pages';
+type Piece = (typeof PIECES)[number] | 'pages' | 'pc-tools';
 
 /** The theme the page names on its root, or none, and the system's. */
 const THEMES = [
@@ -415,6 +416,21 @@ for (const { width, fold } of [
         await set(page, 'pages', false);
         await expect.poll(() => colors(page, 'pages')).toEqual(inline);
     });
+
+test("keeps a toolbar's tools dark in the row, and its opened sheet in the page's colors", async ({
+    page,
+}) => {
+    const body = `<section class="${PART}" id="part">${renderToStaticMarkup(toolbar)}</section><main class="dk-page"><h1>Office PC</h1></main>`;
+    await open(page, { theme: 'light', css: STILL, body, width: 1024 });
+    // In the row, the tools are the part's own, so their words read on its ground.
+    expect(
+        contrast(await textOf(page, '#pc-tools > [popovertarget="pc-paste"]'), PAGE_DARK)
+    ).toBeGreaterThanOrEqual(4.5);
+    await open(page, { theme: 'light', css: STILL, body, width: 360 });
+    await set(page, 'pc-tools', true);
+    expect(await groundOf(page, '#pc-tools')).toBe(WHITE);
+    expect(await colors(page, 'pc-tools')).toEqual(await twin(page, 'pc-tools', colors));
+});
 
 test("keeps a popover the page draws in place dark where it takes the part's scheme", async ({
     page,

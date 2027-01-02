@@ -2,7 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { remote, remoteHeld } from '../examples/examples.js';
+import { remote, remoteHeld, toolbar } from '../examples/examples.js';
+import { FENCES, plainOf } from '../examples/fences.js';
 import { StatusLine, Toast } from '../src/react.js';
 import {
     at,
@@ -1043,3 +1044,95 @@ test.describe('attached, the pointer', () => {
         expect(await read(page, 'page')).toEqual([]);
     });
 });
+
+/** The remote screen with the reference's toolbar as its first child and a status line as its last. */
+const CONSOLE = REST.replace(
+    '<div class="dk-remote dk-look dk-look-dark">',
+    `<div class="dk-remote dk-look dk-look-dark" id="pc">${renderToStaticMarkup(toolbar)}`
+).replace(
+    /<\/div>$/,
+    '<div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div></div>'
+);
+
+/** The reference's script for the toolbar, the remote screen and full screen. */
+const FULL_SCREEN = `${plainOf('toolbar').js.replace('@jasonsdevspace/design-kit/controls', './controls.js')}
+import { attachRemoteScreen } from './controls.js';
+attachRemoteScreen(document.querySelector('.dk-remote'), {
+    onKey: () => undefined,
+    onPointer: () => undefined,
+    status: document.querySelector('.screen-status'),
+});
+${FENCES.find(({ language, code }) => language === 'js' && code.includes('requestFullscreen'))?.code ?? ''}
+window.ready = true;`;
+
+/** The top and bottom of each part of the console, and where full screen is. */
+const inFullScreen = (page: Page) =>
+    page.evaluate(() => {
+        const part = document.querySelector('#pc');
+        const inside = (selector: string) => {
+            const drawn = document.querySelector(selector);
+            const { top, bottom } = drawn?.getBoundingClientRect() ?? { top: -1, bottom: -1 };
+            return !!drawn && !!part?.contains(drawn) && top >= 0 && bottom <= innerHeight + 0.5;
+        };
+        return {
+            full: document.fullscreenElement === part,
+            toolbar: inside('.dk-toolbar'),
+            screen: inside('.dk-remote-screen'),
+            strip: inside('.dk-remote-strip'),
+            status: !!part?.contains(document.querySelector('.screen-status')),
+        };
+    });
+
+/** Whether the middle of the popover the selector finds is drawn on top. */
+const onTop = (page: Page, selector: string) =>
+    page.locator(selector).evaluate((element) => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+        const over = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        return over?.closest('[popover]') === element;
+    });
+
+for (const width of [1280, 390])
+    test(`holds the toolbar, the screen, its strip and its status line in full screen at ${String(width)} pixels, with a panel and the sheet on top @no-firefox`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: width > 400 ? 800 : 844 });
+        await servePage(page, {
+            title: 'Office PC',
+            body: `<main class="dk-page">${CONSOLE}</main>`,
+            script: FULL_SCREEN,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const full = page.locator('#pc-full');
+        const tools = page.getByRole('button', { name: 'Tools', exact: true });
+        const sheet = async () => {
+            await tools.click();
+            await expect(page.locator('#pc-tools')).toBeVisible();
+            await page
+                .locator('#pc-tools')
+                .evaluate((element) =>
+                    Promise.all(element.getAnimations().map(({ finished }) => finished))
+                );
+        };
+        if (width < 400) await sheet();
+        await full.click();
+        await expect
+            .poll(() => inFullScreen(page))
+            .toEqual({
+                full: true,
+                toolbar: true,
+                screen: true,
+                strip: true,
+                status: true,
+            });
+        await expect(full).toHaveAttribute('aria-pressed', 'true');
+        if (width < 400) {
+            // Closed first, the sheet handed focus back to Tools, inside the part.
+            await expect(tools).toBeFocused();
+            await sheet();
+            expect(await onTop(page, '#pc-tools')).toBe(true);
+        }
+        await page.getByRole('button', { name: 'Power' }).click();
+        expect(await onTop(page, '#pc-power')).toBe(true);
+        await page.evaluate(() => document.exitFullscreen());
+        await expect(full).toHaveAttribute('aria-pressed', 'false');
+    });

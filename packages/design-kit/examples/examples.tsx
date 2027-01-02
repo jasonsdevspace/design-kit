@@ -1912,6 +1912,127 @@ export const remote: ReactElement = remoteScreen('pc', false);
 /** The same screen in control, its picture come in place of the line and both copies kept. */
 export const remoteHeld: ReactElement = remoteScreen('held', true);
 
+/** A tool's button and the panel right after it, which closes with Done. */
+const tool = (id: string, words: string, name: string, inner: ReactElement): ReactElement => (
+    <>
+        <button type="button" className="dk-button" popoverTarget={id}>
+            {words}
+        </button>
+        <div
+            className="dk-panel dk-popover"
+            id={id}
+            popover=""
+            role="group"
+            aria-label={name}
+            tabIndex={-1}
+        >
+            {inner}
+            <div className="dk-dialog-actions">
+                <button
+                    type="button"
+                    className="dk-button"
+                    popoverTarget={id}
+                    popoverTargetAction="hide"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+    </>
+);
+
+/**
+ * The tools for another computer in one row, with its state's words at the end. The tools are one
+ * list, drawn in the row or opened from Tools as a sheet, and each tool that opens something has its
+ * panel right after it. Full screen stays hidden until the page finds the browser can do it.
+ */
+export const toolbar: ReactElement = (
+    <div className="dk-toolbar">
+        <button type="button" className="dk-button dk-toolbar-fold" popoverTarget="pc-tools">
+            Tools
+        </button>
+        <div
+            className="dk-toolbar-tools"
+            id="pc-tools"
+            popover=""
+            role="toolbar"
+            aria-label="Tools for Office PC"
+            tabIndex={-1}
+        >
+            <button type="button" className="dk-button" popoverTarget="pc-paste">
+                Paste
+            </button>
+            <div
+                className="dk-panel dk-popover"
+                id="pc-paste"
+                popover=""
+                role="group"
+                aria-label="Paste text"
+                tabIndex={-1}
+            >
+                <div className="dk-field">
+                    <label className="dk-field-label" htmlFor="pc-text">
+                        Text to type
+                    </label>
+                    <textarea className="dk-input" id="pc-text" rows={3} />
+                </div>
+                <div className="dk-dialog-actions">
+                    <button
+                        type="button"
+                        className="dk-button"
+                        popoverTarget="pc-paste"
+                        popoverTargetAction="hide"
+                    >
+                        Close
+                    </button>
+                    <button type="button" className="dk-button dk-button-accent" id="pc-type">
+                        Type on Office PC
+                    </button>
+                </div>
+            </div>
+            {tool(
+                'pc-keys',
+                'Shortcuts',
+                'Send a shortcut',
+                <button type="button" className="dk-button">
+                    Control, Alt, Delete
+                </button>
+            )}
+            {tool('pc-drive', 'Drive', 'Drive', <p>No drive is connected to Office PC.</p>)}
+            {tool(
+                'pc-power',
+                'Power',
+                'Power',
+                <button type="button" className="dk-button">
+                    Restart Office PC
+                </button>
+            )}
+            {tool(
+                'pc-which',
+                'Choose computer',
+                'Choose computer',
+                <fieldset className="dk-field dk-choice-field">
+                    <legend className="dk-field-label">Computer</legend>
+                    <div className="dk-choices">
+                        <label className="dk-choice">
+                            <input type="radio" name="pc" value="office" defaultChecked />
+                            <span className="dk-choice-words">Office PC</span>
+                        </label>
+                        <label className="dk-choice">
+                            <input type="radio" name="pc" value="lab" />
+                            <span className="dk-choice-words">Lab server</span>
+                        </label>
+                    </div>
+                </fieldset>
+            )}
+            <button type="button" className="dk-button" id="pc-full" aria-pressed="false" hidden>
+                Full screen
+            </button>
+        </div>
+        <p className="dk-toolbar-state">Good signal. No drive.</p>
+    </div>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -2329,6 +2450,7 @@ export const EXAMPLES = {
     coveredCard,
     remote,
     remoteHeld,
+    toolbar,
     dialog,
     sidePanel,
     cornerClose,

@@ -1,6 +1,6 @@
 # 19. A closing panel hands focus to its button only where the visitor's place was in it
 
-**Status:** accepted, amended in 0.9.18
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -805,3 +805,7 @@ The path is in `packages/design-kit`.
 - 0.9.18: for a refused form's field, which the form scrolls into view itself and focuses without
   the browser's scroll, by record 21, so the default scroll and the read before it no longer apply
   to it.
+- 0.10.0: for a panel whose button sits in an open popover, as a tool's does in a toolbar's sheet,
+  by records 53 and 66, which `attachPopover` hands back to its button itself where focus was in
+  it, since the browser hands focus back only from the first popover open in a stack. A press
+  outside hands nothing back, since the browser leaves focus where the press lands.

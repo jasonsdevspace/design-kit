@@ -1290,6 +1290,21 @@ land inside whichever piece merged last. No other limit moves.
 | ------------------------------ | --------------- | --------------- | -------------------- | ------------ | --------- | ----------------------- |
 | Every function of the controls | 25,222 bytes    | About 400 bytes | 25,922–26,622 bytes  | 25.5 KiB     | 26.25 KiB | 258 bytes               |
 
+With [#1734] a toolbar folds into one button that opens its tools as a sheet on a phone, as record
+66 has it. Measured by size-limit with Rolldown 1.5.1 over a build of the change and over one of
+main at c919fe7, `components.css` goes from 16,775 to 17,060 bytes, 285 more where 350 to 550 were
+estimated, with 1,372 to spare. Every function of the controls goes from 25,632 to 25,733 bytes, 101
+more where up to 400 were estimated, with 1,147 to spare, for the focus `attachPopover` hands back
+from a panel whose button sits in the open sheet. `attachPopover` alone, which no estimate named,
+goes from 1,138 to 1,240, with 40 to spare under its 1.25 KiB. No other entry moves and no limit
+moves.
+
+| Entry                          | Main at c919fe7 | Sent         | Limit     | Room left   |
+| ------------------------------ | --------------- | ------------ | --------- | ----------- |
+| `components.css`               | 16,775 bytes    | 17,060 bytes | 18 KiB    | 1,372 bytes |
+| Every function of the controls | 25,632 bytes    | 25,733 bytes | 26.25 KiB | 1,147 bytes |
+| `attachPopover` alone          | 1,138 bytes     | 1,240 bytes  | 1.25 KiB  | 40 bytes    |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416
