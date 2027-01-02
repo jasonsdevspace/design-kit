@@ -333,3 +333,82 @@ test('draws a cell marked off by aria-disabled in the system gray in forced colo
         .poll(() => style(card(page, '9'), 'color', 'border-top-color'))
         .toEqual({ color: gray, 'border-top-color': gray });
 });
+
+/** How many columns a grid of six keys draws, and how many the fourth key spans. */
+const drawnWith = async (
+    page: Page,
+    {
+        fixed,
+        grid = '',
+        cell = '',
+        width = 768,
+    }: { fixed: boolean; grid?: string; cell?: string; width?: number }
+) => {
+    await writePage(page, {
+        width,
+        title: 'Keys',
+        css: 'main { padding-inline: 16px; }',
+        body:
+            `<main><div class="dk-button-grid${fixed ? ' dk-button-grid-fixed' : ''}" role="group" aria-label="Keys" style="${grid}">` +
+            ['1', '2', '3']
+                .map((key) => `<button type="button" class="dk-button">${key}</button>`)
+                .join('') +
+            `<button type="button" class="dk-button dk-button-grid-span" style="${cell}">Wide</button>` +
+            ['5', '6']
+                .map((key) => `<button type="button" class="dk-button">${key}</button>`)
+                .join('') +
+            '</div></main>',
+    });
+    return page.getByRole('group', { name: 'Keys' }).evaluate((element) => {
+        const tracks = getComputedStyle(element)
+            .gridTemplateColumns.split(' ')
+            .map(Number.parseFloat);
+        const wide = element.children[3]?.getBoundingClientRect().width ?? 0;
+        const gap = Number.parseFloat(getComputedStyle(element).columnGap);
+        return {
+            columns: tracks.length,
+            spans: Math.round((wide + gap) / ((tracks[0] ?? 1) + gap)),
+            even: tracks.every((track) => Math.abs(track - (tracks[0] ?? 0)) < 0.1),
+        };
+    });
+};
+
+for (const fixed of [false, true])
+    for (const [value, columns] of [
+        ['', 3],
+        ['10rem', 1],
+        ['none', 1],
+        ['4', 4],
+        ['2.5', 2],
+    ] as const)
+        test(`draws ${String(columns)} columns with the count ${value || 'unset'}, in a grid ${fixed ? 'marked fixed' : 'that reflows'}`, async ({
+            page,
+        }) => {
+            const grid = value ? `--dk-button-grid-columns: ${value}` : '';
+            expect((await drawnWith(page, { fixed, grid })).columns).toBe(columns);
+        });
+
+for (const [grid, value, spans] of [
+    ['', '', 2],
+    ['', '10rem', 1],
+    ['', 'none', 1],
+    ['--dk-button-grid-columns: 4', '3', 3],
+    ['', '9', 3],
+] as const)
+    test(`spans ${String(spans)} columns with the span ${value || 'unset'}${grid ? ' in a grid of four' : ' in a grid of three'}`, async ({
+        page,
+    }) => {
+        const cell = value ? `--dk-button-grid-span: ${value}` : '';
+        const drawn = await drawnWith(page, { fixed: true, grid, cell });
+        expect(drawn.spans).toBe(spans);
+        expect(drawn.columns).toBe(grid ? 4 : 3);
+    });
+
+test('reads no least width in a fixed grid, whatever the page sets', async ({ page }) => {
+    for (const value of ['', '10rem', 'none', '30px']) {
+        const grid = value ? `--dk-button-grid-least: ${value}` : '';
+        const drawn = await drawnWith(page, { fixed: true, grid, width: 320 });
+        expect(drawn.columns, value || 'unset').toBe(3);
+        expect(drawn.even, value || 'unset').toBe(true);
+    }
+});
