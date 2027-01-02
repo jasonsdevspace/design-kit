@@ -159,8 +159,9 @@ export interface Control {
     readonly pictured?: true;
     /**
      * Its one state is drawn once, live in the visitor's theme, with no copy in the other theme,
-     * since it draws nothing until a script shows it, so a preview would be an empty box, and a
-     * page holds one of it.
+     * since it draws nothing until a script shows it, so a preview would be an empty box, or it is
+     * dark in both themes and does nothing until a script attaches it, so a preview would draw the
+     * same piece again, and a page holds one of it.
      */
     readonly alone?: true;
     /**

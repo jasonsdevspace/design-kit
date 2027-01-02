@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    APP_PIECES_SCRIPT_BUDGET,
     BEHAVIOR_SCRIPT_BUDGET,
     budgetOf,
     downloadsLine,
@@ -104,12 +105,13 @@ describe("a page's downloads", () => {
 });
 
 describe("a page's budget", () => {
-    it("is every page's, but for the script of the behavior page and the pages with live examples, and the sheets of the own palette page", () => {
+    it("is every page's, but for the script of the behavior page, the app pieces page and the pages with live examples, and the sheets of the own palette page", () => {
         const live = livePages();
         // Read from the pages, so a reader that found none would hold nothing here.
         expect(live.length).toBeGreaterThan(0);
         const scriptOf = (file: string) => {
             if (file === 'behavior/index.html') return BEHAVIOR_SCRIPT_BUDGET;
+            if (file === 'app-pieces/index.html') return APP_PIECES_SCRIPT_BUDGET;
             return live.includes(file) ? LIVE_SCRIPT_BUDGET : SCRIPT_BUDGET;
         };
         for (const { file } of ROUTES) {
@@ -118,9 +120,11 @@ describe("a page's budget", () => {
                 style: file === 'own-palette/index.html' ? OWN_PALETTE_STYLE_BUDGET : STYLE_BUDGET,
             });
         }
-        // The behavior page and the pages with live examples load every page's script and a second
-        // one, so neither budget is ever below every page's, and rounding may put them in one step.
+        // The behavior page, the app pieces page and the pages with live examples load every
+        // page's script and a second one, so none of their budgets is ever below every page's, and
+        // rounding may put them in one step.
         expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
+        expect(APP_PIECES_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
         expect(LIVE_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
         expect(budgetOf('own-palette/index.html').style).toBe(OWN_PALETTE_STYLE_BUDGET);
         // The own palette page loads every page's sheets and one more, so its budget is never

@@ -829,6 +829,35 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
     by ? <div className="site-explained dk-explainer">{children}</div> : children;
 
 /**
+ * A state's live copy, a group named by the state's name, with what a state drawn alone is shown
+ * with before it and after it, each apart from the state's own markup.
+ */
+const LiveCopy = ({
+    state,
+    id,
+    explained,
+    shownWith,
+    shownAfter,
+}: {
+    readonly state: State;
+    readonly id: string;
+    readonly explained: boolean;
+    readonly shownWith: ReactNode;
+    readonly shownAfter: ReactNode;
+}) => (
+    <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
+        <p className="site-copy-label" aria-hidden="true">
+            <ThemeName of="page" /> <span className="site-live">Live</span>
+        </p>
+        {shownWith === undefined ? null : <div className="site-shown-with">{shownWith}</div>}
+        <Explained by={explained}>{asShown(state.draw(kit, (name) => name, served))}</Explained>
+        {shownAfter === undefined ? null : (
+            <div className="site-shown-with site-shown-after dk-stack">{shownAfter}</div>
+        )}
+    </div>
+);
+
+/**
  * One state of a control, in one card: its name as a heading and the code that draws it at the top,
  * then its copies, and its code at the foot. The state is drawn live in the visitor's theme and
  * again in the other theme beside it. The other copy is inert, so the keyboard and a screen reader
@@ -840,12 +869,12 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
  * one main. A picture's words, where it has them, sit under its name, outside both copies, so a
- * screen reader that passes over the picture hears what it holds. A state drawn alone has its live
- * copy only, which holds what the page shows the state
- * with, such as a button that shows it, before the state itself, apart from the state's own
- * markup. It draws nothing until a script shows it, so its copy waits hidden until `live-script.ts`
- * attaches it, and with no script the card holds its name and its code. The code is closed until a
- * reader opens it: its markup, with the main, the rule a page writes for it where no sheet
+ * screen reader that passes over the picture hears what it holds. A live copy can hold what the
+ * page shows the state with after it, apart from the state's own markup, such as what it has done.
+ * A state drawn alone has its live copy only, which can also hold what the page shows it with
+ * before it, such as a button that shows it. It does nothing until a script attaches it, so its
+ * copy waits hidden until `live-script.ts` or `app-pieces-script.ts` shows it, and with no script
+ * the card holds its name and its code. The code is closed until a reader opens it: its markup, with the main, the rule a page writes for it where no sheet
  * of the kit holds one, and the React a page writes for it where a component draws it, which the
  * site's script shows as tabs. A piece that only an explainer holds is drawn inside one in each
  * copy, so it takes the sizes and the measure an explainer gives it.
@@ -856,6 +885,7 @@ const StateShown = ({
     alone = false,
     explained = false,
     shownWith,
+    shownAfter,
     markup,
     id,
     laidOut,
@@ -866,6 +896,7 @@ const StateShown = ({
     readonly alone?: boolean;
     readonly explained?: boolean;
     readonly shownWith?: ReactNode;
+    readonly shownAfter?: ReactNode;
     readonly markup: string;
     readonly id: string;
     readonly laidOut: boolean;
@@ -904,17 +935,13 @@ const StateShown = ({
                     </Explained>
                 </div>
             ) : (
-                <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
-                    <p className="site-copy-label" aria-hidden="true">
-                        <ThemeName of="page" /> <span className="site-live">Live</span>
-                    </p>
-                    {shownWith === undefined ? null : (
-                        <div className="site-shown-with">{shownWith}</div>
-                    )}
-                    <Explained by={explained}>
-                        {asShown(state.draw(kit, (name) => name, served))}
-                    </Explained>
-                </div>
+                <LiveCopy
+                    state={state}
+                    id={id}
+                    explained={explained}
+                    shownWith={shownWith}
+                    shownAfter={shownAfter}
+                />
             )}
             {alone ? null : (
                 <div className="site-copy site-other dk-picture" inert>
@@ -992,6 +1019,23 @@ const checkedAlone = (control: Control, shownWith: ReactNode) => {
 /** Whether a state of a control is drawn as a picture, by its control's word or its own. */
 const picturedIn = (control: Control, state: State) => control.pictured ?? state.pictured ?? false;
 
+/**
+ * What the page shows each state with after it, by the state's name, or a build that fails where
+ * one names no live state of the controls, rather than words that are never shown or sit under a
+ * picture.
+ */
+const checkedAfter = (
+    controls: readonly Control[],
+    shownAfter: Readonly<Record<string, ReactNode>>
+) => {
+    const live = controls.flatMap((control) =>
+        control.states.filter((state) => !picturedIn(control, state)).map(({ name }) => name)
+    );
+    const stray = Object.keys(shownAfter).filter((name) => !live.includes(name));
+    if (stray.length > 0) throw new Error(`shown after no live state: ${stray.join(', ')}`);
+    return shownAfter;
+};
+
 /** Whether every state of a control is drawn as a picture. */
 const isPictured = (control: Control) =>
     control.states.every((state) => picturedIn(control, state));
@@ -1040,7 +1084,8 @@ const StateLinks = ({ control }: { readonly control: Control }) =>
  * Each control under its own heading, with its lead and links to each of its states, then each of
  * its states, its two copies side by side, or one above the other at the column's full width where
  * `wide` is set, then the tests that check it and the link back to the list of sections. A
- * control's note joins its lead, and what a control alone is shown with sits in its live copy.
+ * control's note joins its lead, what a control alone is shown with sits in its live copy before
+ * the state, and what a state is shown with after it, by the state's name, sits after it there.
  * Where `explained` is set, each copy is drawn inside the kit's explainer.
  */
 const Shown = ({
@@ -1050,6 +1095,7 @@ const Shown = ({
     explained = false,
     notes = {},
     shownWith = {},
+    shownAfter = {},
 }: {
     readonly controls: readonly Control[];
     readonly build: Build;
@@ -1057,6 +1103,7 @@ const Shown = ({
     readonly explained?: boolean;
     readonly notes?: Readonly<Record<string, ReactNode>>;
     readonly shownWith?: Readonly<Record<string, ReactNode>>;
+    readonly shownAfter?: Readonly<Record<string, ReactNode>>;
 }) =>
     controls.map((control) => (
         <section key={control.name}>
@@ -1076,6 +1123,7 @@ const Shown = ({
                         alone={control.alone ?? false}
                         explained={explained}
                         shownWith={shownWith[control.name]}
+                        shownAfter={checkedAfter(controls, shownAfter)[state.name]}
                         markup={markupFor(markup, control, state)}
                         id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
@@ -1164,6 +1212,15 @@ const picturedNotes = (version: string) => {
 };
 
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
+
+/** The remote screen's control, by the name its heading, its id, its note and its keys go by. */
+const REMOTE = 'Remote screen';
+
+/** The remote screen's one state, by its name. */
+const REMOTE_STATE = 'A screen to take control of';
+
+/** The row that is off, by its state's name. */
+const OFF_ROW_STATE = 'A row that is off';
 
 /** The toast's control, by the name its heading, its id, its tests and its note go by. */
 const TOAST = 'Toast';
@@ -1350,13 +1407,71 @@ const said = (controls: readonly Control[]) => {
     return controls;
 };
 
-/** The note after the button grid's lead, leading to the grid working on the behavior page. */
+/**
+ * The notes after the leads of the button grid, the rows and the remote screen, each saying how to
+ * try it.
+ */
 const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     'Button grid': (
         <>
             To see a grid work by the arrow keys, tab to the cards on the Behavior page, under{' '}
             <a href={`${BEHAVIOR_PAGE}#arrow-keys-through-a-grid`}>Arrow keys through a grid</a>.
         </>
+    ),
+    Rows: (
+        <>
+            Press Bolt, the row that is off, and the page stays where it is. Press Acme or Crux and
+            the page opens again with that brand in its query, shown in the line after the rows.
+        </>
+    ),
+    // Its first sentence finishes the lead, which holds two sentences at most, in one paragraph.
+    [REMOTE]: (
+        <>
+            design-kit draws the screen, shows whether you are in control and says how to give back
+            control. Take control and type on a keyboard, and the latest keys the page would send to
+            Office PC are listed after the screen. While you are in control, every key goes to
+            Office PC, Tab included. The picture is a still one, since no computer is connected
+            here. Press Stop the picture to see the screen when its stream stops, and Start the
+            picture to bring it back.
+        </>
+    ),
+};
+
+/**
+ * What the page shows two states with after them. The remote screen's live copy has a button that
+ * stops its picture and starts it again, as a stream would, and the keys it would send, in a code
+ * block after the screen and outside it, so a reader finds them in the page once control is given
+ * back. The block is no live region, since a screen reader would read every key over what the
+ * screen says as control changes. The row that is off has the address's query under it, for a
+ * phone whose address bar hides it, drawn once the script can say it. `app-pieces-script.ts`
+ * attaches both.
+ */
+const APP_AFTER = {
+    [REMOTE_STATE]: (
+        <>
+            <p>
+                <button type="button" className="dk-button site-picture">
+                    Stop the picture
+                </button>
+            </p>
+            <p className="dk-code-title" id="office-pc-keys-title">
+                Latest keys for Office PC
+            </p>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-labelledby="office-pc-keys-title"
+                tabIndex={0}
+                translate="no"
+            >
+                <code className="site-remote-keys">No keys yet.</code>
+            </pre>
+        </>
+    ),
+    [OFF_ROW_STATE]: (
+        <p className="site-query" hidden>
+            Query: none
+        </p>
     ),
 };
 
@@ -1380,9 +1495,9 @@ export const App = ({ build }: { readonly build: Build }) => (
         lead={
             <>
                 App pieces build a page that works like a phone app: a frame that fills the screen,
-                a tab bar, a raised panel, tiles, rows, a pinned table and button grids. Use them
-                where a screen has one main job, with its main button and its places to go under the
-                thumb.
+                a tab bar, a raised panel, tiles, rows, a pinned table, button grids and a remote
+                screen. Use them where a screen has one main job, with its main button and its
+                places to go under the thumb.
             </>
         }
         intro={
@@ -1392,14 +1507,15 @@ export const App = ({ build }: { readonly build: Build }) => (
                         The frame and the tab bar are pictures in both themes instead, since a live
                         copy would give this page a second main heading and a second set of places
                         to go. Under each picture&rsquo;s name, a sentence says what a screen reader
-                        finds in it.
+                        finds in it. The remote screen is shown live only, since it is dark in both
+                        themes.
                     </>
                 }
             />
         }
         sections={listed(APP.map(({ name }) => name))}
     >
-        <Shown controls={said(APP)} build={build} notes={appNotes()} />
+        <Shown controls={said(APP)} build={build} notes={appNotes()} shownAfter={APP_AFTER} />
     </Page>
 );
 

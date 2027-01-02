@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { hear } from '../../design-kit/e2e/hear.js';
 import { footRoom } from '../../design-kit/e2e/spacing.js';
@@ -25,7 +25,7 @@ test.describe('the app pieces page', () => {
         await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
-        await expect(live.locator('.dk-rows')).toHaveCount(7);
+        await expect(live.locator('.dk-rows')).toHaveCount(8);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
         // The cards that lead nowhere, each a heading over its details, with no link, in a list of
         // their own and in the list of pictures.
@@ -546,6 +546,179 @@ test.describe('the app pieces page', () => {
     });
 });
 
+test.describe("the app pieces page's remote screen", () => {
+    /** The remote screen's live copy, the only one the page draws. */
+    const copyOf = (page: Page) =>
+        page.locator('.site-copy:not([inert])').filter({ has: page.locator('.dk-remote') });
+
+    test('takes control, lists each key it would send outside the screen, and gives control back, saying each change', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        await page.evaluate(hear, { line: STATUS });
+        const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+        const copy = copyOf(page);
+        const remote = copy.locator('.dk-remote');
+        const keys = page.getByRole('region', { name: 'Latest keys for Office PC' });
+        await expect(copy).toBeVisible();
+        // In the copy, after the screen and outside it, where no screen reader hears it change.
+        await expect(copy.locator('.dk-remote ~ .site-shown-with').getByRole('region')).toHaveCount(
+            1
+        );
+        await expect(remote.getByRole('region')).toHaveCount(0);
+        await expect(keys).not.toHaveAttribute('aria-live');
+        await expect(keys).toHaveText('No keys yet.');
+
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        // Each change is heard before the next, since words replaced before they are put in go
+        // unsaid.
+        await expect.poll(heard).toEqual(['In control of Office PC.']);
+        await page.keyboard.press('KeyA');
+        // The Enter that took control is not sent.
+        await expect(keys).toHaveText(
+            [
+                '{"down":true,"code":"KeyA","key":"a"}',
+                '{"down":false,"code":"KeyA","key":"a"}',
+            ].join('\n')
+        );
+        await remote.getByRole('button', { name: 'Give back control' }).click();
+        await expect(remote).not.toHaveAttribute('data-control');
+        await expect
+            .poll(heard)
+            .toEqual(['In control of Office PC.', 'No longer in control of Office PC.']);
+    });
+
+    test('starts its list of keys again each time control is taken, and keeps the latest 24', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        const remote = copyOf(page).locator('.dk-remote');
+        const keys = page.getByRole('region', { name: 'Latest keys for Office PC' });
+        const lines = async () => ((await keys.textContent()) ?? '').split('\n');
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        const letters = 'abcdefghijklmnopqrst';
+        for (const letter of letters) await page.keyboard.press(letter);
+        // Each letter sends a press and a lift, so the list keeps the last twelve letters' records.
+        await expect.poll(lines).toHaveLength(24);
+        const kept = await lines();
+        expect(kept[0]).toBe('{"down":true,"code":"KeyI","key":"i"}');
+        expect(kept.at(-1)).toBe('{"down":false,"code":"KeyT","key":"t"}');
+
+        await remote.getByRole('button', { name: 'Give back control' }).click();
+        await expect(remote).not.toHaveAttribute('data-control');
+        // Kept once control is given back, so it can be read then.
+        expect(await lines()).toEqual(kept);
+        await remote.locator('.dk-remote-screen').focus();
+        await page.keyboard.press('Enter');
+        await expect(remote).toHaveAttribute('data-control', '');
+        await expect(keys).toHaveText('No keys yet.');
+        await page.keyboard.press('KeyB');
+        await expect
+            .poll(lines)
+            .toEqual([
+                '{"down":true,"code":"KeyB","key":"b"}',
+                '{"down":false,"code":"KeyB","key":"b"}',
+            ]);
+    });
+
+    test('says nothing of its picture as the page loads, and stops it and starts it again, saying each', async ({
+        page,
+    }) => {
+        await page.goto('/app-pieces/');
+        await expect(copyOf(page)).toBeVisible();
+        await expect(page.locator(STATUS)).toHaveText('');
+        await page.evaluate(hear, { line: STATUS });
+        const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+        const room = copyOf(page).locator('.dk-remote-screen > .dk-room');
+        const toggle = copyOf(page).locator('.site-shown-with').getByRole('button');
+        const lost = 'No picture from Office PC. Check that it is on.';
+        // The button is after the screen and outside it.
+        await expect(copyOf(page).locator('.dk-remote button.site-picture')).toHaveCount(0);
+
+        await toggle.click();
+        await expect(toggle).toHaveText('Start the picture');
+        await expect(room.locator(':scope > img.dk-remote-picture')).toHaveCount(0);
+        await expect(room.locator(':scope > .dk-loading')).toHaveText(lost);
+        await expect.poll(heard).toEqual([lost]);
+        await toggle.click();
+        await expect(toggle).toHaveText('Stop the picture');
+        await expect(room.locator(':scope > img.dk-remote-picture')).toHaveCount(1);
+        await expect(room.locator(':scope > .dk-loading')).toHaveCount(0);
+        await expect.poll(heard).toEqual([lost, 'Connected to Office PC.']);
+        await toggle.click();
+        await expect.poll(heard).toEqual([lost, 'Connected to Office PC.', lost]);
+        await toggle.click();
+        await expect
+            .poll(heard)
+            .toEqual([
+                lost,
+                'Connected to Office PC.',
+                lost,
+                'The picture from Office PC is back.',
+            ]);
+    });
+
+    for (const [platform, key] of [
+        ['MacIntel', 'Option'],
+        ['Win32', 'Alt'],
+    ] as const) {
+        test(`names ${key} in the way to give back control on ${platform}`, async ({ page }) => {
+            await page.addInitScript((name) => {
+                Object.defineProperty(Navigator.prototype, 'platform', { get: () => name });
+            }, platform);
+            await page.goto('/app-pieces/');
+            const strip = copyOf(page).locator('.dk-remote-strip > p');
+            await expect(strip).toContainText(`press Control, ${key} and Shift together`);
+            await expect(strip).not.toContainText(key === 'Alt' ? 'Option' : 'Alt');
+        });
+    }
+});
+
+test.describe("the app pieces page's row that is off", () => {
+    test('stops every press on the off row and leaves the page where it is, while the live rows go', async ({
+        page,
+        context,
+    }) => {
+        await page.goto('/app-pieces/');
+        const rows = page.getByRole('group', { name: 'A row that is off' });
+        const bolt = rows.getByRole('link', { name: /^Bolt\s*,\s*None with Acme$/ });
+        const query = rows.locator('.site-query');
+        await expect(bolt).toHaveAttribute('aria-disabled', 'true');
+        await expect(bolt).toHaveAttribute('href', '?brand=bolt#brands');
+        await expect(query).toHaveText('Query: none');
+        const opened: string[] = [];
+        context.on('page', (other) => opened.push(other.url()));
+
+        // Forced, since Playwright waits for a link marked aria-disabled to be enabled, and the
+        // press still reaches the page as a visitor's would.
+        await bolt.click({ force: true });
+        await bolt.click({ button: 'middle', force: true });
+        await bolt.click({ modifiers: ['ControlOrMeta'], force: true });
+        // Tab stops on it as on the live rows beside it, and Enter goes nowhere either.
+        await rows.getByRole('link', { name: 'Acme', exact: true }).focus();
+        await page.keyboard.press('Tab');
+        await expect(bolt).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(bolt).toBeFocused();
+        expect(new URL(page.url()).search).toBe('');
+        await expect(query).toHaveText('Query: none');
+        expect(opened).toEqual([]);
+
+        await rows.getByRole('link', { name: 'Crux' }).click();
+        await expect(page).toHaveURL(/\?brand=crux#brands$/);
+        // The page opens again at the rows, so the query line after them is in sight, not at its
+        // top far above them.
+        const again = page.getByRole('group', { name: 'A row that is off' });
+        await expect(again.locator('.site-query')).toHaveText('Query: ?brand=crux');
+        await expect(again.getByRole('list', { name: 'Brands' })).toBeInViewport();
+        await expect(again.locator('.site-query')).toBeInViewport();
+    });
+});
+
 test.describe('the app pieces page, in the order its screen reads', () => {
     const ORDER = [
         'App frame',
@@ -555,6 +728,7 @@ test.describe('the app pieces page, in the order its screen reads', () => {
         'Rows',
         'Pinned table',
         'Button grid',
+        'Remote screen',
     ];
 
     test('runs its sections as a screen reads, with its list of contents in the same order', async ({

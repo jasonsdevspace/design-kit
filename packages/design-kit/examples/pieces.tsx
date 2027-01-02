@@ -1087,6 +1087,67 @@ export const APP: readonly Control[] = [
                 draw: () => pageRows('dk-rows', PAGES),
             },
             {
+                name: 'A row that is off',
+                attribute: 'aria-disabled="true"',
+                js: `for (const type of ['click', 'auxclick']) {
+    document.addEventListener(
+        type,
+        (event) => {
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a.dk-row[aria-disabled="true"]')
+            ) {
+                event.preventDefault();
+            }
+        },
+        true
+    );
+}`,
+                // Each row leads to this page with its brand in the query, back at the rows, so a
+                // press on a live row is seen to go there, and a press on the off row that got
+                // through would be too.
+                draw: (_kit, id) => (
+                    <ul className="dk-rows" role="list" aria-label="Brands" id={id('brands')}>
+                        <li>
+                            <a className="dk-row" href={`?brand=acme#${id('brands')}`}>
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Acme</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a
+                                className="dk-row"
+                                href={`?brand=bolt#${id('brands')}`}
+                                aria-disabled="true"
+                            >
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Bolt</span>
+                                    <span className="dk-visually-hidden">,</span>{' '}
+                                    <span className="dk-row-detail">None with Acme</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a className="dk-row" href={`?brand=crux#${id('brands')}`}>
+                                <span className="dk-row-text">
+                                    <span className="dk-row-title">Crux</span>
+                                </span>
+                                <span className="dk-row-sign" aria-hidden="true">
+                                    ›
+                                </span>
+                            </a>
+                        </li>
+                    </ul>
+                ),
+            },
+            {
                 name: 'Rows that each hold a button',
                 attribute: 'class="dk-rows"',
                 draw: (kit) => playerRows('dk-rows', kit),
@@ -1345,6 +1406,93 @@ export const APP: readonly Control[] = [
                             <Button>+10</Button>
                         </div>
                     </div>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Remote screen',
+        lead: 'A remote screen shows another computer’s screen, as a remote desktop or a KVM switch does, and takes the keyboard for that computer while you are in control. The page brings the picture and sends the keys.',
+        laidOut: true,
+        // Drawn once, live, since it is a dark part in both themes, so a preview in the other theme
+        // would draw the same screen again, and it takes no key until it is attached.
+        alone: true,
+        states: [
+            {
+                name: 'A screen to take control of',
+                attribute: 'class="dk-remote-screen"',
+                js: `import { attachRemoteScreen } from '${PACKAGE}/controls';
+
+const remote = attachRemoteScreen(document.querySelector('.dk-remote'), {
+    onKey: sendKey,
+    status: document.querySelector('.screen-status'),
+});
+// As the stream's first frame is drawn.
+remote.picture(true);`,
+                // At rest with its picture come, a still one in place of a stream, in the place of
+                // the connecting line, with both copies kept so the room's height holds as a
+                // stream's picture comes and goes.
+                draw: (_kit, id, asset = asWritten) => (
+                    <>
+                        <h4 id={id('office-pc-name')}>Office PC</h4>
+                        <div className="dk-remote dk-look dk-look-dark">
+                            <div
+                                className="dk-remote-screen"
+                                tabIndex={0}
+                                role="application"
+                                aria-labelledby={`${id('office-pc-name')} ${id('office-pc-state')}`}
+                                aria-describedby={`${id('office-pc-room')} ${id('office-pc-how')}`}
+                            >
+                                <span className="dk-visually-hidden" id={id('office-pc-state')}>
+                                    <span className="dk-remote-rest">(not in control)</span>
+                                    <span className="dk-remote-held">(in control)</span>
+                                </span>
+                                <div
+                                    className="dk-room dk-room-keep-copy"
+                                    id={id('office-pc-room')}
+                                >
+                                    <div className="dk-room-copy" aria-hidden="true" inert>
+                                        <canvas
+                                            className="dk-remote-picture"
+                                            width={1920}
+                                            height={1080}
+                                        />
+                                    </div>
+                                    <div className="dk-room-copy" aria-hidden="true" inert>
+                                        <p className="dk-loading">
+                                            No picture from Office PC. Check that it is on.
+                                        </p>
+                                    </div>
+                                    <img
+                                        className="dk-remote-picture"
+                                        src={asset('office-pc.svg')}
+                                        width="1920"
+                                        height="1080"
+                                        alt=""
+                                    />
+                                </div>
+                            </div>
+                            <div className="dk-remote-strip">
+                                <p id={id('office-pc-how')}>
+                                    <span className="dk-remote-rest">
+                                        Press Enter, or select the screen, to take control of Office
+                                        PC. To give back control, press Control, Option and Shift
+                                        together, then let go.
+                                    </span>
+                                    <span className="dk-remote-held">
+                                        In control of Office PC. To give back control, press
+                                        Control, Option and Shift together, then let go.
+                                    </span>
+                                </p>
+                                <button type="button" className="dk-button">
+                                    <span className="dk-remote-rest">
+                                        Take control of Office PC
+                                    </span>
+                                    <span className="dk-remote-held">Give back control</span>
+                                </button>
+                            </div>
+                        </div>
+                    </>
                 ),
             },
         ],

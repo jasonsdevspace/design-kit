@@ -69,6 +69,14 @@
     --dk-covered-radius: var(--dk-radius-large);
 }
 
+/*
+ * What a state drawn alone is shown with after it steps back from the state, since a copy spaces
+ * nothing it holds, as a flow would.
+ */
+.site-shown-after {
+    margin-top: var(--dk-space-4);
+}
+
 /* A hero's caption steps back from the words beside it. */
 .site-hero-demo figcaption,
 .site-loose-tile figcaption {
