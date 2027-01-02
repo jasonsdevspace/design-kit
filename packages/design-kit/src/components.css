@@ -5343,13 +5343,13 @@
      * whether it is on, or a pad of plain keys that act when pressed. The page names the group and
      * sets how many columns it wants in --dk-button-grid-columns, three unless it does. Where that
      * many would make a cell narrower than its least width, the target or the larger target in a
-     * tall grid, the grid draws as many as fit, so a cell is never too small to tap. A column's
-     * least width is a pixel short of an even share, so a share that rounds up never costs a
-     * column. Each cell is at least the target tall, or the larger target in a tall grid or on a
-     * tall button, and its label has room to wrap at a large text size. The grid takes the width of
-     * what holds it, which needs a width of its own. Where the columns asked for do not fit, the
-     * widths the tokens sheet works out for the grid say how many fewer it draws, held to the
-     * grid's width so a cell never reaches past it.
+     * tall grid, a grid that is not fixed draws as many as fit, so a cell is never too small to
+     * tap. A column's least width is a pixel short of an even share, so a share that rounds up
+     * never costs a column. Each cell is at least the target tall, or the larger target in a tall
+     * grid or on a tall button, and its label has room to wrap at a large text size. The grid takes
+     * the width of what holds it, which needs a width of its own. Where the columns asked for do
+     * not fit, the widths the tokens sheet works out for the grid say how many fewer it draws, held
+     * to the grid's width so a cell never reaches past it.
      */
     :where(.dk-button-grid) {
         display: grid;
@@ -5371,10 +5371,11 @@
     /*
      * A grid with a fixed count, as a keyboard or a number pad is, draws the columns asked for at
      * every width, each an even share, so its rows keep their shape and a wide key stays in its
-     * row. A share is at least the target where the grid is as wide as the reference says, and
-     * narrower only where it is not, since a grid wider than what holds it would scroll the page.
-     * A cell marked to span draws across the columns a page names, two unless it names more, and
-     * never more than the grid has, where the grid would add a column past its edge.
+     * row. A share is at least the target wherever the grid has the target for each column and the
+     * gap for each gap between them, and narrower only where it has not, since a grid wider than
+     * what holds it would scroll the page. A cell marked to span draws across the columns a page
+     * names, two unless it names more, and never more than the grid has, where the grid would add a
+     * column past its edge.
      */
     :where(.dk-button-grid-fixed) {
         grid-template-columns: repeat(var(--_dk-button-grid-of), minmax(0, 1fr));

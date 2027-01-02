@@ -70,8 +70,8 @@ const acrossFrom = (at: number, boxes: readonly Cell[], down: boolean): number =
         return center >= first.top && center <= first.top + first.height;
     });
     // A cell across two others is as near to each, which a fraction of a pixel in how the columns
-    // are drawn would otherwise decide, so a cell must be nearer by a pixel to win, and a tie goes
-    // to the cell first in reading order.
+    // are drawn would otherwise decide, so a cell must be more than a pixel nearer to win, and a
+    // tie goes to the cell first in reading order.
     const distance = (box: Cell) => Math.abs(box.left + box.width / 2 - middle);
     return row.reduce((best, one) => (distance(one.box) < distance(best.box) - 1 ? one : best))
         .index;

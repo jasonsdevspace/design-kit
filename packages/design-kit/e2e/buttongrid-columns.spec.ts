@@ -511,6 +511,11 @@ const keysDrawn = (grid: Locator) =>
         const style = getComputedStyle(element);
         const track = Number.parseFloat(style.gridTemplateColumns);
         const gap = Number.parseFloat(style.columnGap);
+        const probe = document.createElement('div');
+        probe.style.width = 'var(--dk-target)';
+        element.after(probe);
+        const target = probe.getBoundingClientRect().width;
+        probe.remove();
         const cells = [...element.children].map((cell) => {
             const own = cell.getBoundingClientRect();
             const icon = cell.querySelector('svg');
@@ -545,7 +550,7 @@ const keysDrawn = (grid: Locator) =>
                 span: Number.isNaN(span) ? 1 : span,
             };
         });
-        return { track, gap, cells };
+        return { track, gap, target, cells };
     });
 
 for (const [holder, scale] of [
@@ -557,7 +562,11 @@ for (const [holder, scale] of [
     test(`keeps each key of a fixed keyboard of ten at 24px with its gap, in ${holder === 'app' ? "an app's frame" : 'a modal dialog'} at 320px and ${String(scale)}x text`, async ({
         page,
     }) => {
-        const { gap, cells } = await keysDrawn(await keyboard(page, { holder, width: 320, scale }));
+        const grid = await keyboard(page, { holder, width: 320, scale });
+        expect(await columnsOf(grid)).toBe(10);
+        const { gap, target, cells } = await keysDrawn(grid);
+        // The keys share the grid under the target, where the 24px floor is what holds.
+        expect(Math.min(...cells.map(({ width }) => width))).toBeLessThan(target);
         for (const cell of cells) {
             expect(cell.width + gap, `${cell.name} with its gap`).toBeGreaterThanOrEqual(24);
             expect(cell.height, `${cell.name} tall`).toBeGreaterThanOrEqual(24);
@@ -569,9 +578,9 @@ for (const [holder, scale] of [
 test("holds each key's words inside the key and each key inside its columns, in a fixed keyboard of ten at 320px and 1.25x text", async ({
     page,
 }) => {
-    const { track, gap, cells } = await keysDrawn(
-        await keyboard(page, { holder: 'app', width: 320, scale: 1.25 })
-    );
+    const grid = await keyboard(page, { holder: 'app', width: 320, scale: 1.25 });
+    expect(await columnsOf(grid)).toBe(10);
+    const { track, gap, cells } = await keysDrawn(grid);
     for (const cell of cells) {
         expect(cell.inkLeft, `${cell.name}'s words from its start`).toBeGreaterThanOrEqual(
             cell.left - 0.5
@@ -588,14 +597,36 @@ test("holds each key's words inside the key and each key inside its columns, in 
 test('holds the icon inside its key, in a fixed keyboard of ten in a modal dialog at 320px', async ({
     page,
 }) => {
-    const { cells } = await keysDrawn(
-        await keyboard(page, { holder: 'dialog', width: 320, scale: 1 })
-    );
+    const grid = await keyboard(page, { holder: 'dialog', width: 320, scale: 1 });
+    expect(await columnsOf(grid)).toBe(10);
+    const { target, cells } = await keysDrawn(grid);
+    expect(Math.min(...cells.map(({ width }) => width))).toBeLessThan(target);
     const key = cells.find(({ name }) => name === 'Delete');
     expect(key, 'the Delete key').toBeDefined();
     if (!key) return;
     expect(key.inkLeft).toBeGreaterThanOrEqual(key.left - 0.5);
     expect(key.inkRight).toBeLessThanOrEqual(key.right + 0.5);
+});
+
+test("holds a fixed keyboard's letters inside their keys in a modal dialog at 320px at the usual text size, and runs one past its key at 1.25x", async ({
+    page,
+}) => {
+    for (const [scale, inside] of [
+        [1, true],
+        [1.25, false],
+    ] as const) {
+        const grid = await keyboard(page, { holder: 'dialog', width: 320, scale });
+        expect(await columnsOf(grid), `${String(scale)}x`).toBe(10);
+        const letters = (await keysDrawn(grid)).cells.filter(({ name }) => name.length === 1);
+        const past = letters
+            .filter(
+                ({ left, right, inkLeft, inkRight }) =>
+                    inkLeft < left - 0.5 || inkRight > right + 0.5
+            )
+            .map(({ name }) => name);
+        if (inside) expect(past, `${String(scale)}x`).toEqual([]);
+        else expect(past.length, `${String(scale)}x`).toBeGreaterThan(0);
+    }
 });
 
 /** The reference's number pad, 1 to 9, a zero across two columns and a Delete key. */

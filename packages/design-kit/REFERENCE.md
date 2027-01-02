@@ -10301,18 +10301,19 @@ draws one column.
 }
 ```
 
-A fixed grid's cells have no inline padding. Each is at least the target wide wherever the grid
-has 2.75rem for each column and 0.5rem for each gap between columns, or 3.5rem a column in a tall
-grid. Where the grid is narrower, its cells share its width evenly and draw under the target, and
-a label wider than its share runs past its cell. Each column and the gap beside it keep at least
-24px, the least WCAG 2.2 allows for a target with its spacing, wherever the grid has 24px for each
-column less one gap. For a keyboard of ten at the usual text size, that is 232px. So a page asks
-for no more columns than its narrowest screen holds at the largest text size it supports. In an
-app's frame on a phone 320px wide, inside its 16px gutters, a number pad of three keeps the target
-up to 1.9 times the text size. A keyboard of ten keeps its letters inside its keys up to 1.25 times
-the text size, or 1.5 times from 360px wide. Up and down from a cell across two or more columns
-move to the nearest cell in the row above or below. Where two are as near, they move to the one
-first in reading order, as up from the zero reaches the 7.
+A fixed grid's cells have no inline padding. Each is at least the target wide wherever the grid has
+2.75rem for each column and 0.5rem for each gap between columns, or 3.5rem a column in a tall grid.
+Where the grid is narrower, its cells share its width evenly and draw under the target. A word wider
+than its share breaks inside its key, and a single letter wider than its share runs past it. Each
+column and the gap beside it keep at least 24px, the least WCAG 2.2 allows for a target with its
+spacing, wherever the grid has 24px for each column less one gap. For a keyboard of ten at the usual
+text size, that is 232px. So a page asks for no more columns than its narrowest screen holds at the
+largest text size it supports. In an app's frame on a phone 320px wide, inside its 16px gutters, a
+number pad of three keeps the target up to 1.9 times the text size. A keyboard of ten keeps its
+letters inside its keys up to 1.25 times the text size, or 1.5 times from 360px wide. In a modal
+dialog on a phone 320px wide, a letter runs past its key from 1.25 times the text size. Up and down
+from a cell across two or more columns move to the nearest cell in the row above or below. Where two
+are as near, they move to the one first in reading order, as up from the zero reaches the 7.
 
 <details>
 <summary>How the grid is drawn</summary>
