@@ -4050,7 +4050,7 @@
         transition: translate var(--dk-duration-medium);
     }
 
-    /* It rises from the window's foot, as a sheet dialog does. */
+    /* It rises from the window's foot as it opens, as a sheet dialog does, and closes at once. */
     @starting-style {
         :where(.dk-toolbar-tools:popover-open) {
             translate: 0 100%;
@@ -4059,23 +4059,6 @@
 
     :where(.dk-toolbar-tools:popover-open)::backdrop {
         background: var(--dk-scrim);
-    }
-
-    /*
-     * Closed on a phone, the sheet leaves by the way it rose, as a sheet dialog does, holding its
-     * other properties until the motion ends. The list in the row never moves.
-     */
-    @container (width < 40rem) {
-        @media (prefers-reduced-motion: no-preference) {
-            @supports (overlay: auto) {
-                :where(.dk-toolbar-tools:not(:popover-open)) {
-                    translate: 0 100%;
-                    transition:
-                        all var(--dk-duration-short) step-end allow-discrete,
-                        translate var(--dk-duration-short) ease-in;
-                }
-            }
-        }
     }
 
     /*

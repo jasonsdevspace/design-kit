@@ -368,7 +368,7 @@ window.ready = true;`,
     await expect(page.locator('#search')).toBeFocused();
 });
 
-test("hands focus back to a widget's button from the page's body as its panel under the button closes with focus in it @no-webkit @no-firefox", async ({
+test("hands focus back to a widget's button in its open menu from the page's body as its panel under the button closes with focus in it @no-webkit @no-firefox", async ({
     page,
 }) => {
     await servePage(page, {
@@ -377,15 +377,19 @@ test("hands focus back to a widget's button from the page's body as its panel un
         script: `import { attachPopover } from './controls.js';
 const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
 root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
+<button type="button" class="dk-button" popovertarget="filters">Filters</button>
+<div class="dk-panel dk-popover" id="filters" popover role="group" aria-label="Filters" tabindex="-1">
 <button type="button" class="dk-button" popovertarget="sizes">Sizes</button>
 <div class="dk-panel dk-popover" id="sizes" popover role="group" aria-label="Filter by size" tabindex="-1">
-<label class="dk-choice"><input type="checkbox" id="small"><span class="dk-choice-words">Small</span></label></div>\`;
-attachPopover(root.querySelector('button'));
+<label class="dk-choice"><input type="checkbox" id="small"><span class="dk-choice-words">Small</span></label></div></div>\`;
+attachPopover(root.querySelector('[popovertarget="filters"]'));
+attachPopover(root.querySelector('[popovertarget="sizes"]'));
 window.root = root;
 window.ready = true;`,
     });
     await page.waitForFunction(() => 'ready' in window);
     const widget = page.locator('#widget');
+    await widget.getByRole('button', { name: 'Filters' }).click();
     await widget.getByRole('button', { name: 'Sizes' }).click();
     await widget.getByRole('checkbox', { name: 'Small' }).focus();
     // Focus falls to the page's body before the panel's toggle, as Firefox drops it there.
@@ -395,10 +399,43 @@ window.ready = true;`,
         (root.activeElement as HTMLElement | null)?.blur();
     });
     await expect(widget.locator('#sizes')).toBeHidden();
+    await expect(widget.locator('#filters')).toBeVisible();
     await page.evaluate(
         () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     );
     await expect(widget.getByRole('button', { name: 'Sizes' })).toBeFocused();
+});
+
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true });
+
+    test("leaves focus off a widget's button as a tap on the page's words outside it closes its panel", async ({
+        page,
+    }) => {
+        await servePage(page, {
+            title: 'Shop',
+            body: `<main><h1>Shop</h1><p id="words">Free returns on every order.</p><div id="widget"></div></main>`,
+            script: `import { attachPopover } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
+<button type="button" class="dk-button" popovertarget="sizes">Sizes</button>
+<div class="dk-panel dk-popover" id="sizes" popover role="group" aria-label="Filter by size" tabindex="-1">
+<label class="dk-choice"><input type="checkbox" id="small"><span class="dk-choice-words">Small</span></label></div>\`;
+attachPopover(root.querySelector('button'));
+window.ready = true;`,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const widget = page.locator('#widget');
+        await widget.getByRole('button', { name: 'Sizes' }).tap();
+        await widget.getByRole('checkbox', { name: 'Small' }).focus();
+        const words = await page.locator('#words').boundingBox();
+        await page.touchscreen.tap((words?.x ?? 0) + 10, (words?.y ?? 0) + 5);
+        await expect(widget.locator('#sizes')).toBeHidden();
+        await page.evaluate(
+            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        );
+        await expect(widget.getByRole('button', { name: 'Sizes' })).not.toBeFocused();
+    });
 });
 
 /** A page with a widget whose open shadow root holds a panel's button, drawn by the script given. */

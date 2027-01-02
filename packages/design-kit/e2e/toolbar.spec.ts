@@ -20,10 +20,11 @@ import { textSize } from './text-size.js';
  * off at any width, under text spacing and, in Chromium, at twice the text size. It fills a flex
  * row, a centered grid and a float's 20rem, keeps its own height in design-kit's column pages, and
  * in a page's own column outside Firefox, has no audit findings in either theme, and keeps its
- * state at the inline end right to left. A tap on words outside a tool's panel on a touch screen
- * leaves focus where it lands, and where the browser can hold a closed popover over the page the
- * sheet is drawn as it leaves while the row never moves. In Chromium, what a screen reader is given
- * and forced colors.
+ * state at the inline end right to left. On a touch screen a tap on words outside a tool's panel
+ * leaves focus where it lands, and a tap on a second tool in the sheet opens its panel with focus
+ * on that tool. The sheet closes at once in every engine. In Chromium, the row's tools stay still
+ * as the toolbar narrows and its list folds away, and what a screen reader is given and forced
+ * colors.
  */
 
 const TOOLBAR = renderToStaticMarkup(toolbar);
@@ -140,6 +141,17 @@ const boxes = (page: Page) =>
             end: right - Number.parseFloat(style.paddingRight),
             fold: rect('.dk-toolbar-fold'),
             state: rect('.dk-toolbar-state'),
+        };
+    });
+
+/** The list a frame after it closes or folds away: whether it is open, drawn or moving. */
+const closing = (page: Page) =>
+    list(page).evaluate(async (element) => {
+        await new Promise(requestAnimationFrame);
+        return {
+            open: element.matches(':popover-open'),
+            display: getComputedStyle(element).display,
+            moving: element.getAnimations().length > 0,
         };
     });
 
@@ -550,36 +562,34 @@ test.describe('on a touch screen', () => {
             await expect(page.locator('#pc-tools > [popovertarget="pc-drive"]')).not.toBeFocused();
             if (width < 640) await expect(fold(page)).not.toBeFocused();
         });
+
+    test("opens a second tool's panel on a tap with the first one open in the sheet, and keeps focus on the second tool", async ({
+        page,
+    }) => {
+        await open(page, 360);
+        await openSheet(page);
+        await page.getByRole('button', { name: 'Drive' }).tap();
+        await page.locator('#pc-drive').getByRole('button', { name: 'Done' }).focus();
+        await page.getByRole('button', { name: 'Paste' }).tap();
+        await expect.poll(() => opened(page)).toEqual(['pc-tools', 'pc-paste']);
+        await frames(page);
+        await expect(page.getByRole('button', { name: 'Paste' })).toBeFocused();
+    });
 });
 
-test('keeps the sheet drawn as it leaves by the way it rose, and the row still', async ({
+test('closes the sheet at once in every engine', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page, 360);
+    await openSheet(page);
+    await page.keyboard.press('Escape');
+    expect(await closing(page)).toEqual({ open: false, display: 'none', moving: false });
+});
+
+test('keeps the row still as the toolbar narrows and its list folds away @no-webkit @no-firefox', async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await open(page, 360);
-    test.skip(
-        !(await page.evaluate(() => CSS.supports('overlay: auto'))),
-        'a browser that cannot hold a closed popover over the page closes it at once'
-    );
-    await openSheet(page);
-    await page.keyboard.press('Escape');
-    const leaving = await list(page).evaluate(async (element) => {
-        await new Promise(requestAnimationFrame);
-        const { height } = element.getBoundingClientRect();
-        return {
-            open: element.matches(':popover-open'),
-            drawn: getComputedStyle(element).display !== 'none' && height > 0,
-            moving: element.getAnimations().length > 0,
-        };
-    });
-    expect(leaving).toEqual({ open: false, drawn: true, moving: true });
-    await settle(list(page));
-    expect(await list(page).evaluate((element) => getComputedStyle(element).display)).toBe('none');
     await open(page, 1024);
-    expect(
-        await list(page).evaluate((element) => {
-            const { translate, transitionDuration } = getComputedStyle(element);
-            return `${translate} ${transitionDuration}`;
-        })
-    ).toBe('none 0s');
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await closing(page)).toEqual({ open: false, display: 'none', moving: false });
 });

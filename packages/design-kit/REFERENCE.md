@@ -5166,9 +5166,10 @@ and opens one at a time, so a press on another panel's button closes the first a
 something outside both, a frame in the page included, and a button or a box in it takes focus as it
 is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
 pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
-moves no focus. Closing it from inside hands focus back to the button, for a panel opened inside
-another popover too, as in a [toolbar's](#toolbar) sheet, where the browser hands back none. A press
-outside leaves focus where the browser puts it for that press. It stays open as the window loses
+moves no focus. Closing it from inside hands focus back to the button. The browser does that only
+for the first popover open, so for a panel opened inside another, as a tool's panel is in a
+[toolbar's](#toolbar) sheet, `attachPopover()` does it. A press outside leaves focus where the
+browser puts it for that press. It stays open as the window loses
 focus, as a press lands on its own words and as a page draws what it holds again.
 
 Attach the button once it is in the page. The panel is found at each event, so it can be drawn
@@ -11367,7 +11368,8 @@ import { attachPopover, attachRoving } from '@jasonsdevspace/design-kit/controls
 const tools = document.querySelector('.dk-toolbar-tools');
 attachRoving(tools);
 attachPopover(document.querySelector('.dk-toolbar-fold'));
-// Each tool's panel, by the tool that opens it, which comes before the panel's Close or Done.
+// Attach each panel by its tool. The tool comes before the panel's Close or Done, which names the
+// panel too, so the query finds the tool first.
 for (const panel of tools.querySelectorAll('.dk-popover'))
     attachPopover(document.querySelector(`[popovertarget="${panel.id}"]`));
 ```
@@ -11376,47 +11378,52 @@ The tools are one list, `dk-toolbar-tools`, marked `popover` with `role="toolbar
 the fold button, `dk-toolbar-fold`, names it in its `popovertarget`. Where the toolbar is 40rem wide
 or more, the list is drawn in the row and the button is hidden. Under 40rem of the toolbar's own
 width, the tools fold behind the button, and the list opens as a sheet at the window's foot over a
-scrim, rising as a [sheet dialog](#dialog) does. So the sheet lists the same tools in the same
-order, with one set of ids, and a React page draws them once. Keep the tools' words short, since
-under 40rem of the toolbar's own width they fold behind the one button.
+scrim, rising as a [sheet dialog](#dialog) does. Since the row and the sheet are one list, the sheet
+holds the same tools in the same order, with one set of ids, and a React page draws them once. Keep
+the tools' words short, so they fit in the row down to 40rem.
 
 Each tool is a `dk-button`, as wide as its words, and a tool that opens something has its panel
 right after it, as a [panel under its button](#a-panel-under-its-button) does. `attachRoving()`
 gives the list one stop for Tab, and its arrow keys move by where the tools are drawn, left and
-right in the row and up and down in the sheet. The page writes `role="toolbar"` itself.
+right in the row and up and down in the sheet. It sets no role on this list, so the page writes
+`role="toolbar"` itself.
+
 `attachPopover()` on the fold button closes the sheet as focus leaves it, and on each tool it does
 what it does for any panel. A tool's panel is a popover inside the sheet, so the sheet stays open
-while a tool's panel is open, and Escape, Done or Close in the panel hands focus back to its tool
-with the sheet still open. A page whose tool acts at once closes the sheet with `hidePopover()`
-where that suits.
+while the panel is open. Escape, Done or Close in the panel hands focus back to its tool, with the
+sheet still open. A page can close the sheet with `hidePopover()` when a tool acts at once, as Full
+screen does in [A remote screen in full screen](#a-remote-screen-in-full-screen).
 
 The state slot, `dk-toolbar-state`, holds words only, never a button. A screen reader does not
 announce a change to it, so a change the visitor must hear goes to the [status line](#status-line),
 or to the remote screen's own messages.
 
-The list takes no `menu` role, and the fold button no `aria-expanded`, since the browser says
-whether the list is open. Over a [remote screen](#a-remote-screen), a tool pressed while in control
-gives control back, as focus leaving the screen does.
+The fold button takes no `aria-expanded`, since the browser already says whether the list is open.
+The list keeps `role="toolbar"` in the sheet too, never `menu`.
+
+Over a [remote screen](#a-remote-screen), a press on a tool while the visitor is in control gives
+control back, as focus leaving the screen does.
 
 <details>
 <summary>How the toolbar is drawn</summary>
 
 The toolbar is its own query container, so it folds by its own width, in a page's column, beside an
 aside or in full screen, and its 40rem grows with the visitor's text size. It fills a flex row or a
-grid's track, a centered one too, and in a float or an `auto` track, which ask what it holds for a
-width, it answers `min(20rem, 100vw - 4rem)` and folds. It keeps the height of what it holds in a
-flex column, except in a column a page writes itself in Firefox, which grows it into the column's
-spare height, since Firefox reads no `max-content` in a maximum height ([Bugzilla
-1672559](https://bugzilla.mozilla.org/show_bug.cgi?id=1672559)). Where the row is too narrow for the
-state's words beside the tools, they wrap under them.
+grid's track, a centered one too. In a float or an `auto` track, which size it by what it holds, it
+takes `min(20rem, 100vw - 4rem)` as its width and folds. In a flex column it keeps the height of
+what it holds. Firefox reads no `max-content` in a maximum height ([Bugzilla
+1672559](https://bugzilla.mozilla.org/show_bug.cgi?id=1672559)), so in a column a page writes
+itself, Firefox grows it into the column's spare height. Where the row is too narrow for the state's
+words beside the tools, they wrap under the tools.
 
 In the row, the tools keep a [dark part's](#a-dark-part-of-a-page) scheme, and opened as a sheet
 they take the page's, as whatever opens over a dark part does. The sheet is the window's width up
 to the app's column, scrolls within itself where it is taller than the window, and keeps the safe
-area at its foot. A phone turned with the sheet open keeps it open, inside the window, until it
-closes. The fold button is drawn as pressed while the sheet is open. In forced colors every tool,
-the fold button and the sheet keep an edge, and the open fold button is drawn on the selection.
-Under reduced motion the sheet opens with no rise.
+area at its foot. It rises into place as it opens and closes at once. A visitor who asks for less
+motion sees it open in place. A phone turned with the sheet open keeps it open, inside the window,
+until it closes. The fold button is drawn as pressed while the sheet is open. In forced colors every
+tool, the fold button and the sheet keep an edge, and the open fold button is drawn in the system's
+selection colors.
 
 </details>
 
@@ -11668,8 +11675,8 @@ and aborts before it closes its stream, so closing it says no lost picture.
 #### A remote screen in full screen
 
 A [toolbar](#toolbar) for the remote screen is the wrapper's first child, inset as the strip is, and
-the status line its last, so putting `dk-remote` in full screen holds all of them. No class is
-added:
+the status line its last, so putting `dk-remote` in full screen holds all of them. Full screen needs
+no class of its own:
 
 ```html
 <div class="dk-remote dk-look dk-look-dark" id="pc">
@@ -11690,8 +11697,8 @@ full.addEventListener('click', () => {
         document.exitFullscreen();
         return;
     }
-    // Closed first, the sheet hands focus back to Tools, inside the part, where WebKit would
-    // otherwise drop it on the page as full screen closes the sheet.
+    // Close the sheet first, so it hands focus back to Tools, inside the part. Left for full
+    // screen to close, the sheet drops focus on the page in WebKit.
     full.closest(':popover-open')?.hidePopover();
     part.requestFullscreen();
 });

@@ -43,15 +43,16 @@ about 720 pixels of content, and no tool is hidden on an upright iPad or in a na
 line is a literal in `@container`, which reads no property, as record 25 has it, and it scales with
 the text size, since a container query measures in the root's rem.
 
-The sheet opens and closes as `dk-dialog-sheet` does, by one `translate` transition, as record 61
-has it. It rises from the foot, and where the browser can hold a closed popover over the page it
-leaves by the way it rose, holding its other properties until the motion ends. The closing rule sits
-inside the toolbar's query under 40rem, so the list in the row never moves. Under reduced motion the
-base sheet cuts its transition, as it does the sheet dialog's, and the closing rule is left out. In
-the row, the list keeps a dark part's scheme with `color-scheme: inherit`, since the base sheet
-gives whatever opens over a dark part the page's scheme, and the row's words otherwise drew at 1.07
-to 1 on the part's ground. The fold button's pressed look is written as the site header's, from the
-toolbar down, so it reaches no neighbor.
+The sheet rises from the window's foot as it opens, by one `translate` transition from
+`@starting-style`, and closes at once, as the site header's open list does and as Safari and Firefox
+close a popover they cannot hold over the page. A leave by the way it rose, as `dk-dialog-sheet` has
+by record 61, is a rule on the closed list, which also matches the list in the row as the toolbar
+narrows past 40rem, and slid the row's tools off as they folded away. Keeping it for the sheet alone
+would take script. Under reduced motion the base sheet cuts its transition, as it does the sheet
+dialog's, so the sheet opens in place. In the row, the list keeps a dark part's scheme with
+`color-scheme: inherit`, since the base sheet gives whatever opens over a dark part the page's
+scheme, and the row's words otherwise drew at 1.07 to 1 on the part's ground. The fold button's
+pressed look is written as the site header's, from the toolbar down, so it reaches no neighbor.
 
 No attach function is new. `attachRoving(list)` moves by where the tools are drawn, left and right
 in the row and up and down in the sheet's column, and the page writes `role="toolbar"`, which the
@@ -61,10 +62,11 @@ while a panel is. The browsers hand focus back only from the first popover open 
 no script focus falls to the page's body as a nested panel closes, in Chromium, WebKit and Firefox.
 At the panel's `toggle` event it is still in the panel, except in Firefox after a press on the
 panel's own button, where it is on the body already. So `attachPopover` hands focus to the button as
-its panel closes with focus in it, where focus is then still in the panel or on the body, read from
-the document where focus is outside the button's shadow root. A press outside the panel and its
-button hands nothing back, since a touch screen closes the panel before the press moves focus.
-Record 53 takes a sentence for it, and record 19 a line.
+its panel closes with focus in it, only where the button still sits in an open popover as the panel
+closes, and where focus is then still in the panel or on the body, read from the document where
+focus is outside the button's shadow root. A lone panel is left to the browser. No browser hands
+focus back as a press outside closes a popover, and focus goes where the press lands, so a press
+outside needs no rule of its own. Record 53 takes a sentence for it, and record 19 a line.
 
 The toolbar takes dk-subject's holder lines, as record 55 has them, so it fills a flex row beside an
 aside and a centered grid, and answers `min(20rem, 100vw - 4rem)` in a float, where a query
@@ -90,9 +92,9 @@ design-kit's own columns, `dk-tabbar-page` and `dk-footer-page`, no grow at all.
   tool shows only where the browser can, and WebKit drops focus on the page as full screen closes
   an open sheet unless the page closes the sheet first, which the reference's script does.
 - Measured by size-limit with Rolldown 1.5.1 over a build of the change and of main at c919fe7,
-  `components.css` goes from 16,775 to 17,138 bytes, 363 more where record 13 estimated 350 to 550,
-  every function of the controls from 25,632 to 25,756, 124 more where it estimated up to 400, and
-  `attachPopover` alone from 1,138 to 1,267, with 13 to spare under its 1.25 KiB. No other entry
+  `components.css` goes from 16,775 to 17,060 bytes, 285 more where record 13 estimated 350 to 550,
+  every function of the controls from 25,632 to 25,733, 101 more where it estimated up to 400, and
+  `attachPopover` alone from 1,138 to 1,240, with 40 to spare under its 1.25 KiB. No other entry
   moves.
 - The classes are public once released, so taking them out is a breaking change.
 
@@ -103,17 +105,19 @@ screen and holds the row at 1024 pixels, each tool as wide as its words and the 
 the arrow keys in it, the fold at 320, 360 and 390 with the sheet at the window's foot listing the
 row's tools in order over a scrim, Tab and the arrows in the sheet, a tool's panel open over it,
 Escape, Done and Close handing focus back, focus leaving and a tap on the scrim closing it, a tap on
-words outside a panel on a touch screen leaving focus where it lands, the sheet drawn as it leaves
-where the browser holds it, a tool and the fold button pressed in control, a phone turned with the
-sheet open, reflow at 320, 768, 1280 and 1600 with and without text spacing, the holders, the audit
-in both themes and right to left. Its column holders are `dk-tabbar-page` and `dk-footer-page` in
-every engine and a page's own flex column outside Firefox. In Chromium it holds twice the text size,
-the tree a screen reader is given, expanded state included, and forced colors, by a picture.
-`dark-part.spec.tsx` holds the row in the part's scheme and the opened sheet in the page's,
-`remote-screen.spec.ts` the remote screen in full screen in Chromium and WebKit, with focus on the
-fold button after Full screen is pressed from the sheet, and `shadow.spec.ts` a page's own move of
-focus kept as it closes a panel in a shadow root, and focus on the body read from the document
-there.
+words outside a panel on a touch screen leaving focus where it lands, a tap on a second tool in the
+sheet opening its panel with focus kept on that tool, the sheet closing at once, a tool and the fold
+button pressed in control, a phone turned with the sheet open, reflow at 320, 768, 1280 and 1600
+with and without text spacing, the holders, the audit in both themes and right to left. Its column
+holders are `dk-tabbar-page` and `dk-footer-page` in every engine and a page's own flex column
+outside Firefox. In Chromium it holds twice the text size, the row's tools still as the toolbar
+narrows past 40rem, the tree a screen reader is given, expanded state included, and forced colors,
+by a picture. `dark-part.spec.tsx` holds the row in the part's scheme and the opened sheet in the
+page's, `remote-screen.spec.ts` the remote screen in full screen in Chromium and WebKit, with focus
+on the fold button after Full screen is pressed from the sheet, and `shadow.spec.ts` a page's own
+move of focus kept as it closes a panel in a shadow root, focus on the body read from the document
+there for a panel whose button sits in an open popover, and, on a touch screen in every engine,
+focus left off a lone panel's button as a tap on the page's words outside the shadow root closes it.
 
 [#1734]: https://github.com/jasonsdevspace/design-kit/issues/1734
 [Bugzilla 1672559]: https://bugzilla.mozilla.org/show_bug.cgi?id=1672559
