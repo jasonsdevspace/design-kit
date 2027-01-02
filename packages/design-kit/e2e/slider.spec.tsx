@@ -131,6 +131,8 @@ test('calls onChange at every step and onCommit once a drag lets go and once at 
     expect(commits).toEqual([1]);
     await expect(slider).toHaveAttribute('aria-valuetext', 'Low');
     await expect(page.locator('#quality-words')).toHaveText('Low');
+    // Safari gives a range no focus on a press, so the key goes to it by focus of its own.
+    await slider.focus();
     await page.keyboard.press('ArrowRight');
     await expect(slider).toHaveAttribute('aria-valuetext', 'Medium');
     expect(await page.evaluate(() => (window as unknown as { commits: number[] }).commits)).toEqual(

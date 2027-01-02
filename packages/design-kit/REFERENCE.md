@@ -4438,10 +4438,11 @@ which stands 3 to 1 on the page's ground, a card's, a raised panel's and `--dk-h
 slider goes on any of them. The track's ends are square. The thumb is a disc 1.5rem across,
 `--dk-target-small`, and never under 24px, in the accent. The input is as tall as a field, 2.25rem,
 `--dk-field-height`, and 2.75rem, `--dk-target`, where a field is that tall. With a mouse, a press
-anywhere in that height moves the thumb there, above or below the thin track too. In forced colors
-the track is `Canvas` with an edge in `CanvasText`. The part up to the thumb, the thumb and the
-focus ring are `Highlight`, since the slider keeps its own colors there. A disabled slider is drawn
-in `--dk-control` on a track in `--dk-line`, and in `GrayText` in forced colors.
+anywhere in that height moves the thumb there, above or below the thin track too, and on a phone or
+tablet a tap on the track does. In forced colors the track is `Canvas` with an edge in `CanvasText`.
+The part up to the thumb, the thumb and the focus ring are `Highlight`, since the slider keeps its
+own colors there. A disabled slider is drawn in `--dk-control` on a track in `--dk-line`, and in
+`GrayText` in forced colors.
 
 A slider with an error draws its thumb and filled part in `--dk-danger`, and in forced colors takes
 the dashed outline a field with an error does. A page shows a slider's error on `change` or on
