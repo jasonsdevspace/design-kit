@@ -1,0 +1,54 @@
+# 67. A slider's thumb draws its filled side
+
+**Status:** accepted
+
+## Context
+
+A slider is drawn on the native range input, so the keys, a press on the track and a screen
+reader's own steps come from the browser. Its track is drawn as a bar is, the part up to the thumb
+in the accent and the rest in `--dk-bar`. Firefox draws the part up to the thumb in a part of its
+own, `::-moz-range-progress`. Chromium and Safari have no such part, and no selector reads the
+input's value, so the sheet cannot place the edge between the two colors there by itself.
+
+## Options
+
+**A. The thumb paints the filled side.** A `border-image` on the thumb, a band as tall as the track
+reaching `100vw` out from the thumb's start, which the input clips on its inline axis alone with
+`overflow-x: clip`. Chosen.
+
+**B. `accent-color` on the browser's own slider.** Rejected. It colors the filled side and the
+thumb in Chromium and Safari, but it leaves the empty side, the thumb's size and the input's height
+to each browser, so the track is not `--dk-bar`, which #1727 chose to stand 3 to 1 on the page's
+ground and a card's, and the thumb is not held to the least target size.
+
+**C. A property the page's script sets.** The page writes the value as a fraction into a property
+on the input, and the track draws a gradient from it. Rejected. It needs script on every page, a
+page that forgets it or whose script has not loaded draws a wrong fill, and it adds to the controls
+or to each page the code a value change already runs in the browser.
+
+## Decision
+
+Option A. The thumb's band is clipped at the input's own edge, so the track's ends are square, where
+progress has pill ends. That is its cost. A pill end would need the input clipped to a pill, which
+also clips the focus ring. The clip is on the inline axis alone, so the thumb stays whole where the
+input is shorter than it. A page read right to left fills from the right end, by a `:dir(rtl)` rule
+that turns the band's reach around, as record 35 takes a side from `dir`.
+
+## Consequences
+
+- The sheet draws the slider with no script of design-kit's, and its controls take no bytes for it.
+- The track's ends are square in every engine, Firefox's included, so the slider looks alike in
+  each.
+- The band reaches `100vw` past the thumb inside the input's clip, which paints nothing outside the
+  input.
+- A slider drawn in a vertical writing mode is not supported, since the clip and the band's reach
+  are on the physical inline axis.
+
+## How it is tested
+
+The paths are in `packages/design-kit`.
+
+- `e2e/slider.spec.tsx` samples the drawn pixels of the part up to the thumb and the rest of the
+  track in Chromium, Firefox and WebKit, left to right and right to left, in both themes, and in
+  forced colors where the engine has them.
+- `src/scope.test.ts` lets the slider's parts follow `.dk-slider` and its states alone.

@@ -6,7 +6,7 @@ import { computeAccessibleDescription, computeAccessibleName } from 'dom-accessi
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { Callout, ChoiceField, CopyButton, InputField } from '../src/react.js';
+import { Callout, ChoiceField, CopyButton, InputField, SliderField } from '../src/react.js';
 import { rows } from './examples.js';
 
 const REFERENCE = readFileSync(join(import.meta.dirname, '../REFERENCE.md'), 'utf8');
@@ -61,6 +61,30 @@ describe('names and descriptions in jsdom, as Testing Library reads them', () =>
             renderToStaticMarkup(<InputField id="email" label="Email" error="Enter an email" />)
         );
         expect(computeAccessibleDescription(one(body, 'input'))).toBe('Error: Enter an email');
+    });
+
+    it('names a slider by its label alone, so the name holds still as its words change', () => {
+        const body = drawn(
+            renderToStaticMarkup(
+                <SliderField
+                    label="Picture quality"
+                    hint="A lower quality keeps the picture moving on a slow network."
+                    id="quality"
+                    min={1}
+                    max={4}
+                    value={3}
+                    words="High"
+                    readOnly
+                />
+            )
+        );
+        const slider = one(body, '#quality');
+        expect(computeAccessibleName(slider)).toBe('Picture quality');
+        expect(computeAccessibleDescription(slider)).toBe(
+            'A lower quality keeps the picture moving on a slow network.'
+        );
+        expect(slider.getAttribute('aria-valuetext')).toBe('High');
+        expect(one(body, '.dk-slider-words').textContent).toBe('High');
     });
 
     it('names a row link by its title, detail and figure, each apart from the hidden words', () => {

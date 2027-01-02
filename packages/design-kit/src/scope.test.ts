@@ -14,8 +14,8 @@ import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
  * pseudo-class. The base alone may follow its :where() with a pseudo-element instead, since a
  * pseudo-element inside a :where() matches nothing, and a rule meant for every element has to reach
  * it too. The components may follow theirs with a number field's own spin buttons, a dialog's
- * backdrop or a progress bar's track and fill, the parts of a browser's own element a component has
- * to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
+ * backdrop, a progress bar's track and fill or a slider's track, thumb and filled part, the parts of
+ * a browser's own element a component has to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
  * ::after, where it draws the dots that show it at work. That mark holds no words and is placed
  * absolutely, which the tests below hold it to. A choice that marks its words follows its own with
  * ::before, where it draws a strut of no width that holds its box beside the words' first line, and
@@ -100,6 +100,24 @@ const CONTROL_PARTS = [
     '::-webkit-progress-bar',
     '::-webkit-progress-value',
     '::-moz-progress-bar',
+];
+
+/**
+ * The parts of a browser's own element only one piece may reach, each with the piece it belongs
+ * to, matched against the whole class at the start of its :where(), so a slider's thumb is reached
+ * from `.dk-slider` and its states alone, never from `.dk-slider-words` or another piece.
+ */
+const PIECE_PARTS: readonly (readonly [RegExp, readonly string[]])[] = [
+    [
+        /^\.dk-slider(?=$|:)/,
+        [
+            '::-webkit-slider-runnable-track',
+            '::-webkit-slider-thumb',
+            '::-moz-range-track',
+            '::-moz-range-progress',
+            '::-moz-range-thumb',
+        ],
+    ],
 ];
 
 /** A breadcrumb's item in sight, one hidden until focused among them while its link has focus. */
@@ -192,8 +210,9 @@ const propertiesOf = (body: string): string[] =>
  * pseudo-element, followed by at most a focus pseudo-class, so nothing outside it but the focus
  * adds weight. A sheet whose rules have to reach every part of a page, the base alone, may follow
  * the :where() with a pseudo-element instead, and the components with one of the parts given, a
- * number field's spin buttons, a dialog's backdrop or a progress bar's track and fill. A quoted
- * string is read as empty first, so a :: inside one is text.
+ * number field's spin buttons, a dialog's backdrop or a progress bar's track and fill, or with a
+ * part of one piece's own element from that piece alone, a slider's track, thumb and filled part. A
+ * quoted string is read as empty first, so a :: inside one is text.
  */
 
 const scoped = (
@@ -201,7 +220,12 @@ const scoped = (
     {
         pseudo = false,
         parts = [],
-    }: { readonly pseudo?: boolean; readonly parts?: readonly string[] } = {}
+        pieceParts = [],
+    }: {
+        readonly pseudo?: boolean;
+        readonly parts?: readonly string[];
+        readonly pieceParts?: readonly (readonly [RegExp, readonly string[]])[];
+    } = {}
 ): boolean => {
     if (/^\.dk-[\w-]+$/.test(selector)) return true;
     if (!selector.startsWith(':where(')) return false;
@@ -217,7 +241,12 @@ const scoped = (
     const focus = '(?::focus(?:-visible|-within)?)';
     const after = pseudo ? `(?:${focus}|::[\\w-]+(?:\\([^)]*\\))?)` : focus;
     const rest = selector.slice(end + 1);
-    return parts.includes(rest) || new RegExp(`^${after}?$`).test(rest);
+    const inside = selector.slice(':where('.length, end);
+    return (
+        parts.includes(rest) ||
+        pieceParts.some(([piece, reached]) => piece.test(inside) && reached.includes(rest)) ||
+        new RegExp(`^${after}?$`).test(rest)
+    );
 };
 
 describe('what the sheets style', () => {
@@ -273,6 +302,7 @@ describe('what the sheets style', () => {
                             !scoped(selector, {
                                 pseudo: layerOf(name) === 'dk.base',
                                 parts: layerOf(name) === 'dk.components' ? CONTROL_PARTS : [],
+                                pieceParts: layerOf(name) === 'dk.components' ? PIECE_PARTS : [],
                             }) &&
                             !(
                                 layerOf(name) === 'dk.components' &&
@@ -431,6 +461,25 @@ describe('what the sheets style', () => {
             ':where(.dk-progress)::-webkit-progress-bar',
             ':where(.dk-progress)::-webkit-progress-value',
             ':where(.dk-progress)::-moz-progress-bar',
+        ]);
+        // A slider's parts are reached from the slider and its states alone, never from a class
+        // that only starts the same or from another piece.
+        expect(
+            [
+                ':where(.dk-slider)::-webkit-slider-thumb',
+                ':where(.dk-slider:dir(rtl))::-webkit-slider-thumb',
+                ':where(.dk-slider)::-moz-range-progress',
+                ':where(.dk-slider-words)::-webkit-slider-thumb',
+                ':where(.dk-progress)::-webkit-slider-thumb',
+                ':where(.dk-progress)::-moz-range-track',
+                ':where(.dk-slider)::before',
+            ].filter((selector) =>
+                scoped(selector, { parts: CONTROL_PARTS, pieceParts: PIECE_PARTS })
+            )
+        ).toEqual([
+            ':where(.dk-slider)::-webkit-slider-thumb',
+            ':where(.dk-slider:dir(rtl))::-webkit-slider-thumb',
+            ':where(.dk-slider)::-moz-range-progress',
         ]);
         // A :: inside a quoted value is text, not a pseudo-element.
         expect(scoped(':where([data-sep="::"])')).toBe(true);

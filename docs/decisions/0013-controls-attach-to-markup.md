@@ -1305,6 +1305,18 @@ moves.
 | Every function of the controls | 25,632 bytes    | 25,733 bytes | 26.25 KiB | 1,147 bytes |
 | `attachPopover` alone          | 1,138 bytes     | 1,240 bytes  | 1.25 KiB  | 40 bytes    |
 
+With [#1735] a slider is drawn on the native range input, its value in words, with the filled side
+of its track painted by its thumb, as record 67 has it. Measured by size-limit with Rolldown 1.5.1
+over a build of the change and over one of main at 19d5e87, `components.css` goes from 17,060 to
+17,331 bytes, 271 more where 250 to 400 were estimated, with 1,101 to spare. Every function of the
+controls stays at 25,733 bytes, none where 300 to 500 were estimated, since the page writes the
+slider's words and design-kit adds no attach for it. No other entry moves and no limit moves.
+
+| Entry                          | Main at 19d5e87 | Sent         | Limit     | Room left   |
+| ------------------------------ | --------------- | ------------ | --------- | ----------- |
+| `components.css`               | 17,060 bytes    | 17,331 bytes | 18 KiB    | 1,101 bytes |
+| Every function of the controls | 25,733 bytes    | 25,733 bytes | 26.25 KiB | 1,147 bytes |
+
 [#1406]: https://github.com/jasonsdevspace/design-kit/issues/1406
 [#1415]: https://github.com/jasonsdevspace/design-kit/issues/1415
 [#1416]: https://github.com/jasonsdevspace/design-kit/issues/1416

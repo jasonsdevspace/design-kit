@@ -250,3 +250,7 @@ costs, and the test behind it.
     `popover`, drawn in the row from 40rem of the toolbar's width and opened as a sheet under that,
     with focus handed back from a panel nested in it, over a sheet dialog that holds the tools twice
     and a menu of the tools that do not fit.
+67. [A slider's thumb draws its filled
+    side](0067-a-sliders-thumb-draws-its-filled-side.md): a band painted by the thumb's
+    `border-image` and clipped on the input's inline axis, with square ends as its cost, over
+    `accent-color` on the browser's own slider and a property the page's script sets.

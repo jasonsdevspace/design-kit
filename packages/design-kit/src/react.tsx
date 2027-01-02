@@ -61,6 +61,7 @@ export {
     ValueField,
     type ValueFieldProps,
 } from './fields.js';
+export { SliderField, type SliderFieldProps } from './slider-field.js';
 export {
     CopyButton,
     type CopyButtonProps,

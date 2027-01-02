@@ -1,6 +1,6 @@
 # 20. The kit's React hooks wrap its attach functions
 
-**Status:** accepted, amended in 0.9.19
+**Status:** accepted, amended in 0.10.0
 
 ## Context
 
@@ -335,3 +335,9 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   it.
 - 0.9.19: by record 7, under which a live callout that waits draws at its full size with its live
   region empty.
+- 0.10.0: for `SliderField`, the first field with a client part. A slider applies its setting on
+  the native `change` event, once a drag lets go and at each press of a key, and React's `onChange`
+  comes at every step instead, so the field listens for `change` on its input through a hook of its
+  own, `useCommit` in a module that starts with `'use client'`, as `LiveCallout` does. The hook
+  keeps the latest `onCommit` in a ref, so one listener serves every render, and runs the page's own
+  ref beside its own. The words and the value stay the page's, as every field's value is.

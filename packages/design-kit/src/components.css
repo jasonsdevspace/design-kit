@@ -1,11 +1,12 @@
 /*
- * The kit's components, in the kit's components layer, so they sit over the base and under a
- * page's own rules. Each is styled by its class and the markup the kit's reference gives for it,
+ * design-kit's components, in its components layer, so they sit over the base and under a page's
+ * own rules. Each is styled by its class and the markup design-kit's reference gives for it,
  * which the React components draw and a page without React writes by hand. A selector beyond a
  * single class sits inside one :where(), followed at most by a focus pseudo-class, or by a number
- * field's spin buttons or a dialog's ::backdrop, the parts of a browser's own element only a
- * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
- * classes, the focus rules and those pseudo-elements carry weight.
+ * field's spin buttons, a dialog's ::backdrop, a progress bar's track and fill or a slider's track,
+ * thumb and filled part, the parts of a browser's own element only a pseudo-element reaches, or by
+ * the ::after a busy button draws its dots of work in. So only the classes, the focus rules and
+ * those pseudo-elements carry weight.
  *
  * A widget's container comes first, then a covered card's corners, then the page chrome and a site header with its tools, then
  * a link hidden until focused, then the buttons and a row of them, the fields, a field with a
@@ -1343,6 +1344,103 @@
     }
 
     /*
+     * A slider, the native range input, so the keys, a press on the track and a screen reader's own
+     * steps are the browser's. Its track is drawn as a bar is, the part up to the thumb in the
+     * accent and the rest in --dk-bar, which stands 3 to 1 on the page's ground and a card's. Its
+     * value is shown in words on a line of their own under its label, at the body size as an
+     * input's text is, so the words never share a line the track could be pushed down from as they
+     * change. Chromium and Safari have no part for the filled side, so the thumb paints it, a band
+     * the track's height reaching out from the thumb's start, which the input clips on its inline
+     * axis alone, so the track's ends are square and the thumb stays whole where the input is
+     * shorter than it. Firefox draws its own part for it. The thumb is a disc of the least target
+     * size in the accent, never under 24px, the least WCAG asks, where a page sets the root smaller.
+     */
+    :where(.dk-slider-words) {
+        font-size: var(--dk-text-body);
+        font-variant-numeric: tabular-nums;
+    }
+
+    :where(.dk-slider) {
+        appearance: none;
+        display: block;
+        width: 100%;
+        min-height: var(--dk-field-height);
+        margin: 0;
+        overflow-x: clip;
+        background: none;
+        color: var(--dk-accent);
+    }
+
+    :where(.dk-slider)::-webkit-slider-runnable-track {
+        height: var(--dk-space-2);
+        background: var(--dk-bar);
+    }
+
+    :where(.dk-slider)::-webkit-slider-thumb {
+        appearance: none;
+        width: max(var(--dk-target-small), 24px);
+        height: max(var(--dk-target-small), 24px);
+        margin-top: calc((var(--dk-space-2) - max(var(--dk-target-small), 24px)) / 2);
+        border-radius: 50%;
+        background: currentcolor;
+        border-image: linear-gradient(currentcolor 0 0) fill 0 / calc(50% - var(--dk-space-2) / 2)
+            0 / 0 0 0 100vw;
+    }
+
+    /* A slider read right to left fills from its right end, which the thumb's band follows. */
+    :where(.dk-slider:dir(rtl))::-webkit-slider-thumb {
+        border-image-outset: 0 100vw 0 0;
+    }
+
+    :where(.dk-slider)::-moz-range-track {
+        height: var(--dk-space-2);
+        background: var(--dk-bar);
+    }
+
+    :where(.dk-slider)::-moz-range-progress {
+        height: var(--dk-space-2);
+        background: currentcolor;
+    }
+
+    :where(.dk-slider)::-moz-range-thumb {
+        width: max(var(--dk-target-small), 24px);
+        height: max(var(--dk-target-small), 24px);
+        border: 0;
+        border-radius: 50%;
+        background: currentcolor;
+    }
+
+    :where(.dk-slider:disabled) {
+        color: var(--dk-control);
+    }
+
+    @media (forced-colors: active) {
+        :where(.dk-slider) {
+            forced-color-adjust: none;
+            color: Highlight;
+        }
+
+        :where(.dk-slider:disabled) {
+            color: GrayText;
+        }
+
+        /* The ring takes the system's color too, as the slider keeps its own colors. */
+        :where(.dk-slider):focus-visible {
+            outline-color: Highlight;
+        }
+
+        :where(.dk-slider)::-webkit-slider-runnable-track {
+            box-shadow: inset 0 0 0 1px CanvasText;
+            background: Canvas;
+        }
+
+        :where(.dk-slider)::-moz-range-track {
+            box-shadow: inset 0 0 0 1px CanvasText;
+            background: Canvas;
+        }
+    }
+
+    /*
      * A field's control with a button beside it, such as a search with the button that runs it: the
      * control takes the room the button leaves, and both stand one height, the taller of the two,
      * at every width and text size. Where the button would leave the control too narrow to type in,
@@ -1470,7 +1568,7 @@
      * A control or a choice brought into view by the keyboard or by a refused form stops short of
      * the edge by its ring, so none is cut.
      */
-    :where(.dk-input, .dk-select, .dk-textarea, .dk-choice) {
+    :where(.dk-input, .dk-select, .dk-textarea, .dk-choice, .dk-slider) {
         scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
@@ -1669,7 +1767,13 @@
     }
 
     @media (width <= 48rem) {
-        :where(.dk-input, .dk-select, .dk-textarea, .dk-hidden-until-focus:focus-within) {
+        :where(
+            .dk-input,
+            .dk-select,
+            .dk-textarea,
+            .dk-slider,
+            .dk-hidden-until-focus:focus-within
+        ) {
             min-height: var(--dk-target);
         }
 
@@ -1686,7 +1790,13 @@
                 .dk-dialog:has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)),
                 .dk-dialog-app
             )
-            :is(.dk-input, .dk-select, .dk-textarea, .dk-hidden-until-focus:focus-within)
+            :is(
+                .dk-input,
+                .dk-select,
+                .dk-textarea,
+                .dk-slider,
+                .dk-hidden-until-focus:focus-within
+            )
     ) {
         min-height: var(--dk-target);
     }

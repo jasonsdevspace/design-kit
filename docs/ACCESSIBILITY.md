@@ -57,13 +57,13 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
   dark one. A dialog, a panel or a list that opens from it draws in the page's colors.
 - **Forced colors.** A pressed, current or unavailable button, an invalid field, the edge of a
   callout, a panel, a tile or a focused skip link, the chrome's and a site header's link to the
-  current page, a tab row's rule, a quiet Close's ring and the site's chosen theme and tab keep what
-  sets them apart when the system draws its own colors. A chosen thing stands on the system's
-  selection, a toggle that is on, a button whose panel is open, a pressed cell in a grid of buttons,
-  the theme switch's chosen word, the current pill, the chosen tab, the current place in a tab bar
-  and a current button alike, and a test reads from the drawn pixels that its words show over the
-  backplate a browser paints behind them. An icon takes the system's text or link color, and a
-  raised panel and a tile cast no shadow.
+  current page, a tab row's rule, a quiet Close's ring, a slider's ring and the site's chosen theme
+  and tab keep what sets them apart when the system draws its own colors. A chosen thing stands on
+  the system's selection, a toggle that is on, a button whose panel is open, a pressed cell in a
+  grid of buttons, the theme switch's chosen word, the current pill, the chosen tab, the current
+  place in a tab bar and a current button alike, and a test reads from the drawn pixels that its
+  words show over the backplate a browser paints behind them. An icon takes the system's text or
+  link color, and a raised panel and a tile cast no shadow.
 - **Lighthouse.** Every page of the site scores a hundred for accessibility.
 
 ## Checked by hand
