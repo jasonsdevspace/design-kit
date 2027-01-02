@@ -5167,9 +5167,9 @@ something outside both, a frame in the page included, and a button or a box in i
 is pressed, as does the button that opens it, which Safari gives none, so Tab goes on from what was
 pressed. Enter in a field sends its form with focus left in the field, and a page's own `click()`
 moves no focus. Closing it from inside hands focus back to the button, for a panel opened inside
-another popover too, as in a [toolbar's](#toolbar) sheet, which the browser leaves to the page, and a
-press outside leaves focus where the browser puts it for that press. It stays open as the window loses focus, as a press
-lands on its own words and as a page draws what it holds again.
+another popover too, as in a [toolbar's](#toolbar) sheet, where the browser hands back none. A press
+outside leaves focus where the browser puts it for that press. It stays open as the window loses
+focus, as a press lands on its own words and as a page draws what it holds again.
 
 Attach the button once it is in the page. The panel is found at each event, so it can be drawn
 again. A page that draws the button again takes the old one down and attaches the new one, which
@@ -11367,7 +11367,7 @@ import { attachPopover, attachRoving } from '@jasonsdevspace/design-kit/controls
 const tools = document.querySelector('.dk-toolbar-tools');
 attachRoving(tools);
 attachPopover(document.querySelector('.dk-toolbar-fold'));
-// Each tool's panel, by the button that opens it, which comes before the panel's own Done.
+// Each tool's panel, by the tool that opens it, which comes before the panel's Close or Done.
 for (const panel of tools.querySelectorAll('.dk-popover'))
     attachPopover(document.querySelector(`[popovertarget="${panel.id}"]`));
 ```
@@ -11381,13 +11381,14 @@ order, with one set of ids, and a React page draws them once. Keep the tools' wo
 under 40rem of the toolbar's own width they fold behind the one button.
 
 Each tool is a `dk-button`, as wide as its words, and a tool that opens something has its panel
-right after it, as a [panel under its button](#a-panel-under-its-button) does. `attachRoving()` gives
-the list one stop for Tab, and its arrow keys move by where the tools are drawn, left and right in
-the row and up and down in the sheet. The page writes `role="toolbar"` itself. `attachPopover()` on
-the fold button closes the sheet as focus leaves it, and on each tool it does what it does for any
-panel. A tool's panel is a popover inside the sheet, so the sheet stays open while a tool's panel is
-open, and Escape or Done in the panel hands focus back to its tool with the sheet still open. A page
-whose tool acts at once closes the sheet with `hidePopover()` where that suits.
+right after it, as a [panel under its button](#a-panel-under-its-button) does. `attachRoving()`
+gives the list one stop for Tab, and its arrow keys move by where the tools are drawn, left and
+right in the row and up and down in the sheet. The page writes `role="toolbar"` itself.
+`attachPopover()` on the fold button closes the sheet as focus leaves it, and on each tool it does
+what it does for any panel. A tool's panel is a popover inside the sheet, so the sheet stays open
+while a tool's panel is open, and Escape, Done or Close in the panel hands focus back to its tool
+with the sheet still open. A page whose tool acts at once closes the sheet with `hidePopover()`
+where that suits.
 
 The state slot, `dk-toolbar-state`, holds words only, never a button. A screen reader does not
 announce a change to it, so a change the visitor must hear goes to the [status line](#status-line),
@@ -11403,19 +11404,19 @@ gives control back, as focus leaving the screen does.
 The toolbar is its own query container, so it folds by its own width, in a page's column, beside an
 aside or in full screen, and its 40rem grows with the visitor's text size. It fills a flex row or a
 grid's track, a centered one too, and in a float or an `auto` track, which ask what it holds for a
-width, it answers 20rem and folds. It keeps the height of what it holds in a flex column, except in
-a column a page writes itself in Firefox, which grows it into the column's spare height, since
-Firefox reads no `max-content` in a height ([Bugzilla
+width, it answers `min(20rem, 100vw - 4rem)` and folds. It keeps the height of what it holds in a
+flex column, except in a column a page writes itself in Firefox, which grows it into the column's
+spare height, since Firefox reads no `max-content` in a maximum height ([Bugzilla
 1672559](https://bugzilla.mozilla.org/show_bug.cgi?id=1672559)). Where the row is too narrow for the
 state's words beside the tools, they wrap under them.
 
-In the row, the tools keep a [dark part's](#a-dark-part-of-a-page) scheme, and opened as a sheet they
-take the page's, as whatever opens over a dark part does. The sheet is the window's width up to the
-app's column, scrolls within itself where it is taller than the window, and keeps the safe area at
-its foot. A phone turned with the sheet open keeps it open, inside the window, until it closes. The
-fold button is drawn as pressed while the sheet is open. In forced colors every tool, the fold button
-and the sheet keep an edge, and the open fold button is drawn on the selection. Under reduced motion
-the sheet opens with no rise.
+In the row, the tools keep a [dark part's](#a-dark-part-of-a-page) scheme, and opened as a sheet
+they take the page's, as whatever opens over a dark part does. The sheet is the window's width up
+to the app's column, scrolls within itself where it is taller than the window, and keeps the safe
+area at its foot. A phone turned with the sheet open keeps it open, inside the window, until it
+closes. The fold button is drawn as pressed while the sheet is open. In forced colors every tool,
+the fold button and the sheet keep an edge, and the open fold button is drawn on the selection.
+Under reduced motion the sheet opens with no rise.
 
 </details>
 

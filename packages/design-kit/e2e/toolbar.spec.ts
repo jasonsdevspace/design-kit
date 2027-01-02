@@ -20,8 +20,10 @@ import { textSize } from './text-size.js';
  * off at any width, under text spacing and, in Chromium, at twice the text size. It fills a flex
  * row, a centered grid and a float's 20rem, keeps its own height in design-kit's column pages, and
  * in a page's own column outside Firefox, has no audit findings in either theme, and keeps its
- * state at the inline end right to left. In Chromium, what a screen reader is given and forced
- * colors.
+ * state at the inline end right to left. A tap on words outside a tool's panel on a touch screen
+ * leaves focus where it lands, and where the browser can hold a closed popover over the page the
+ * sheet is drawn as it leaves while the row never moves. In Chromium, what a screen reader is given
+ * and forced colors.
  */
 
 const TOOLBAR = renderToStaticMarkup(toolbar);
@@ -418,7 +420,7 @@ for (const [name, body] of [
 test("keeps the height of what it holds in a page's own flex column @no-firefox", async ({
     page,
 }) => {
-    // Firefox reads no max-content in a height, Bugzilla 1672559, so it grows the toolbar there.
+    // Firefox reads no max-content in a maximum height, Bugzilla 1672559, so it grows the toolbar there.
     const { height, content } = await heights(
         page,
         `<div style="display: flex; flex-direction: column; min-height: 100dvh">${TOOLBAR}<p>After</p></div>`
@@ -528,4 +530,56 @@ test('draws every tool, Tools and the sheet with an edge in forced colors, and t
     expect(
         await fold(page).evaluate((element) => getComputedStyle(element).backgroundColor)
     ).not.toBe(closed);
+});
+
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true });
+
+    for (const width of [1024, 360])
+        test(`leaves focus where a tap on plain words outside puts it as a tool's panel closes, at ${String(width)} pixels`, async ({
+            page,
+        }) => {
+            await open(page, width);
+            if (width < 640) await openSheet(page);
+            await page.getByRole('button', { name: 'Drive' }).click();
+            await page.locator('#pc-drive').getByRole('button', { name: 'Done' }).focus();
+            const words = await page.getByRole('heading', { name: 'Office PC' }).boundingBox();
+            await page.touchscreen.tap((words?.x ?? 0) + 10, (words?.y ?? 0) + 10);
+            await expect.poll(() => opened(page)).toEqual([]);
+            await frames(page);
+            await expect(page.locator('#pc-tools > [popovertarget="pc-drive"]')).not.toBeFocused();
+            if (width < 640) await expect(fold(page)).not.toBeFocused();
+        });
+});
+
+test('keeps the sheet drawn as it leaves by the way it rose, and the row still', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page, 360);
+    test.skip(
+        !(await page.evaluate(() => CSS.supports('overlay: auto'))),
+        'a browser that cannot hold a closed popover over the page closes it at once'
+    );
+    await openSheet(page);
+    await page.keyboard.press('Escape');
+    const leaving = await list(page).evaluate(async (element) => {
+        await new Promise(requestAnimationFrame);
+        const { height } = element.getBoundingClientRect();
+        return {
+            open: element.matches(':popover-open'),
+            drawn: getComputedStyle(element).display !== 'none' && height > 0,
+            moving: element.getAnimations().length > 0,
+        };
+    });
+    expect(leaving).toEqual({ open: false, drawn: true, moving: true });
+    await settle(list(page));
+    expect(await list(page).evaluate((element) => getComputedStyle(element).display)).toBe('none');
+    await open(page, 1024);
+    expect(
+        await list(page).evaluate((element) => {
+            const { translate, transitionDuration } = getComputedStyle(element);
+            return `${translate} ${transitionDuration}`;
+        })
+    ).toBe('none 0s');
 });

@@ -3955,8 +3955,8 @@
      * or more, and behind one button under that, where the list opens as a sheet at the window's
      * foot. One list in both forms keeps the same tools in the same order and one set of ids. The
      * toolbar is its own query container, so it folds by its own width, in a column or full screen.
-     * The open list keeps its sheet at any width, since a phone turned with it open hides the button
-     * and leaves the list open until it closes.
+     * The open list keeps its sheet at any width, since a phone turned with it open hides the
+     * button and leaves the list open until it closes.
      */
     :where(.dk-toolbar) {
         display: flex;
@@ -3973,8 +3973,8 @@
     }
 
     /*
-     * Firefox reads no max-content in a height, so design-kit's own columns take the grow away. A
-     * page's own column still grows it there.
+     * Firefox reads no max-content in a maximum height, so design-kit's own columns take the grow
+     * away. A page's own column still grows it there.
      */
     :where(.dk-tabbar-page > .dk-toolbar, .dk-footer-page > .dk-toolbar) {
         flex-grow: 0;
@@ -3993,7 +3993,10 @@
     }
 
     :where(.dk-toolbar-tools:not(:popover-open)) {
-        /* In the row, a dark part's own scheme, which the base sheet gives only what opens over it. */
+        /*
+         * In the row, the dark part's own scheme, since the base sheet gives any popover in a dark
+         * part the page's.
+         */
         color-scheme: inherit;
         position: static;
         inset: auto;
@@ -4056,6 +4059,23 @@
 
     :where(.dk-toolbar-tools:popover-open)::backdrop {
         background: var(--dk-scrim);
+    }
+
+    /*
+     * Closed on a phone, the sheet leaves by the way it rose, as a sheet dialog does, holding its
+     * other properties until the motion ends. The list in the row never moves.
+     */
+    @container (width < 40rem) {
+        @media (prefers-reduced-motion: no-preference) {
+            @supports (overlay: auto) {
+                :where(.dk-toolbar-tools:not(:popover-open)) {
+                    translate: 0 100%;
+                    transition:
+                        all var(--dk-duration-short) step-end allow-discrete,
+                        translate var(--dk-duration-short) ease-in;
+                }
+            }
+        }
     }
 
     /*

@@ -801,8 +801,10 @@ The path is in `packages/design-kit`.
   the press, with Back and Forward, a file chosen and files dropped heard as presses, and a press
   handed on to the place focus landed.
 - 0.9.17: a panel under its button, by record 53, hands focus back by the browser's own rule for a
-  popover, not by this one, except for a panel nested in another popover, as in a toolbar's sheet,
-  which `attachPopover` hands back to its button itself, in 0.10.0.
+  popover, not by this one.
 - 0.9.18: for a refused form's field, which the form scrolls into view itself and focuses without
   the browser's scroll, by record 21, so the default scroll and the read before it no longer apply
   to it.
+- 0.10.0: for a panel nested in another popover, as in a toolbar's sheet, by records 53 and 66,
+  which `attachPopover` hands back to its button itself where focus was in it, since the browser
+  hands focus back only from the first popover open in a stack.

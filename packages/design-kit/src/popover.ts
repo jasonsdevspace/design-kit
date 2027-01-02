@@ -50,17 +50,27 @@ export const attachPopover = (button: HTMLButtonElement, options?: AttachOptions
         },
         { capture: true, signal }
     );
-    // The browser hands focus back only from the first panel open, so a panel opened inside
-    // another, as a toolbar's tool in its sheet, would leave focus in a panel out of sight, or
-    // Firefox on the page. Closed with focus in it, it hands focus to its button where focus is
-    // still in it or on the body. A shadow root knows no focus outside it, so that is read from the
-    // document, and a press outside or the page's own move of focus is left where it landed.
+    // The browser hands focus back only from the first popover open in a stack, so a panel opened
+    // inside another, as a tool's panel in a toolbar's sheet, would drop focus on the page's body
+    // as it closes. Closed with focus in it, it hands focus to its button where focus is still in
+    // it or on the body. A shadow root knows no focus outside it, so that is read from the
+    // document, and the page's own move of focus is left where it landed. So is a press outside,
+    // which a touch screen closes the panel on before it moves focus, so it is told by the press.
     let held = false;
+    let outside = false;
+    root.addEventListener(
+        'pointerdown',
+        ({ target }) => {
+            outside = target !== button && !popoverOf(button)?.contains(target as Node);
+        },
+        { capture: true, signal }
+    );
     const closing = (event: Event) => {
         const panel = event.target as HTMLElement;
-        if (panel !== popoverOf(button) || (event as ToggleEvent).newState !== 'closed') return;
+        if (panel !== popoverOf(button)) return;
         const at = root.activeElement ?? button.ownerDocument.activeElement;
-        if (event.type === 'beforetoggle') held = panel.contains(at);
+        if ((event as ToggleEvent).newState === 'open') outside = false;
+        else if (event.type === 'beforetoggle') held = !outside && panel.contains(at);
         else if (held && (at === button.ownerDocument.body || panel.contains(at))) button.focus();
     };
     root.addEventListener('beforetoggle', closing, { capture: true, signal });

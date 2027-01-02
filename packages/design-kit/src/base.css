@@ -43,10 +43,10 @@
     /*
      * A look that is dark on any page. What opens from it lies over the page, so it takes the
      * page's scheme, open or shut, since one that closes with a transition is still seen as it
-     * leaves. A site header's pages and a toolbar's tools sit in their row on a wide screen, so
-     * their own rules keep the part's scheme there and take the page's where the list opens. The
-     * dark rule comes second, so a dark part inside what opened is dark. Paper and forced colors
-     * leave the part as the page is.
+     * leaves. A site header's pages sit in the header on a wide screen, so their own rule sets
+     * theirs where the list opens, and a toolbar's tools take the part's scheme back in the row by
+     * theirs. The dark rule comes second, so a dark part inside what opened is dark. Paper and
+     * forced colors leave the part as the page is.
      */
     @media screen and (not (forced-colors: active)) {
         :where(.dk-look-dark dialog, .dk-look-dark [popover]:not(.dk-site-header .dk-pills)) {

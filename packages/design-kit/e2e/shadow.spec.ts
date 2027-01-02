@@ -368,6 +368,39 @@ window.ready = true;`,
     await expect(page.locator('#search')).toBeFocused();
 });
 
+test("hands focus back to a widget's button from the page's body as its panel under the button closes with focus in it @no-webkit @no-firefox", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Shop',
+        body: `<main><h1>Shop</h1><div id="widget"></div></main>`,
+        script: `import { attachPopover } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
+<button type="button" class="dk-button" popovertarget="sizes">Sizes</button>
+<div class="dk-panel dk-popover" id="sizes" popover role="group" aria-label="Filter by size" tabindex="-1">
+<label class="dk-choice"><input type="checkbox" id="small"><span class="dk-choice-words">Small</span></label></div>\`;
+attachPopover(root.querySelector('button'));
+window.root = root;
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const widget = page.locator('#widget');
+    await widget.getByRole('button', { name: 'Sizes' }).click();
+    await widget.getByRole('checkbox', { name: 'Small' }).focus();
+    // Focus falls to the page's body before the panel's toggle, as Firefox drops it there.
+    await page.evaluate(() => {
+        const { root } = window as unknown as { root: ShadowRoot };
+        root.querySelector<HTMLElement>('#sizes')?.hidePopover();
+        (root.activeElement as HTMLElement | null)?.blur();
+    });
+    await expect(widget.locator('#sizes')).toBeHidden();
+    await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    );
+    await expect(widget.getByRole('button', { name: 'Sizes' })).toBeFocused();
+});
+
 /** A page with a widget whose open shadow root holds a panel's button, drawn by the script given. */
 const openWidget = async (page: Page, script: string, after = '') => {
     await servePage(page, {
