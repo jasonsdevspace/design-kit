@@ -1457,7 +1457,10 @@ export const cornerClose: ReactElement = (
     </>
 );
 
-/** A grid of toggles for the cards in a hand, one of them off, and a pad of plain keys. */
+/**
+ * A grid of toggles for the cards in a hand, one of them off, a pad of plain keys, and a number pad
+ * in a fixed count of columns with a zero across two of them.
+ */
 export const buttonGrid: ReactElement = (
     <>
         <div className="dk-button-grid" role="group" aria-label="Cards in hand">
@@ -1471,6 +1474,29 @@ export const buttonGrid: ReactElement = (
         <div className="dk-button-grid dk-button-grid-tall" role="group" aria-label="Score">
             <Button>1</Button>
             <Button>2</Button>
+            <Button icon>
+                <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                    <path d="M8 4h13v16H8l-6-8z" />
+                    <path d="m11 9 6 6m0-6-6 6" />
+                </svg>
+                <span className="dk-visually-hidden">Delete</span>
+            </Button>
+        </div>
+        <div
+            className="dk-button-grid dk-button-grid-fixed"
+            role="group"
+            aria-label="Points scored"
+        >
+            <Button>1</Button>
+            <Button>2</Button>
+            <Button>3</Button>
+            <Button>4</Button>
+            <Button>5</Button>
+            <Button>6</Button>
+            <Button>7</Button>
+            <Button>8</Button>
+            <Button>9</Button>
+            <Button className="dk-button-grid-span">0</Button>
             <Button icon>
                 <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
                     <path d="M8 4h13v16H8l-6-8z" />

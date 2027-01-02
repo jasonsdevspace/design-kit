@@ -507,7 +507,8 @@ name on the root wins over an older one set nearer a piece, so a page renames ev
 | `--dk-tile-picture-height`  | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                                                                                                                    |
 | `--dk-covered-radius`       | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                                                                                                        |
 | `--dk-button-grid-columns`  | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                                                                                                          |
-| `--dk-button-grid-least`    | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                                                                                                           |
+| `--dk-button-grid-least`    | the target, and the larger target in a tall grid                                      | The least width of a grid's cell, which a fixed grid does not read. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                                                                         |
+| `--dk-button-grid-span`     | 2                                                                                     | The columns a cell marked `dk-button-grid-span` draws across in a grid marked `dk-button-grid-fixed`, never more than the grid has. A page sets it on the cell                                                                                                                                                                                  |
 | `--dk-table-ground`         | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                                                                                                          |
 | `--dk-table-pinned-size`    | 8rem, with no room kept under 17.5rem wide                                            | The width of a pinned column                                                                                                                                                                                                                                                                                                                    |
 | `--dk-field-measure`        | `--dk-measure`                                                                        | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width. A short field with a button outside a row of fields grows to `--dk-measure`, its control held to the short measure                                                                  |
@@ -10224,6 +10225,27 @@ alone, since the cells' state is the page's.
         <span class="dk-visually-hidden">Delete</span>
     </button>
 </div>
+<div class="dk-button-grid dk-button-grid-fixed" role="group" aria-label="Points scored">
+    <button type="button" class="dk-button"><span class="dk-button-label">1</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">2</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">3</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">4</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">5</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">6</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">7</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">8</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">9</span></button>
+    <button type="button" class="dk-button dk-button-grid-span">
+        <span class="dk-button-label">0</span>
+    </button>
+    <button type="button" class="dk-button dk-button-icon">
+        <svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M8 4h13v16H8l-6-8z"></path>
+            <path d="m11 9 6 6m0-6-6 6"></path>
+        </svg>
+        <span class="dk-visually-hidden">Delete</span>
+    </button>
+</div>
 ```
 
 The grid is a `role="group"` named for what it holds, by `aria-labelledby` where the screen shows
@@ -10261,22 +10283,55 @@ unless it does:
 }
 ```
 
+A keyboard or a number pad keeps its rows at every width, so a page marks its grid
+`dk-button-grid-fixed`. A fixed grid draws the columns asked for at every width, each an even
+share of the grid. A cell marked `dk-button-grid-span` draws across two of them, as the zero does
+above. A page sets another count in `--dk-button-grid-span` on the cell, such as six for a space
+bar, and the cell never spans more columns than the grid has. In a grid without
+`dk-button-grid-fixed`, which drops columns as it narrows, a cell marked `dk-button-grid-span`
+draws one column.
+
+```css
+.keyboard {
+    --dk-button-grid-columns: 10;
+}
+
+.keyboard .space {
+    --dk-button-grid-span: 6;
+}
+```
+
+A fixed grid's cells have no inline padding. Each is at least the target wide wherever the grid has
+2.75rem for each column and 0.5rem for each gap between columns, or 3.5rem a column in a tall grid.
+Where the grid is narrower, its cells share its width evenly and draw under the target. A word wider
+than its share breaks inside its key, and a single letter wider than its share runs past it. Each
+column and the gap beside it keep at least 24px, the least WCAG 2.2 allows for a target with its
+spacing, wherever the grid has 24px for each column less one gap. For a keyboard of ten at the usual
+text size, that is 232px. So a page asks for no more columns than its narrowest screen holds at the
+largest text size it supports. In an app's frame on a phone 320px wide, inside its 16px gutters, a
+number pad of three keeps the target up to 1.9 times the text size. A keyboard of ten keeps its
+letters inside its keys up to 1.25 times the text size, or 1.5 times from 360px wide. In a modal
+dialog on a phone 320px wide, a letter runs past its key from 1.25 times the text size. Up and down
+from a cell across two or more columns move to the nearest cell in the row above or below. Where two
+are as near, they move to the one first in reading order, as up from the zero reaches the 7.
+
 <details>
 <summary>How the grid is drawn</summary>
 
-Where the columns asked for would make a cell narrower than `--dk-target`, the grid draws fewer.
-A grid of four, six, eight, nine, ten or twelve cells draws the most columns that fit and divide its
-cells evenly, so six cells asked for in six columns, in an app's frame on a phone 320px wide inside
-its 1rem gutters, draw as two rows of three, never five and one. Where none larger fits, the grid
-draws two columns, and where not even two fit, one. A grid of fewer cells than the columns asked
-for keeps them in one row wherever they all fit. A grid of any other count, such as thirteen, draws
-as many as fit, five on that phone. Where the columns asked for fit, the grid draws them, whatever
-count of cells it holds, and the grid counts its cells again as a page adds or takes one away.
-Each cell is at least the target tall. In a `dk-button-grid-tall` grid each is at least
+Where the columns asked for would make a cell narrower than `--dk-target`, a grid that is not fixed
+draws fewer. A grid of four, six, eight, nine, ten or twelve cells draws the most columns that fit
+and divide its cells evenly, so six cells asked for in six columns, in an app's frame on a phone
+320px wide inside its 1rem gutters, draw as two rows of three, never five and one. Where none larger
+fits, the grid draws two columns, and where not even two fit, one. A grid of fewer cells than the
+columns asked for keeps them in one row wherever they all fit. A grid of any other count, such as
+thirteen, draws as many as fit, five on that phone. Where the columns asked for fit, the grid draws
+them, whatever count of cells it holds, and the grid counts its cells again as a page adds or takes
+one away. Each cell is at least the target tall. In a `dk-button-grid-tall` grid each is at least
 `--dk-target-large` both ways, for keys pressed at arm's length, and a `dk-button-tall` cell is that
 tall in any grid. The cells are spaced by 0.5rem, and a label wraps within its cell at a large text
 size. The grid takes the width of what holds it, so it sits in a block with a width of its own,
-never in a box that shrinks to fit what it holds, where it would draw one column.
+never in a box that shrinks to fit what it holds. In such a box a grid draws one column, and a fixed
+grid draws its columns only as wide as their words.
 
 A toggle that is on is filled in the text color with the page's ground as its words, at the strong
 weight, so on and off differ by how light the cell is and by weight, not by hue alone, and the

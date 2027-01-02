@@ -337,6 +337,82 @@ window.ready = true;`,
     await expect(stops(page, 'column')).toHaveId('w3');
 });
 
+/** A key with an id for its label, and the classes and style given. */
+const key = (label: string, id: string, extra = '', style = '') =>
+    `<button type="button" class="dk-button${extra}" id="${id}"${style ? ` style="${style}"` : ''}>${label}</button>`;
+
+/** The reference's number pad, 1 to 9, a zero across two columns and a Delete key. */
+const PAD =
+    [...'123456789'].map((label) => key(label, `k${label}`)).join('') +
+    key('0', 'k0', ' dk-button-grid-span') +
+    key('Delete', 'kdel', ' dk-button-icon');
+
+/** A keyboard of ten columns, its last row 123 across two, Space across six and Enter across two. */
+const KEYBOARD =
+    [...'QWERTYUIOPASDFGHJKL'].map((label) => key(label, `k${label}`)).join('') +
+    key('Delete', 'kdel') +
+    [...'ZXCVBNM'].map((label) => key(label, `k${label}`)).join('') +
+    key(',', 'kcomma') +
+    key('.', 'kpoint') +
+    key('?', 'kask') +
+    key('123', 'k123', ' dk-button-grid-span') +
+    key('Space', 'kspace', ' dk-button-grid-span', '--dk-button-grid-span: 6') +
+    key('Enter', 'kenter', ' dk-button-grid-span');
+
+const openFixed = async (page: Page, dir: 'ltr' | 'rtl' = 'ltr') => {
+    await servePage(page, {
+        title: 'Keys',
+        dir,
+        body:
+            '<main><div class="dk-button-grid dk-button-grid-fixed" id="pad" role="group"' +
+            ` aria-label="Points scored" style="width:20rem">${PAD}</div>` +
+            '<div class="dk-button-grid dk-button-grid-fixed" id="keyboard" role="group"' +
+            ` aria-label="Keyboard" style="--dk-button-grid-columns:10;width:40rem">${KEYBOARD}</div></main>`,
+        script: `import { attachRoving } from './controls.js';
+attachRoving(document.querySelector('#pad'));
+attachRoving(document.querySelector('#keyboard'));
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+/** The key focus lands on after the keys given are pressed from the key given. */
+const landsOn = async (page: Page, from: string, keys: readonly string[]) => {
+    await page.locator(`#${from}`).focus();
+    for (const one of keys) await page.keyboard.press(one);
+    return page.evaluate(() => document.activeElement?.id ?? '');
+};
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`moves up and down to the nearest cell across cells that span columns, first in reading order where two are as near${dir === 'rtl' ? ', on a page read from right to left' : ''}`, async ({
+        page,
+    }) => {
+        await openFixed(page, dir);
+        expect(await landsOn(page, 'k0', ['ArrowUp'])).toBe('k7');
+        expect(await landsOn(page, 'k7', ['ArrowDown'])).toBe('k0');
+        expect(await landsOn(page, 'k8', ['ArrowDown'])).toBe('k0');
+        // Space draws across the third to the eighth columns, whose middle is as near B as N.
+        expect(await landsOn(page, 'kspace', ['ArrowUp'])).toBe('kB');
+        expect(await landsOn(page, 'kV', ['ArrowDown'])).toBe('kspace');
+        expect(await landsOn(page, 'kM', ['ArrowDown'])).toBe('kspace');
+    });
+
+test('moves up from a cell across two columns to the one first in reading order at every width', async ({
+    page,
+}) => {
+    await openFixed(page);
+    const landed: string[] = [];
+    // A fraction of a pixel in each width, so the columns are drawn at every rounding.
+    for (let width = 200; width <= 420; width += 1) {
+        await page.locator('#pad').evaluate((element, px) => {
+            if (element instanceof HTMLElement) element.style.width = `${String(px)}.37px`;
+        }, width);
+        const at = await landsOn(page, 'k0', ['ArrowUp']);
+        if (at !== 'k7') landed.push(`${String(width)}.37px: ${at}`);
+    }
+    expect(landed).toEqual([]);
+});
+
 test.describe('in React', () => {
     let app = '';
     test.beforeAll(async () => {

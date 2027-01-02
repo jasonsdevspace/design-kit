@@ -460,3 +460,342 @@ for (const [name, change] of [
         }
     });
 }
+
+/*
+ * A grid with a fixed count of columns, as a keyboard's is: ten columns, the last row's keys across
+ * two and six, and a Delete key drawn as an icon, in an app's frame or a modal dialog on a phone.
+ */
+const KEYBOARD_KEYS = [
+    ...'QWERTYUIOPASDFGHJKL'.split('').map((key) => ({ key })),
+    { key: 'Delete', icon: true },
+    ...'ZXCVBNM,.?'.split('').map((key) => ({ key })),
+    { key: '123', span: 2 },
+    { key: 'Space', span: 6 },
+    { key: 'Enter', span: 2 },
+] as const;
+
+const keyboard = async (
+    page: Page,
+    { holder, width, scale }: { holder: 'app' | 'dialog'; width: number; scale: number }
+): Promise<Locator> => {
+    const keys = KEYBOARD_KEYS.map((one) => {
+        const span = 'span' in one ? ' dk-button-grid-span' : '';
+        const style = 'span' in one ? ` style="--dk-button-grid-span: ${String(one.span)}"` : '';
+        return 'icon' in one
+            ? '<button type="button" class="dk-button dk-button-icon"><svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 4h13v16H8l-6-8z"></path><path d="m11 9 6 6m0-6-6 6"></path></svg><span class="dk-visually-hidden">Delete</span></button>'
+            : `<button type="button" class="dk-button${span}"${style}><span class="dk-button-label">${one.key}</span></button>`;
+    }).join('');
+    const grid = `<div class="dk-button-grid dk-button-grid-fixed" role="group" aria-label="Keyboard" style="--dk-button-grid-columns: 10">${keys}</div>`;
+    await writePage(page, {
+        width,
+        title: 'Keyboard',
+        css: scale === 1 ? '' : `html { font-size: ${String(scale * 100)}%; }`,
+        body:
+            holder === 'app'
+                ? `<div class="dk-app"><main id="main-content" tabindex="-1" class="dk-app-body">${grid}</main></div>`
+                : `<dialog class="dk-dialog" aria-label="Keys">${grid}</dialog>`,
+    });
+    if (holder === 'dialog')
+        await page.locator('dialog').evaluate((dialog) => {
+            if (dialog instanceof HTMLDialogElement) dialog.showModal();
+        });
+    return page.getByRole('group', { name: 'Keyboard' });
+};
+
+/**
+ * Each key's box, the box of its words' ink or its icon, how many columns it spans, the grid's
+ * track and gap, and the room to the next key in its row.
+ */
+const keysDrawn = (grid: Locator) =>
+    grid.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const track = Number.parseFloat(style.gridTemplateColumns);
+        const gap = Number.parseFloat(style.columnGap);
+        const probe = document.createElement('div');
+        probe.style.width = 'var(--dk-target)';
+        element.after(probe);
+        const target = probe.getBoundingClientRect().width;
+        probe.remove();
+        const cells = [...element.children].map((cell) => {
+            const own = cell.getBoundingClientRect();
+            const icon = cell.querySelector('svg');
+            const label = cell.querySelector('.dk-button-label');
+            let ink = icon?.getBoundingClientRect();
+            if (!ink && label) {
+                const range = document.createRange();
+                range.selectNodeContents(label);
+                const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+                ink = new DOMRect(
+                    Math.min(...lines.map(({ left }) => left)),
+                    Math.min(...lines.map(({ top }) => top)),
+                    Math.max(...lines.map(({ right }) => right)) -
+                        Math.min(...lines.map(({ left }) => left)),
+                    Math.max(...lines.map(({ bottom }) => bottom)) -
+                        Math.min(...lines.map(({ top }) => top))
+                );
+            }
+            const span = Number.parseInt(
+                getComputedStyle(cell).gridColumnStart.replace('span ', ''),
+                10
+            );
+            return {
+                name: cell.textContent.trim(),
+                left: own.left,
+                right: own.right,
+                top: own.top,
+                width: own.width,
+                height: own.height,
+                inkLeft: ink?.left ?? own.left,
+                inkRight: ink?.right ?? own.right,
+                span: Number.isNaN(span) ? 1 : span,
+            };
+        });
+        return { track, gap, target, cells };
+    });
+
+for (const [holder, scale] of [
+    ['app', 1],
+    ['app', 2],
+    ['dialog', 1],
+    ['dialog', 2],
+] as const) {
+    test(`keeps each key of a fixed keyboard of ten at 24px with its gap, in ${holder === 'app' ? "an app's frame" : 'a modal dialog'} at 320px and ${String(scale)}x text`, async ({
+        page,
+    }) => {
+        const grid = await keyboard(page, { holder, width: 320, scale });
+        expect(await columnsOf(grid)).toBe(10);
+        const { gap, target, cells } = await keysDrawn(grid);
+        // The keys share the grid under the target, where the 24px floor is what holds.
+        expect(Math.min(...cells.map(({ width }) => width))).toBeLessThan(target);
+        for (const cell of cells) {
+            expect(cell.width + gap, `${cell.name} with its gap`).toBeGreaterThanOrEqual(24);
+            expect(cell.height, `${cell.name} tall`).toBeGreaterThanOrEqual(24);
+        }
+        expect(await sideways(page)).toBe(0);
+    });
+}
+
+test("holds each key's words inside the key and each key inside its columns, in a fixed keyboard of ten at 320px and 1.25x text", async ({
+    page,
+}) => {
+    const grid = await keyboard(page, { holder: 'app', width: 320, scale: 1.25 });
+    expect(await columnsOf(grid)).toBe(10);
+    const { track, gap, cells } = await keysDrawn(grid);
+    for (const cell of cells) {
+        expect(cell.inkLeft, `${cell.name}'s words from its start`).toBeGreaterThanOrEqual(
+            cell.left - 0.5
+        );
+        expect(cell.inkRight, `${cell.name}'s words to its end`).toBeLessThanOrEqual(
+            cell.right + 0.5
+        );
+        expect(cell.width, `${cell.name} in its columns`).toBeLessThanOrEqual(
+            cell.span * track + (cell.span - 1) * gap + 0.5
+        );
+    }
+});
+
+test('holds the icon inside its key, in a fixed keyboard of ten in a modal dialog at 320px', async ({
+    page,
+}) => {
+    const grid = await keyboard(page, { holder: 'dialog', width: 320, scale: 1 });
+    expect(await columnsOf(grid)).toBe(10);
+    const { target, cells } = await keysDrawn(grid);
+    expect(Math.min(...cells.map(({ width }) => width))).toBeLessThan(target);
+    const key = cells.find(({ name }) => name === 'Delete');
+    expect(key, 'the Delete key').toBeDefined();
+    if (!key) return;
+    expect(key.inkLeft).toBeGreaterThanOrEqual(key.left - 0.5);
+    expect(key.inkRight).toBeLessThanOrEqual(key.right + 0.5);
+});
+
+test("holds a fixed keyboard's letters inside their keys in a modal dialog at 320px at the usual text size, and runs one past its key at 1.25x", async ({
+    page,
+}) => {
+    for (const [scale, inside] of [
+        [1, true],
+        [1.25, false],
+    ] as const) {
+        const grid = await keyboard(page, { holder: 'dialog', width: 320, scale });
+        expect(await columnsOf(grid), `${String(scale)}x`).toBe(10);
+        const letters = (await keysDrawn(grid)).cells.filter(({ name }) => name.length === 1);
+        const past = letters
+            .filter(
+                ({ left, right, inkLeft, inkRight }) =>
+                    inkLeft < left - 0.5 || inkRight > right + 0.5
+            )
+            .map(({ name }) => name);
+        if (inside) expect(past, `${String(scale)}x`).toEqual([]);
+        else expect(past.length, `${String(scale)}x`).toBeGreaterThan(0);
+    }
+});
+
+/** The reference's number pad, 1 to 9, a zero across two columns and a Delete key. */
+const PAD =
+    [...'123456789']
+        .map((key) => `<button type="button" class="dk-button">${key}</button>`)
+        .join('') +
+    '<button type="button" class="dk-button dk-button-grid-span">0</button>' +
+    '<button type="button" class="dk-button dk-button-icon"><svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 4h13v16H8l-6-8z"></path><path d="m11 9 6 6m0-6-6 6"></path></svg><span class="dk-visually-hidden">Delete</span></button>';
+
+/** A grid of the cells given, inside an app frame's gutters, with the text size set on the root. */
+const grid = async (
+    page: Page,
+    {
+        cells,
+        classes = 'dk-button-grid dk-button-grid-fixed',
+        style = '',
+        width,
+        scale = 1,
+    }: {
+        cells: string;
+        classes?: string;
+        style?: string;
+        width: number;
+        scale?: number;
+    }
+): Promise<Locator> => {
+    await writePage(page, {
+        width,
+        title: 'Keys',
+        css:
+            'main { padding-inline: 16px; }' +
+            (scale === 1 ? '' : ` html { font-size: ${String(scale * 100)}%; }`),
+        body: `<main><div class="${classes}" role="group" aria-label="Keys" style="${style}">${cells}</div></main>`,
+    });
+    return page.getByRole('group', { name: 'Keys' });
+};
+
+/** Each cell's width, the grid's tracks and gap, the target, and how far anything reaches past. */
+const drawn = (locator: Locator) =>
+    locator.evaluate((element) => {
+        const probe = document.createElement('div');
+        probe.style.width = 'var(--dk-target)';
+        element.after(probe);
+        const target = probe.getBoundingClientRect().width;
+        probe.remove();
+        const style = getComputedStyle(element);
+        const tracks = style.gridTemplateColumns.split(' ').map(Number.parseFloat);
+        return {
+            target,
+            tracks,
+            gap: Number.parseFloat(style.columnGap),
+            width: element.clientWidth,
+            past: element.scrollWidth - element.clientWidth,
+            cells: [...element.children].map((cell) => cell.getBoundingClientRect().width),
+        };
+    });
+
+for (const [name, cells, columns] of [
+    ['a fixed pad of three', PAD, 3],
+    [
+        'a fixed keyboard of ten',
+        Array.from(
+            { length: 30 },
+            (_, at) => `<button type="button" class="dk-button">${String(at)}</button>`
+        ).join(''),
+        10,
+    ],
+] as const) {
+    test(`keeps the columns of ${name} at every width from 320px, each cell at the target where they fit, with the page never scrolled sideways`, async ({
+        page,
+    }) => {
+        const keys = await grid(page, {
+            cells,
+            style: `--dk-button-grid-columns: ${String(columns)}`,
+            width: 320,
+        });
+        for (const width of [320, 360, 375, 414, 768, 1024, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await columnsOf(keys), `${String(width)}px`).toBe(columns);
+            expect(await sideways(page), `${String(width)}px`).toBe(0);
+            // Each cell holds the target wherever the grid has room for the count's targets.
+            const { target, gap, width: wide, cells: drawnCells } = await drawn(keys);
+            if (wide >= columns * target + (columns - 1) * gap)
+                for (const cell of drawnCells)
+                    expect(cell, `${String(width)}px`).toBeGreaterThanOrEqual(target - 0.5);
+        }
+    });
+}
+
+test("shares a fixed grid's width evenly under the target where the grid is too narrow for its columns", async ({
+    page,
+}) => {
+    const keys = await grid(page, { cells: PAD, width: 320, scale: 2 });
+    expect(await columnsOf(keys)).toBe(3);
+    const { target, tracks, past, cells } = await drawn(keys);
+    expect(tracks).toHaveLength(3);
+    for (const track of tracks) {
+        expect(track).toBeCloseTo(tracks[0] ?? 0, 1);
+        expect(track).toBeLessThan(target);
+    }
+    expect(Math.max(...cells)).toBeGreaterThan(Math.min(...cells));
+    expect(past).toBeLessThanOrEqual(0);
+    expect(await sideways(page)).toBe(0);
+});
+
+test('draws a cell marked to span across its columns and the gaps between them, in a fixed grid', async ({
+    page,
+}) => {
+    const pad = await drawn(await grid(page, { cells: PAD, width: 390 }));
+    const [one = 0] = pad.tracks;
+    // The zero, the tenth cell, spans two columns unless the page sets more.
+    expect(pad.cells[9]).toBeCloseTo(2 * one + pad.gap, 0);
+    const keyboard = await drawn(
+        await grid(page, {
+            cells:
+                Array.from(
+                    { length: 4 },
+                    (_, at) => `<button type="button" class="dk-button">${String(at)}</button>`
+                ).join('') +
+                '<button type="button" class="dk-button dk-button-grid-span" style="--dk-button-grid-span: 6">Space</button>',
+            style: '--dk-button-grid-columns: 10',
+            width: 1280,
+        })
+    );
+    const [key = 0] = keyboard.tracks;
+    expect(keyboard.cells[4]).toBeCloseTo(6 * key + 5 * keyboard.gap, 0);
+});
+
+test('spans no more columns than a fixed grid has, and adds none past its edge', async ({
+    page,
+}) => {
+    const { tracks, width, past, cells } = await drawn(
+        await grid(page, {
+            cells:
+                '<button type="button" class="dk-button">1</button>' +
+                '<button type="button" class="dk-button dk-button-grid-span" style="--dk-button-grid-span: 9">Wide</button>',
+            width: 390,
+        })
+    );
+    expect(tracks).toHaveLength(3);
+    expect(cells[1]).toBeCloseTo(width, 0);
+    expect(past).toBeLessThanOrEqual(0);
+});
+
+test('draws a cell marked to span one column wide in a grid that reflows, as the grid draws it without the mark', async ({
+    page,
+}) => {
+    const cells = (marked: boolean) =>
+        Array.from(
+            { length: 12 },
+            (_, at) =>
+                `<button type="button" class="dk-button${marked && at === 4 ? ' dk-button-grid-span' : ''}"${marked && at === 7 ? ' style="--dk-button-grid-span: 3"' : ''}>${String(at)}</button>`
+        ).join('');
+    for (const width of [320, 390, 768, 1280]) {
+        const layout = async (marked: boolean) =>
+            (
+                await grid(page, {
+                    cells: cells(marked),
+                    classes: 'dk-button-grid',
+                    style: '--dk-button-grid-columns: 6',
+                    width,
+                })
+            ).evaluate((element) =>
+                [...element.children].map((cell) => {
+                    const { x, y, width: wide } = cell.getBoundingClientRect();
+                    return [x, y, wide].map(Math.round);
+                })
+            );
+        expect(await layout(true), `${String(width)}px`).toEqual(await layout(false));
+    }
+});
