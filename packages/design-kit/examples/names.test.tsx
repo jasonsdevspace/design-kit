@@ -6,7 +6,7 @@ import { computeAccessibleDescription, computeAccessibleName } from 'dom-accessi
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { Callout, ChoiceField, CopyButton, InputField } from '../src/react.js';
+import { Callout, ChoiceField, CopyButton, InputField, SliderField } from '../src/react.js';
 import { rows } from './examples.js';
 
 const REFERENCE = readFileSync(join(import.meta.dirname, '../REFERENCE.md'), 'utf8');
@@ -61,6 +61,52 @@ describe('names and descriptions in jsdom, as Testing Library reads them', () =>
             renderToStaticMarkup(<InputField id="email" label="Email" error="Enter an email" />)
         );
         expect(computeAccessibleDescription(one(body, 'input'))).toBe('Error: Enter an email');
+    });
+
+    it('names a slider by its label alone, so the name holds still as its words change', () => {
+        const body = drawn(
+            renderToStaticMarkup(
+                <SliderField
+                    label="Picture quality"
+                    hint="A lower quality keeps the picture moving on a slow network."
+                    id="quality"
+                    min={1}
+                    max={4}
+                    value={3}
+                    words="High"
+                    readOnly
+                />
+            )
+        );
+        const slider = one(body, '#quality');
+        expect(computeAccessibleName(slider)).toBe('Picture quality');
+        expect(computeAccessibleDescription(slider)).toBe(
+            'A lower quality keeps the picture moving on a slow network.'
+        );
+        expect(slider.getAttribute('aria-valuetext')).toBe('High');
+        expect(one(body, '.dk-slider-words').textContent).toBe('High');
+        // The words are a live region of their own unless turned off, which would read each step
+        // twice beside the value text.
+        expect(one(body, '.dk-slider-words').getAttribute('aria-live')).toBe('off');
+    });
+
+    it('never marks a slider required to a screen reader, which ARIA gives a slider no way to be', () => {
+        // A page without types can still pass a required mark, which the field drops.
+        const required = { mark: 'required' } as unknown as { readonly mark: 'optional' };
+        for (const mark of [undefined, 'optional', 'required'] as const) {
+            const body = drawn(
+                renderToStaticMarkup(
+                    <SliderField
+                        label="Volume"
+                        id="volume"
+                        words="Half"
+                        {...(mark === 'required' ? required : { mark })}
+                        readOnly
+                    />
+                )
+            );
+            expect(one(body, '#volume').hasAttribute('aria-required'), String(mark)).toBe(false);
+        }
     });
 
     it('names a row link by its title, detail and figure, each apart from the hidden words', () => {

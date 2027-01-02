@@ -22,6 +22,7 @@ export const VALUE_EXPORTS = {
         'Progress',
         'SelectField',
         'SkipLink',
+        'SliderField',
         'StatusLine',
         'StatusProvider',
         'StepperField',

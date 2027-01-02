@@ -17,10 +17,14 @@ import * as controls from './controls.js';
 const HOOK_MODULE = /(?:-hooks?|^after-commit|^hook-ref|^hooks)\.tsx$/;
 
 /**
- * The one hook module a markup module imports: the callout's hold, a module of its own that only
- * the callout reaches, since when React draws is a React concern.
+ * The hook modules a markup module imports, each a module of its own that one client component
+ * alone reaches: the callout's hold, since when React draws is a React concern, and the slider's
+ * commit, since React gives no event for the native `change` a slider applies its setting on.
  */
-const MARKUP_HOOK_EDGES = new Set(['live-callout.tsx imports ./hold-hook.js']);
+const MARKUP_HOOK_EDGES = new Set([
+    'live-callout.tsx imports ./hold-hook.js',
+    'slider-field.tsx imports ./commit-hook.js',
+]);
 
 /** The modules that only gather others, the hooks' and the whole React entry's. */
 const BARRELS = new Set(['hooks.tsx', 'react.tsx']);
@@ -122,14 +126,20 @@ describe('the controls', () => {
 
     // A markup component draws markup alone, so a module of components imports only other
     // modules of components, their shared parts and the theme's choices, and a type from anywhere,
-    // never a hook's module, which would bring its effects into markup a server draws. The one
-    // exception is the callout's hold, whose module imports React and the wait alone.
-    it('keep the modules of markup components to markup, never a hook but the callout hold', () => {
+    // never a hook's module, which would bring its effects into markup a server draws. The two
+    // exceptions are the callout's hold, whose module imports React and the wait alone, and the
+    // slider's commit, whose module imports React alone.
+    it('keep the modules of markup components to markup, never a hook but the callout hold and the slider commit', () => {
         const markup = reactModules().filter(
             (file) => !HOOK_MODULE.test(file) && !BARRELS.has(file)
         );
         expect(markup).toEqual(
-            expect.arrayContaining(['react-parts.tsx', 'stepper-field.tsx', 'live-callout.tsx'])
+            expect.arrayContaining([
+                'react-parts.tsx',
+                'stepper-field.tsx',
+                'live-callout.tsx',
+                'slider-field.tsx',
+            ])
         );
         const allowed = new Set([
             ...markup.map((file) => `./${file.replace(/\.tsx$/, '.js')}`),
@@ -143,6 +153,9 @@ describe('the controls', () => {
         expect(reached).toEqual([...MARKUP_HOOK_EDGES]);
         expect(importsOf('hold-hook.tsx')).toEqual([{ path: './put-in.js', typeOnly: false }]);
         expect(reactValuesOf('hold-hook.tsx').every((name) => name.startsWith('use'))).toBe(true);
+        expect(importsOf('commit-hook.tsx')).toEqual([]);
+        expect(reactValuesOf('commit-hook.tsx').length).toBeGreaterThan(0);
+        expect(reactValuesOf('commit-hook.tsx').every((name) => name.startsWith('use'))).toBe(true);
     });
 
     // A markup module renders in a server component, so all it takes from React, besides types,

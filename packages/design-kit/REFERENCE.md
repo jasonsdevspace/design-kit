@@ -51,6 +51,8 @@ both themes.
     - [Stepper](#stepper)
         - [A stepper in a row](#a-stepper-in-a-row)
         - [Edge cases of a stepper](#edge-cases-of-a-stepper)
+    - [Slider](#slider)
+        - [How a slider is drawn](#how-a-slider-is-drawn)
     - [Dialog](#dialog)
         - [A panel from the side](#a-panel-from-the-side)
         - [A Close in the corner](#a-close-in-the-corner)
@@ -253,7 +255,7 @@ just as a custom property renamed in the sheet breaks a page.
 | `--dk-bg`, `--dk-surface`, `--dk-raised`                                                          | the page, a card, and what floats over both                                                                                                                                                                                                                                                                                                                                                        |
 | `--dk-fg`, `--dk-muted`                                                                           | text, and text that steps back                                                                                                                                                                                                                                                                                                                                                                     |
 | `--dk-line`, `--dk-control`                                                                       | a rule, and a control's edge                                                                                                                                                                                                                                                                                                                                                                       |
-| `--dk-bar`                                                                                        | the fill of a bar with its amount written across it, and a slider's empty track, each on `--dk-bg` or `--dk-surface`, never `--dk-line`, with the amount in `--dk-fg`                                                                                                                                                                                                                              |
+| `--dk-bar`                                                                                        | the fill of a bar with its amount written across it, on `--dk-bg` or `--dk-surface`, never `--dk-line`, with the amount in `--dk-fg`                                                                                                                                                                                                                                                               |
 | `--dk-accent`, `--dk-on-accent`                                                                   | links, the lead action, and text on it                                                                                                                                                                                                                                                                                                                                                             |
 | `--dk-highlight`                                                                                  | what is chosen or pointed at                                                                                                                                                                                                                                                                                                                                                                       |
 | `--dk-success`, `--dk-success-bg`                                                                 | what went right, and its ground                                                                                                                                                                                                                                                                                                                                                                    |
@@ -4318,6 +4320,134 @@ inside a frame of another origin, as [Where focus can be](#where-focus-can-be) h
 there as it does on the page. A button that has focus as its value turns read only stays until focus
 leaves it, and a takedown hands focus to the value or the box in the frame, and where both refuse
 it, to the frame's own app frame body or main content.
+
+### Slider
+
+A setting with a range, such as a picture's quality or a volume, is a slider: `dk-slider` on the
+native range input. Its value in words is a `dk-slider-words` output, on a line of its own straight
+above the track. The same words are the input's `aria-valuetext`, so a screen reader says them at
+each step in place of a bare number. The words stay outside the label, so the slider's name stays
+the same at every step.
+
+<!-- example: slider -->
+
+```html
+<div class="dk-field">
+    <label class="dk-field-label" for="quality" id="quality-label">Picture quality</label>
+    <p class="dk-field-hint" id="quality-hint">
+        A lower quality keeps the picture moving on a slow network.
+    </p>
+    <output class="dk-slider-words" for="quality" id="quality-words" aria-live="off">High</output>
+    <input
+        class="dk-slider"
+        min="1"
+        max="4"
+        id="quality"
+        aria-describedby="quality-hint"
+        type="range"
+        aria-valuetext="High"
+        value="3"
+    />
+</div>
+```
+
+```js
+// `applyQuality` is the page's own function, which applies a picture's quality.
+const slider = document.querySelector('#quality');
+const output = document.querySelector('#quality-words');
+const words = ['Low', 'Medium', 'High', 'Best'];
+const show = () => {
+    const said = words[slider.valueAsNumber - 1];
+    output.value = said;
+    slider.setAttribute('aria-valuetext', said);
+};
+show();
+slider.addEventListener('input', show);
+slider.form?.addEventListener('reset', () => setTimeout(show));
+addEventListener('pageshow', show);
+slider.addEventListener('change', () => applyQuality(slider.valueAsNumber));
+```
+
+The markup carries the starting words in the output and in `aria-valuetext`, so a page whose script
+has not run still says them. The page writes both from the value in one function. It runs as the
+script loads, for a value the browser put back on a reload, and on `input`. It runs on `pageshow`
+too, for a page restored from the back and forward cache, and a moment after the form's `reset`,
+since the value goes back only after that event. The page applies the setting on `change`, which
+comes once a drag lets go and at each press of a key, so a drag does not apply every step it passes.
+
+Keep each step's words to one line at 320px and twice the text size, since words that wrap to a
+second line push the track down as the visitor drags. The example's words fit, and a 33-character
+step such as "Best, 1080p at 60 frames a second" does not.
+
+The words are an `output` with `aria-live="off"`, as React Aria's slider writes them. An `output`
+is a live region of its own, so without `aria-live="off"` a screen reader would read each change
+twice, once from `aria-valuetext` and once from the words.
+
+In React, `SliderField` draws the same markup and writes the words into both from its `words`.
+`onCommit` comes from the native `change` event, where `onChange` comes at every step:
+
+```tsx
+import { useState } from 'react';
+
+import { SliderField } from '@jasonsdevspace/design-kit/react';
+
+const WORDS = ['Low', 'Medium', 'High', 'Best'];
+
+/** A picture's quality, applied once the visitor lets go. */
+export const Quality = ({ apply }: { readonly apply: (quality: number) => void }) => {
+    const [quality, setQuality] = useState(3);
+    return (
+        <SliderField
+            id="quality"
+            label="Picture quality"
+            hint="A lower quality keeps the picture moving on a slow network."
+            min={1}
+            max={4}
+            value={quality}
+            words={WORDS[quality - 1] ?? ''}
+            onChange={(event) => {
+                setQuality(event.currentTarget.valueAsNumber);
+            }}
+            onCommit={apply}
+        />
+    );
+};
+```
+
+**`SliderField` props**
+
+| `SliderField`          | Default      | What it does                                                                                                                                         |
+| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                | required     | Names the slider                                                                                                                                     |
+| `words`                | required     | The value in words, such as "High", drawn straight above the track and given as the value text                                                       |
+| `onCommit`             | none         | Called with the value once a drag lets go and at each press of a key, where the page applies the setting                                             |
+| `hint`                 | none         | Drawn under the label when it holds something, and read as a description                                                                             |
+| `error`                | none         | Drawn when it holds something, and marks the slider invalid                                                                                          |
+| `id`                   | from `useId` | The input's id, and what the words' id starts with                                                                                                   |
+| `mark`                 | none         | `'optional'` alone, drawn in words in the label. A slider always holds a value, and ARIA gives it no `aria-required`, so it is never marked required |
+| `markWords`, `measure` | none         | As for every field                                                                                                                                   |
+
+Every other prop goes to the input, `ref`, `className`, `min`, `max`, `step`, `value` and `onChange`
+included, except `style`, as on every field, `type` and `aria-valuetext`, which the field sets, and
+`aria-invalid`, which it sets from `error`.
+
+#### How a slider is drawn
+
+The track up to the thumb, its filled part, is in the accent and the rest in `--dk-control`, the
+edge of a field, which stands 3 to 1 on the page's ground, a card's, a raised panel's and
+`--dk-highlight`, so a slider goes on any of them. The track's ends are square. The thumb is a disc
+1.5rem across, `--dk-target-small`, and never under 24px, in the accent. The input is as tall as a
+field, 2.25rem, `--dk-field-height`, and 2.75rem, `--dk-target`, where a field is that tall. With a
+mouse, a press anywhere in that height moves the thumb there, above or below the thin track too. In
+Safari and Chrome on an iPad, and in Chrome on an Android phone, a tap on the track moves the thumb
+there too. In forced colors the track is `Canvas` with an edge in `CanvasText`. The filled part, the
+thumb and the focus ring are `Highlight`, since the slider keeps its own colors there. A disabled
+slider draws its thumb and filled part in `--dk-control` on a track in `--dk-line`, and in
+`GrayText` in forced colors.
+
+A slider with an error draws its thumb and filled part in `--dk-danger`, and in forced colors takes
+the dashed outline a field with an error does. A page shows a slider's error on `change` or on
+submit, never on `input`, since an error drawn then pushes the track down as the visitor drags.
 
 ### Dialog
 
@@ -12029,8 +12159,8 @@ page numbers](#a-row-of-page-numbers) shows, and the types `AttachOptions`, whic
 ### `@jasonsdevspace/design-kit/react`
 
 It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `SelectField`,
-`TextareaField`, `ValueField`, `ChoiceField`, `CheckboxField`, `StepperField`, `Callout`,
-`ErrorSummary`, `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names,
+`TextareaField`, `ValueField`, `ChoiceField`, `CheckboxField`, `StepperField`, `SliderField`,
+`Callout`, `ErrorSummary`, `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names,
 `Progress`, `Toast` and `StatusProvider`, a props type for each named after it, such as
 `ButtonProps`, the hooks `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`,
 `useKeptFocus()`, `useRoving()`, `useFormRefusal()`, `useBusy()`, `usePopover()` and
